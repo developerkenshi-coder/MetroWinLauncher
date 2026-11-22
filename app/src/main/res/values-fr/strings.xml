@@ -3937,6 +3937,10 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp4_simplify_points">%1$d → %2$d points</string>
     <string name="mp4_simplify_save">Enregistrer la copie simplifiée</string>
     <string name="mp4_simplified">Copie simplifiée enregistrée.</string>
+    <string name="mp4_simplify_replace">Remplacer l’original</string>
+    <string name="mp4_simplify_ask">L’original est perdu : %1$d points deviennent %2$d. Tant que vous ne confirmez pas, rien ne change.</string>
+    <string name="mp4_simplify_yes">Oui, remplacer l’original</string>
+    <string name="mp4_simplified_replaced">Trace remplacée par la simplifiée.</string>
     <string name="mp4_layer_tracks">Mes traces</string>
     <string name="mp4_layer_tracks_note">Couleurs par date : rouge cette semaine, orange ce mois-ci, bleu cette année, gris plus ancien.</string>
     <string name="mp4_opt_notice">Prochain virage dans une notification quand l’appli est en arrière-plan</string>
@@ -4012,6 +4016,7 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp9_move_up">Monter</string>
     <string name="mp9_move_down">Descendre</string>
     <string name="mp9_around">Aux alentours</string>
+    <string name="mp41_near_saved">Vos lieux enregistrés à moins de 1 km</string>
     <string name="mp9_photo_add">Ajouter une photo</string>
     <string name="mp9_photo_change">Changer la photo</string>
     <string name="mp9_photo_view">Voir la photo</string>
@@ -4028,6 +4033,9 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp9_voice_denied">Sans l\'autorisation du micro, la note ne peut pas être enregistrée</string>
     <string name="mp9_list_new">Nouvelle liste</string>
     <string name="mp9_list_create">Créer la liste</string>
+    <string name="mp9_list_rename">Renommer</string>
+    <string name="mp9_list_rename_apply">Renommer la liste</string>
+    <string name="mp9_list_rename_taken">Une liste porte déjà ce nom</string>
     <string name="mp9_list_s1">À essayer</string>
     <string name="mp9_list_s2">Vacances</string>
     <string name="mp9_list_icon">Changer l\'icône de la liste</string>
@@ -4061,6 +4069,7 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp10_step_park">Garez-vous et continuez à pied</string>
     <string name="mp10_walk_from">En voiture jusqu\'à un parking, puis %1$s à pied (ligne pointillée).</string>
     <string name="mp10_pnr_note">D\'abord en voiture jusqu\'à %1$s : %2$s, %3$s. Puis les transports depuis là.</string>
+    <string name="mp10_pnr_drive">Conduire jusqu’à la gare</string>
     <string name="mp10_tint_plain">Ligne simple</string>
     <string name="mp10_tint_slope">Par pente</string>
     <string name="mp10_tint_road">Par route</string>
@@ -4076,6 +4085,8 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp10_cost_fuel_missing">Pour le carburant, indique la consommation et le prix dans Durées, calories et carburant.</string>
     <string name="mp10_cost_toll">Péages (ton montant)</string>
     <string name="mp10_cost_ticket">Billet %1$s</string>
+    <string name="mp10_cost_ticket_line">Billet de la ligne %1$s (%2$s), s’il coûte autre chose</string>
+    <string name="mp10_cost_currency">Devise après les montants (par exemple € ou CHF ; rien n’est converti)</string>
     <string name="mp10_cost_note">Les montants sont les tiens et restent enregistrés ; aucun prix n\'est cherché sur le réseau.</string>
     <string name="mp10_stops">Haltes sur la route</string>
     <string name="mp10_stops_every">Tous les %1$s</string>
@@ -4182,7 +4193,7 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="search_maps_open">Ouvrir « %1$s » dans Cartes</string>
     <string name="mp12_opt_start_search">Cartes dans la recherche de Start (une ligne « Chercher dans Cartes » pour une adresse, « Ouvrir dans Cartes » pour des coordonnées ou un lien ; rien n\'est envoyé depuis Start)</string>
     <string name="mp13_opt_metered">Aucune requête sur un réseau limité (recherche, itinéraires, transports en commun, altitudes et tuiles s\'arrêtent sur les données mobiles avec limite ; ce qui est déjà gardé reste visible)</string>
-    <string name="mp13_opt_encrypt">Domicile et Travail chiffrés avec la clé du téléphone (qui lit les fichiers de l\'appli ne trouve aucune adresse ; clé perdue, adresse perdue)</string>
+    <string name="mp13_opt_encrypt">Domicile, Travail, traces et voyages chiffrés avec la clé du téléphone (qui lit les fichiers de l\'appli ne trouve aucune adresse ; clé perdue, adresse perdue)</string>
     <string name="mp13_net_busy">Le serveur a demandé une pause : pas de nouvelles requêtes pendant un moment</string>
     <string name="mp13_net_portal">Le réseau demande une connexion (page d\'un hotspot) : connectez-vous depuis le navigateur, puis réessayez</string>
     <string name="mp13_net_metered">Réseau limité : requêtes arrêtées (Options, Carte et données)</string>

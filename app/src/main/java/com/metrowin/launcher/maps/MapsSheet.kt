@@ -192,6 +192,8 @@ internal class PlaceActions(
     val onCall: (String) -> Unit, val onWeb: (String) -> Unit, val onMail: (String) -> Unit, val onShareImage: () -> Unit, val onChange: (Place) -> Unit,
     /** A kind of place asked around this place (not around you). */
     val onAround: (Nearby) -> Unit = {},
+    /** A saved place near this one was touched. */
+    val onNear: (Place) -> Unit = {},
 )
 
 /** The public transport place of the selector: shown only when the screen hands one over (its own session fills it). */
@@ -246,6 +248,8 @@ internal fun ColumnScope.PlaceSheetContent(
     lists: List<String> = emptyList(), voiceNotes: Boolean = false,
     /** The tiles of the map in use for the small map of the card (none: no small map), and whether the address is still on its way (shows grey squares in its place). */
     mini: MiniTiles? = null, loading: Boolean = false,
+    /** The saved places within a kilometer of this one (the grid index of the store), nearest first. */
+    nearSaved: List<Place> = emptyList(),
 ) {
     val context = LocalContext.current
     var format by remember { mutableStateOf(0) }
@@ -296,6 +300,10 @@ internal fun ColumnScope.PlaceSheetContent(
         ModeSelector(travel, onTravel, transit = transit)
         // The kinds of place around this one, not around you: a touch asks the server and shows the answers on the map.
         PageChip(stringResource(R.string.mp9_around) + if (around) " ▲" else " ▼", around, "maps:around") { around = !around }
+        if (around && nearSaved.isNotEmpty()) {
+            PageNote(stringResource(R.string.mp41_near_saved))
+            nearSaved.forEach { p -> PageChip(p.name + " · " + distanceText(Geo.distance(place.lat, place.lon, p.lat, p.lon), miles = miles), false, "maps:around:saved", Modifier.fillMaxWidth()) { actions.onNear(p) } }
+        }
         if (around) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Nearby.entries.forEach { n -> PageChip(stringResource(n.label), false, "maps:around:${n.kind}") { actions.onAround(n) } }
         }

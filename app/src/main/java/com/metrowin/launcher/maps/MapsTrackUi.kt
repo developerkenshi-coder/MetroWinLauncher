@@ -276,12 +276,13 @@ internal fun TrackToolDialog(
         is TrackTool.Simplify -> {
             val points by produceState<List<TrackPoint>?>(null, tool.file) { value = withContext(Dispatchers.IO) { MapsTracks.parse(tool.file) } }
             var meters by remember { mutableFloatStateOf(5f) }
+            var sure by remember { mutableStateOf(false) }
             Panel(onClose, stringResource(R.string.mp4_simplify)) {
                 val pts = points
                 if (pts == null || pts.size < 3) PageNote(stringResource(R.string.mp_track_empty)) else {
                     val kept = remember(pts, meters) { MapsTracks.simplify(pts, meters.toDouble()) }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(2f, 5f, 10f, 20f, 50f).forEach { m -> PageChip("${m.toInt()} m", meters == m, "maps:simplify:${m.toInt()}") { meters = m } }
+                        listOf(2f, 5f, 10f, 20f, 50f).forEach { m -> PageChip("${m.toInt()} m", meters == m, "maps:simplify:${m.toInt()}") { meters = m; sure = false } }
                     }
                     PageNote(stringResource(R.string.mp4_simplify_points, pts.size, kept.size))
                     Wide(stringResource(R.string.mp4_simplify_save), ButtonRole.Primary, "maps:simplify:save") {
@@ -289,6 +290,18 @@ internal fun TrackToolDialog(
                             val made = withContext(Dispatchers.IO) { MapsTracks.save(context, kept) }
                             onSaved(if (made != null) R.string.mp4_simplified else R.string.mp_track_empty)
                             onClose()
+                        }
+                    }
+                    // The original stays until the user confirms: only then is it replaced.
+                    if (!sure) Wide(stringResource(R.string.mp4_simplify_replace), tag = "maps:simplify:replace") { sure = true }
+                    else {
+                        PageNote(stringResource(R.string.mp4_simplify_ask, pts.size, kept.size))
+                        Wide(stringResource(R.string.mp4_simplify_yes), ButtonRole.Primary, "maps:simplify:yes") {
+                            scope.launch {
+                                val done = withContext(Dispatchers.IO) { MapsTracks.replace(context, tool.file, kept) }
+                                onSaved(if (done) R.string.mp4_simplified_replaced else R.string.mp_track_empty)
+                                onClose()
+                            }
                         }
                     }
                 }

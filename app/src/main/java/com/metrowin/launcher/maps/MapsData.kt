@@ -8,6 +8,7 @@ import com.metrowin.launcher.data.Prefs
 import com.metrowin.launcher.data.SafeHttp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
@@ -490,7 +491,7 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
     }
 
     /**
-     * Home and Work to the sealed form or back (MT45), safe both ways: each new text is made first and must read back as the same place, and only when both are ready are they written,
+     * Home and Work, the tracks and the trips to the sealed form or back (MT45), safe both ways: each new text is made first and must read back as the same place, and only when both are ready are they written,
      * together with nothing else; one that fails leaves everything as it was (the place stays readable in the form it had).
      */
     private fun changeSealing(seal: Boolean): Boolean {
@@ -503,6 +504,10 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
             if (readSpecial(text)?.let { encode(listOf(it)) } != plain) return false
             if (text != raw) next[key] = text
         }
+        // The files of the tracks and the trips (the one being recorded stays as it is: it is sealed when the recording ends); they are read in both forms, so a stop halfway hides nothing.
+        val live = if (Tracks.recording) Tracks.list(appContext).firstOrNull() else null
+        val files = Tracks.list(appContext).filter { it != live } + (File(appContext.filesDir, "maps_trips").listFiles { f -> f.name.startsWith("trip_") }?.toList() ?: emptyList())
+        if (!SealedFiles.change(files, seal, sealer)) return false
         prefs.edit { next.forEach { (k, v) -> putString("special_$k", v) } }
         return true
     }
@@ -713,6 +718,19 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
 
     fun removeList(name: String) = setListIcon(name, "")
 
+    /** The list [old] under the name [new] (a sign goes with it): false, and nothing changed, when [new] is empty or another list already has it. The new sign is written first, so a failure never loses it. */
+    fun renameList(old: String, new: String): Boolean {
+        val name = new.trim().take(30)
+        val places = favorites()
+        val icons = listIcons()
+        if (name.isEmpty() || old.isBlank() || name == old) return name == old
+        if ((places.map { it.category } + icons.keys).any { it != old && it.equals(name, true) }) return false
+        setListIcon(name, icons[old] ?: "·")
+        setFavorites(places.map { if (it.category == old) it.with(category = name) else it })
+        removeList(old)
+        return true
+    }
+
     /** The places opened lately, the newest first: [Viewed.MAX] at most, kept only with the history on. */
     fun viewed(): List<Place> = stored({ it.viewed() }) { decode(prefs.getString("viewed", null)) }
 
@@ -726,6 +744,20 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
     fun fares(): Map<String, Double> = words("fares").mapNotNull { (k, v) -> Journey.amount(v)?.let { k to it } }.toMap()
 
     fun setFare(agency: String, amount: String) = putWord("fares", agency, if (Journey.amount(amount) == null) "" else amount.trim())
+
+    /** The tolls the user declared for a way driven (the key is [Journey.tollKey]), as written; the last 30 ways are kept. */
+    fun toll(key: String): String = words("tolls")[key].orEmpty()
+
+    fun setToll(key: String, text: String) {
+        putWord("tolls", key, text)
+        val all = words("tolls")
+        if (all.size > 30) prefs.edit { putString("tolls", JSONObject(all.entries.toList().takeLast(30).associate { it.key to it.value }).toString()) }
+    }
+
+    /** The currency written after the amounts of the costs: a few characters the user typed ("€", "CHF"), no conversion is ever made. */
+    var currency: String
+        get() = prefs.getString("currency", "") ?: ""
+        set(value) = prefs.edit { putString("currency", value.trim().take(4)) }
 
     /** One more request to [service] today (MT30): only a number for the service, no address, no place. */
     fun countRequest(service: NetService, today: Long = clock.day()) {

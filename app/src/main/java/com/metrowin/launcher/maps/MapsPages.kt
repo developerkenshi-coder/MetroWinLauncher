@@ -375,7 +375,7 @@ private fun SavedRow(place: Place, from: Pair<Double, Double>?, miles: Boolean, 
     }
 }
 
-/** Home and Work as large tiles with the time it takes to get there (MG52): from the position of the phone in a straight line plus a third, at the pace of the way: an estimate, said so with "about". */
+/** Home and Work as large tiles with the time it takes to get there (MG52): the time of a real route when it was asked for ([SavedLists.realTimes]); else from the position of the phone in a straight line plus a third, at the pace of the way, an estimate, said so with "about". */
 @Composable
 private fun HomeWorkTiles(home: Place?, work: Place?, here: Pair<Double, Double>?, lists: SavedLists, onPick: (Place) -> Unit) {
     val context = LocalContext.current
@@ -384,12 +384,13 @@ private fun HomeWorkTiles(home: Place?, work: Place?, here: Pair<Double, Double>
     @Composable
     fun Tile(place: Place, kind: String, label: Int, color: Color, m: Modifier) {
         val ink = Color(MapsStyle.ink(color.toArgb()))
-        val time = here?.let { Trip.estimate(Geo.distance(it.first, it.second, place.lat, place.lon) * 1.3, lists.travel, lists.tuning) }
+        val real = lists.realTimes[kind]
+        val time = real ?: here?.let { Trip.estimate(Geo.distance(it.first, it.second, place.lat, place.lon) * 1.3, lists.travel, lists.tuning) }
         Column(m.heightIn(min = 120.dp).background(color).metroPress(onClick = { onPick(place) }).padding(12.dp).testTag("maps:saved:$kind"), verticalArrangement = Arrangement.SpaceBetween) {
             Glyph(kind, 36.dp, ink)
             Column {
                 MetroText(stringResource(label), size = MapsStyle.T24.sp, color = ink, maxLines = 1)
-                if (time != null) MetroText("≈ " + durationText(context, time), size = MapsStyle.T16.sp, color = ink, maxLines = 1, weight = FontWeight.Normal)
+                if (time != null) MetroText((if (real == null) "≈ " else "") + durationText(context, time), size = MapsStyle.T16.sp, color = ink, maxLines = 1, weight = FontWeight.Normal)
                 else MetroText(place.name, size = MapsStyle.T14.sp, color = ink, maxLines = 2, weight = FontWeight.Normal)
             }
         }
@@ -541,8 +542,13 @@ internal fun ColumnScope.PlacesContent(
                     group.forEach { row(it) }
                 }
             }
-            Column(Modifier.fillMaxHeight().width(28.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
-                letters.keys.forEach { c -> MetroText(c.toString(), size = MapsStyle.T12.sp, color = LocalAccent.current, maxLines = 1, modifier = Modifier.metroPress(onClick = { scope.launch { jump.getValue(c).bringIntoView() } }).padding(vertical = 2.dp).testTag("maps:saved:jump")) }
+            // Each letter is a target of 48 dp; every letter has a header and a place at least (about 100 dp), so the letters always fit along the list and are spread evenly over it.
+            Column(Modifier.fillMaxHeight().width(TOUCH), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
+                letters.keys.forEach { c ->
+                    Box(Modifier.size(TOUCH).metroPress(onClick = { scope.launch { jump.getValue(c).bringIntoView() } }).testTag("maps:saved:jump"), contentAlignment = Alignment.Center) {
+                        MetroText(c.toString(), size = MapsStyle.T14.sp, color = LocalAccent.current, maxLines = 1)
+                    }
+                }
             }
         }
     }
@@ -554,6 +560,7 @@ internal fun ColumnScope.PlacesContent(
             name, tintOf(places), lists.icons[name], places.isEmpty(),
             onIcon = { lists.onIcon(name, nextIcon(lists.icons[name])) }, onShare = { sharing = if (sharing == name) null else name }, onDelete = { lists.onDelete(name); openList = null },
         )
+        RenameList(name) { new -> lists.onRename(name, new).also { if (it) openList = new } }
         if (sharing == name) ShareFormats { f -> sharing = null; lists.onShare(name, places, f) }
         if (places.isEmpty()) PageNote(stringResource(R.string.mp9_list_empty))
         rows(places)
@@ -599,8 +606,26 @@ internal fun ColumnScope.PlacesContent(
 /** What the page Saved asks of the screen besides the places: the signs of the lists, the places seen lately and the things done to them (all with a default, so a page can be drawn without). */
 internal class SavedLists(
     val icons: Map<String, String> = emptyMap(), val viewed: List<Place> = emptyList(),
+    val onRename: (String, String) -> Boolean = { _, _ -> false },
     val onIcon: (String, String) -> Unit = { _, _ -> }, val onNew: (String) -> Unit = {}, val onDelete: (String) -> Unit = {},
     val onShare: (String, List<Place>, PlaceFormat?) -> Unit = { _, _, _ -> }, val onReplace: (List<Place>) -> Unit = {}, val onClearViewed: () -> Unit = {},
     /** The way and the pace the time of Home and Work is worked out at (MG52). */
     val travel: Travel = Travel.Car, val tuning: RouteTuning = RouteTuning(),
+    /** The real time (seconds) of the way to "home" and "work" when it was asked for (the switch of the times is on); missing: the estimate is shown. */
+    val realTimes: Map<String, Double> = emptyMap(),
 )
+
+/** The real time of the way to Home or Work (MG52), kept ten minutes for each way, mode and position (to about 100 m): opening Saved again within that asks nothing. */
+internal class WayTimes(private val clock: () -> Long = System::currentTimeMillis) {
+    private class Entry(val at: Long, val seconds: Double)
+
+    private val kept = HashMap<String, Entry>()
+
+    fun key(kind: String, mode: Travel, from: Place, to: Place) = String.format(java.util.Locale.ROOT, "%s|%s|%.3f,%.3f|%.4f,%.4f", kind, mode.name, from.lat, from.lon, to.lat, to.lon)
+
+    fun get(key: String): Double? = kept[key]?.takeIf { clock() - it.at < TTL }?.seconds
+
+    fun put(key: String, seconds: Double) { kept[key] = Entry(clock(), seconds) }
+
+    companion object { const val TTL = 600_000L }
+}

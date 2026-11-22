@@ -91,6 +91,28 @@ internal class PinsLayer(private val pins: List<Pin>, private val onTap: (Place)
     }
 }
 
+/** A marker of the map that shrinks towards its position while the finger is on it (MG93, the press of Metro) and comes back a moment after the finger goes, like the pins of [PinsLayer]. */
+internal class PressMarker(view: MapView) : Marker(view) {
+    private var pressed = false
+
+    override fun onTouchEvent(e: MotionEvent, map: MapView): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> if (hitTest(e, map)) { pressed = true; map.invalidate() }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (pressed) map.postDelayed({ pressed = false; map.invalidate() }, 140)
+        }
+        return super.onTouchEvent(e, map)
+    }
+
+    override fun draw(canvas: Canvas, map: MapView, shadow: Boolean) {
+        if (!pressed || shadow) return super.draw(canvas, map, shadow)
+        val at = map.projection.toPixels(position, null)
+        canvas.save()
+        canvas.scale(0.88f, 0.88f, at.x.toFloat(), at.y.toFloat())
+        super.draw(canvas, map, shadow)
+        canvas.restore()
+    }
+}
+
 /** A line with its box, worked out once. */
 internal class BoxedLine(val box: DoubleArray, val line: Polyline)
 
@@ -118,7 +140,7 @@ internal class OverlayEnv(val map: MapView, val context: Context, val density: F
     /** The white (or black, or dark, by the tiles and the look) edge under a line, so that it reads on every map. */
     val casing: Int get() = if (contrast) (if (darkTiles) Color.WHITE else Color.BLACK) else if (darkTiles) 0xCC000000.toInt() else Color.WHITE
 
-    fun marker(place: Place, art: MarkerArt, click: () -> Unit): Marker = Marker(map).apply {
+    fun marker(place: Place, art: MarkerArt, click: () -> Unit): Marker = PressMarker(map).apply {
         position = GeoPoint(place.lat, place.lon)
         icon = art.drawable
         setAnchor(art.anchorX, art.anchorY)

@@ -83,6 +83,8 @@ e dice «Mappe si è chiusa durante la guida».
 |---|---|
 | Nominatim (ricerca, indirizzo, vicino a me, nei dintorni, in quest'area, tocco) | 1 richiesta al secondo (`RateGate`), nessun completamento mentre si scrive; risposta max 512 KB; tenuta 24 h su disco (con la cronologia) |
 | OSRM (percorsi) | una richiesta per percorso (tre con «tempo accanto a ogni modo», spento); risposta max 4 MB; tenuta 6 h su disco; secondo server solo se il primo non risponde |
+| Park and Ride | una ricerca di stazioni (Nominatim) e fino a 3 stazioni nel corridoio del percorso, ciascuna con un percorso in auto (OSRM) e un viaggio (Transitous): al massimo 7 richieste, una volta per tocco; si tiene la stazione da cui si arriva prima |
+| Tempo vero di Casa e Lavoro (solo con `ModeTimes`) | un percorso OSRM per ciascuno all'apertura di Salvati, tenuto 10 minuti (`WayTimes`); nessun ciclo |
 | Open-Meteo (quote) | max 100 punti per richiesta, solo se acceso (spento di base); tenuta 7 giorni |
 | Transitous: viaggi, tabelloni, fermate vicine | una richiesta per azione; risposta max 2 MB; tenuta 5 minuti in memoria; la pagina «più tardi» si chiede una volta in anticipo guardando l'ultimo viaggio |
 | Transitous: mezzi in movimento | 1 richiesta al minuto da zoom 14, solo con lo strato acceso e la mappa in primo piano, max 240 al giorno (`LIVE_DAY`); risposta max 3 MB |
@@ -101,9 +103,9 @@ Il registro delle richieste (`MapsHealth`) tiene le ultime 200: ora, servizio, e
 | Dato | Dove | Note |
 |---|---|---|
 | Preferiti, segni degli elenchi, ricerche recenti, luoghi visti | `maps.db` (SQLite) | migrazione 0→1→2 in `MapsMigrations` (`schema_version`); se il file non si apre restano in uso le preferenze |
-| Opzioni, Casa e Lavoro (anche cifrati con `EncryptSpecial`), percorsi salvati, etichette, contatori | preferenze `metrowin_maps` | |
-| Viaggi (max 50, un JSON ciascuno) | `files/maps_trips/` | scritti con `AtomicText` (file accanto, `fsync`, rename atomico) |
-| Tracce registrate | cartella delle tracce (`Tracks.dir`), un GPX ciascuna | la registrazione in corso è un file in coda |
+| Opzioni, Casa e Lavoro (anche cifrati con `EncryptSpecial`), percorsi salvati, etichette, contatori, prezzi dei biglietti (per azienda e per linea `azienda|linea`), pedaggi dichiarati (ultime 30 strade), valuta | preferenze `metrowin_maps` | |
+| Viaggi (max 50, un JSON ciascuno) | `files/maps_trips/` | scritti con `AtomicText` (file accanto, `fsync`, rename atomico); con `EncryptSpecial` il testo è `enc1:` + testo cifrato (`SealedFiles`) |
+| Tracce registrate | cartella delle tracce (`Tracks.dir`), un GPX ciascuna | la registrazione in corso è un file in coda, sempre in chiaro; con `EncryptSpecial` si cifra alla fine (`SealedFiles`: i lettori prendono le due forme, quindi un cambio a metà non nasconde nulla; il cambio controlla ogni file prima di scrivere) |
 | `nav.json`, `closed.json`, `alarms.json`, `requests.log`, `nav_crash` | `files/maps/` | `AtomicText` per i primi tre |
 | Foto e note vocali | `files/maps_media/<hash>/` | cartella = SHA-256(segreto del telefono + punto); tetto 200 MB insieme |
 | Risposte di rete | `cache/maps_net/` | 6 MB, solo con la cronologia accesa |

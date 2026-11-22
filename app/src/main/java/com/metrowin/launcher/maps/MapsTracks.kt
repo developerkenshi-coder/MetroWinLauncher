@@ -57,7 +57,8 @@ internal object MapsTracks {
     fun parse(input: InputStream, strict: Boolean = true): List<TrackPoint> = read(strict) { setInput(BoundedStream(input), null) }
 
     /** A GPX on the phone (a recording): read as far as it goes, a file cut short by the end of a recording is no error. */
-    fun parse(file: File): List<TrackPoint> = file.inputStream().buffered().use { parse(it, strict = false) }
+    fun parse(file: File): List<TrackPoint> =
+        if (SealedFiles.isSealed(file)) SealedFiles.read(file)?.let { parse(it) }.orEmpty() else file.inputStream().buffered().use { parse(it, strict = false) }
 
     private fun read(strict: Boolean, open: XmlPullParser.() -> Unit): List<TrackPoint> {
         val track = ArrayList<TrackPoint>()
@@ -239,8 +240,14 @@ internal object MapsTracks {
         if (points.size < 2) return null
         val file = unique(context, if (byFirstPoint) points.firstNotNullOfOrNull { it.time } ?: now else now)
         // Written beside and renamed (MT38): a track is whole or it is not there.
-        if (!AtomicText.write(file, write(file.nameWithoutExtension, points))) return null
+        if (!SealedFiles.write(file, write(file.nameWithoutExtension, points), SealedFiles.wanted(context))) return null
         return file
+    }
+
+    /** Blocking. The track in [file] replaced, whole or not at all (the file is written beside and renamed), by [points]; false when it was not (a recording still going, fewer than two points, a full disk). */
+    fun replace(context: Context, file: File, points: List<TrackPoint>): Boolean {
+        if (points.size < 2 || Tracks.recording && Tracks.list(context).firstOrNull() == file) return false
+        return SealedFiles.write(file, write(file.nameWithoutExtension, points), SealedFiles.wanted(context))
     }
 
     /** Blocking. What a list needs to show a track: read once, the points thinned for the picture. */

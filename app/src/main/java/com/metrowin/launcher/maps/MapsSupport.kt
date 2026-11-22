@@ -716,3 +716,20 @@ internal class GpsFirstProvider(private val context: android.content.Context) : 
 
     private companion object { const val REST_MS = 5_000L }
 }
+
+/** The messages of the map in turn (MG44): a message waits for the one before it; the same twice in a row is one, and when more than [max] wait the oldest go. */
+internal class ToastQueue(private val max: Int = 4) {
+    private val waiting = ArrayDeque<String>()
+
+    @Synchronized
+    fun add(text: String) {
+        if (waiting.lastOrNull() == text) return
+        waiting.addLast(text)
+        while (waiting.size > max) waiting.removeFirst()
+    }
+
+    @Synchronized
+    fun next(): String? = waiting.removeFirstOrNull()
+
+    companion object { const val GAP_MS = 2_500L }
+}

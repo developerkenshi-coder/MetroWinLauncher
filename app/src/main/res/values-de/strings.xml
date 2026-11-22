@@ -3903,6 +3903,10 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp4_simplify_points">%1$d → %2$d Punkte</string>
     <string name="mp4_simplify_save">Vereinfachte Kopie speichern</string>
     <string name="mp4_simplified">Vereinfachte Kopie gespeichert.</string>
+    <string name="mp4_simplify_replace">Original ersetzen</string>
+    <string name="mp4_simplify_ask">Das Original geht verloren: aus %1$d Punkten werden %2$d. Bis zur Bestätigung ändert sich nichts.</string>
+    <string name="mp4_simplify_yes">Ja, Original ersetzen</string>
+    <string name="mp4_simplified_replaced">Track durch die vereinfachte ersetzt.</string>
     <string name="mp4_layer_tracks">Meine Tracks</string>
     <string name="mp4_layer_tracks_note">Farben nach Datum: rot diese Woche, orange diesen Monat, blau dieses Jahr, grau älter.</string>
     <string name="mp4_opt_notice">Nächste Abbiegung als Benachrichtigung, wenn die App im Hintergrund ist</string>
@@ -3978,6 +3982,7 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp9_move_up">Nach oben</string>
     <string name="mp9_move_down">Nach unten</string>
     <string name="mp9_around">In der Nähe</string>
+    <string name="mp41_near_saved">Deine gespeicherten Orte im Umkreis von 1 km</string>
     <string name="mp9_photo_add">Foto hinzufügen</string>
     <string name="mp9_photo_change">Foto ändern</string>
     <string name="mp9_photo_view">Foto ansehen</string>
@@ -3994,6 +3999,9 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp9_voice_denied">Ohne die Mikrofonberechtigung lässt sich keine Notiz aufnehmen</string>
     <string name="mp9_list_new">Neue Liste</string>
     <string name="mp9_list_create">Liste anlegen</string>
+    <string name="mp9_list_rename">Umbenennen</string>
+    <string name="mp9_list_rename_apply">Liste umbenennen</string>
+    <string name="mp9_list_rename_taken">Eine Liste mit diesem Namen gibt es schon</string>
     <string name="mp9_list_s1">Ausprobieren</string>
     <string name="mp9_list_s2">Urlaub</string>
     <string name="mp9_list_icon">Symbol der Liste ändern</string>
@@ -4027,6 +4035,7 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp10_step_park">Parken und zu Fuß weiter</string>
     <string name="mp10_walk_from">Mit dem Auto zu einem Parkplatz, dann %1$s zu Fuß (gestrichelt).</string>
     <string name="mp10_pnr_note">Zuerst mit dem Auto nach %1$s: %2$s, %3$s. Dann von dort der Nahverkehr.</string>
+    <string name="mp10_pnr_drive">Bis zum Bahnhof fahren</string>
     <string name="mp10_tint_plain">Einfache Linie</string>
     <string name="mp10_tint_slope">Nach Steigung</string>
     <string name="mp10_tint_road">Nach Straße</string>
@@ -4042,6 +4051,8 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp10_cost_fuel_missing">Für den Kraftstoff gib Verbrauch und Preis unter Zeiten, Kalorien und Kraftstoff an.</string>
     <string name="mp10_cost_toll">Maut (dein Betrag)</string>
     <string name="mp10_cost_ticket">Fahrschein %1$s</string>
+    <string name="mp10_cost_ticket_line">Ticket der Linie %1$s (%2$s), wenn er anders kostet</string>
+    <string name="mp10_cost_currency">Währung nach den Beträgen (zum Beispiel € oder CHF; es wird nichts umgerechnet)</string>
     <string name="mp10_cost_note">Die Beträge sind deine und bleiben gespeichert; kein Preis wird im Netz gesucht.</string>
     <string name="mp10_stops">Pausen unterwegs</string>
     <string name="mp10_stops_every">Alle %1$s</string>
@@ -4148,7 +4159,7 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="search_maps_open">„%1$s“ in Karten öffnen</string>
     <string name="mp12_opt_start_search">Karten in der Suche von Start (eine Zeile „In Karten suchen“ für eine Adresse, „In Karten öffnen“ für Koordinaten oder einen Link; von Start wird nichts gesendet)</string>
     <string name="mp13_opt_metered">Keine Anfragen in einem getakteten Netz (Suche, Routen, Nahverkehr, Höhen und Kacheln stoppen bei mobilen Daten mit Limit; was schon gespeichert ist, bleibt sichtbar)</string>
-    <string name="mp13_opt_encrypt">Zuhause und Arbeit mit dem Schlüssel des Telefons verschlüsselt (wer die Dateien der App liest, findet keine Adresse; Schlüssel weg, Adresse weg)</string>
+    <string name="mp13_opt_encrypt">Zuhause, Arbeit, Tracks und Reisen mit dem Schlüssel des Telefons verschlüsselt (wer die Dateien der App liest, findet keine Adresse; Schlüssel weg, Adresse weg)</string>
     <string name="mp13_net_busy">Der Server hat um eine Pause gebeten: eine Weile keine neuen Anfragen</string>
     <string name="mp13_net_portal">Das Netz verlangt eine Anmeldung (Seite eines Hotspots): im Browser anmelden, dann erneut versuchen</string>
     <string name="mp13_net_metered">Getaktetes Netz: Anfragen gestoppt (Optionen, Karte und Daten)</string>

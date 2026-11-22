@@ -706,6 +706,45 @@ abstract class MapsFitBase(private val scale: Float, private val widthDp: Int) :
         com.metrowin.launcher.maps.OptionsDialog(MapsStore(context), {}, {}, {}, {}, {}, {}, {})
     }
 
+    // --- the open items closed (session P1)
+
+    @Test fun renameAList() = check("rename list", act = { compose.onNodeWithTag("maps:list:rename").performClick() }) { com.metrowin.launcher.maps.RenameList("Colazioni a Roma con gli amici") { true } }
+
+    @Test fun renameAListNameTaken() = check(
+        "rename list, taken",
+        act = { compose.onNodeWithTag("maps:list:rename").performClick(); advance(500); compose.onNodeWithTag("maps:list:rename:apply").performClick() },
+    ) { com.metrowin.launcher.maps.RenameList("Vacanza") { false } }
+
+    @Test fun placeSheetWithTheSavedPlacesNear() = check("around, saved near", act = { compose.onNodeWithTag("maps:around").performClick() }) {
+        PlaceSheetContent(
+            pharmacy, null, false, false, false, false, here, false, Travel.Car, {}, actions, {}, {}, {},
+            nearSaved = listOf(Place("Casa di Anna con un nome molto lungo per provare il taglio del testo", 41.9005, 12.5), Place("Bar", 41.901, 12.5)),
+        )
+    }
+
+    @Test fun costByTheLineWithTheCurrency() = check("cost transit, lines, currency") {
+        CostDialog(jr().apply { setFare("Atac", "1,50"); setFare("Atac|MEB", "2"); changeCurrency("CHF") }, null, RouteTuning(), listOf("Atac", "Trenitalia"), listOf("Atac" to "MEB", "Atac" to "85", "Trenitalia" to "Regionale Veloce")) {}
+    }
+
+    @Test fun costByCarWithTheCurrency() = check("cost car, currency") { CostDialog(jr().apply { toll = "12,40"; changeCurrency("€") }, tripRoute, RouteTuning(litersPer100 = 6.5, price = 1.85), emptyList()) {} }
+
+    @Test fun parkAndRideWithTheDriveButton() = check("transit extras, drive") {
+        TransitSheetContent(tr(shown = true), transitActions, lead = { PnrNote(tripRoute, Place("Stazione di Cesano Boscone Trenord", 41.9, 12.5), false) {} })
+    }
+
+    @Test fun theLocationOffDialog() = check("location off") { com.metrowin.launcher.maps.LocationOffDialog({}, {}) }
+
+    @Test fun theEditPlaceDialog() = check("edit place") { com.metrowin.launcher.maps.EditPlaceDialog(pharmacy, {}, {}) }
+
+    @Test fun theServersDialog() = check("servers") { com.metrowin.launcher.maps.ServersDialog(MapsServers(), {}, {}) }
+
+    @Test fun savedWithTheRealTimeOfHomeAndWork() = check("saved, real times") {
+        PlacesContent(
+            listOf(pharmacy), Place("Casa", 45.5, 9.2), Place("Ufficio", 45.6, 9.3), null, here, false, {}, {}, { _, _ -> }, {}, {}, {}, {}, { _, _ -> },
+            SavedLists(travel = Travel.Car, realTimes = mapOf("home" to 3900.0, "work" to 780.0)),
+        )
+    }
+
     @Test fun departureAtAStopInAnotherZoneAndAfterMidnight() = check("departures, zone") {
         val far = TDeparture("1", "Times Square", "SUBWAY", 0xFFE51400.toInt(), System.currentTimeMillis() + 90_000_000L, System.currentTimeMillis() + 90_000_000L, false, false, "MTA New York City Transit", tz = "America/New_York")
         val late = TDeparture("N94", "Capolinea Notturno", "BUS", 0xFF0050EF.toInt(), now + 86_400_000L, now + 86_400_000L, true, false, "Atac")

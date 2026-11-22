@@ -110,13 +110,25 @@ internal fun kindLabel(kind: String): Int? = when (kind) {
     else -> null
 }
 
+/** The one action of a [Panel] besides "Close" (MG45). */
+internal class PanelAction(val text: String, val tag: String? = null, val onClick: () -> Unit)
+
+/** A window of the map: [content], then "Close", with the one [action] of the window (if it has one) at its side; one over the other with large text, where half a width is too little for the words. */
 @Composable
-internal fun Panel(onClose: () -> Unit, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Panel(onClose: () -> Unit, title: String? = null, action: PanelAction? = null, content: @Composable ColumnScope.() -> Unit) {
     DialogFrame(onCancel = onClose) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             title?.let { MetroText(it, size = MapsStyle.T24.sp, maxLines = 3) }
             content()
-            MetroButton(stringResource(R.string.mp_close), Modifier.fillMaxWidth()) { onClose() }
+            val close = stringResource(R.string.mp_close)
+            if (action == null) MetroButton(close, Modifier.fillMaxWidth()) { onClose() }
+            else if (LocalDensity.current.fontScale > 1.15f) {
+                Wide(action.text, ButtonRole.Primary, action.tag) { action.onClick() }
+                MetroButton(close, Modifier.fillMaxWidth().heightIn(min = TOUCH)) { onClose() }
+            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroButton(action.text, Modifier.weight(1f).heightIn(min = TOUCH).let { if (action.tag != null) it.testTag(action.tag) else it }, ButtonRole.Primary) { action.onClick() }
+                MetroButton(close, Modifier.weight(1f).heightIn(min = TOUCH)) { onClose() }
+            }
         }
     }
 }
@@ -319,7 +331,10 @@ internal fun EditPlaceDialog(place: Place, onSave: (Place) -> Unit, onClose: () 
     var note by remember { mutableStateOf(place.note) }
     var category by remember { mutableStateOf(place.category) }
     var color by remember { mutableStateOf(place.color) }
-    Panel(onClose, stringResource(R.string.mp_edit)) {
+    Panel(
+        onClose, stringResource(R.string.mp_edit),
+        PanelAction(stringResource(R.string.mp_save_changes), "maps:edit:save") { onSave(place.with(name = name.trim().ifBlank { place.name }, note = note.trim(), color = color, category = category.trim())) },
+    ) {
         MetroTextField(name, { name = it.take(80) }, stringResource(R.string.mp_name), Modifier.fillMaxWidth())
         MetroTextField(note, { note = it.take(300) }, stringResource(R.string.mp_note), Modifier.fillMaxWidth())
         MetroTextField(category, { category = it.take(30) }, stringResource(R.string.mp_category), Modifier.fillMaxWidth())
@@ -331,7 +346,6 @@ internal fun EditPlaceDialog(place: Place, onSave: (Place) -> Unit, onClose: () 
                 ) { if (color == i) MetroText("✓", size = 22.sp, color = Color.White) }
             }
         }
-        Wide(stringResource(R.string.mp_save_changes), ButtonRole.Primary, "maps:edit:save") { onSave(place.with(name = name.trim().ifBlank { place.name }, note = note.trim(), color = color, category = category.trim())) }
     }
 }
 
@@ -496,7 +510,12 @@ internal fun ServersDialog(current: MapsServers, onSave: (MapsServers) -> Unit, 
     var route by remember { mutableStateOf(current.route.takeIf { it != MapsServers.DEFAULT_ROUTE }.orEmpty()) }
     var transit by remember { mutableStateOf(current.transit.takeIf { it != Transit.DEFAULT }.orEmpty()) }
     var route2 by remember { mutableStateOf(current.route2) }
-    Panel(onClose, stringResource(R.string.mp_servers)) {
+    Panel(
+        onClose, stringResource(R.string.mp_servers),
+        PanelAction(stringResource(R.string.mp_save_changes), "maps:srv:save") {
+            onSave(MapsServers(MapsServers.clean(search).ifEmpty { MapsServers.DEFAULT_SEARCH }, MapsServers.clean(route).ifEmpty { MapsServers.DEFAULT_ROUTE }, MapsServers.cleanTiles(tiles), MapsServers.clean(transit).ifEmpty { Transit.DEFAULT }, MapsServers.clean(route2)))
+        },
+    ) {
         PageNote(stringResource(R.string.mp_servers_hint))
         PageNote(stringResource(R.string.mp13_servers_local))
         MetroTextField(tiles, { tiles = it.take(200) }, stringResource(R.string.mp_server_tiles), Modifier.fillMaxWidth().testTag("maps:srv:tiles"))
@@ -504,9 +523,6 @@ internal fun ServersDialog(current: MapsServers, onSave: (MapsServers) -> Unit, 
         MetroTextField(route, { route = it.take(200) }, stringResource(R.string.mp_server_route), Modifier.fillMaxWidth().testTag("maps:srv:route"))
         MetroTextField(route2, { route2 = it.take(200) }, stringResource(R.string.mp13_server_route2), Modifier.fillMaxWidth().testTag("maps:srv:route2"))
         MetroTextField(transit, { transit = it.take(200) }, stringResource(R.string.mp5_server_transit), Modifier.fillMaxWidth().testTag("maps:srv:transit"))
-        Wide(stringResource(R.string.mp_save_changes), ButtonRole.Primary, "maps:srv:save") {
-            onSave(MapsServers(MapsServers.clean(search).ifEmpty { MapsServers.DEFAULT_SEARCH }, MapsServers.clean(route).ifEmpty { MapsServers.DEFAULT_ROUTE }, MapsServers.cleanTiles(tiles), MapsServers.clean(transit).ifEmpty { Transit.DEFAULT }, MapsServers.clean(route2)))
-        }
     }
 }
 
@@ -519,8 +535,7 @@ internal fun PrivacyDialog(onClose: () -> Unit) {
 
 @Composable
 internal fun LocationOffDialog(onSettings: () -> Unit, onClose: () -> Unit) {
-    Panel(onClose) {
+    Panel(onClose, action = PanelAction(stringResource(R.string.mp_location_settings)) { onSettings() }) {
         PageNote(stringResource(R.string.mp_location_off))
-        Wide(stringResource(R.string.mp_location_settings), ButtonRole.Primary) { onSettings() }
     }
 }

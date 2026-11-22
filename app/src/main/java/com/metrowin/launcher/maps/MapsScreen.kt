@@ -286,7 +286,14 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     }
     fun ask() = permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
 
-    fun toast(id: Int) = MetroToast.show(context, id)
+    // The messages of the map come one after the other (MG44), not one over the other: each stays a moment, the same twice in a row is one.
+    val toasts = remember { ToastQueue() }
+    val toastPing = remember { kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED) }
+    LaunchedEffect(Unit) {
+        for (ping in toastPing) while (true) { val text = toasts.next() ?: break; MetroToast.show(context, text); delay(ToastQueue.GAP_MS) }
+    }
+    fun say(text: String) { toasts.add(text); toastPing.trySend(Unit) }
+    fun toast(id: Int) = say(context.getString(id))
     fun share(text: String) {
         runCatching { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
@@ -342,9 +349,10 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
 
     // --- the tiles: again whenever a choice that changes them changes
     // In the evening a drive darkens the map by itself (an option), so that it does not dazzle.
-    val night = navOn && on(MapsOption.NavNight) && NavMath.night(
+    val dark = navOn && NavMath.night(
         System.currentTimeMillis(), fix?.latitude ?: store.view()?.first, fix?.longitude ?: store.view()?.second, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),
     )
+    val night = dark && on(MapsOption.NavNight)
     val darkTiles = (on(MapsOption.DarkAuto) && darkTheme) || night || style == MapStyle.Dark
     val choice = TileChoice(
         if (darkTiles) MapStyle.Dark else style, servers.tiles,
@@ -426,9 +434,10 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     }
 
     // The screen stays on during a drive, a little dimmer when the option asks for it.
-    LaunchedEffect(navOn, options) {
+    LaunchedEffect(navOn, options, dark) {
         map.keepScreenOn = navOn
-        context.activity()?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = if (navOn && on(MapsOption.Dim)) 0.2f else -1f } }
+        // The brightness of the window of the map only (no setting of the system, no permission): lower still at night.
+        context.activity()?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = NavMath.brightness(navOn && on(MapsOption.Dim), dark) } }
         // With the option, the drive shows over the lock screen.
         context.activity()?.setShowWhenLocked(navOn && on(MapsOption.NavLock))
     }
@@ -526,7 +535,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         if (order.indices.all { order[it] === plan.stops[it] }) return toast(R.string.mp10_shortest_same)
         val gain = Journey.straight(from, plan.stops) - Journey.straight(from, order)
         plan = Plan(plan.start, order)
-        MetroToast.show(context, context.getString(R.string.mp10_shortest_done, distanceText(gain, miles = miles)))
+        say(context.getString(R.string.mp10_shortest_done, distanceText(gain, miles = miles)))
     }
 
     /** The start and the end of the plan for a search of the extras, or null (with the question or the message already given) when one is missing or the switch is off. */
@@ -691,6 +700,21 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         times = found
     }
 
+    // The real time to Home and Work on the tiles of Saved (MG52): one request for each, once when the page opens, kept ten minutes; with the switch off the estimate stays.
+    val wayTimes = remember { WayTimes() }
+    var homeWork by remember { mutableStateOf(emptyMap<String, Double>()) }
+    LaunchedEffect(page, home, work, travel, tuning, servers) {
+        if (!on(MapsOption.ModeTimes) || page != MapsPage.Saved) { homeWork = emptyMap(); return@LaunchedEffect }
+        homeWork = emptyMap()
+        val start = here() ?: return@LaunchedEffect
+        for ((kind, place) in listOf("home" to home, "work" to work)) {
+            if (place == null) continue
+            val key = wayTimes.key(kind, travel, start, place)
+            val seconds = wayTimes.get(key) ?: netIo { MapsNet.routes(travel, listOf(start, place), "", servers)?.firstOrNull()?.let { Trip.seconds(it, travel, tuning) } }?.also { wayTimes.put(key, it) }
+            if (seconds != null) homeWork = homeWork + (kind to seconds)
+        }
+    }
+
     // The preview: the camera runs along the route, a little above the sheet; it stops when the route or the page changes.
     LaunchedEffect(animating) {
         if (!animating) return@LaunchedEffect
@@ -726,8 +750,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     fun navConfig() = NavConfig(servers, tuning, routeFlags, miles)
 
     /** The drive begins on the route in view, or, with [simulate], an imagined one at the speed chosen (no GPS, nothing leaves the phone). */
-    fun startNav(simulate: Boolean = false) {
-        val r = routes.getOrNull(routeIndex) ?: return
+    fun startNav(simulate: Boolean = false, route: Route? = null, mode: Travel = travel, stops: List<Place> = plan.stops) {
+        val r = route ?: routes.getOrNull(routeIndex) ?: return
         if (!simulate && !hasLocationPermission(context)) return ask()
         // A drive needs the precise position (MT63): with only the approximate one allowed, it is asked for again (Android lets the user upgrade it).
         if (!simulate && !Gps.precise(context)) { toast(R.string.mt3_need_precise); return ask() }
@@ -738,7 +762,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         dialog = null
         selected = null
         zoomClock[1] = 0L
-        NavSession.start(context, r, travel, plan.stops, navConfig(), simulate)
+        NavSession.start(context, r, mode, stops, navConfig(), simulate)
         if (!simulate && on(MapsOption.NavNotice) && android.os.Build.VERSION.SDK_INT >= 33 &&
             androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) notices.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -773,8 +797,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     // A drive that was running when the app was closed is taken up again.
     // After a crash during a drive (the mark of [NavCrash]) the map says so when it takes the drive up again (MT99).
     LaunchedEffect(Unit) { if (!NavSession.active && hasLocationPermission(context) && NavSession.restore(context, navConfig())) { follow = 2; toast(if (NavCrash.take(context)) R.string.mt4_crash_resumed else R.string.mp4_nav_resumed) } else NavCrash.take(context) }
-    LaunchedEffect(NavSession.tell) { NavSession.tell?.let { MetroToast.show(context, it); NavSession.tell = null } }
-    LaunchedEffect(NavSession.stopReached) { NavSession.stopReached?.let { MetroToast.show(context, context.getString(R.string.mp4_stop_reached, it)); NavSession.stopReached = null } }
+    LaunchedEffect(NavSession.tell) { NavSession.tell?.let { say(context.getString(it)); NavSession.tell = null } }
+    LaunchedEffect(NavSession.stopReached) { NavSession.stopReached?.let { say(context.getString(R.string.mp4_stop_reached, it)); NavSession.stopReached = null } }
 
     // The position and what follows it: the dot, the accuracy circle and the camera (which, in a drive, rests on the road, a little above the middle, turned the way
     // you go and zoomed by the speed and the next turn).
@@ -861,7 +885,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
             val list = withContext(Dispatchers.IO) { MapsFiles.importPlaces(text) }
             val fresh = list.filter { p -> favorites.none { it.same(p) } }
             if (fresh.isNotEmpty()) { favorites = favorites + fresh; store.setFavorites(favorites) }
-            MetroToast.show(context, context.getString(R.string.mp_imported_places, fresh.size))
+            say(context.getString(R.string.mp_imported_places, fresh.size))
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1035,7 +1059,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                 }
             }
             tracks = Tracks.list(context)
-            MetroToast.show(context, context.getString(R.string.mp4_imported_tracks, made))
+            say(context.getString(R.string.mp4_imported_tracks, made))
             if (big > 0) toast(R.string.mt_file_too_big)
         }
     }
@@ -1279,6 +1303,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                             onShareImage = { shareImage(place.name, "", place.name + "\n" + linkOf(place)) },
                                             onChange = { edited -> favorites = favorites.map { if (it.same(edited)) edited else it }; store.setFavorites(favorites) },
                                             onAround = { n -> nearby(n, place) },
+                                            onNear = { goTo(it); selected = it },
                                         ),
                                         onCopy = ::copy,
                                         onShare = { share(place.name + "\n" + linkOf(place)) },
@@ -1286,6 +1311,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                         transit = TransitSlot(tr.selected) { transitTouched() },
                                         lists = (favorites.map { it.category } + listIcons.keys).filter { it.isNotBlank() }.distinct().sortedBy { it.lowercase() }, voiceNotes = on(MapsOption.VoiceNote),
                                         mini = MiniTiles(map.tileProvider, MapFilters.filter(choice.style, look.contrast, tint, accent)), loading = place.kind == "pin" && address == null && on(MapsOption.Reverse),
+                                        nearSaved = remember(place, favorites) { store.favoritesNear(place.lat, place.lon, 1000.0, 6).filterNot { it.same(place) } },
                                     )
                                 }
                                 2 -> RouteSheetContent(
@@ -1367,7 +1393,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                             toast(tr.more.toggleAlarm(context, "last${t.start}", (first?.start ?: t.start), first?.line.orEmpty(), first?.start ?: t.start, first?.from?.name.orEmpty()))
                                         },
                                     ),
-                                    lead = { jr.carLeg?.let { PnrNote(it, jr.station, miles) } },
+                                    lead = { jr.carLeg?.let { car -> PnrNote(car, jr.station, miles) { startNav(route = car, mode = Travel.Car, stops = listOfNotNull(jr.station)) } } },
                                 ); JourneyTransitExtras(jr, tr.shown) { jr.dialog = JDialog.Costs } }
                                 5 -> HereContent(
                                     tr.more, miles,
@@ -1397,7 +1423,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                     GoActions(
                                         onPlan = { plan = it }, onTravel = { travel = it; store.travel = it; tr.select(false) },
                                         onOptions = { routeFlags = it.bits; store.routeFlags = it.bits },
-                                        onNeedsServer = { flag -> MetroToast.show(context, context.getString(R.string.mp3_own_server, RouteOptions.needs(flag))) },
+                                        onNeedsServer = { flag -> say(context.getString(R.string.mp3_own_server, RouteOptions.needs(flag))) },
                                         onCompute = { if (tr.selected) findTransit() else findRoutes() },
                                         onPickStart = { pick = Pick.Start; searchFor = ""; dialog = MapsDialog.Search },
                                         onPickStop = { pick = Pick.Stop; searchFor = ""; dialog = MapsDialog.Search },
@@ -1492,12 +1518,13 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                 lists = SavedLists(
                                     icons = listIcons, viewed = if (on(MapsOption.History)) viewed else emptyList(),
                                     onIcon = { name, icon -> store.setListIcon(name, icon); listIcons = store.listIcons() },
+                                    onRename = { old, new -> store.renameList(old, new).also { if (it) { favorites = store.favorites(); listIcons = store.listIcons() } } },
                                     onNew = { name -> store.setListIcon(name, "·"); listIcons = store.listIcons() },
                                     onDelete = { name -> store.removeList(name); listIcons = store.listIcons() },
                                     onShare = ::shareList,
                                     onReplace = { favorites = it; store.setFavorites(it) },
                                     onClearViewed = { store.clearViewed(); viewed = emptyList() },
-                                    travel = travel, tuning = tuning,
+                                    travel = travel, tuning = tuning, realTimes = homeWork,
                                 ),
                             )
                             TripsSection(jr) { t -> openTrip(t) }
@@ -1597,7 +1624,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                 }
             },
             onCacheLimit = { mb -> cacheMb = mb; store.cacheMb = mb; MapsTiles.configure(context, mb) },
-            onPurgeOld = { scope.launch { val n = withContext(Dispatchers.IO) { MapsTiles.purgeOld() }; cacheBytes = MapsTiles.cacheBytes(); MetroToast.show(context, context.getString(R.string.mp_cache_old_done, n)) } },
+            onPurgeOld = { scope.launch { val n = withContext(Dispatchers.IO) { MapsTiles.purgeOld() }; cacheBytes = MapsTiles.cacheBytes(); say(context.getString(R.string.mp_cache_old_done, n)) } },
             onClearCache = { runCatching { SqlTileWriter().purgeCache() }; cacheBytes = MapsTiles.cacheBytes(); toast(R.string.mp_cache_cleared) },
             onLink = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
             onClose = { dialog = null },
@@ -1629,7 +1656,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         null -> Unit
         JDialog.Ask -> JourneyAskDialog(onOn = { store.set(MapsOption.RouteExtras, true); options++; jr.dialog = null }, onClose = { jr.dialog = null })
         JDialog.Costs -> CostDialog(
-            jr, routes.getOrNull(routeIndex), tuning, if (routes.isEmpty()) tr.shown?.legs?.filter { it.onLine }?.map { it.agency }.orEmpty() else emptyList(), onClose = { jr.dialog = null },
+            jr, routes.getOrNull(routeIndex), tuning, if (routes.isEmpty()) tr.shown?.legs?.filter { it.onLine }?.map { it.agency }.orEmpty() else emptyList(),
+            lines = if (routes.isEmpty()) tr.shown?.legs?.filter { it.onLine }?.map { it.agency to it.line }.orEmpty() else emptyList(), onClose = { jr.dialog = null },
         )
         JDialog.Stops -> StopsDialog(
             jr, miles,

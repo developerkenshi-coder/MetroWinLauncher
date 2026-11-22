@@ -499,10 +499,9 @@ private fun StopLine(stop: TStop, at: Long, delayMin: Int, a: TransitActions, co
 /** The question when the place of the selector is touched and the switch is off: what it sends and to whom, and the button that turns it on. */
 @Composable
 internal fun TransitAskDialog(onOn: () -> Unit, onClose: () -> Unit) {
-    Panel(onClose, stringResource(R.string.mp3_transit)) {
+    Panel(onClose, stringResource(R.string.mp3_transit), PanelAction(stringResource(R.string.mp5_turn_on), "maps:transit:on") { onOn() }) {
         PageNote(stringResource(R.string.mp5_ask))
         TransitCredit()
-        Wide(stringResource(R.string.mp5_turn_on), ButtonRole.Primary, "maps:transit:on") { onOn() }
     }
 }
 

@@ -16,12 +16,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.rememberCoroutineScope
+import com.metrowin.launcher.ui.theme.LocalReduceMotion
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -95,20 +99,28 @@ private fun DrawScope.route(accent: Color, d: Float) {
 /** The three cards of the first start (MG90): a picture, the words, and one square for each card, the one in view in the accent. */
 @Composable
 internal fun GuideDialog(onClose: () -> Unit) {
-    var step by remember { mutableIntStateOf(0) }
     val texts = listOf(R.string.mp2_guide_1, R.string.mp2_guide_2, R.string.mp2_guide_3)
+    // The cards are a pager: a swipe turns one, "Next" does the same.
+    val pager = rememberPagerState { texts.size }
+    val scope = rememberCoroutineScope()
+    val reduced = LocalReduceMotion.current
+    val step = pager.currentPage
     val accent = LocalAccent.current
     DialogFrame(onCancel = onClose, title = stringResource(R.string.mp2_guide)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            GuideArt(step)
-            MetroText(stringResource(texts[step]), size = 20.sp, maxLines = Int.MAX_VALUE, modifier = Modifier.testTag("maps:guide:text"))
+            HorizontalPager(pager, Modifier.fillMaxWidth().testTag("maps:guide:pager"), beyondViewportPageCount = 0, verticalAlignment = Alignment.Top) { page ->
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GuideArt(page)
+                    MetroText(stringResource(texts[page]), size = 20.sp, maxLines = Int.MAX_VALUE, modifier = Modifier.testTag("maps:guide:text"))
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 texts.indices.forEach { Box(Modifier.size(10.dp).background(if (it == step) accent else LocalMetroColors.current.subtle.copy(alpha = 0.4f))) }
                 PageNote("${step + 1} / ${texts.size}", Modifier.padding(start = 6.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetroButton(stringResource(if (step < texts.lastIndex) R.string.mp2_next else R.string.mp2_done), Modifier.weight(1f).testTag("maps:guide:next"), ButtonRole.Primary) {
-                    if (step < texts.lastIndex) step++ else onClose()
+                    if (step < texts.lastIndex) scope.launch { if (reduced) pager.scrollToPage(step + 1) else pager.animateScrollToPage(step + 1) } else onClose()
                 }
                 if (step < texts.lastIndex) MetroButton(stringResource(R.string.mp2_skip), Modifier.weight(1f).testTag("maps:guide:skip")) { onClose() }
             }

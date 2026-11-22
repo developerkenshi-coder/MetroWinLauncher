@@ -57,6 +57,44 @@ object Journey {
     /** The point at 60% of the straight way from the start to the end: where a Park and Ride station is looked for, on the way and not at the arrival. */
     fun stationSpot(from: Place, to: Place): Pair<Double, Double> = from.lat + (to.lat - from.lat) * 0.6 to from.lon + (to.lon - from.lon) * 0.6
 
+    /** How many stations a Park and Ride tries (each one is a request by car and a request of public transport, made once when the user asks). */
+    const val STATIONS = 3
+
+    /** How far from the start-to-end line a station may be, in meters, to be "on the way". */
+    private const val CORRIDOR = 3000.0
+
+    /** The half-side in meters of the box in which the stations are looked for: 5 km, more for a long way (15 km at most), around the point at 60% of the way. */
+    fun stationRadius(from: Place, to: Place) = (Geo.distance(from.lat, from.lon, to.lat, to.lon) * 0.25).coerceIn(5000.0, 15000.0)
+
+    /**
+     * The stations inside the corridor along the straight way from [from] to [to] (a station is on the way when it is within [CORRIDOR] of the line and between 20% and 92% of it,
+     * more than 1 km from the end and 500 m from the start), the ones nearest the line and the 60% point first, [max] at most; two within 400 m of each other are one (the platforms of a station).
+     * shortcut: the line is straight, not the road; a road that bends far from it may miss a good station, upgrade with the route of the car if that shows.
+     */
+    fun corridor(stations: List<Place>, from: Place, to: Place, max: Int = STATIONS): List<Place> {
+        val k = 111_000.0
+        val cosLat = Math.cos(Math.toRadians(from.lat))
+        val dx = (to.lon - from.lon) * cosLat * k
+        val dy = (to.lat - from.lat) * k
+        val total = Math.hypot(dx, dy)
+        if (total < 2000.0) return emptyList()
+        class Scored(val place: Place, val score: Double)
+        val kept = stations.mapNotNull { p ->
+            val px = (p.lon - from.lon) * cosLat * k
+            val py = (p.lat - from.lat) * k
+            val t = (px * dx + py * dy) / (total * total)
+            val off = Math.abs(px * dy - py * dx) / total
+            if (t !in 0.2..0.92 || off > CORRIDOR || Geo.distance(p.lat, p.lon, to.lat, to.lon) <= 1000 || Geo.distance(p.lat, p.lon, from.lat, from.lon) <= 500) null
+            else Scored(p, off + Math.abs(t - 0.6) * total * 0.5)
+        }.sortedBy { it.score }
+        val out = ArrayList<Place>()
+        for (c in kept) if (out.size < max && out.none { Geo.distance(it.lat, it.lon, c.place.lat, c.place.lon) < 400 }) out.add(c.place)
+        return out
+    }
+
+    /** Of the arrival times of the stations tried (null where there was no trip) the position of the earliest, or null when there is none. */
+    fun earliest(arrivals: List<Long?>): Int? = arrivals.withIndex().filter { it.value != null }.minByOrNull { it.value!! }?.index
+
     /** The box (west, south, east, north) of [meters] around a point. */
     fun box(lat: Double, lon: Double, meters: Double): DoubleArray {
         val dLat = meters / 111_000.0
@@ -115,6 +153,25 @@ object Journey {
     /** One ticket for each agency of the trip, at the amount the user wrote for it (an agency with none counts nothing). */
     fun tickets(agencies: List<String>, fares: Map<String, Double>): Double = agencies.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sumOf { fares[it] ?: 0.0 }
 
+    /** The key of the price of one line of an agency in the fares of the store (the key of the agency alone is the price of the others of that agency). */
+    fun lineKey(agency: String, line: String) = agency.trim() + "|" + line.trim()
+
+    /**
+     * The tickets of a trip, each ride an (agency, line): a line that has a price of its own counts it (each line once), and the lines of an agency with none share the price of the agency, counted
+     * once. With no price for a line this is [tickets] of the agencies.
+     */
+    fun ticketsFor(rides: List<Pair<String, String>>, fares: Map<String, Double>): Double = rides.map { it.first.trim() to it.second.trim() }.filter { it.first.isNotEmpty() }.distinct().groupBy { it.first }.entries.sumOf { (agency, lines) ->
+        val own = lines.mapNotNull { fares[lineKey(agency, it.second)] }
+        own.sum() + if (own.size < lines.size) fares[agency] ?: 0.0 else 0.0
+    }
+
+    /** The key under which the tolls the user declared for a route are kept: its two ends to 3 decimals (about 100 m), so the same way driven again finds them. */
+    fun tollKey(route: Route): String? {
+        val a = route.points.firstOrNull() ?: return null
+        val b = route.points.last()
+        return String.format(java.util.Locale.ROOT, "%.3f,%.3f>%.3f,%.3f", a.first, a.second, b.first, b.second)
+    }
+
     // --- stops on the way
 
     /** The points of a line every [everyMeters] (the first at that distance, none past the end), [max] at most: where to look for a stop (#19). */
@@ -154,10 +211,10 @@ object Trips {
 
     fun file(dir: File, at: Long) = File(dir, "trip_$at.json")
 
-    fun save(dir: File, trip: SavedTrip): Boolean = runCatching {
+    fun save(dir: File, trip: SavedTrip, seal: Boolean = false): Boolean = runCatching {
         dir.mkdirs()
         // Written beside and renamed (MT38): a trip is whole or it is the one before.
-        check(AtomicText.write(file(dir, trip.at), encode(trip)))
+        check(SealedFiles.write(file(dir, trip.at), encode(trip), seal))
         // The oldest go when there are many.
         dir.listFiles { f -> f.name.startsWith("trip_") }?.sortedByDescending { it.name.removePrefix("trip_").removeSuffix(".json").toLongOrNull() ?: 0L }?.drop(KEEP)?.forEach { it.delete() }
         true
@@ -165,7 +222,7 @@ object Trips {
 
     /** The trips of the folder, the newest first; a file that cannot be read is skipped. */
     fun list(dir: File): List<SavedTrip> = (dir.listFiles { f -> f.name.startsWith("trip_") && f.name.endsWith(".json") } ?: emptyArray())
-        .mapNotNull { f -> runCatching { decode(f.readText()) }.getOrNull() }.sortedByDescending { it.at }
+        .mapNotNull { f -> runCatching { decode(SealedFiles.read(f)!!) }.getOrNull() }.sortedByDescending { it.at }
 
     fun delete(dir: File, at: Long) = file(dir, at).delete()
 }

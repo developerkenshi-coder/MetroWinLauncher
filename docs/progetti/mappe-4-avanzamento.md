@@ -459,3 +459,39 @@ Verdi `*Fd*`, `*Fdroid*`, `*Settings*`, `*TranslationsTest`, `*MiniInfo*`, `*Min
 - Le Opzioni (finestra) ora sono lunghe: 7 gruppi con descrizione.
 - Il QR non è stato letto con una fotocamera vera.
 - Nel tema chiaro e nel tour non c'è prova a schermo (c'è il test di adattamento).
+
+## P1 Chiusura dei «parziali» di Mappe
+
+File nuovo: `app/src/test/java/com/metrowin/launcher/MapsP1Test.kt` (30 prove). Cambiati: `MapsData.kt` (`renameList`, `toll`/`setToll`, `currency`, `changeSealing`), `MapsSafe.kt` (`SealedFiles`), `MapsTracks.kt`, `TrackService.kt`, `MapsJourney.kt`, `MapsJourneyUi.kt`, `MapsListsUi.kt`, `MapsPages.kt` (`WayTimes`, `RenameList`), `MapsSheet.kt`, `MapsGuide.kt`, `MapsLayers.kt` (`PressMarker`), `MapsDialogs.kt` (`Panel` con `PanelAction`), `MapsNav.kt`, `MapsSupport.kt` (`ToastQueue`), `MapsScreen.kt`.
+
+| Voce | Stato | Note |
+|---|---|---|
+| 1 Funzione 5, rinomina lista | fatta | `MapsStore.renameList`: sposta luoghi e segno (il segno nuovo si scrive per primo), rifiuta nome vuoto o già preso (senza badare alle maiuscole; solo cambiare le maiuscole è ammesso). Pulsante «Rinomina» nella lista aperta. Provata a schermo (lista vuota «To try» → «Vacanza») |
+| 2 MT42 alleggerisci traccia | fatta | «Semplifica» c'era (copia nuova, originale intatto). Aggiunto «Sostituisci l'originale» con conferma («L'originale va perso: N punti diventano M»): `MapsTracks.replace` scrive il file accanto e lo rinomina; mai sulla registrazione in corso. Forma: ogni punto originale entro la tolleranza dalla nuova linea (test) |
+| 3 MT45 tracce e viaggi cifrati | fatta | `EncryptSpecial` ora copre anche tracce e viaggi (`enc1:` + testo, `SealedFiles`). Il cambio controlla ogni file (si fa e si rilegge) prima di scrivere; poi file per file, ciascuno atomico. I lettori prendono le due forme, quindi uno stop a metà non nasconde nulla. Chiave persa o Keystore che fallisce: nulla cambia e l'opzione resta com'era. La registrazione in corso non si tocca: si cifra alla fine. Spenta di base. Testo dell'opzione e «i» aggiornati in 6 lingue |
+| 4 MT41 indice a griglia | fatta | `favoritesNear` ora nella scheda del luogo: «Nei dintorni» mostra i tuoi luoghi salvati entro 1 km (max 6, i più vicini prima; tocco = va al luogo). Provata a schermo («Cortile del Palazzo Reale · 208 m») |
+| 5 Funzione 13 Park and Ride | fatta | stazioni nel corridoio della retta (entro 3 km dalla linea, fra 20% e 92%, > 1 km dall'arrivo, > 500 m dalla partenza; binari a meno di 400 m = una); si provano le 3 migliori (vicine alla linea e al 60%): percorso in auto + viaggio Transitous per ciascuna, si tiene quella che arriva prima. Tetto: 1 ricerca stazioni + 3 + 3 richieste, una volta per tocco. Il tratto in auto resta disegnato e ha il pulsante «Guida fino alla stazione» (navigazione vera con `NavSession`, destinazione la stazione; il foglio dei viaggi torna a fine guida). **Non provata a schermo**: dalla pagina Vai con un piano, il foglio del percorso nasconde la barra e non ho trovato un modo affidabile con adb di arrivare al pulsante; provate le parti pure (corridoio, scelta) |
+| 6 Funzione 18 costo | fatta | biglietto per linea (chiave `azienda|linea`; il prezzo della linea vale al posto di quello dell'azienda, le altre linee dell'azienda dividono il prezzo dell'azienda, una volta); pedaggi ricordati per strada (estremi a 3 decimali, ultime 30); valuta = testo libero di 4 caratteri, mai conversioni. Provata a schermo la parte in auto (pedaggio 5 → «Cost: 5.00 CHF»); la parte mezzi solo nei test |
+| 7 Funzione 52 / MG52 | fatta | con `ModeTimes` acceso, aprendo Salvati: un percorso OSRM per Casa e uno per Lavoro, tenuti 10 minuti (`WayTimes`, chiave modo+posizione a ~100 m); senza, resta «≈». Nessun ciclo. Il tocco sul riquadro apre il luogo (nessuna richiesta in più). Provata a schermo (tempo senza «≈») |
+| 8 MG55 striscia di lettere | fatta | bersagli da 48 dp (larghezza e altezza), spaziati in modo uniforme lungo la lista (ogni lettera ha intestazione e almeno un luogo, ≈ 100 dp, quindi le lettere entrano sempre) |
+| 9 MG72 notte | fatta | con `Dim` e la guida accesa, la finestra di Mappe chiede 0,1 di notte (dal tramonto vero) e 0,2 di giorno (`WindowManager.LayoutParams.screenBrightness`, nessun permesso, nessuna impostazione del sistema); «i» di `Dim` aggiornato |
+| 10 MG90 guida | fatta | `HorizontalPager`: si scorre o si preme «Avanti» (senza animazione con «riduci animazioni»). Provata a schermo |
+| 11 MG93 pressione | fatta | `PressMarker` (sottoclasse di `Marker`): rientra all'88% verso il suo punto mentre il dito è sopra, come i risultati. Tutti i marker passano da `OverlayEnv.marker`. Non verificata a schermo (effetto di 140 ms) |
+| 12 MG44 coda toast | fatta | `ToastQueue` in Mappe: un messaggio per volta (2,5 s), lo stesso due volte di fila è uno, al massimo 4 in attesa. Il toast condiviso non è toccato; restano fuori i toast mostrati direttamente da servizi e altri file |
+| 12 MG45 pulsanti affiancati | fatta | `Panel` accetta una `PanelAction`: azione e «Chiudi» affiancati (uno sopra l'altro sopra 1,15 di scala del testo). Usata in: servizi, modifica luogo, salva viaggio, posizione spenta, mezzi (chiedi), extra del percorso. Gli altri dialoghi hanno più di due azioni. Provata a schermo (mezzi) |
+| 13 MG11 sfocatura nel pizzico | non fatta | sfocare a ogni fotogramma del pizzico costa a ogni frame e non esiste una strada a costo zero: resta solo ai pulsanti di zoom |
+| 14 MT59/MT58 map-matching | non fatta | il servizio `match` dell'OSRM pubblico esiste (risponde), ma servirebbe mandare la traccia GPS a un server di terzi durante la guida (⚠, nuova opzione, tetto, lettore della risposta) e non risolve da solo le strade parallele senza la rete delle strade: `NavMath.match` già usa direzione e avanzamento. Servirebbe la rete delle strade |
+| 14 MT72 strada chiusa | non fatta | invariata: l'OSRM non ha `exclude` per punto o area; servirebbe un server proprio |
+
+### Scelte
+- Nessuna opzione nuova (valuta e pedaggi sono valori in `MapsStore`, non interruttori); le «i» di `EncryptSpecial`, `ModeTimes` e `Dim` sono più lunghe, in 6 lingue; `docs/impostazioni-mappa.md` e `docs/tecnico-mappe.md` aggiornati (tetti di rete, dati sul telefono).
+- La cifratura non dipende dall'opzione in lettura: un file si legge sempre in entrambe le forme.
+- Park and Ride: tetto di 7 richieste, scelta per primo arrivo e non per numero di linee (si vede l'effetto vero sul tragitto dell'utente).
+
+### Test
+Verdi `*Maps*`, `*Settings*`, `*TranslationsTest` (3694 prove: 26 rosse solo per una mia prova di adattamento che premeva «Applica» senza attendere la comparsa del campo, corretta e rieseguita sulle classi `MapsFitEn1Test`, `MapsFitIt2Test`, `MapsFitDe13Test`). Nuovi: `MapsP1Test` (30), in `MapsFitTest` 10 prove × 25 classi (lingue e grandezze): rinomina (anche nome già preso), dintorni con luoghi salvati, costi per linea con valuta, costo in auto con valuta, Park and Ride con pulsante, posizione spenta, modifica luogo, servizi, tempi veri in Salvati. Provati a schermo sull'emulatore: 1, 4, 6 (auto), 7, 10 e la coppia di pulsanti dei mezzi; 5 non provato (vedi sopra).
+
+### Rischi aperti
+- `PressMarker` e la coda dei toast non hanno prova a schermo.
+- La cifratura dei file usa la chiave Keystore reale solo sul telefono: nei test c'è un cifrario finto.
+- Il foglio di Mappe con un luogo salvato mostra a volte per un istante la mini mappa sotto il titolo durante il trascinamento (già prima di P1, non toccato).

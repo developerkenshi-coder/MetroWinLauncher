@@ -228,6 +228,9 @@ internal object NavMath {
         else -> Gps(1000, 0f)
     }
 
+    /** The brightness the window of the map asks for during a drive: the system's (-1) when the option is off, 0.2 with it, 0.1 at night. */
+    fun brightness(dim: Boolean, night: Boolean): Float = if (!dim) -1f else if (night) 0.1f else 0.2f
+
     /** Night: from the true sunset to the true sunrise where the phone is (or where the map was last looked at); with no place at all, by the clock of the phone, 19:00 to 06:00. */
     fun night(nowMs: Long, lat: Double?, lon: Double?, hour: Int) = if (lat == null || lon == null) hour >= 19 || hour < 6 else !Sun.isDay(nowMs, lat, lon)
 

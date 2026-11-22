@@ -22,6 +22,41 @@ object KeystoreSealer : Sealer {
 }
 
 /**
+ * The tracks and the trips sealed like Home and Work (MT45): a file is plain or "enc1:" and the sealed text, and every reader takes both, so a change that stops halfway never hides a file.
+ * A change is checked first (each file made and read back before any is written) and then done file by file, each in one atomic step.
+ */
+internal object SealedFiles {
+    const val MARK = "enc1:"
+
+    /** True when the switch of the sealing is on (read from the file of the options, so the service of the recording needs no store). */
+    fun wanted(context: Context) = com.metrowin.launcher.data.Prefs.open(context, "metrowin_maps").getBoolean("opt_" + MapsOption.EncryptSpecial.key, false)
+
+    fun isSealed(file: File): Boolean = runCatching { file.inputStream().use { s -> ByteArray(MARK.length).let { b -> s.read(b) == b.size && String(b, Charsets.US_ASCII) == MARK } } }.getOrDefault(false)
+
+    /** The text of the file, opened when it is sealed; null when it cannot be read or the key does not open it. */
+    fun read(file: File, sealer: Sealer = KeystoreSealer): String? = runCatching { file.readText().let { if (it.startsWith(MARK)) sealer.open(it.removePrefix(MARK)) else it } }.getOrNull()
+
+    /** [text] written whole; sealed when [seal] (and when the Keystore fails the text is kept plain rather than lost). */
+    fun write(file: File, text: String, seal: Boolean, sealer: Sealer = KeystoreSealer): Boolean =
+        AtomicText.write(file, if (seal) sealer.seal(text)?.let { MARK + it } ?: text else text)
+
+    /** The text [file] must have in the form [seal] asks for, read back to be the same; null when that cannot be done. */
+    private fun next(file: File, seal: Boolean, sealer: Sealer): String? {
+        val plain = read(file, sealer) ?: return null
+        if (!seal) return plain
+        val text = sealer.seal(plain)?.let { MARK + it } ?: return null
+        return text.takeIf { sealer.open(it.removePrefix(MARK)) == plain }
+    }
+
+    /** The files to the form [seal] says, true when all are; false when one cannot (a lost key, a failing Keystore): then none is touched, or only the first ones of a write that failed, all still readable. */
+    fun change(files: List<File>, seal: Boolean, sealer: Sealer = KeystoreSealer): Boolean {
+        val todo = files.filter { it.isFile && isSealed(it) != seal }
+        if (todo.any { next(it, seal, sealer) == null }) return false
+        return todo.all { f -> next(f, seal, sealer)?.let { AtomicText.write(f, it) } == true }
+    }
+}
+
+/**
  * A copy of the saved places, the lists, the saved routes and Home and Work in one file (MT39), with a sum to know that the file is whole, and a preview before it is applied.
  * Restoring adds to what is there: a place that is already saved (same point), a route with the same time, a sign of a list or a name that exists, is not touched, and Home and Work are
  * taken only when they are not set. Nothing the user has is removed or replaced.

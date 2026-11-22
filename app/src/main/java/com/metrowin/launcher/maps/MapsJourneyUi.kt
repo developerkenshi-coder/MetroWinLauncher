@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +69,7 @@ internal class JourneyState(private val store: MapsStore, context: Context) {
     var station by mutableStateOf<Place?>(null)
     var fares by mutableStateOf(store.fares())
     var toll by mutableStateOf("")
+    var currency by mutableStateOf(store.currency)
     var stopKind by mutableStateOf(Nearby.Fuel)
     var stopEvery by mutableIntStateOf(100)
     var stops by mutableStateOf<List<StopHit>?>(null)
@@ -80,7 +82,20 @@ internal class JourneyState(private val store: MapsStore, context: Context) {
 
     fun setFare(agency: String, text: String) { store.setFare(agency, text); fares = store.fares() }
 
-    fun saveTrip(trip: SavedTrip): Boolean = Trips.save(dir, trip).also { trips = Trips.list(dir) }
+    /** An amount as the costs show it: two decimals, then the currency the user chose (none: the number alone). */
+    fun money(v: Double) = plain(v) + if (currency.isBlank()) "" else " $currency"
+
+    /** An amount for a field the user edits: the number alone. */
+    fun plain(v: Double) = String.format(Locale.getDefault(), "%.2f", v)
+
+    fun changeCurrency(text: String) { store.currency = text; currency = store.currency }
+
+    /** The tolls declared the last time for this way (the same way driven again finds them), when none are written now. */
+    fun loadToll(route: Route) { if (toll.isBlank()) Journey.tollKey(route)?.let { toll = store.toll(it) } }
+
+    fun changeToll(route: Route, text: String) { toll = text; Journey.tollKey(route)?.let { store.setToll(it, text) } }
+
+    fun saveTrip(trip: SavedTrip): Boolean = Trips.save(dir, trip, store.on(MapsOption.EncryptSpecial)).also { trips = Trips.list(dir) }
 
     fun deleteTrip(trip: SavedTrip) { Trips.delete(dir, trip.at); trips = Trips.list(dir); deleted = trip }
 
@@ -97,30 +112,38 @@ internal class JourneyState(private val store: MapsStore, context: Context) {
         JourneyResult(Journey.parkAndWalk(car, foot, spot, tune), spot = spot)
     }
 
-    /** By car to a railway station on the way, then public transport from there to the end (#13): the car stretch is kept in [carLeg], the trips go in [tr]. */
+    /**
+     * By car to a railway station on the way, then public transport from there to the end (#13): the car stretch is kept in [carLeg], the trips go in [tr]. The stations are those inside
+     * the corridor of the way ([Journey.corridor], at most [Journey.STATIONS]); each one is tried (the car to it, the trips from it at the time you would arrive) and the one that gets
+     * you to the end first, the best connected, is kept. One request to find the stations, then two for each station tried: at most seven, once, when the user asks.
+     */
     suspend fun parkRide(
         context: Context, servers: MapsServers, tune: RouteTuning, language: String, name: String, start: Place, end: Place, exclude: String, profile: String, tr: TransitSession,
     ): JourneyResult {
         val spot = Journey.stationSpot(start, end)
-        val picked = netIo {
-            val stations = MapsNet.inArea(Journey.box(spot.first, spot.second, 5000.0), "railway=station", language, name, servers) ?: return@netIo null to failed()
-            val station = stations.firstOrNull { Geo.distance(it.lat, it.lon, end.lat, end.lon) > 1000 && Geo.distance(it.lat, it.lon, start.lat, start.lon) > 500 }
-                ?: return@netIo null to failed(R.string.mp10_no_station)
-            val car = MapsNet.routes(Travel.Car, listOf(start, station), exclude, servers, profile)?.firstOrNull()?.let { Trip.timed(it, Travel.Car, tune) }
-                ?: return@netIo null to failed()
-            (station to car) to null
+        val stations = netIo { MapsNet.inArea(Journey.box(spot.first, spot.second, Journey.stationRadius(start, end)), "railway=station", language, name, servers) } ?: return failed()
+        val tried = Journey.corridor(stations, start, end)
+        if (tried.isEmpty()) return failed(R.string.mp10_no_station)
+        class Option(val station: Place, val car: Route, val plan: TPlan)
+        val options = ArrayList<Option>()
+        var error = R.string.mp10_no_station
+        for (station in tried) {
+            val car = netIo { MapsNet.routes(Travel.Car, listOf(start, station), exclude, servers, profile)?.firstOrNull()?.let { Trip.timed(it, Travel.Car, tune) } }
+            if (car == null) { error = R.string.mp_route_failed; continue }
+            tr.time = System.currentTimeMillis() + (car.seconds * 1000).toLong()
+            tr.arriveBy = false
+            val err = tr.search(context, servers, station, end, tune.walkKmh)
+            tr.time = null
+            val plan = tr.plan
+            if (err != null || plan == null) { if (err != null) error = err; continue }
+            options.add(Option(station, car, plan))
         }
-        val (found, error) = picked
-        if (found == null) return error!!
-        val (station, car) = found
-        tr.time = System.currentTimeMillis() + (car.seconds * 1000).toLong()
-        tr.arriveBy = false
-        val err = tr.search(context, servers, station, end, tune.walkKmh)
-        tr.time = null
-        if (err != null) return failed(err)
-        carLeg = car
-        this.station = station
-        return JourneyResult(car, spot = station)
+        val best = Journey.earliest(options.map { o -> o.plan.itins.minOfOrNull { it.end } })?.let { options[it] } ?: return failed(error)
+        // The search that ran last is not always the best one: the screen shows the best.
+        tr.from = best.station; tr.to = end; tr.plan = best.plan; tr.index = 0; tr.detail = false
+        carLeg = best.car
+        this.station = best.station
+        return JourneyResult(best.car, spot = best.station)
     }
 
     /** The arrival going each way when leaving [delayMin] minutes from now (#17): no traffic is guessed, the time is the one of the server. */
@@ -152,7 +175,6 @@ internal class JourneyState(private val store: MapsStore, context: Context) {
     }
 }
 
-private fun money(v: Double) = String.format(Locale.getDefault(), "%.2f", v)
 
 // --- the page Go
 
@@ -235,7 +257,8 @@ internal fun ColumnScope.JourneyRouteExtras(jr: JourneyState, route: Route, trav
             PageNote(stringResource(R.string.mp10_road_missing))
         }
     }
-    if (travel == Travel.Car) Journey.carCost(route.meters, tuning, Journey.amount(jr.toll) ?: 0.0)?.let { PageNote(stringResource(R.string.mp10_cost_total, money(it)), Modifier.testTag("maps:cost:total")) }
+    if (travel == Travel.Car) LaunchedEffect(route) { jr.loadToll(route) }
+    if (travel == Travel.Car) Journey.carCost(route.meters, tuning, Journey.amount(jr.toll) ?: 0.0)?.let { PageNote(stringResource(R.string.mp10_cost_total, jr.money(it)), Modifier.testTag("maps:cost:total")) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PageChip(stringResource(R.string.mp10_cost), false, "maps:cost") { a.onCost() }
         if (travel == Travel.Car) PageChip(stringResource(R.string.mp10_stops), false, "maps:stops") { a.onStops() }
@@ -249,45 +272,57 @@ internal fun ColumnScope.JourneyRouteExtras(jr: JourneyState, route: Route, trav
 @Composable
 internal fun ColumnScope.JourneyTransitExtras(jr: JourneyState, itin: TItin?, onCost: () -> Unit) {
     if (itin == null) return
-    val agencies = itin.legs.filter { it.onLine }.map { it.agency }
-    val total = Journey.tickets(agencies, jr.fares)
-    if (total > 0) PageNote(stringResource(R.string.mp10_cost_total, money(total)), Modifier.testTag("maps:cost:total"))
+    val total = Journey.ticketsFor(itin.legs.filter { it.onLine }.map { it.agency to it.line }, jr.fares)
+    if (total > 0) PageNote(stringResource(R.string.mp10_cost_total, jr.money(total)), Modifier.testTag("maps:cost:total"))
     PageChip(stringResource(R.string.mp10_cost), false, "maps:cost:transit") { onCost() }
 }
 
 /** At the top of the trips of a Park and Ride: the stretch by car that comes first. */
 @Composable
-internal fun ColumnScope.PnrNote(car: Route, station: Place?, miles: Boolean) {
+internal fun ColumnScope.PnrNote(car: Route, station: Place?, miles: Boolean, onDrive: (() -> Unit)? = null) {
     val context = LocalContext.current
     PageNote(stringResource(R.string.mp10_pnr_note, station?.name.orEmpty(), distanceText(car.meters, miles = miles), durationText(context, car.seconds)), Modifier.testTag("maps:pnr"))
+    // The car stretch is a route of its own: the drive can follow it to the station.
+    if (onDrive != null) Wide(stringResource(R.string.mp10_pnr_drive), tag = "maps:pnr:drive") { onDrive() }
 }
 
 // --- windows
 
 @Composable
 internal fun JourneyAskDialog(onOn: () -> Unit, onClose: () -> Unit) {
-    Panel(onClose, stringResource(R.string.mp10_extras_title)) {
+    Panel(onClose, stringResource(R.string.mp10_extras_title), PanelAction(stringResource(R.string.mp5_turn_on), "maps:extras:on") { onOn() }) {
         PageNote(stringResource(R.string.mp10_ask))
-        Wide(stringResource(R.string.mp5_turn_on), ButtonRole.Primary, "maps:extras:on") { onOn() }
     }
 }
 
-/** The cost of the trip (#18): by car the fuel (from the numbers of the route) and the tolls the user writes; by public transport a price for each agency, kept. */
+/**
+ * The cost of the trip (#18): by car the fuel (from the numbers of the route) and the tolls the user writes (kept for that way); by public transport a price for each agency and, if the user
+ * wants, for each line ([lines], the agency and the line of each ride), kept; and the currency written after the amounts (a few characters, no conversion).
+ */
 @Composable
-internal fun CostDialog(jr: JourneyState, route: Route?, tuning: RouteTuning, agencies: List<String>, onClose: () -> Unit) {
+internal fun CostDialog(jr: JourneyState, route: Route?, tuning: RouteTuning, agencies: List<String>, lines: List<Pair<String, String>> = emptyList(), onClose: () -> Unit) {
     Panel(onClose, stringResource(R.string.mp10_cost_title)) {
         if (agencies.isNotEmpty()) {
-            agencies.map { it.trim() }.filter { it.isNotEmpty() }.distinct().forEach { name ->
-                var text by remember(name) { mutableStateOf(jr.fares[name]?.let { money(it) } ?: "") }
+            val names = agencies.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            names.forEach { name ->
+                var text by remember(name) { mutableStateOf(jr.fares[name]?.let { jr.plain(it) } ?: "") }
                 MetroTextField(text, { text = it.take(8); jr.setFare(name, text) }, stringResource(R.string.mp10_cost_ticket, name), Modifier.fillMaxWidth().testTag("maps:cost:fare"), keyboardType = KeyboardType.Decimal)
             }
-            PageNote(stringResource(R.string.mp10_cost_total, money(Journey.tickets(agencies, jr.fares))))
+            // A line may cost more or less than the rest of its agency: its price, when written, counts instead.
+            lines.map { it.first.trim() to it.second.trim() }.filter { it.first.isNotEmpty() && it.second.isNotEmpty() }.distinct().forEach { (agency, line) ->
+                val key = Journey.lineKey(agency, line)
+                var text by remember(key) { mutableStateOf(jr.fares[key]?.let { jr.plain(it) } ?: "") }
+                MetroTextField(text, { text = it.take(8); jr.setFare(key, text) }, stringResource(R.string.mp10_cost_ticket_line, line, agency), Modifier.fillMaxWidth().testTag("maps:cost:fare:line"), keyboardType = KeyboardType.Decimal)
+            }
+            PageNote(stringResource(R.string.mp10_cost_total, jr.money(Journey.ticketsFor(lines.ifEmpty { names.map { it to "" } }, jr.fares))))
         } else if (route != null) {
-            if (tuning.litersPer100 > 0 && tuning.price > 0) PageNote(stringResource(R.string.mp10_cost_fuel, money(Trip.liters(route.meters, tuning) * tuning.price)))
+            LaunchedEffect(route) { jr.loadToll(route) }
+            if (tuning.litersPer100 > 0 && tuning.price > 0) PageNote(stringResource(R.string.mp10_cost_fuel, jr.money(Trip.liters(route.meters, tuning) * tuning.price)))
             else PageNote(stringResource(R.string.mp10_cost_fuel_missing))
-            MetroTextField(jr.toll, { jr.toll = it.take(8) }, stringResource(R.string.mp10_cost_toll), Modifier.fillMaxWidth().testTag("maps:cost:toll"), keyboardType = KeyboardType.Decimal)
-            Journey.carCost(route.meters, tuning, Journey.amount(jr.toll) ?: 0.0)?.let { PageNote(stringResource(R.string.mp10_cost_total, money(it))) }
+            MetroTextField(jr.toll, { jr.changeToll(route, it.take(8)) }, stringResource(R.string.mp10_cost_toll), Modifier.fillMaxWidth().testTag("maps:cost:toll"), keyboardType = KeyboardType.Decimal)
+            Journey.carCost(route.meters, tuning, Journey.amount(jr.toll) ?: 0.0)?.let { PageNote(stringResource(R.string.mp10_cost_total, jr.money(it))) }
         }
+        MetroTextField(jr.currency, { jr.changeCurrency(it) }, stringResource(R.string.mp10_cost_currency), Modifier.fillMaxWidth().testTag("maps:cost:currency"))
         PageNote(stringResource(R.string.mp10_cost_note))
     }
 }
@@ -324,10 +359,9 @@ internal fun StopsDialog(jr: JourneyState, miles: Boolean, onFind: (Nearby, Doub
 internal fun SaveTripDialog(defaultName: String, onSave: (String, String) -> Unit, onClose: () -> Unit) {
     var name by remember { mutableStateOf(defaultName) }
     var note by remember { mutableStateOf("") }
-    Panel(onClose, stringResource(R.string.mp10_trip_save)) {
+    Panel(onClose, stringResource(R.string.mp10_trip_save), PanelAction(stringResource(R.string.mp10_trip_save), "maps:trip:ok") { onSave(name.trim().ifBlank { defaultName }, note.trim()) }) {
         MetroTextField(name, { name = it.take(60) }, stringResource(R.string.mp10_trip_name), Modifier.fillMaxWidth().testTag("maps:trip:name"))
         MetroTextField(note, { note = it.take(400) }, stringResource(R.string.mp10_trip_notes), Modifier.fillMaxWidth().testTag("maps:trip:notes"), singleLine = false)
-        Wide(stringResource(R.string.mp10_trip_save), ButtonRole.Primary, "maps:trip:ok") { onSave(name.trim().ifBlank { defaultName }, note.trim()) }
     }
 }
 

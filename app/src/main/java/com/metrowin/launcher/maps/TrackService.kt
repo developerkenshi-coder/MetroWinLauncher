@@ -44,7 +44,7 @@ object Tracks {
     fun list(context: Context): List<File> = dir(context).listFiles { f -> f.extension == "gpx" }.orEmpty().sortedByDescending { it.name }
 
     /** The GPX of a file, closed when the recording was cut short. */
-    fun text(file: File): String = file.readText().let { if (it.contains("</gpx>")) it else it + FOOTER }
+    fun text(file: File): String = (SealedFiles.read(file) ?: throw java.io.IOException("sealed")).let { if (it.contains("</gpx>")) it else it + FOOTER }
 
     /**
      * False when Android would not start the service (MT64): the permission is only "while in use" and the app is not on screen, or the permission is gone. The recording and the
@@ -68,6 +68,7 @@ object Tracks {
  */
 class TrackService : Service(), LocationListener {
     private var out: BufferedWriter? = null
+    private var current: File? = null
     private var last: Location? = null
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
@@ -96,6 +97,7 @@ class TrackService : Service(), LocationListener {
         if (!show()) { stopSelf(); return }
         val name = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         val file = File(Tracks.dir(this).also { it.mkdirs() }, "$name.gpx")
+        current = file
         out = file.bufferedWriter().also { it.write(Tracks.header(name)); it.flush() }
         Tracks.recording = true
         Tracks.paused = false
@@ -126,6 +128,9 @@ class TrackService : Service(), LocationListener {
         runCatching { getSystemService(LocationManager::class.java).removeUpdates(this) }
         out?.let { runCatching { it.write(Tracks.footer()); it.close() } }
         out = null
+        // Sealed once it is whole: a file that is still written to is never swapped under the writer.
+        current?.takeIf { SealedFiles.wanted(this) }?.let { SealedFiles.change(listOf(it), true) }
+        current = null
         Tracks.recording = false
         Tracks.paused = false
         if (NavSession.active) show() else stopForeground()

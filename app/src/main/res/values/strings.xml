@@ -3903,6 +3903,10 @@ in front %3$s · in the background %4$s
     <string name="mp4_simplify_points">%1$d → %2$d points</string>
     <string name="mp4_simplify_save">Save the simplified copy</string>
     <string name="mp4_simplified">Simplified copy saved.</string>
+    <string name="mp4_simplify_replace">Replace the original</string>
+    <string name="mp4_simplify_ask">The original is lost: %1$d points become %2$d. Until you confirm, nothing changes.</string>
+    <string name="mp4_simplify_yes">Yes, replace the original</string>
+    <string name="mp4_simplified_replaced">Track replaced by the simplified one.</string>
     <string name="mp4_layer_tracks">My tracks</string>
     <string name="mp4_layer_tracks_note">Colors by date: red this week, orange this month, blue this year, grey older.</string>
     <string name="mp4_opt_notice">Next turn in a notification while the app is in the background</string>
@@ -3978,6 +3982,7 @@ in front %3$s · in the background %4$s
     <string name="mp9_move_up">Move up</string>
     <string name="mp9_move_down">Move down</string>
     <string name="mp9_around">Around here</string>
+    <string name="mp41_near_saved">Your saved places within 1 km</string>
     <string name="mp9_photo_add">Add a photo</string>
     <string name="mp9_photo_change">Change the photo</string>
     <string name="mp9_photo_view">See the photo</string>
@@ -3994,6 +3999,9 @@ in front %3$s · in the background %4$s
     <string name="mp9_voice_denied">Without the microphone permission the note cannot be recorded</string>
     <string name="mp9_list_new">New list</string>
     <string name="mp9_list_create">Create the list</string>
+    <string name="mp9_list_rename">Rename</string>
+    <string name="mp9_list_rename_apply">Rename the list</string>
+    <string name="mp9_list_rename_taken">Another list has that name</string>
     <string name="mp9_list_s1">To try</string>
     <string name="mp9_list_s2">Holiday</string>
     <string name="mp9_list_icon">Change the sign of the list</string>
@@ -4027,6 +4035,7 @@ in front %3$s · in the background %4$s
     <string name="mp10_step_park">Park and go on foot</string>
     <string name="mp10_walk_from">By car to a parking, then %1$s on foot (dashed line).</string>
     <string name="mp10_pnr_note">First by car to %1$s: %2$s, %3$s. Then public transport from there.</string>
+    <string name="mp10_pnr_drive">Drive to the station</string>
     <string name="mp10_tint_plain">Plain line</string>
     <string name="mp10_tint_slope">By slope</string>
     <string name="mp10_tint_road">By road</string>
@@ -4042,6 +4051,8 @@ in front %3$s · in the background %4$s
     <string name="mp10_cost_fuel_missing">For the fuel, write the consumption and the price in Times, calories and fuel.</string>
     <string name="mp10_cost_toll">Tolls (your figure)</string>
     <string name="mp10_cost_ticket">Ticket %1$s</string>
+    <string name="mp10_cost_ticket_line">Ticket for line %1$s (%2$s), if it costs more or less</string>
+    <string name="mp10_cost_currency">Currency after the amounts (for example € or CHF; nothing is converted)</string>
     <string name="mp10_cost_note">The figures are yours and are kept; no price is looked up on the network.</string>
     <string name="mp10_stops">Stops on the way</string>
     <string name="mp10_stops_every">Every %1$s</string>
@@ -4148,7 +4159,7 @@ in front %3$s · in the background %4$s
     <string name="search_maps_open">Open \"%1$s\" in Maps</string>
     <string name="mp12_opt_start_search">Maps in the search of Start (a row «Search in Maps» for an address, «Open in Maps» for coordinates or a link; nothing is sent from Start)</string>
     <string name="mp13_opt_metered">No requests on a metered network (search, routes, public transport, heights and tiles stop on mobile data with a limit; what is already kept still shows)</string>
-    <string name="mp13_opt_encrypt">Home and Work sealed with the key of the phone (anyone who reads the files of the app finds no address; a lost key is a lost address)</string>
+    <string name="mp13_opt_encrypt">Home, Work, tracks and trips sealed with the key of the phone (anyone who reads the files of the app finds no address; a lost key is a lost address)</string>
     <string name="mp13_net_busy">The server asked for a pause: no new requests for a while</string>
     <string name="mp13_net_portal">The network asks for a login (a hotspot page): sign in from the browser, then try again</string>
     <string name="mp13_net_metered">Metered network: requests are stopped (Options, Map and data)</string>

@@ -56,6 +56,20 @@ internal fun ListHeader(name: String, tint: Color, icon: String?, empty: Boolean
     }
 }
 
+/** A chip that opens a name field for the list [name]; false from [onRename] says the name is taken. */
+@Composable
+internal fun RenameList(name: String, onRename: (String) -> Boolean) {
+    var open by remember { mutableStateOf(false) }
+    var text by remember(name) { mutableStateOf(name) }
+    var taken by remember { mutableStateOf(false) }
+    PageChip(stringResource(R.string.mp9_list_rename), open, "maps:list:rename") { open = !open }
+    if (open) {
+        MetroTextField(text, { text = it.take(30); taken = false }, stringResource(R.string.mp2_list_name), Modifier.fillMaxWidth().testTag("maps:list:rename:name"))
+        if (taken) PageNote(stringResource(R.string.mp9_list_rename_taken))
+        Wide(stringResource(R.string.mp9_list_rename_apply), ButtonRole.Primary, "maps:list:rename:apply") { if (text.isNotBlank()) { taken = !onRename(text.trim()); open = taken } }
+    }
+}
+
 /** The formats a list is shared as: a text, or a file in the formats of the favorites. */
 @Composable
 internal fun ShareFormats(onPick: (PlaceFormat?) -> Unit) {

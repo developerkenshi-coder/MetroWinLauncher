@@ -3937,6 +3937,10 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp4_simplify_points">%1$d → %2$d puntos</string>
     <string name="mp4_simplify_save">Guardar la copia simplificada</string>
     <string name="mp4_simplified">Copia simplificada guardada.</string>
+    <string name="mp4_simplify_replace">Reemplazar el original</string>
+    <string name="mp4_simplify_ask">El original se pierde: %1$d puntos pasan a %2$d. Hasta que confirmes no cambia nada.</string>
+    <string name="mp4_simplify_yes">Sí, reemplazar el original</string>
+    <string name="mp4_simplified_replaced">Ruta sustituida por la simplificada.</string>
     <string name="mp4_layer_tracks">Mis trazados</string>
     <string name="mp4_layer_tracks_note">Colores por fecha: rojo esta semana, naranja este mes, azul este año, gris más antiguos.</string>
     <string name="mp4_opt_notice">Próximo giro en una notificación con la app en segundo plano</string>
@@ -4012,6 +4016,7 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp9_move_up">Subir</string>
     <string name="mp9_move_down">Bajar</string>
     <string name="mp9_around">Alrededor</string>
+    <string name="mp41_near_saved">Tus lugares guardados a menos de 1 km</string>
     <string name="mp9_photo_add">Añadir una foto</string>
     <string name="mp9_photo_change">Cambiar la foto</string>
     <string name="mp9_photo_view">Ver la foto</string>
@@ -4028,6 +4033,9 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp9_voice_denied">Sin el permiso del micrófono no se puede grabar la nota</string>
     <string name="mp9_list_new">Nueva lista</string>
     <string name="mp9_list_create">Crear la lista</string>
+    <string name="mp9_list_rename">Renombrar</string>
+    <string name="mp9_list_rename_apply">Renombrar la lista</string>
+    <string name="mp9_list_rename_taken">Ya hay una lista con ese nombre</string>
     <string name="mp9_list_s1">Por probar</string>
     <string name="mp9_list_s2">Vacaciones</string>
     <string name="mp9_list_icon">Cambiar el icono de la lista</string>
@@ -4061,6 +4069,7 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp10_step_park">Aparca y sigue a pie</string>
     <string name="mp10_walk_from">En coche hasta un aparcamiento, luego %1$s a pie (línea de puntos).</string>
     <string name="mp10_pnr_note">Primero en coche hasta %1$s: %2$s, %3$s. Luego el transporte público desde allí.</string>
+    <string name="mp10_pnr_drive">Conducir hasta la estación</string>
     <string name="mp10_tint_plain">Línea simple</string>
     <string name="mp10_tint_slope">Por pendiente</string>
     <string name="mp10_tint_road">Por carretera</string>
@@ -4076,6 +4085,8 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp10_cost_fuel_missing">Para el combustible escribe el consumo y el precio en Tiempos, calorías y combustible.</string>
     <string name="mp10_cost_toll">Peajes (tu cifra)</string>
     <string name="mp10_cost_ticket">Billete %1$s</string>
+    <string name="mp10_cost_ticket_line">Billete de la línea %1$s (%2$s), si cuesta distinto</string>
+    <string name="mp10_cost_currency">Moneda tras las cifras (por ejemplo € o CHF; no se convierte nada)</string>
     <string name="mp10_cost_note">Las cifras son tuyas y se guardan; ningún precio se busca en la red.</string>
     <string name="mp10_stops">Paradas en el camino</string>
     <string name="mp10_stops_every">Cada %1$s</string>
@@ -4182,7 +4193,7 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="search_maps_open">Abrir «%1$s» en Mapas</string>
     <string name="mp12_opt_start_search">Mapas en la búsqueda de Start (una fila «Buscar en Mapas» para una dirección, «Abrir en Mapas» para coordenadas o un enlace; desde Start no se envía nada)</string>
     <string name="mp13_opt_metered">Ninguna petición en una red de uso medido (búsqueda, rutas, transporte público, alturas y teselas se paran con datos móviles con límite; lo que ya está guardado se sigue viendo)</string>
-    <string name="mp13_opt_encrypt">Casa y Trabajo cifrados con la clave del teléfono (quien lea los archivos de la app no encuentra ninguna dirección; clave perdida, dirección perdida)</string>
+    <string name="mp13_opt_encrypt">Casa, Trabajo, rutas grabadas y viajes cifrados con la clave del teléfono (quien lea los archivos de la app no encuentra ninguna dirección; clave perdida, dirección perdida)</string>
     <string name="mp13_net_busy">El servidor ha pedido una pausa: durante un rato no hay peticiones nuevas</string>
     <string name="mp13_net_portal">La red pide un acceso (página de un hotspot): entra desde el navegador y vuelve a probar</string>
     <string name="mp13_net_metered">Red de uso medido: peticiones paradas (Opciones, Mapa y datos)</string>
