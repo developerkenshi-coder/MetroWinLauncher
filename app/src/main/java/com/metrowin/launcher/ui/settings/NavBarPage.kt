@@ -3,15 +3,21 @@ package com.metrowin.launcher.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.metrowin.launcher.R
+import com.metrowin.launcher.data.NavBarStyle
 
 /** The MetroWin navigation bar (the three buttons of Windows Phone): the bar itself, the order of its buttons, their spacing and the hold time, and hiding the bars in games. */
 @Composable
 fun NavBarPage(env: SettingsEnv) {
     val settings = env.settings
     val context = androidx.compose.ui.platform.LocalContext.current
+    val store = androidx.compose.runtime.remember { com.metrowin.launcher.data.SettingsStore.of(context) }
+    var style by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(store.navBarStyle()) }
+    var tint by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(store.navBarTintOn()) }
     SettingsPage {
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
             ToggleSetting(
@@ -19,6 +25,28 @@ fun NavBarPage(env: SettingsEnv) {
                 checked = settings.metroNavBar && env.lockServiceEnabled,
                 onChange = { value -> env.onChange { it.copy(metroNavBar = value) }; if (value && !env.lockServiceEnabled) env.onOpenAccessibilitySettings() },
                 hint = stringResource(R.string.gest_navbar_hint), tag = "gestures:navbar", id = "gest.navbar",
+            )
+            OptionList(
+                label = stringResource(R.string.navbar_style_title),
+                options = NavBarStyle.entries.map { stringResource(it.label) },
+                selected = NavBarStyle.entries.indexOf(style),
+                // Written and applied at once: the bar over Android changes colour as the choice is made.
+                onSelect = { i ->
+                    style = NavBarStyle.entries[i]
+                    store.setNavBarStyle(style)
+                    com.metrowin.launcher.gestures.LockAccessibilityService.syncNavBar()
+                },
+                hint = stringResource(R.string.navbar_style_hint), tag = "gestures:navbarstyle", id = "gest.navstyle",
+            )
+            ToggleSetting(
+                label = stringResource(R.string.navbar_tint_title),
+                checked = tint,
+                onChange = { value ->
+                    tint = value
+                    store.setNavBarTint(value)
+                    com.metrowin.launcher.gestures.LockAccessibilityService.syncNavBar()
+                },
+                hint = stringResource(R.string.navbar_tint_hint), tag = "gestures:navbartint", id = "gest.navtint",
             )
             if (!com.metrowin.launcher.gestures.NavBarOverlay.threeButtons(context)) SettingHint(stringResource(R.string.gest_navbar_needs_buttons))
             NavOrderSetting(env)

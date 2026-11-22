@@ -1,0 +1,51 @@
+{
+ "place_id": 76325265,
+ "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+ "osm_type": "node",
+ "osm_id": 2487295349,
+ "lat": "45.4641835",
+ "lon": "9.1918972",
+ "category": "tourism",
+ "type": "artwork",
+ "place_rank": 30,
+ "importance": 0.3425880974885877,
+ "addresstype": "tourism",
+ "name": "Madonnina del Duomo di Milano",
+ "display_name": "Madonnina del Duomo di Milano, 1_33051, Cinque Vie, Duomo, Municipio 1, Milano, Rodano, Milano, Lombardia, 20122, Italia",
+ "address": {
+  "tourism": "Madonnina del Duomo di Milano",
+  "road": "1_33051",
+  "neighbourhood": "Cinque Vie",
+  "census": "Duomo",
+  "suburb": "Municipio 1",
+  "city": "Milano",
+  "municipality": "Rodano",
+  "county": "Milano",
+  "ISO3166-2-lvl6": "IT-MI",
+  "region": "Lombardia",
+  "ISO3166-2-lvl4": "IT-25",
+  "postcode": "20122",
+  "country": "Italia",
+  "country_code": "it"
+ },
+ "extratags": {
+  "height": "4.16",
+  "material": "metal",
+  "wikidata": "Q3842780",
+  "wikipedia": "it:Madonnina",
+  "min_height": "108.5",
+  "start_date": "1774",
+  "wheelchair": "yes",
+  "artist_name": "Giuseppe Perego",
+  "artwork_type": "statue",
+  "subject:wikidata": "Q345",
+  "subject:wikipedia": "it:Maria (madre di Gesù)",
+  "wikimedia_commons": "Category:Duomo (Milan) - Madonnina"
+ },
+ "boundingbox": [
+  "45.4641335",
+  "45.4642335",
+  "9.1918472",
+  "9.1919472"
+ ]
+}

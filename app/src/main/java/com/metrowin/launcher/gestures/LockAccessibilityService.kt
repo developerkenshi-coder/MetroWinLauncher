@@ -174,7 +174,7 @@ class LockAccessibilityService : AccessibilityService() {
         fun syncNavBar() {
             val service = instance ?: return
             val store = SettingsStore.of(service)
-            if (!safe && store.metroNavBarOn() && NavBarOverlay.threeButtons(service) && !NavBarOverlay.onSide(service)) service.navBar.show(store.navHoldMs(), store.navSpacing(), store.navOrder())
+            if (!safe && store.metroNavBarOn() && NavBarOverlay.threeButtons(service) && !NavBarOverlay.onSide(service)) service.navBar.show(store.navHoldMs(), store.navSpacing(), store.navBarStyle(), store.navBarTintOn(), store.navOrder())
             else service.navBar.hide()
             service.gameBars.refresh()
         }
@@ -203,6 +203,16 @@ class LockAccessibilityService : AccessibilityService() {
         fun gameSettingChanged() {
             // Later than the change itself: the settings are written after the flow that calls this has run, and the lists are read from them.
             Handler(Looper.getMainLooper()).post { instance?.syncGame(NotificationHub.foregroundPackage) }
+        }
+
+        /**
+         * Every change of the settings reaches the bars that stay over the apps at once: the colours of the navigation bar, and the look of the status
+         * bar (theme, accent, style). Without this they kept what they had when they were made, until the service was turned off and on.
+         */
+        fun settingsChanged(settings: LauncherSettings) {
+            val service = instance ?: return
+            service.statusBar.refresh(settings)
+            syncNavBar()
         }
 
         /** The settings changed (the switch, the list of apps): the service decides with the new ones, and leaves the safe mode when it is turned off. */

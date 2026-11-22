@@ -27,7 +27,11 @@ import com.metrowin.launcher.ui.theme.LocalAccent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -84,6 +88,8 @@ fun AppContextMenu(
     /** Null when the app has no page in the store (the launcher's own entries). */
     onStore: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
+    /** Null unless the F-Droid mini app is asked to take part: opens the catalog on the name of the app, to see others like it (F370). */
+    onSimilar: (() -> Unit)? = null,
     /** The list the row comes from is the compact one. */
     compact: Boolean = false,
     /** Null when there is no list to put the app in. */
@@ -95,7 +101,7 @@ fun AppContextMenu(
 ) {
     val entries = MenuEntries(
         pinned, onPinToggle, onUninstall, onHide, onAddToFolder, shortcuts, onShortcut, onRename, onResetName, onInfo, locked, onToggleLock, onPinShortcut,
-        onStore, onShare, onAddToList, onSelect, onChangeIcon,
+        onStore, onShare, onAddToList, onSelect, onChangeIcon, onSimilar,
     )
     val currentDismiss by rememberUpdatedState(onDismiss)
     // A short tick as the menu opens, if the settings ask for touch feedback.
@@ -154,6 +160,7 @@ private class MenuEntries(
     val onAddToList: (() -> Unit)?,
     val onSelect: (() -> Unit)?,
     val onChangeIcon: (() -> Unit)?,
+    val onSimilar: (() -> Unit)?,
 )
 
 @Composable
@@ -162,6 +169,8 @@ private fun Menu(item: AppItem, e: MenuEntries, modifier: Modifier) {
     MenuPanel(modifier, tag = "menu:panel") {
         e.shortcuts.forEach { shortcut ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // The small picture the app gave the shortcut, flat and square (FG95).
+                shortcut.icon?.let { d -> val bitmap = remember(d) { runCatching { d.toBitmap(96, 96).asImageBitmap() }.getOrNull() }; if (bitmap != null) androidx.compose.foundation.Image(bitmap, null, Modifier.padding(start = Spacing.Page).size(24.dp)) }
                 MenuItem(shortcut.label, { e.onShortcut(shortcut) }, Modifier.weight(1f).testTag("menu:shortcut:${shortcut.id}"), color = LocalAccent.current)
                 if (e.onPinShortcut != null) {
                     val description = stringResource(R.string.menu_pin_shortcut)
@@ -188,6 +197,7 @@ private fun Menu(item: AppItem, e: MenuEntries, modifier: Modifier) {
         if (e.onInfo != null) MenuItem(stringResource(R.string.menu_info), e.onInfo, Modifier.testTag("menu:info"))
         if (e.onStore != null) MenuItem(stringResource(R.string.menu_store), e.onStore, Modifier.testTag("menu:store"))
         if (e.onShare != null) MenuItem(stringResource(R.string.menu_share), e.onShare, Modifier.testTag("menu:share"))
+        if (e.onSimilar != null) MenuItem(stringResource(R.string.menu_similar), e.onSimilar, Modifier.testTag("menu:similar"))
         if (e.onHide != null) MenuItem(stringResource(R.string.menu_hide), e.onHide, Modifier.testTag("menu:hide"))
         if (item.removable) MenuItem(stringResource(R.string.menu_uninstall), e.onUninstall)
     }

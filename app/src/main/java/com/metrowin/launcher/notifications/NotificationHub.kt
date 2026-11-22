@@ -371,6 +371,8 @@ object NotificationHub {
     private val NEWS_CHANNELS = setOf(
         com.metrowin.launcher.messages.SmsReceiver.CHANNEL, com.metrowin.launcher.mail.MailSync.CHANNEL, com.metrowin.launcher.datasense.DataLimitWatch.CHANNEL,
         Alerts.CHANNEL_TIMER, Alerts.CHANNEL_REMINDER,
+        // The updates F-Droid found, which the user asked to be told of (F372).
+        com.metrowin.launcher.fdroid.FdBackground.CHANNEL, com.metrowin.launcher.fdroid.FdBackground.CHANNEL_IMPORTANT,
     )
 
     /** With the screen off or locked a notification is left in the shade of Android: taking it away would cut its sound. */

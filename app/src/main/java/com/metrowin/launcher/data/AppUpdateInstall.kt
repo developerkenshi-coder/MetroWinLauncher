@@ -143,6 +143,12 @@ class UpdateCheckJob : JobService() {
 object UpdateInstaller {
     const val ACTION_RESULT = "com.metrowin.launcher.UPDATE_RESULT"
 
+    /** Put on the result: true when the app installed is the launcher (its update), false for another app (the F-Droid mini app). */
+    const val EXTRA_SELF = "self"
+
+    /** Put on the result: the package the session was made for, so the F-Droid mini app can tell which of its installs the answer belongs to. */
+    const val EXTRA_PACKAGE = "package"
+
     fun cacheFile(context: Context) = File(File(context.cacheDir, "updates"), "update.apk")
 
     /** The app may install apps: Android asks the user for that once, in its own screen ([openPermissionScreen]). */
@@ -156,11 +162,17 @@ object UpdateInstaller {
         }
     }
 
-    /** Blocking. Writes [apk] into an install session and commits it; the result comes to [UpdateResultReceiver]. False when the session could not be made. */
-    fun install(context: Context, apk: File): Boolean = runCatching {
+    /**
+     * Blocking. Writes [apk] into an install session and commits it; the result comes to [UpdateResultReceiver]. False when the session could not be made.
+     * [packageName] is the app the APK must be (the session refuses another one): the launcher itself for its own update, an app of the F-Droid mini app otherwise.
+     */
+    fun install(context: Context, apk: File, packageName: String = context.packageName): Boolean = installSession(context, apk, packageName) >= 0
+
+    /** The same, and the number of the session (it can be abandoned with `PackageInstaller.abandonSession`), or -1 when it could not be made. */
+    fun installSession(context: Context, apk: File, packageName: String = context.packageName): Int = runCatching {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(context.packageName)
+            setAppPackageName(packageName)
             // From Android 12 an update of an app by the one that installed it can go without the confirmation screen.
             if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
@@ -168,29 +180,36 @@ object UpdateInstaller {
         installer.openSession(id).use { session ->
             apk.inputStream().use { input -> session.openWrite("update.apk", 0, apk.length()).use { out -> input.copyTo(out); session.fsync(out) } }
             val result = PendingIntent.getBroadcast(
-                context, id, Intent(context, UpdateResultReceiver::class.java).setAction(ACTION_RESULT),
+                context, id, Intent(context, UpdateResultReceiver::class.java).setAction(ACTION_RESULT).putExtra(EXTRA_SELF, packageName == context.packageName).putExtra(EXTRA_PACKAGE, packageName),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
             session.commit(result.intentSender)
         }
-        true
-    }.getOrDefault(false)
+        id
+    }.getOrDefault(-1)
 }
 
 /** The answer of the installer: the confirmation screen to open, or why it did not work. */
 class UpdateResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        // An install of the F-Droid mini app: it knows its own and says how it ended; the launcher's own update stays as it was.
+        val forApp = intent.getStringExtra(UpdateInstaller.EXTRA_PACKAGE)
+        val handled = forApp != null &&
+            com.metrowin.launcher.fdroid.FdTransfers.onInstallResult(context, forApp, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+        when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 confirm?.let { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
             }
-            PackageInstaller.STATUS_SUCCESS -> {
+            PackageInstaller.STATUS_SUCCESS -> if (intent.getBooleanExtra(UpdateInstaller.EXTRA_SELF, true)) {
                 UpdateInstaller.cacheFile(context).delete()
                 UpdateChecker.clearNotification(context)
             }
-            else -> MetroToast.show(context, context.getString(R.string.update_install_failed))
+            else -> if (!handled) {
+                MetroToast.show(context, context.getString(if (intent.getBooleanExtra(UpdateInstaller.EXTRA_SELF, true)) R.string.update_install_failed else com.metrowin.launcher.fdroid.FdInstall.failureRes(status)))
+            }
         }
     }
 }

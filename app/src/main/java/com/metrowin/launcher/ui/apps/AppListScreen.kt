@@ -212,6 +212,20 @@ sealed interface ListRow {
         override val key = "todo:${match.id}"
     }
 
+    /** An app of the F-Droid catalog on the phone (F364), and the offer to look for the words in F-Droid (F368). */
+    data class FdroidApp(val match: com.metrowin.launcher.data.FdroidMatch) : ListRow {
+        override val key = "fdroid:${match.id}"
+    }
+
+    data class FdroidSearch(val query: String) : ListRow {
+        override val key = "fdroidsearch"
+    }
+
+    /** The row that opens the map for an address, a place, coordinates or a link of a map. */
+    data class MapsRow(val match: com.metrowin.launcher.data.MapsMatch) : ListRow {
+        override val key = "maps"
+    }
+
     data class Event(val match: EventMatch) : ListRow {
         override val key = "event:${match.eventId}:${match.startMillis}"
     }
@@ -425,6 +439,11 @@ fun AppListScreen(
                     add(ListRow.Section(R.string.search_section_todos))
                     global.todos.forEach { add(ListRow.TodoResult(it)) }
                 }
+                if (global.fdroid.isNotEmpty() || global.fdroidSearch != null) {
+                    add(ListRow.Section(R.string.search_section_fdroid))
+                    global.fdroid.forEach { add(ListRow.FdroidApp(it)) }
+                    global.fdroidSearch?.let { add(ListRow.FdroidSearch(it)) }
+                }
                 if (global.messages.isNotEmpty()) {
                     add(ListRow.Section(R.string.search_section_messages))
                     global.messages.forEach { add(ListRow.Message(it)) }
@@ -440,6 +459,11 @@ fun AppListScreen(
                 global.webQuery?.let {
                     add(ListRow.Section(R.string.search_section_web))
                     add(ListRow.Web(it))
+                }
+                // After the web, so that the keyboard's confirm still opens the web search first.
+                global.maps?.let {
+                    add(ListRow.Section(R.string.search_section_maps))
+                    add(ListRow.MapsRow(it))
                 }
             }
         }
@@ -476,6 +500,9 @@ fun AppListScreen(
             is ListRow.NoteResult -> onLaunch(AppItem("search:note", row.match.title, Launch.Link(MiniLink.note(row.match.id))))
             is ListRow.Message -> onLaunch(AppItem("search:message", row.match.title, Launch.Link(MiniLink.sms(row.match.address))))
             is ListRow.TodoResult -> onLaunch(AppItem("search:todo", row.match.text, Launch.Link(MiniLink.todo(row.match.id))))
+            is ListRow.FdroidApp -> onLaunch(AppItem("search:fdroid", row.match.name, Launch.Link(MiniLink.fdroid(row.match.id))))
+            is ListRow.FdroidSearch -> onLaunch(AppItem("search:fdroid", row.query, Launch.Link(MiniLink.fdroidSearch(row.query))))
+            is ListRow.MapsRow -> onLaunch(AppItem("search:maps", row.match.text, Launch.Link(MiniLink.maps(row.match.text))))
             is ListRow.Event -> onLaunch(AppItem("search:event", row.match.title, Launch.Link(CalendarSearch.uri(row.match.eventId))))
             is ListRow.HiddenToggle -> onToggleHidden()
             ListRow.Search, ListRow.Today, ListRow.Categories, is ListRow.Header, is ListRow.Section -> Unit
@@ -593,6 +620,18 @@ fun AppListScreen(
                     Glyph.Todo, row.match.text, row.match.list.takeIf { it.isNotBlank() }, index, listState, openedAt, exiting,
                     tag = "result:todo:${row.match.id}", accent = true,
                 ) { activate(row) }
+                is ListRow.FdroidApp -> ResultRow(
+                    Glyph.FDroid, row.match.name, row.match.summary.takeIf { it.isNotBlank() }, index, listState, openedAt, exiting,
+                    tag = "result:fdroid:${row.match.id}", accent = true,
+                ) { activate(row) }
+                is ListRow.FdroidSearch -> ResultRow(
+                    Glyph.FDroid, stringResource(R.string.search_fdroid_for, row.query), null, index, listState, openedAt, exiting,
+                    tag = "result:fdroidsearch", accent = true,
+                ) { activate(row) }
+                is ListRow.MapsRow -> ResultRow(
+                    Glyph.Maps, stringResource(if (row.match.point) R.string.search_maps_open else R.string.search_maps_for, row.match.text), null, index, listState, openedAt, exiting,
+                    tag = "result:maps", accent = true,
+                ) { activate(row) }
             }
             }
             // The headings of the results stay at the top while their results scroll under them (not those of the plain list: they would never leave).
@@ -625,7 +664,7 @@ fun AppListScreen(
  */
 private fun ListRow.isActionable(): Boolean = when (this) {
     is ListRow.App, is ListRow.Answer, is ListRow.Contact, is ListRow.Setting, is ListRow.Web,
-    is ListRow.LauncherSetting, is ListRow.Tile, is ListRow.Notification, is ListRow.File, is ListRow.Event, is ListRow.NoteResult, is ListRow.TodoResult, is ListRow.Message -> true
+    is ListRow.LauncherSetting, is ListRow.Tile, is ListRow.Notification, is ListRow.File, is ListRow.Event, is ListRow.NoteResult, is ListRow.TodoResult, is ListRow.Message, is ListRow.FdroidApp, is ListRow.FdroidSearch, is ListRow.MapsRow -> true
     ListRow.Search, ListRow.Today, ListRow.Categories, is ListRow.Header, is ListRow.Section, is ListRow.Recent, is ListRow.HiddenToggle -> false
 }
 

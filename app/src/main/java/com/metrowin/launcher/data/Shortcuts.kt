@@ -131,7 +131,10 @@ enum class ShortcutKind(val code: String) {
     SystemMonitor("systemmonitor"),
 
     /** One note of the launcher kept on Start: a touch opens it; [ShortcutDef.uri] is its [MiniLink]. */
-    NoteLink("notelink");
+    NoteLink("notelink"),
+
+    /** An app of the catalog of F-Droid, or one of its lists, kept on Start: a touch opens it in the mini app; [ShortcutDef.uri] is its [MiniLink]. */
+    FdroidLink("fdroidlink");
 
     companion object {
         fun fromCode(code: String?) = entries.firstOrNull { it.code == code }
@@ -237,6 +240,7 @@ data class ShortcutDef(
             ShortcutKind.MemoryUse -> Glyph.Storage
             ShortcutKind.SystemMonitor -> Glyph.Terminal
             ShortcutKind.NoteLink -> Glyph.OneNote
+            ShortcutKind.FdroidLink -> Glyph.FDroid
         },
         pinOnly = true,
         photoPath = photoPath,

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_ver_recommended">Recommended</string>
+    <string name="fd_step_get">Downloading</string>
+    <string name="fd_step_check">Checking</string>
+    <string name="fd_step_put">Installing</string>
+    <string name="fd_band_of">%1$s of %2$s</string>
+    <string name="fd_details">Details</string>
+    <string name="fd_up_title">Updates available</string>
+    <string name="fd_health_active">Active</string>
+    <string name="fd_health_slow">Slowing down</string>
+    <string name="fd_health_dead">Abandoned</string>
+    <string name="fd_space_used">The packages of these apps take %1$s.</string>
+    <string name="fd_repo_ok">Working</string>
+    <string name="fd_repo_bad">Problem</string>
+    <string name="fd_repo_off">Off</string>
+    <string name="fd_repo_when">updated %1$s</string>
+    <string name="fd_add_step1">Address</string>
+    <string name="fd_add_step2">Fingerprint</string>
+    <string name="fd_add_step3">Confirm</string>
+    <string name="fd_add_back">Back</string>
+    <string name="fd_repo_scan">Scan a QR code</string>
+    <string name="fd_repo_qr_bad">This code is not the address of a repository.</string>
+    <string name="fd_g_look">Look</string>
+    <string name="fd_g_search">Search</string>
+    <string name="fd_g_downloads">Downloads</string>
+    <string name="fd_g_updates">Updates</string>
+    <string name="fd_g_shizuku">Shizuku</string>
+    <string name="fd_g_privacy">Privacy and safety</string>
+    <string name="fd_g_more">More</string>
+    <string name="fd_welcome_text">Free apps, checked on the phone before they are installed.</string>
+    <string name="fd_start">Start</string>
+    <string name="fd_guard_title">Guard</string>
+    <string name="fd_guard_ok">No installed app stands out.</string>
+    <string name="fd_old_data">Offline. Data from: %1$s</string>
+    <string name="fd_opt_one_hand">One hand: pull a list down to search</string>
+    <plurals name="fd_guard_n"><item quantity="one">%1$d installed app deserves a look.</item><item quantity="other">%1$d installed apps deserve a look.</item></plurals>
+</resources>

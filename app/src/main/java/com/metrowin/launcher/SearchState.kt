@@ -25,12 +25,15 @@ import com.metrowin.launcher.data.GlobalSearch
 import com.metrowin.launcher.data.LauncherSettingMatch
 import com.metrowin.launcher.data.QuickAnswer
 import com.metrowin.launcher.data.QuickAnswers
+import com.metrowin.launcher.data.SearchIndex
+import com.metrowin.launcher.data.MapsSearch
 import com.metrowin.launcher.data.SearchOperators
 import com.metrowin.launcher.data.SettingSynonyms
 import com.metrowin.launcher.data.StableOrder
 import com.metrowin.launcher.data.SystemCommands
 import com.metrowin.launcher.data.TileMatch
 import com.metrowin.launcher.data.TileSearch
+import com.metrowin.launcher.ui.settings.SettingHit
 import com.metrowin.launcher.ui.settings.SettingsIndex
 
 /** What the search box of the app list shows for the text typed in it: the apps, the answers it gives by itself, and the rest. */
@@ -74,7 +77,8 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
         lastApps[0] = scoped.text to found
         found
     }
-    val launcherSettingsIndex = remember { SettingsIndex.searchIndex(appContext) }
+    // Thousands of entries: built off the main thread, or the first frame after a cold start waits for it (an ANR seen with a fresh debug APK).
+    val launcherSettingsIndex by produceState<SearchIndex<SettingHit>?>(null) { value = withContext(Dispatchers.Default) { SettingsIndex.searchIndex(appContext) } }
     val tileIndex = remember(items) { TileSearch.index(items) }
     val recentSearches by vm.recentSearches.collectAsStateWithLifecycle()
     // What the search box answers by itself: a sum, a conversion, a number, a link, a timer or an alarm.
@@ -108,7 +112,8 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
     var globalFor by remember { mutableStateOf("") }
     LaunchedEffect(
         scoped, settings.searchContacts, settings.searchSettings, settings.searchWeb, settings.searchCalendar,
-        settings.searchLauncherSettings, settings.searchTiles, settings.searchMiniApps, tileIndex, settings.searchFileTypes, settings.searchNotifications, settings.searchMessages,
+        settings.searchLauncherSettings, launcherSettingsIndex, settings.searchTiles, settings.searchMiniApps, tileIndex, settings.searchFileTypes, settings.searchNotifications, settings.searchMessages,
+        searchResults.isEmpty(),
     ) {
         // What is looked for, without the operator in front of it.
         val query = scoped.text
@@ -123,6 +128,8 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
         val notes = settings.searchMiniApps && scoped.allows(SearchOperators.Scope.Notes)
         val todos = settings.searchMiniApps && scoped.allows(SearchOperators.Scope.Todos)
         val messages = settings.searchMessages && scoped.allows(SearchOperators.Scope.Messages)
+        // The catalog of F-Droid on the phone: only when the switch of the mini app is on (it is off at the start), and nothing is asked of the network.
+        val fdroid = scoped.allows(SearchOperators.Scope.Fdroid) && vm.fdroidSearchOn()
         // What comes later (contacts, events, files, notes) stays on screen while the typing goes on, until the new answer replaces it:
         // it does not vanish with every key and come back.
         val before = globalResults.takeIf { StableOrder.extends(globalFor, query) }
@@ -141,7 +148,7 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
                 emptyList()
             },
             launcherSettings = if (settings.searchLauncherSettings && scoped.allows(SearchOperators.Scope.Settings)) {
-                queries.flatMap { launcherSettingsIndex.search(it) }.distinct().take(MAX_SETTING_RESULTS).map { hit ->
+                queries.flatMap { launcherSettingsIndex?.search(it).orEmpty() }.distinct().take(MAX_SETTING_RESULTS).map { hit ->
                     // "category › page" (the category alone when it has one page): where the setting is, as the settings say it.
                     val place = if (hit.section.category.pages.size == 1) appContext.getString(hit.section.category.title)
                     else appContext.getString(R.string.settings_where, appContext.getString(hit.section.category.title), appContext.getString(hit.section.title))
@@ -166,6 +173,9 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
                 emptyList()
             },
             webQuery = query.trim().takeIf { settings.searchWeb && scoped.allows(SearchOperators.Scope.Web) },
+            fdroid = if (fdroid) before?.fdroid.orEmpty() else emptyList(),
+            fdroidSearch = query.trim().takeIf { fdroid && searchResults.isEmpty() },
+            maps = if (scoped.allows(SearchOperators.Scope.Maps) && vm.mapsSearchOn()) MapsSearch.match(query, searchResults.isEmpty()) else null,
             notifications = if (settings.searchNotifications && scoped.allows(SearchOperators.Scope.Notifications)) vm.searchNotifications(query) else emptyList(),
         )
         if (contacts) {
@@ -190,6 +200,10 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
         if (messages) {
             if (!contacts && !events && !files && !notes && !todos) delay(CONTACT_SEARCH_DELAY_MS)
             globalResults = globalResults.copy(messages = vm.searchMessages(query))
+        }
+        if (fdroid) {
+            if (!contacts && !events && !files && !notes && !todos && !messages) delay(CONTACT_SEARCH_DELAY_MS)
+            globalResults = globalResults.copy(fdroid = vm.searchFdroid(query))
         }
     }
     return SearchState(searchResults, answers, globalResults, recentSearches, roll = { rollSeed++ })

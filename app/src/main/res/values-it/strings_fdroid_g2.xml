@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_ver_recommended">Consigliata</string>
+    <string name="fd_step_get">Scarico</string>
+    <string name="fd_step_check">Verifico</string>
+    <string name="fd_step_put">Installo</string>
+    <string name="fd_band_of">%1$s di %2$s</string>
+    <string name="fd_details">Dettagli</string>
+    <string name="fd_up_title">Aggiornamenti disponibili</string>
+    <string name="fd_health_active">Attiva</string>
+    <string name="fd_health_slow">Rallenta</string>
+    <string name="fd_health_dead">Abbandonata</string>
+    <string name="fd_space_used">I pacchetti di queste app occupano %1$s.</string>
+    <string name="fd_repo_ok">Funziona</string>
+    <string name="fd_repo_bad">Problema</string>
+    <string name="fd_repo_off">Spento</string>
+    <string name="fd_repo_when">aggiornato %1$s</string>
+    <string name="fd_add_step1">Indirizzo</string>
+    <string name="fd_add_step2">Impronta</string>
+    <string name="fd_add_step3">Conferma</string>
+    <string name="fd_add_back">Indietro</string>
+    <string name="fd_repo_scan">Scansiona un codice QR</string>
+    <string name="fd_repo_qr_bad">Questo codice non è l\'indirizzo di un repository.</string>
+    <string name="fd_g_look">Aspetto</string>
+    <string name="fd_g_search">Ricerca</string>
+    <string name="fd_g_downloads">Download</string>
+    <string name="fd_g_updates">Aggiornamenti</string>
+    <string name="fd_g_shizuku">Shizuku</string>
+    <string name="fd_g_privacy">Privacy e sicurezza</string>
+    <string name="fd_g_more">Altro</string>
+    <string name="fd_welcome_text">App libere, controllate sul telefono prima di essere installate.</string>
+    <string name="fd_start">Inizia</string>
+    <string name="fd_guard_title">Guardia</string>
+    <string name="fd_guard_ok">Nessuna app installata spicca.</string>
+    <string name="fd_old_data">Offline. Dati di: %1$s</string>
+    <string name="fd_opt_one_hand">Una mano: tira giù un elenco per cercare</string>
+    <plurals name="fd_guard_n"><item quantity="one">%1$d app installata merita un\'occhiata.</item><item quantity="other">%1$d app installate meritano un\'occhiata.</item></plurals>
+</resources>

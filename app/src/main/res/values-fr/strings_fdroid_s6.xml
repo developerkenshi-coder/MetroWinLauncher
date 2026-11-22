@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_opt_notify_updates">Me prévenir des mises à jour par une notification (si la vérification en arrière-plan est active)</string>
+    <string name="fd_opt_show_anti">Nommer les anti-fonctionnalités dans les lignes des listes</string>
+    <string name="fd_opt_hide_anti">Écarter des listes les applications avec les anti-fonctionnalités choisies</string>
+    <string name="fd_opt_icons">Télécharger les icônes des applications (désactivé : seulement des lettres colorées)</string>
+    <string name="fd_opt_confirm_install">Demander confirmation avant chaque installation ou mise à jour depuis F-Droid</string>
+    <string name="fd_opt_search_history">Mémoriser mes recherches</string>
+    <string name="fd_opt_simple_mode">Mode simple : grandes lignes, une colonne</string>
+    <string name="fd_opt_catalog_only">Catalogue seul : ni téléchargement ni installation</string>
+    <string name="fd_opt_pause_screen_off">Mettre les téléchargements en pause écran éteint</string>
+    <string name="fd_o_start">Ouvrir sur</string>
+    <string name="fd_o_last">La dernière page utilisée</string>
+    <string name="fd_o_hide_anti">Anti-fonctionnalités à écarter</string>
+    <string name="fd_stopped">Arrêté. Ce qui a été téléchargé est gardé pour reprendre plus tard.</string>
+    <string name="fd_cinst_title">Installer ?</string>
+    <string name="fd_confirm_body">%1$s seront téléchargés, vérifiés et remis à Android, qui pose aussi sa propre question.</string>
+    <string name="fd_confirm_go">Télécharger et installer</string>
+    <string name="fd_catalog_only_note">« Catalogue seul » est actif : rien ne peut être installé d\'ici.</string>
+    <string name="fd_i_gone">Plus dans le catalogue</string>
+    <string name="fd_i_gone_note">Applications venant de F-Droid que le catalogue ne liste plus. F-Droid n\'en dit pas la raison : en général l\'application a été retirée ou renommée.</string>
+    <string name="fd_i_gone_open">Infos sur l\'app</string>
+    <string name="fd_csv_export">Enregistrer la liste en CSV</string>
+    <string name="fd_csv_done">Enregistré : %1$d applications</string>
+    <string name="fd_csv_fail">Le fichier n\'a pas pu être enregistré.</string>
+    <string name="fd_blog_menu">Actualités de F-Droid (blog)</string>
+    <string name="fd_blog_body">Actualités recevra le blog de F-Droid (https://f-droid.org/feed.xml, environ 2 Mo) comme source de plus et s\'ouvrira. Il n\'est lu que lorsque vous ouvrez cette source dans Actualités. Rien n\'est téléchargé maintenant.</string>
+    <string name="fd_blog_go">Ajouter et ouvrir Actualités</string>
+    <string name="fd_blog_name">Blog de F-Droid</string>
+    <string name="fd_diag_title">À propos et diagnostic</string>
+    <string name="fd_diag_about">À propos</string>
+    <string name="fd_diag_license">Le catalogue est celui de F-Droid : chaque application a sa propre licence, indiquée sur sa page. Cette mini-application fait partie de MetroWin Launcher, logiciel libre sous licence GNU GPL v3 ou ultérieure.</string>
+    <string name="fd_diag_net">Réseau</string>
+    <string name="fd_diag_last_none">Rien pour l\'instant.</string>
+    <string name="fd_diag_saved">L\'index est arrivé compressé : %1$s sur le réseau pour %2$s de fichier, %3$d%% économisés.</string>
+    <string name="fd_diag_no_error">Aucune erreur réseau gardée.</string>
+    <string name="fd_diag_error">Dernière erreur, %1$s : %2$s</string>
+    <string name="fd_diag_times">Durées</string>
+    <string name="fd_diag_t_open">Ouverture jusqu\'à la première liste : %1$d ms</string>
+    <string name="fd_diag_t_fetch">Dernier téléchargement du catalogue : %1$d ms</string>
+    <string name="fd_diag_t_parse">Lecture de l\'index dans la base : %1$d ms</string>
+    <string name="fd_diag_t_search">Dernière recherche : %1$d ms</string>
+    <string name="fd_diag_installer">Erreurs de l\'installeur</string>
+    <string name="fd_diag_installer_none">Aucune.</string>
+    <string name="fd_diag_stats">Fait d\'ici, jamais envoyé nulle part : %1$d installées, %2$d mises à jour, %3$d retirées, %4$d échouées.</string>
+    <string name="fd_diag_compare">Comparer avec le serveur</string>
+    <string name="fd_diag_compare_busy">Demande en cours…</string>
+    <string name="fd_diag_cmp_none">Aucun dépôt n\'est actif.</string>
+    <string name="fd_diag_cmp_same">Le catalogue du téléphone est celui du serveur : %1$d applications, index du %2$s.</string>
+    <string name="fd_diag_cmp_old">Le serveur a un index plus récent (%1$s, %2$d applications) que le téléphone (%3$s, %4$d applications). Mettez le catalogue à jour.</string>
+    <string name="fd_diag_cmp_ahead">L\'index du téléphone (%2$s) est plus récent que celui que le serveur montre maintenant (%1$s) : un miroir en retard. Rien à faire.</string>
+    <string name="fd_diag_cmp_fail">Le serveur n\'a pas répondu : %1$s</string>
+    <string name="fd_diag_gone">Vérifier les applications installées avec le catalogue</string>
+    <string name="fd_diag_gone_none">Toutes les applications venant de F-Droid sont encore dans le catalogue.</string>
+    <string name="fd_diag_gone_list">Plus dans le catalogue : %1$s. F-Droid n\'en dit pas la raison : en général l\'application a été retirée ou renommée ; sa page sur f-droid.org peut le dire.</string>
+    <string name="fd_diag_copy">Copier le diagnostic</string>
+    <string name="fd_diag_copied">Copié. Il ne contient ni noms d\'applications ni recherches.</string>
+    <string name="status_fdroid">F-Droid : le dernier téléchargement a réussi</string>
+    <string name="fix_fdroid">La dernière requête réseau de F-Droid a échoué : le catalogue ou un téléchargement peut être ancien. Ouvrez F-Droid, puis … et « À propos et diagnostic » : il dit ce qui a échoué.</string>
+    <plurals name="fd_results"><item quantity="one">%1$d application trouvée</item><item quantity="other">%1$d applications trouvées</item></plurals>
+    <plurals name="fd_st_apps"><item quantity="one">%1$d application dans le catalogue</item><item quantity="other">%1$d applications dans le catalogue</item></plurals>
+    <plurals name="fd_repo_apps"><item quantity="one">%1$d application</item><item quantity="other">%1$d applications</item></plurals>
+    <plurals name="fd_perms_count"><item quantity="one">%1$d autorisation</item><item quantity="other">%1$d autorisations</item></plurals>
+    <plurals name="fd_un_android"><item quantity="one">%1$d application sera retirée, avec une question d\'Android.</item><item quantity="other">%1$d applications seront retirées, avec une question d\'Android pour chacune.</item></plurals>
+    <plurals name="fd_un_silent"><item quantity="one">Shizuku retirera %1$d application sans la question d\'Android.</item><item quantity="other">Shizuku retirera %1$d applications sans la question d\'Android.</item></plurals>
+    <plurals name="fd_un_skipped"><item quantity="one">%1$d application protégée est écartée.</item><item quantity="other">%1$d applications protégées sont écartées.</item></plurals>
+    <plurals name="fd_gone_toast"><item quantity="one">%1$d de vos applications n\'est plus dans le catalogue F-Droid. Voir À propos et diagnostic.</item><item quantity="other">%1$d de vos applications ne sont plus dans le catalogue F-Droid. Voir À propos et diagnostic.</item></plurals>
+    <string name="fd_antif_ads">Publicité</string>
+    <string name="fd_antif_ads_d">L\'application affiche de la publicité.</string>
+    <string name="fd_antif_disabledalgorithm">Sécurité faible</string>
+    <string name="fd_antif_disabledalgorithm_d">L\'application est signée avec un algorithme faible : elle pourrait être falsifiée.</string>
+    <string name="fd_antif_knownvuln">Vulnérabilité connue</string>
+    <string name="fd_antif_knownvuln_d">L\'application a un problème de sécurité connu.</string>
+    <string name="fd_antif_nosourcesince">Code source disparu</string>
+    <string name="fd_antif_nosourcesince_d">Le code source de l\'application n\'est plus disponible.</string>
+    <string name="fd_antif_nonfreeadd">Promeut des extensions non libres</string>
+    <string name="fd_antif_nonfreeadd_d">L\'application suggère ou mène à des extensions non libres.</string>
+    <string name="fd_antif_nonfreeassets">Ressources non libres</string>
+    <string name="fd_antif_nonfreeassets_d">Une partie des images, sons ou données de l\'application n\'est pas libre.</string>
+    <string name="fd_antif_nonfreedep">Nécessite un logiciel non libre</string>
+    <string name="fd_antif_nonfreedep_d">L\'application a besoin d\'un autre logiciel non libre pour bien fonctionner, par exemple les services Google Play.</string>
+    <string name="fd_antif_nonfreenet">Dépend de services réseau non libres</string>
+    <string name="fd_antif_nonfreenet_d">L\'application dépend d\'un service réseau dont le logiciel n\'est pas libre.</string>
+    <string name="fd_antif_tracking">Suit et signale votre activité</string>
+    <string name="fd_antif_tracking_d">L\'application suit ce que vous faites et l\'envoie à d\'autres.</string>
+    <string name="fd_antif_tetherednet">Liée à un seul service</string>
+    <string name="fd_antif_tetherednet_d">L\'application ne fonctionne qu\'avec le service réseau d\'un seul fournisseur.</string>
+    <string name="fd_antif_upstreamnonfree">Programme d\'origine non libre</string>
+    <string name="fd_antif_upstreamnonfree_d">Le programme sur lequel l\'application repose n\'est pas libre ; seule cette version l\'est.</string>
+    <string name="fd_antif_nsfw">Contenu pour adultes</string>
+    <string name="fd_antif_nsfw_d">L\'application peut montrer du contenu pour adultes.</string>
+</resources>

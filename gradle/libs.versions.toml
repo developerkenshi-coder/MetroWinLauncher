@@ -37,6 +37,7 @@ shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizu
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
 xz = { module = "org.tukaani:xz", version.ref = "xz" }
 zxing-core = { module = "com.google.zxing:core", version = "3.5.3" }
+osmdroid = { module = "org.osmdroid:osmdroid-android", version = "6.1.20" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmarkMacro" }
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }

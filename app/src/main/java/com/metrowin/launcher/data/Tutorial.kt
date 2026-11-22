@@ -140,6 +140,11 @@ object Tutorial {
             link = TutorialLink("MiniApps"),
         ),
         TutorialStep(
+            "fdroid", Glyph.Store, R.string.tut_fdroid_label, R.string.tut_fdroid_title, R.string.tut_fdroid_intro,
+            listOf(R.string.tut_fdroid_tip1, R.string.tut_fdroid_tip2, R.string.tut_fdroid_tip3, R.string.tut_fdroid_tip4),
+            link = TutorialLink("MiniApps", "mini.fdroid.private_mode"),
+        ),
+        TutorialStep(
             "phone", Glyph.Phone, R.string.tut_phone_label, R.string.tut_phone_title, R.string.tut_phone_intro,
             listOf(R.string.tut_phone_tip1, R.string.tut_phone_tip2, R.string.tut_phone_tip3),
         ),

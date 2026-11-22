@@ -29,6 +29,10 @@ data class LauncherSettingMatch(val id: String?, val section: String, val title:
 @Immutable
 data class TileMatch(val item: AppItem, val snippet: String?)
 
+/** An app of the F-Droid catalog on the phone that the search found (F364). */
+@Immutable
+data class FdroidMatch(val id: String, val name: String, val summary: String)
+
 /** What the search finds besides apps. [webQuery] is the text to offer to look for on the web, or null. */
 @Immutable
 data class GlobalResults(
@@ -43,9 +47,14 @@ data class GlobalResults(
     val notes: List<NoteMatch> = emptyList(),
     val todos: List<TodoMatch> = emptyList(),
     val messages: List<com.metrowin.launcher.messages.Conversation> = emptyList(),
+    val fdroid: List<FdroidMatch> = emptyList(),
+    /** The words to offer to look for in F-Droid, when no app of the phone matched (F368). */
+    val fdroidSearch: String? = null,
+    /** The row that opens the map (see [MapsSearch]). */
+    val maps: MapsMatch? = null,
 ) {
     val isEmpty: Boolean
-        get() = contacts.isEmpty() && settings.isEmpty() && webQuery == null && events.isEmpty() && launcherSettings.isEmpty() && tiles.isEmpty() && files.isEmpty() && notifications.isEmpty() && notes.isEmpty() && todos.isEmpty() && messages.isEmpty()
+        get() = contacts.isEmpty() && settings.isEmpty() && webQuery == null && events.isEmpty() && launcherSettings.isEmpty() && tiles.isEmpty() && files.isEmpty() && notifications.isEmpty() && notes.isEmpty() && todos.isEmpty() && messages.isEmpty() && fdroid.isEmpty() && fdroidSearch == null && maps == null
 
     companion object {
         val Empty = GlobalResults()

@@ -50,6 +50,10 @@ object LauncherStatus {
             StatusLine(R.string.status_phone_state, granted(app, Manifest.permission.READ_PHONE_STATE), hint = R.string.fix_phone_state, fix = Fix.AppPermissions),
             StatusLine(R.string.status_contacts, granted(app, Manifest.permission.READ_CONTACTS), hint = R.string.fix_contacts, fix = Fix.AppPermissions),
             StatusLine(R.string.status_calendar, granted(app, Manifest.permission.READ_CALENDAR), hint = R.string.fix_calendar, fix = Fix.AppPermissions),
+            *listOfNotNull(
+                // F-Droid has its place in the list of what is wrong when its last request failed and nothing has worked since (F489).
+                com.metrowin.launcher.fdroid.FdDiag.also { it.attach(app) }.takeIf { it.used() }?.let { StatusLine(R.string.status_fdroid, it.unsolved() == null, hint = R.string.fix_fdroid) },
+            ).toTypedArray(),
             StatusLine(R.string.status_battery, runCatching { app.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(app.packageName) }.getOrDefault(false), hint = R.string.fix_battery, fix = Fix.Battery),
         )
     }

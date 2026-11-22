@@ -2,6 +2,10 @@
 <paths>
     <cache-path name="shared" path="shared/" />
     <files-path name="recordings" path="recordings/" />
+    <!-- The APKs of the F-Droid mini app: the ones kept after a download, the ones saved on purpose and the ones taken off the phone to share. -->
+    <cache-path name="fd_apk" path="fdroid-apk/" />
+    <cache-path name="fd_export" path="fdroid-export/" />
+    <files-path name="fd_saved" path="fdroid-saved/" />
     <!-- The file manager hands a file to the app the user chose, one at a time (the provider is not exported). -->
     <root-path name="storage" path="/" />
 </paths>

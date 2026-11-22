@@ -32,8 +32,14 @@ object ShizukuShell {
         args: Array<String>, limit: Int = LIMIT, timeoutMs: Long = TIMEOUT_MS, cancel: AtomicBoolean? = null,
         /** Called from a worker thread with everything written so far, while the program still runs. */
         onOutput: ((String) -> Unit)? = null,
-    ): Result = runCatching {
+    ): Result = exec(args, limit, timeoutMs, cancel, onOutput, null)
+
+    /** The same, with [input] handed to the program as its standard input (`pm install -S`): the shell may not read a file of the app, so the app feeds it. */
+    fun runWithInput(args: Array<String>, input: java.io.File, timeoutMs: Long): Result = exec(args, LIMIT, timeoutMs, null, null, input)
+
+    private fun exec(args: Array<String>, limit: Int, timeoutMs: Long, cancel: AtomicBoolean?, onOutput: ((String) -> Unit)?, input: java.io.File?): Result = runCatching {
         val process = start(args)
+        if (input != null) Thread { runCatching { process.outputStream.use { out -> input.inputStream().use { it.copyTo(out) } } } }.start()
         var outDrain: Drain? = null
         var errDrain: Drain? = null
         val push = { onOutput?.invoke((outDrain?.text() ?: "") + (errDrain?.text() ?: "")); Unit }

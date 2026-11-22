@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- A quick action of F-Droid: a flat square of the accent blue with a white line sign. -->
+    <path android:fillColor="#FF0050EF" android:pathData="M0,0h48v48h-48z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3"
+        android:pathData="M24,10V32 M14,24l10,10l10,-10 M12,40h24" />
+</vector>

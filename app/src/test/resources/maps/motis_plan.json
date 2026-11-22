@@ -1,0 +1,2464 @@
+{
+ "requestParameters": {},
+ "debugOutput": {
+  "algorithm": 1,
+  "direct": 12,
+  "execute_time": 19,
+  "fares": 0,
+  "fastest_direct": 0,
+  "fp_update_prevented_by_lower_bound": 0,
+  "gpu_supported": 1,
+  "gpu_used": 1,
+  "interval_extensions": 0,
+  "lb_time": 0,
+  "n_dest_offsets": 85,
+  "n_earliest_arrival_updated_by_footpath": 0,
+  "n_earliest_arrival_updated_by_route": 0,
+  "n_earliest_trip_calls": 0,
+  "n_events_skipped_by_early_termination": 0,
+  "n_execute_bwd": 4,
+  "n_execute_fwd": 4,
+  "n_footpaths_visited": 0,
+  "n_routes_visited": 0,
+  "n_routing_time": 0,
+  "n_start_offsets": 97,
+  "n_td_dest_offsets": 0,
+  "n_td_start_offsets": 0,
+  "prepare": 20,
+  "prepare_backward_WALK": 9,
+  "prepare_forward_WALK": 10,
+  "route_update_prevented_by_lower_bound": 0,
+  "search_interval_reduction_by_early_termination": 0
+ },
+ "from": {
+  "name": "START",
+  "lat": 45.4642,
+  "lon": 9.1916,
+  "level": 0.0,
+  "vertexType": "NORMAL"
+ },
+ "to": {
+  "name": "END",
+  "lat": 45.48,
+  "lon": 9.2,
+  "level": 0.0,
+  "vertexType": "NORMAL"
+ },
+ "direct": [],
+ "itineraries": [
+  {
+   "duration": 660,
+   "startTime": "2026-11-21T13:46:00Z",
+   "endTime": "2026-11-21T13:57:00Z",
+   "transfers": 0,
+   "id": "ClMhz2bV52q7RkApw9MrZRliIkAyGWl0LUxvbWJhcmRpYS1BVE1fRFVPTU8gTTM5t7kxPWG7RkBB6lT5npFgIkBImMGG2AZQxMOG2AZaBFdBTEtgAQq6AQoBMxJDMjAyNjExMjFfMTQ6MzdfaXQtTG9tYmFyZGlhLUFUTV9TQU4gRE9OQVRPX19fQ09NQVNJTkFfc18yMDI2MDkxMl85NRoZaXQtTG9tYmFyZGlhLUFUTV9EVU9NTyBNMyG3uTE9YbtGQCnqVPmekWAiQDIbaXQtTG9tYmFyZGlhLUFUTV9SRVBVQkJMSUNBOX2R0JZzvUZAQQw6IXTQZSJASMTDhtgGULTFhtgGWgZTVUJXQVlgAQpVGhtpdC1Mb21iYXJkaWEtQVRNX1JFUFVCQkxJQ0EhfZHQlnO9RkApDDohdNBlIkA5PQrXo3C9RkBBZmZmZmZmIkBItMWG2AZQrMaG2AZaBFdBTEtgAQ==",
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 45.4642,
+      "lon": 9.1916,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T13:46:00Z",
+      "scheduledDeparture": "2026-11-21T13:46:00Z",
+      "vertexType": "NORMAL"
+     },
+     "to": {
+      "name": "DUOMO M3",
+      "stopId": "it-Lombardia-ATM_DUOMO M3",
+      "importance": 0.0010506920516490936,
+      "lat": 45.463905000000004,
+      "lon": 9.188610999999998,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T13:51:00Z",
+      "scheduledArrival": "2026-11-21T13:51:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "SUBWAY",
+       "TRAM",
+       "BUS"
+      ]
+     },
+     "duration": 300,
+     "startTime": "2026-11-21T13:46:00Z",
+     "endTime": "2026-11-21T13:51:00Z",
+     "scheduledStartTime": "2026-11-21T13:46:00Z",
+     "scheduledEndTime": "2026-11-21T13:51:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 309.0,
+     "legGeometry": {
+      "points": "wmldbZwgbinDtAjeH??h[EHf_@??F~v@??DhN??`CdyE{i@tnA??i@bi@??Sr_@??dPhv@??@xK??C~F??Cj^??tKfH??EjT??I|I??GdW??vP~G??Hr|A??P~`@??nTD???zJ??vCB??tYV??|Q_R??vYdHre@bu@??|eChoAr]jqAiCrrGUrkA??ArS??AxD??E|k@??CxQ??AzE??Cjb@??SntA??f]?vHB|a@H??bi@A~LC",
+      "precision": 7,
+      "length": 77
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 36.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9346429817,
+       "polyline": {
+        "points": "wmldbZwgbinDtAjeH",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013065876,
+       "fromOsmNode": 9346429817,
+       "toOsmNode": 9346358141,
+       "polyline": {
+        "points": "akldbZkayhnDh[EHf_@",
+        "precision": 7,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "STAIRS",
+       "distance": 7.0,
+       "fromLevel": 0.0,
+       "toLevel": -1.0,
+       "osmWay": 1013060040,
+       "fromOsmNode": 9346358141,
+       "toOsmNode": 1611026346,
+       "polyline": {
+        "points": "mnkdbZiaxhnDF~v@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "STAIRS",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763907,
+       "fromOsmNode": 1611026346,
+       "toOsmNode": 2168030914,
+       "polyline": {
+        "points": "enkdbZiivhnDDhN",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 40.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763876,
+       "fromOsmNode": 2168030914,
+       "toOsmNode": 2168030921,
+       "polyline": {
+        "points": "_nkdbZ_zuhnD`CdyE{i@tnA",
+        "precision": 7,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763876,
+       "fromOsmNode": 2168030921,
+       "toOsmNode": 2168030922,
+       "polyline": {
+        "points": "ytldbZcplhnDi@bi@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763894,
+       "fromOsmNode": 2168030922,
+       "toOsmNode": 3620148257,
+       "polyline": {
+        "points": "cvldbZ_fkhnDSr_@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 8.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 312126234,
+       "fromOsmNode": 3620148257,
+       "toOsmNode": 3179611388,
+       "polyline": {
+        "points": "wvldbZkejhnDdPhv@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      }
+     ]
+    },
+    {
+     "mode": "SUBWAY",
+     "from": {
+      "name": "DUOMO M3",
+      "stopId": "it-Lombardia-ATM_DUOMO M3",
+      "importance": 0.0010506920516490936,
+      "lat": 45.463905000000004,
+      "lon": 9.188610999999998,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T13:51:00Z",
+      "scheduledDeparture": "2026-11-21T13:51:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "TRAM",
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "REPUBBLICA",
+      "stopId": "it-Lombardia-ATM_REPUBBLICA",
+      "importance": 0.00090961524983868,
+      "lat": 45.48009,
+      "lon": 9.198856,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T13:55:00Z",
+      "scheduledArrival": "2026-11-21T13:55:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY"
+      ]
+     },
+     "duration": 240,
+     "startTime": "2026-11-21T13:51:00Z",
+     "endTime": "2026-11-21T13:55:00Z",
+     "scheduledStartTime": "2026-11-21T13:51:00Z",
+     "scheduledEndTime": "2026-11-21T13:55:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "comasina",
+     "tripFrom": {
+      "name": "SAN DONATO",
+      "stopId": "it-Lombardia-ATM_SAN DONATO",
+      "importance": 0.0009595362353138626,
+      "lat": 45.429207,
+      "lon": 9.256234000000001,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T13:37:00Z",
+      "scheduledDeparture": "2026-11-21T13:37:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "COMASINA",
+      "stopId": "it-Lombardia-ATM_COMASINA",
+      "importance": 0.0009505688212811947,
+      "lat": 45.52813300000001,
+      "lon": 9.163729,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:07:00Z",
+      "scheduledArrival": "2026-11-21T14:07:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "BUS"
+      ]
+     },
+     "routeId": "it-Lombardia-ATM_M3",
+     "routeUrl": "",
+     "directionId": "0",
+     "routeColor": "fcff01",
+     "routeTextColor": "000000",
+     "routeType": 1,
+     "agencyName": "ATM",
+     "agencyUrl": "http://www.atm.it/",
+     "agencyFareUrl": "",
+     "agencyId": "AMAT_Milan_feed",
+     "tripId": "20261121_14:37_it-Lombardia-ATM_SAN DONATO___COMASINA_s_20260912_95",
+     "routeShortName": "3",
+     "routeLongName": "m3 - linea gialla",
+     "tripShortName": "",
+     "displayName": "3",
+     "cancelled": false,
+     "source": "it_Lombardia-ATM.gtfs.zip/stop_times.txt:424653:424673",
+     "intermediateStops": [
+      {
+       "name": "MONTENAPOLEONE",
+       "stopId": "it-Lombardia-ATM_MONTENAPOLEONE",
+       "importance": 0.0009294801275245845,
+       "lat": 45.470005,
+       "lon": 9.192848,
+       "level": 0.0,
+       "tz": "Europe/Rome",
+       "arrival": "2026-11-21T13:52:00Z",
+       "departure": "2026-11-21T13:52:00Z",
+       "scheduledArrival": "2026-11-21T13:52:00Z",
+       "scheduledDeparture": "2026-11-21T13:52:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "SUBWAY",
+        "TRAM",
+        "BUS"
+       ]
+      },
+      {
+       "name": "TURATI",
+       "stopId": "it-Lombardia-ATM_TURATI",
+       "importance": 0.0009177655447274446,
+       "lat": 45.47504,
+       "lon": 9.194707,
+       "level": 0.0,
+       "tz": "Europe/Rome",
+       "arrival": "2026-11-21T13:53:00Z",
+       "departure": "2026-11-21T13:53:00Z",
+       "scheduledArrival": "2026-11-21T13:53:00Z",
+       "scheduledDeparture": "2026-11-21T13:53:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "SUBWAY",
+        "TRAM"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "s{}cbZ{`hgnD?n}@{lRiD_{@]w[g@oPSwj@wBwwAkHg^cBgToA_g@sD_cB{T_ScBwVsD_XsD{m@{Oka@oKwB?gTcGwQ{E{O{EkMsDgpAkf@wQ_Iw`@cQgaAkk@wj@_]ku@ce@seAuz@wQ}N_]gY_eA_`A_cBscBsrLk`MkjCkoCgEkCkCwB{@wBgEkCg@g@oAoA?S?]oAq@?SoA{@wBkCcGoFgTcVwQkRguAstAs`AkdAo}@{|@obAkdAkz@g|@_q@os@os@wt@kdA{fAwL_NkM_N{JgJwo@{w@?I{@??I?{@kCcBoAkC{EcG{T_X_q@kz@on@sv@{OoP{J{OkdA_tAkqBwnCsfC_dD{|@_jAwo@az@wt@adAcj@sq@cj@sq@khDkhDgeIgjIkjCkjC_sI_sIo`B{zAwrAo}@wt@{h@sIoFkhDscB_l@iX?IoKoFwQgE_XsIkf@kMk\\{Jg^gJg@g@_q@sIkvBsXs_DcB_XjCg}BbV_v@~M_~KfiBc`@nF{@Rct@nKsl@zEwe@~CoKnA_SbB_DRwVvBgeI~lB{fA~C_hBnK{aAsD{@?kCSwQg@k\\eAsb@yAoFSgYsDoeBoUwmA{^kz@{YknAwj@{r@_]{zAgfAwQcLoKwL_rB{iBw{DslEglR{kPoqi@cgl@gEgT",
+      "precision": 7,
+      "length": 140
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "REPUBBLICA",
+      "stopId": "it-Lombardia-ATM_REPUBBLICA",
+      "importance": 0.00090961524983868,
+      "lat": 45.48009,
+      "lon": 9.198856,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T13:55:00Z",
+      "departure": "2026-11-21T13:55:00Z",
+      "scheduledArrival": "2026-11-21T13:55:00Z",
+      "scheduledDeparture": "2026-11-21T13:55:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY"
+      ]
+     },
+     "to": {
+      "name": "END",
+      "lat": 45.48,
+      "lon": 9.2,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T13:57:00Z",
+      "scheduledArrival": "2026-11-21T13:57:00Z",
+      "vertexType": "NORMAL"
+     },
+     "duration": 120,
+     "startTime": "2026-11-21T13:55:00Z",
+     "endTime": "2026-11-21T13:57:00Z",
+     "scheduledStartTime": "2026-11-21T13:55:00Z",
+     "scheduledEndTime": "2026-11-21T13:57:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 119.0,
+     "legGeometry": {
+      "points": "utymbZopqmnDay@_[??~Ygy@??wEuE??sDuC??}CkD??{HgH??_RoP??kFcF??kX{U??]a@??{FcF??oBeB??oFyE??}AuA??nM{VtWsf@??drCyqICkGuAqA??bCcG??tMa\\??~FyN??`J}T??i\\m\\",
+      "precision": 7,
+      "length": 45
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 10.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9129183312,
+       "polyline": {
+        "points": "utymbZopqmnDay@_[",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 987662303,
+       "fromOsmNode": 9129183312,
+       "toOsmNode": 9101589163,
+       "polyline": {
+        "points": "wn{mbZolrmnD~Ygy@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1431129950,
+       "fromOsmNode": 9101589163,
+       "toOsmNode": 9346739614,
+       "polyline": {
+        "points": "wszmbZwftmnDwEuE",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390794,
+       "fromOsmNode": 9346739614,
+       "toOsmNode": 9101589164,
+       "polyline": {
+        "points": "ozzmbZmmtmnDsDuC",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390794,
+       "fromOsmNode": 9101589164,
+       "toOsmNode": 9346739613,
+       "polyline": {
+        "points": "c`{mbZcrtmnD}CkD",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390793,
+       "fromOsmNode": 9346739613,
+       "toOsmNode": 9346739612,
+       "polyline": {
+        "points": "ae{mbZowtmnD{HgH",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013091699,
+       "fromOsmNode": 9346739612,
+       "toOsmNode": 13284157375,
+       "polyline": {
+        "points": "}n{mbZw`umnD_RoP",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013091699,
+       "fromOsmNode": 13284157375,
+       "toOsmNode": 2633770659,
+       "polyline": {
+        "points": "}a|mbZgrumnDkFcF",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 660,
+   "startTime": "2026-11-21T13:51:00Z",
+   "endTime": "2026-11-21T14:02:00Z",
+   "transfers": 0,
+   "id": "ClMhz2bV52q7RkApw9MrZRliIkAyGWl0LUxvbWJhcmRpYS1BVE1fRFVPTU8gTTM5t7kxPWG7RkBB6lT5npFgIkBIxMOG2AZQ8MWG2AZaBFdBTEtgAQq6AQoBMxJDMjAyNjExMjFfMTQ6NDJfaXQtTG9tYmFyZGlhLUFUTV9TQU4gRE9OQVRPX19fQ09NQVNJTkFfc18yMDI2MDkxMl85NhoZaXQtTG9tYmFyZGlhLUFUTV9EVU9NTyBNMyG3uTE9YbtGQCnqVPmekWAiQDIbaXQtTG9tYmFyZGlhLUFUTV9SRVBVQkJMSUNBOX2R0JZzvUZAQQw6IXTQZSJASPDFhtgGUODHhtgGWgZTVUJXQVlgAQpVGhtpdC1Mb21iYXJkaWEtQVRNX1JFUFVCQkxJQ0EhfZHQlnO9RkApDDohdNBlIkA5PQrXo3C9RkBBZmZmZmZmIkBI4MeG2AZQ2MiG2AZaBFdBTEtgAQ==",
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 45.4642,
+      "lon": 9.1916,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T13:51:00Z",
+      "scheduledDeparture": "2026-11-21T13:51:00Z",
+      "vertexType": "NORMAL"
+     },
+     "to": {
+      "name": "DUOMO M3",
+      "stopId": "it-Lombardia-ATM_DUOMO M3",
+      "importance": 0.0010506920516490936,
+      "lat": 45.463905000000004,
+      "lon": 9.188610999999998,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T13:56:00Z",
+      "scheduledArrival": "2026-11-21T13:56:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "SUBWAY",
+       "TRAM",
+       "BUS"
+      ]
+     },
+     "duration": 300,
+     "startTime": "2026-11-21T13:51:00Z",
+     "endTime": "2026-11-21T13:56:00Z",
+     "scheduledStartTime": "2026-11-21T13:51:00Z",
+     "scheduledEndTime": "2026-11-21T13:56:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 309.0,
+     "legGeometry": {
+      "points": "wmldbZwgbinDtAjeH??h[EHf_@??F~v@??DhN??`CdyE{i@tnA??i@bi@??Sr_@??dPhv@??@xK??C~F??Cj^??tKfH??EjT??I|I??GdW??vP~G??Hr|A??P~`@??nTD???zJ??vCB??tYV??|Q_R??vYdHre@bu@??|eChoAr]jqAiCrrGUrkA??ArS??AxD??E|k@??CxQ??AzE??Cjb@??SntA??f]?vHB|a@H??bi@A~LC",
+      "precision": 7,
+      "length": 77
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 36.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9346429817,
+       "polyline": {
+        "points": "wmldbZwgbinDtAjeH",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013065876,
+       "fromOsmNode": 9346429817,
+       "toOsmNode": 9346358141,
+       "polyline": {
+        "points": "akldbZkayhnDh[EHf_@",
+        "precision": 7,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "STAIRS",
+       "distance": 7.0,
+       "fromLevel": 0.0,
+       "toLevel": -1.0,
+       "osmWay": 1013060040,
+       "fromOsmNode": 9346358141,
+       "toOsmNode": 1611026346,
+       "polyline": {
+        "points": "mnkdbZiaxhnDF~v@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "STAIRS",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763907,
+       "fromOsmNode": 1611026346,
+       "toOsmNode": 2168030914,
+       "polyline": {
+        "points": "enkdbZiivhnDDhN",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 40.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763876,
+       "fromOsmNode": 2168030914,
+       "toOsmNode": 2168030921,
+       "polyline": {
+        "points": "_nkdbZ_zuhnD`CdyE{i@tnA",
+        "precision": 7,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763876,
+       "fromOsmNode": 2168030921,
+       "toOsmNode": 2168030922,
+       "polyline": {
+        "points": "ytldbZcplhnDi@bi@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763894,
+       "fromOsmNode": 2168030922,
+       "toOsmNode": 3620148257,
+       "polyline": {
+        "points": "cvldbZ_fkhnDSr_@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 8.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 312126234,
+       "fromOsmNode": 3620148257,
+       "toOsmNode": 3179611388,
+       "polyline": {
+        "points": "wvldbZkejhnDdPhv@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      }
+     ]
+    },
+    {
+     "mode": "SUBWAY",
+     "from": {
+      "name": "DUOMO M3",
+      "stopId": "it-Lombardia-ATM_DUOMO M3",
+      "importance": 0.0010506920516490936,
+      "lat": 45.463905000000004,
+      "lon": 9.188610999999998,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T13:56:00Z",
+      "scheduledDeparture": "2026-11-21T13:56:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "TRAM",
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "REPUBBLICA",
+      "stopId": "it-Lombardia-ATM_REPUBBLICA",
+      "importance": 0.00090961524983868,
+      "lat": 45.48009,
+      "lon": 9.198856,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:00:00Z",
+      "scheduledArrival": "2026-11-21T14:00:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY"
+      ]
+     },
+     "duration": 240,
+     "startTime": "2026-11-21T13:56:00Z",
+     "endTime": "2026-11-21T14:00:00Z",
+     "scheduledStartTime": "2026-11-21T13:56:00Z",
+     "scheduledEndTime": "2026-11-21T14:00:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "comasina",
+     "tripFrom": {
+      "name": "SAN DONATO",
+      "stopId": "it-Lombardia-ATM_SAN DONATO",
+      "importance": 0.0009595362353138626,
+      "lat": 45.429207,
+      "lon": 9.256234000000001,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T13:42:00Z",
+      "scheduledDeparture": "2026-11-21T13:42:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "COMASINA",
+      "stopId": "it-Lombardia-ATM_COMASINA",
+      "importance": 0.0009505688212811947,
+      "lat": 45.52813300000001,
+      "lon": 9.163729,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:13:00Z",
+      "scheduledArrival": "2026-11-21T14:13:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "BUS"
+      ]
+     },
+     "routeId": "it-Lombardia-ATM_M3",
+     "routeUrl": "",
+     "directionId": "0",
+     "routeColor": "fcff01",
+     "routeTextColor": "000000",
+     "routeType": 1,
+     "agencyName": "ATM",
+     "agencyUrl": "http://www.atm.it/",
+     "agencyFareUrl": "",
+     "agencyId": "AMAT_Milan_feed",
+     "tripId": "20261121_14:42_it-Lombardia-ATM_SAN DONATO___COMASINA_s_20260912_96",
+     "routeShortName": "3",
+     "routeLongName": "m3 - linea gialla",
+     "tripShortName": "",
+     "displayName": "3",
+     "cancelled": false,
+     "source": "it_Lombardia-ATM.gtfs.zip/stop_times.txt:424674:424694",
+     "intermediateStops": [
+      {
+       "name": "MONTENAPOLEONE",
+       "stopId": "it-Lombardia-ATM_MONTENAPOLEONE",
+       "importance": 0.0009294801275245845,
+       "lat": 45.470005,
+       "lon": 9.192848,
+       "level": 0.0,
+       "tz": "Europe/Rome",
+       "arrival": "2026-11-21T13:58:00Z",
+       "departure": "2026-11-21T13:58:00Z",
+       "scheduledArrival": "2026-11-21T13:58:00Z",
+       "scheduledDeparture": "2026-11-21T13:58:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "SUBWAY",
+        "TRAM",
+        "BUS"
+       ]
+      },
+      {
+       "name": "TURATI",
+       "stopId": "it-Lombardia-ATM_TURATI",
+       "importance": 0.0009177655447274446,
+       "lat": 45.47504,
+       "lon": 9.194707,
+       "level": 0.0,
+       "tz": "Europe/Rome",
+       "arrival": "2026-11-21T13:59:00Z",
+       "departure": "2026-11-21T13:59:00Z",
+       "scheduledArrival": "2026-11-21T13:59:00Z",
+       "scheduledDeparture": "2026-11-21T13:59:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "SUBWAY",
+        "TRAM"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "s{}cbZ{`hgnD?n}@{lRiD_{@]w[g@oPSwj@wBwwAkHg^cBgToA_g@sD_cB{T_ScBwVsD_XsD{m@{Oka@oKwB?gTcGwQ{E{O{EkMsDgpAkf@wQ_Iw`@cQgaAkk@wj@_]ku@ce@seAuz@wQ}N_]gY_eA_`A_cBscBsrLk`MkjCkoCgEkCkCwB{@wBgEkCg@g@oAoA?S?]oAq@?SoA{@wBkCcGoFgTcVwQkRguAstAs`AkdAo}@{|@obAkdAkz@g|@_q@os@os@wt@kdA{fAwL_NkM_N{JgJwo@{w@?I{@??I?{@kCcBoAkC{EcG{T_X_q@kz@on@sv@{OoP{J{OkdA_tAkqBwnCsfC_dD{|@_jAwo@az@wt@adAcj@sq@cj@sq@khDkhDgeIgjIkjCkjC_sI_sIo`B{zAwrAo}@wt@{h@sIoFkhDscB_l@iX?IoKoFwQgE_XsIkf@kMk\\{Jg^gJg@g@_q@sIkvBsXs_DcB_XjCg}BbV_v@~M_~KfiBc`@nF{@Rct@nKsl@zEwe@~CoKnA_SbB_DRwVvBgeI~lB{fA~C_hBnK{aAsD{@?kCSwQg@k\\eAsb@yAoFSgYsDoeBoUwmA{^kz@{YknAwj@{r@_]{zAgfAwQcLoKwL_rB{iBw{DslEglR{kPoqi@cgl@gEgT",
+      "precision": 7,
+      "length": 140
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "REPUBBLICA",
+      "stopId": "it-Lombardia-ATM_REPUBBLICA",
+      "importance": 0.00090961524983868,
+      "lat": 45.48009,
+      "lon": 9.198856,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:00:00Z",
+      "departure": "2026-11-21T14:00:00Z",
+      "scheduledArrival": "2026-11-21T14:00:00Z",
+      "scheduledDeparture": "2026-11-21T14:00:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY"
+      ]
+     },
+     "to": {
+      "name": "END",
+      "lat": 45.48,
+      "lon": 9.2,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:02:00Z",
+      "scheduledArrival": "2026-11-21T14:02:00Z",
+      "vertexType": "NORMAL"
+     },
+     "duration": 120,
+     "startTime": "2026-11-21T14:00:00Z",
+     "endTime": "2026-11-21T14:02:00Z",
+     "scheduledStartTime": "2026-11-21T14:00:00Z",
+     "scheduledEndTime": "2026-11-21T14:02:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 119.0,
+     "legGeometry": {
+      "points": "utymbZopqmnDay@_[??~Ygy@??wEuE??sDuC??}CkD??{HgH??_RoP??kFcF??kX{U??]a@??{FcF??oBeB??oFyE??}AuA??nM{VtWsf@??drCyqICkGuAqA??bCcG??tMa\\??~FyN??`J}T??i\\m\\",
+      "precision": 7,
+      "length": 45
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 10.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9129183312,
+       "polyline": {
+        "points": "utymbZopqmnDay@_[",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 987662303,
+       "fromOsmNode": 9129183312,
+       "toOsmNode": 9101589163,
+       "polyline": {
+        "points": "wn{mbZolrmnD~Ygy@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1431129950,
+       "fromOsmNode": 9101589163,
+       "toOsmNode": 9346739614,
+       "polyline": {
+        "points": "wszmbZwftmnDwEuE",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390794,
+       "fromOsmNode": 9346739614,
+       "toOsmNode": 9101589164,
+       "polyline": {
+        "points": "ozzmbZmmtmnDsDuC",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390794,
+       "fromOsmNode": 9101589164,
+       "toOsmNode": 9346739613,
+       "polyline": {
+        "points": "c`{mbZcrtmnD}CkD",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390793,
+       "fromOsmNode": 9346739613,
+       "toOsmNode": 9346739612,
+       "polyline": {
+        "points": "ae{mbZowtmnD{HgH",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013091699,
+       "fromOsmNode": 9346739612,
+       "toOsmNode": 13284157375,
+       "polyline": {
+        "points": "}n{mbZw`umnD_RoP",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013091699,
+       "fromOsmNode": 13284157375,
+       "toOsmNode": 2633770659,
+       "polyline": {
+        "points": "}a|mbZgrumnDkFcF",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 660,
+   "startTime": "2026-11-21T13:57:00Z",
+   "endTime": "2026-11-21T14:08:00Z",
+   "transfers": 0,
+   "id": "ClMhz2bV52q7RkApw9MrZRliIkAyGWl0LUxvbWJhcmRpYS1BVE1fRFVPTU8gTTM5t7kxPWG7RkBB6lT5npFgIkBIrMaG2AZQ2MiG2AZaBFdBTEtgAQq6AQoBMxJDMjAyNjExMjFfMTQ6NDhfaXQtTG9tYmFyZGlhLUFUTV9TQU4gRE9OQVRPX19fQ09NQVNJTkFfc18yMDI2MDkxMl85NxoZaXQtTG9tYmFyZGlhLUFUTV9EVU9NTyBNMyG3uTE9YbtGQCnqVPmekWAiQDIbaXQtTG9tYmFyZGlhLUFUTV9SRVBVQkJMSUNBOX2R0JZzvUZAQQw6IXTQZSJASNjIhtgGUMjKhtgGWgZTVUJXQVlgAQpVGhtpdC1Mb21iYXJkaWEtQVRNX1JFUFVCQkxJQ0EhfZHQlnO9RkApDDohdNBlIkA5PQrXo3C9RkBBZmZmZmZmIkBIyMqG2AZQwMuG2AZaBFdBTEtgAQ==",
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 45.4642,
+      "lon": 9.1916,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T13:57:00Z",
+      "scheduledDeparture": "2026-11-21T13:57:00Z",
+      "vertexType": "NORMAL"
+     },
+     "to": {
+      "name": "DUOMO M3",
+      "stopId": "it-Lombardia-ATM_DUOMO M3",
+      "importance": 0.0010506920516490936,
+      "lat": 45.463905000000004,
+      "lon": 9.188610999999998,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:02:00Z",
+      "scheduledArrival": "2026-11-21T14:02:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "SUBWAY",
+       "TRAM",
+       "BUS"
+      ]
+     },
+     "duration": 300,
+     "startTime": "2026-11-21T13:57:00Z",
+     "endTime": "2026-11-21T14:02:00Z",
+     "scheduledStartTime": "2026-11-21T13:57:00Z",
+     "scheduledEndTime": "2026-11-21T14:02:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 309.0,
+     "legGeometry": {
+      "points": "wmldbZwgbinDtAjeH??h[EHf_@??F~v@??DhN??`CdyE{i@tnA??i@bi@??Sr_@??dPhv@??@xK??C~F??Cj^??tKfH??EjT??I|I??GdW??vP~G??Hr|A??P~`@??nTD???zJ??vCB??tYV??|Q_R??vYdHre@bu@??|eChoAr]jqAiCrrGUrkA??ArS??AxD??E|k@??CxQ??AzE??Cjb@??SntA??f]?vHB|a@H??bi@A~LC",
+      "precision": 7,
+      "length": 77
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 36.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9346429817,
+       "polyline": {
+        "points": "wmldbZwgbinDtAjeH",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013065876,
+       "fromOsmNode": 9346429817,
+       "toOsmNode": 9346358141,
+       "polyline": {
+        "points": "akldbZkayhnDh[EHf_@",
+        "precision": 7,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "STAIRS",
+       "distance": 7.0,
+       "fromLevel": 0.0,
+       "toLevel": -1.0,
+       "osmWay": 1013060040,
+       "fromOsmNode": 9346358141,
+       "toOsmNode": 1611026346,
+       "polyline": {
+        "points": "mnkdbZiaxhnDF~v@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "STAIRS",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763907,
+       "fromOsmNode": 1611026346,
+       "toOsmNode": 2168030914,
+       "polyline": {
+        "points": "enkdbZiivhnDDhN",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 40.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763876,
+       "fromOsmNode": 2168030914,
+       "toOsmNode": 2168030921,
+       "polyline": {
+        "points": "_nkdbZ_zuhnD`CdyE{i@tnA",
+        "precision": 7,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763876,
+       "fromOsmNode": 2168030921,
+       "toOsmNode": 2168030922,
+       "polyline": {
+        "points": "ytldbZcplhnDi@bi@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763894,
+       "fromOsmNode": 2168030922,
+       "toOsmNode": 3620148257,
+       "polyline": {
+        "points": "cvldbZ_fkhnDSr_@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 8.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 312126234,
+       "fromOsmNode": 3620148257,
+       "toOsmNode": 3179611388,
+       "polyline": {
+        "points": "wvldbZkejhnDdPhv@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      }
+     ]
+    },
+    {
+     "mode": "SUBWAY",
+     "from": {
+      "name": "DUOMO M3",
+      "stopId": "it-Lombardia-ATM_DUOMO M3",
+      "importance": 0.0010506920516490936,
+      "lat": 45.463905000000004,
+      "lon": 9.188610999999998,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T14:02:00Z",
+      "scheduledDeparture": "2026-11-21T14:02:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "TRAM",
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "REPUBBLICA",
+      "stopId": "it-Lombardia-ATM_REPUBBLICA",
+      "importance": 0.00090961524983868,
+      "lat": 45.48009,
+      "lon": 9.198856,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:06:00Z",
+      "scheduledArrival": "2026-11-21T14:06:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY"
+      ]
+     },
+     "duration": 240,
+     "startTime": "2026-11-21T14:02:00Z",
+     "endTime": "2026-11-21T14:06:00Z",
+     "scheduledStartTime": "2026-11-21T14:02:00Z",
+     "scheduledEndTime": "2026-11-21T14:06:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "comasina",
+     "tripFrom": {
+      "name": "SAN DONATO",
+      "stopId": "it-Lombardia-ATM_SAN DONATO",
+      "importance": 0.0009595362353138626,
+      "lat": 45.429207,
+      "lon": 9.256234000000001,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T13:48:00Z",
+      "scheduledDeparture": "2026-11-21T13:48:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "COMASINA",
+      "stopId": "it-Lombardia-ATM_COMASINA",
+      "importance": 0.0009505688212811947,
+      "lat": 45.52813300000001,
+      "lon": 9.163729,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:18:00Z",
+      "scheduledArrival": "2026-11-21T14:18:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "BUS"
+      ]
+     },
+     "routeId": "it-Lombardia-ATM_M3",
+     "routeUrl": "",
+     "directionId": "0",
+     "routeColor": "fcff01",
+     "routeTextColor": "000000",
+     "routeType": 1,
+     "agencyName": "ATM",
+     "agencyUrl": "http://www.atm.it/",
+     "agencyFareUrl": "",
+     "agencyId": "AMAT_Milan_feed",
+     "tripId": "20261121_14:48_it-Lombardia-ATM_SAN DONATO___COMASINA_s_20260912_97",
+     "routeShortName": "3",
+     "routeLongName": "m3 - linea gialla",
+     "tripShortName": "",
+     "displayName": "3",
+     "cancelled": false,
+     "source": "it_Lombardia-ATM.gtfs.zip/stop_times.txt:424695:424715",
+     "intermediateStops": [
+      {
+       "name": "MONTENAPOLEONE",
+       "stopId": "it-Lombardia-ATM_MONTENAPOLEONE",
+       "importance": 0.0009294801275245845,
+       "lat": 45.470005,
+       "lon": 9.192848,
+       "level": 0.0,
+       "tz": "Europe/Rome",
+       "arrival": "2026-11-21T14:03:00Z",
+       "departure": "2026-11-21T14:03:00Z",
+       "scheduledArrival": "2026-11-21T14:03:00Z",
+       "scheduledDeparture": "2026-11-21T14:03:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "SUBWAY",
+        "TRAM",
+        "BUS"
+       ]
+      },
+      {
+       "name": "TURATI",
+       "stopId": "it-Lombardia-ATM_TURATI",
+       "importance": 0.0009177655447274446,
+       "lat": 45.47504,
+       "lon": 9.194707,
+       "level": 0.0,
+       "tz": "Europe/Rome",
+       "arrival": "2026-11-21T14:04:00Z",
+       "departure": "2026-11-21T14:04:00Z",
+       "scheduledArrival": "2026-11-21T14:04:00Z",
+       "scheduledDeparture": "2026-11-21T14:04:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "SUBWAY",
+        "TRAM"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "s{}cbZ{`hgnD?n}@{lRiD_{@]w[g@oPSwj@wBwwAkHg^cBgToA_g@sD_cB{T_ScBwVsD_XsD{m@{Oka@oKwB?gTcGwQ{E{O{EkMsDgpAkf@wQ_Iw`@cQgaAkk@wj@_]ku@ce@seAuz@wQ}N_]gY_eA_`A_cBscBsrLk`MkjCkoCgEkCkCwB{@wBgEkCg@g@oAoA?S?]oAq@?SoA{@wBkCcGoFgTcVwQkRguAstAs`AkdAo}@{|@obAkdAkz@g|@_q@os@os@wt@kdA{fAwL_NkM_N{JgJwo@{w@?I{@??I?{@kCcBoAkC{EcG{T_X_q@kz@on@sv@{OoP{J{OkdA_tAkqBwnCsfC_dD{|@_jAwo@az@wt@adAcj@sq@cj@sq@khDkhDgeIgjIkjCkjC_sI_sIo`B{zAwrAo}@wt@{h@sIoFkhDscB_l@iX?IoKoFwQgE_XsIkf@kMk\\{Jg^gJg@g@_q@sIkvBsXs_DcB_XjCg}BbV_v@~M_~KfiBc`@nF{@Rct@nKsl@zEwe@~CoKnA_SbB_DRwVvBgeI~lB{fA~C_hBnK{aAsD{@?kCSwQg@k\\eAsb@yAoFSgYsDoeBoUwmA{^kz@{YknAwj@{r@_]{zAgfAwQcLoKwL_rB{iBw{DslEglR{kPoqi@cgl@gEgT",
+      "precision": 7,
+      "length": 140
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "REPUBBLICA",
+      "stopId": "it-Lombardia-ATM_REPUBBLICA",
+      "importance": 0.00090961524983868,
+      "lat": 45.48009,
+      "lon": 9.198856,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:06:00Z",
+      "departure": "2026-11-21T14:06:00Z",
+      "scheduledArrival": "2026-11-21T14:06:00Z",
+      "scheduledDeparture": "2026-11-21T14:06:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY"
+      ]
+     },
+     "to": {
+      "name": "END",
+      "lat": 45.48,
+      "lon": 9.2,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:08:00Z",
+      "scheduledArrival": "2026-11-21T14:08:00Z",
+      "vertexType": "NORMAL"
+     },
+     "duration": 120,
+     "startTime": "2026-11-21T14:06:00Z",
+     "endTime": "2026-11-21T14:08:00Z",
+     "scheduledStartTime": "2026-11-21T14:06:00Z",
+     "scheduledEndTime": "2026-11-21T14:08:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 119.0,
+     "legGeometry": {
+      "points": "utymbZopqmnDay@_[??~Ygy@??wEuE??sDuC??}CkD??{HgH??_RoP??kFcF??kX{U??]a@??{FcF??oBeB??oFyE??}AuA??nM{VtWsf@??drCyqICkGuAqA??bCcG??tMa\\??~FyN??`J}T??i\\m\\",
+      "precision": 7,
+      "length": 45
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 10.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9129183312,
+       "polyline": {
+        "points": "utymbZopqmnDay@_[",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 987662303,
+       "fromOsmNode": 9129183312,
+       "toOsmNode": 9101589163,
+       "polyline": {
+        "points": "wn{mbZolrmnD~Ygy@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1431129950,
+       "fromOsmNode": 9101589163,
+       "toOsmNode": 9346739614,
+       "polyline": {
+        "points": "wszmbZwftmnDwEuE",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390794,
+       "fromOsmNode": 9346739614,
+       "toOsmNode": 9101589164,
+       "polyline": {
+        "points": "ozzmbZmmtmnDsDuC",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390794,
+       "fromOsmNode": 9101589164,
+       "toOsmNode": 9346739613,
+       "polyline": {
+        "points": "c`{mbZcrtmnD}CkD",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390793,
+       "fromOsmNode": 9346739613,
+       "toOsmNode": 9346739612,
+       "polyline": {
+        "points": "ae{mbZowtmnD{HgH",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013091699,
+       "fromOsmNode": 9346739612,
+       "toOsmNode": 13284157375,
+       "polyline": {
+        "points": "}n{mbZw`umnD_RoP",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013091699,
+       "fromOsmNode": 13284157375,
+       "toOsmNode": 2633770659,
+       "polyline": {
+        "points": "}a|mbZgrumnDkFcF",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 660,
+   "startTime": "2026-11-21T14:02:00Z",
+   "endTime": "2026-11-21T14:13:00Z",
+   "transfers": 0,
+   "id": "ClMhz2bV52q7RkApw9MrZRliIkAyGWl0LUxvbWJhcmRpYS1BVE1fRFVPTU8gTTM5t7kxPWG7RkBB6lT5npFgIkBI2MiG2AZQhMuG2AZaBFdBTEtgAQq6AQoBMxJDMjAyNjExMjFfMTQ6NTNfaXQtTG9tYmFyZGlhLUFUTV9TQU4gRE9OQVRPX19fQ09NQVNJTkFfc18yMDI2MDkxMl85OBoZaXQtTG9tYmFyZGlhLUFUTV9EVU9NTyBNMyG3uTE9YbtGQCnqVPmekWAiQDIbaXQtTG9tYmFyZGlhLUFUTV9SRVBVQkJMSUNBOX2R0JZzvUZAQQw6IXTQZSJASITLhtgGUPTMhtgGWgZTVUJXQVlgAQpVGhtpdC1Mb21iYXJkaWEtQVRNX1JFUFVCQkxJQ0EhfZHQlnO9RkApDDohdNBlIkA5PQrXo3C9RkBBZmZmZmZmIkBI9MyG2AZQ7M2G2AZaBFdBTEtgAQ==",
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 45.4642,
+      "lon": 9.1916,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T14:02:00Z",
+      "scheduledDeparture": "2026-11-21T14:02:00Z",
+      "vertexType": "NORMAL"
+     },
+     "to": {
+      "name": "DUOMO M3",
+      "stopId": "it-Lombardia-ATM_DUOMO M3",
+      "importance": 0.0010506920516490936,
+      "lat": 45.463905000000004,
+      "lon": 9.188610999999998,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:07:00Z",
+      "scheduledArrival": "2026-11-21T14:07:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "SUBWAY",
+       "TRAM",
+       "BUS"
+      ]
+     },
+     "duration": 300,
+     "startTime": "2026-11-21T14:02:00Z",
+     "endTime": "2026-11-21T14:07:00Z",
+     "scheduledStartTime": "2026-11-21T14:02:00Z",
+     "scheduledEndTime": "2026-11-21T14:07:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 309.0,
+     "legGeometry": {
+      "points": "wmldbZwgbinDtAjeH??h[EHf_@??F~v@??DhN??`CdyE{i@tnA??i@bi@??Sr_@??dPhv@??@xK??C~F??Cj^??tKfH??EjT??I|I??GdW??vP~G??Hr|A??P~`@??nTD???zJ??vCB??tYV??|Q_R??vYdHre@bu@??|eChoAr]jqAiCrrGUrkA??ArS??AxD??E|k@??CxQ??AzE??Cjb@??SntA??f]?vHB|a@H??bi@A~LC",
+      "precision": 7,
+      "length": 77
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 36.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9346429817,
+       "polyline": {
+        "points": "wmldbZwgbinDtAjeH",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013065876,
+       "fromOsmNode": 9346429817,
+       "toOsmNode": 9346358141,
+       "polyline": {
+        "points": "akldbZkayhnDh[EHf_@",
+        "precision": 7,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "STAIRS",
+       "distance": 7.0,
+       "fromLevel": 0.0,
+       "toLevel": -1.0,
+       "osmWay": 1013060040,
+       "fromOsmNode": 9346358141,
+       "toOsmNode": 1611026346,
+       "polyline": {
+        "points": "mnkdbZiaxhnDF~v@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "STAIRS",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763907,
+       "fromOsmNode": 1611026346,
+       "toOsmNode": 2168030914,
+       "polyline": {
+        "points": "enkdbZiivhnDDhN",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 40.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763876,
+       "fromOsmNode": 2168030914,
+       "toOsmNode": 2168030921,
+       "polyline": {
+        "points": "_nkdbZ_zuhnD`CdyE{i@tnA",
+        "precision": 7,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763876,
+       "fromOsmNode": 2168030921,
+       "toOsmNode": 2168030922,
+       "polyline": {
+        "points": "ytldbZcplhnDi@bi@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 206763894,
+       "fromOsmNode": 2168030922,
+       "toOsmNode": 3620148257,
+       "polyline": {
+        "points": "cvldbZ_fkhnDSr_@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 8.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 312126234,
+       "fromOsmNode": 3620148257,
+       "toOsmNode": 3179611388,
+       "polyline": {
+        "points": "wvldbZkejhnDdPhv@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      }
+     ]
+    },
+    {
+     "mode": "SUBWAY",
+     "from": {
+      "name": "DUOMO M3",
+      "stopId": "it-Lombardia-ATM_DUOMO M3",
+      "importance": 0.0010506920516490936,
+      "lat": 45.463905000000004,
+      "lon": 9.188610999999998,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T14:07:00Z",
+      "scheduledDeparture": "2026-11-21T14:07:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "TRAM",
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "REPUBBLICA",
+      "stopId": "it-Lombardia-ATM_REPUBBLICA",
+      "importance": 0.00090961524983868,
+      "lat": 45.48009,
+      "lon": 9.198856,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:11:00Z",
+      "scheduledArrival": "2026-11-21T14:11:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY"
+      ]
+     },
+     "duration": 240,
+     "startTime": "2026-11-21T14:07:00Z",
+     "endTime": "2026-11-21T14:11:00Z",
+     "scheduledStartTime": "2026-11-21T14:07:00Z",
+     "scheduledEndTime": "2026-11-21T14:11:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "comasina",
+     "tripFrom": {
+      "name": "SAN DONATO",
+      "stopId": "it-Lombardia-ATM_SAN DONATO",
+      "importance": 0.0009595362353138626,
+      "lat": 45.429207,
+      "lon": 9.256234000000001,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "departure": "2026-11-21T13:53:00Z",
+      "scheduledDeparture": "2026-11-21T13:53:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "COMASINA",
+      "stopId": "it-Lombardia-ATM_COMASINA",
+      "importance": 0.0009505688212811947,
+      "lat": 45.52813300000001,
+      "lon": 9.163729,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:24:00Z",
+      "scheduledArrival": "2026-11-21T14:24:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY",
+       "BUS"
+      ]
+     },
+     "routeId": "it-Lombardia-ATM_M3",
+     "routeUrl": "",
+     "directionId": "0",
+     "routeColor": "fcff01",
+     "routeTextColor": "000000",
+     "routeType": 1,
+     "agencyName": "ATM",
+     "agencyUrl": "http://www.atm.it/",
+     "agencyFareUrl": "",
+     "agencyId": "AMAT_Milan_feed",
+     "tripId": "20261121_14:53_it-Lombardia-ATM_SAN DONATO___COMASINA_s_20260912_98",
+     "routeShortName": "3",
+     "routeLongName": "m3 - linea gialla",
+     "tripShortName": "",
+     "displayName": "3",
+     "cancelled": false,
+     "source": "it_Lombardia-ATM.gtfs.zip/stop_times.txt:424716:424736",
+     "intermediateStops": [
+      {
+       "name": "MONTENAPOLEONE",
+       "stopId": "it-Lombardia-ATM_MONTENAPOLEONE",
+       "importance": 0.0009294801275245845,
+       "lat": 45.470005,
+       "lon": 9.192848,
+       "level": 0.0,
+       "tz": "Europe/Rome",
+       "arrival": "2026-11-21T14:09:00Z",
+       "departure": "2026-11-21T14:09:00Z",
+       "scheduledArrival": "2026-11-21T14:09:00Z",
+       "scheduledDeparture": "2026-11-21T14:09:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "SUBWAY",
+        "TRAM",
+        "BUS"
+       ]
+      },
+      {
+       "name": "TURATI",
+       "stopId": "it-Lombardia-ATM_TURATI",
+       "importance": 0.0009177655447274446,
+       "lat": 45.47504,
+       "lon": 9.194707,
+       "level": 0.0,
+       "tz": "Europe/Rome",
+       "arrival": "2026-11-21T14:10:00Z",
+       "departure": "2026-11-21T14:10:00Z",
+       "scheduledArrival": "2026-11-21T14:10:00Z",
+       "scheduledDeparture": "2026-11-21T14:10:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "SUBWAY",
+        "TRAM"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "s{}cbZ{`hgnD?n}@{lRiD_{@]w[g@oPSwj@wBwwAkHg^cBgToA_g@sD_cB{T_ScBwVsD_XsD{m@{Oka@oKwB?gTcGwQ{E{O{EkMsDgpAkf@wQ_Iw`@cQgaAkk@wj@_]ku@ce@seAuz@wQ}N_]gY_eA_`A_cBscBsrLk`MkjCkoCgEkCkCwB{@wBgEkCg@g@oAoA?S?]oAq@?SoA{@wBkCcGoFgTcVwQkRguAstAs`AkdAo}@{|@obAkdAkz@g|@_q@os@os@wt@kdA{fAwL_NkM_N{JgJwo@{w@?I{@??I?{@kCcBoAkC{EcG{T_X_q@kz@on@sv@{OoP{J{OkdA_tAkqBwnCsfC_dD{|@_jAwo@az@wt@adAcj@sq@cj@sq@khDkhDgeIgjIkjCkjC_sI_sIo`B{zAwrAo}@wt@{h@sIoFkhDscB_l@iX?IoKoFwQgE_XsIkf@kMk\\{Jg^gJg@g@_q@sIkvBsXs_DcB_XjCg}BbV_v@~M_~KfiBc`@nF{@Rct@nKsl@zEwe@~CoKnA_SbB_DRwVvBgeI~lB{fA~C_hBnK{aAsD{@?kCSwQg@k\\eAsb@yAoFSgYsDoeBoUwmA{^kz@{YknAwj@{r@_]{zAgfAwQcLoKwL_rB{iBw{DslEglR{kPoqi@cgl@gEgT",
+      "precision": 7,
+      "length": 140
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "REPUBBLICA",
+      "stopId": "it-Lombardia-ATM_REPUBBLICA",
+      "importance": 0.00090961524983868,
+      "lat": 45.48009,
+      "lon": 9.198856,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:11:00Z",
+      "departure": "2026-11-21T14:11:00Z",
+      "scheduledArrival": "2026-11-21T14:11:00Z",
+      "scheduledDeparture": "2026-11-21T14:11:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "SUBWAY"
+      ]
+     },
+     "to": {
+      "name": "END",
+      "lat": 45.48,
+      "lon": 9.2,
+      "level": 0.0,
+      "tz": "Europe/Rome",
+      "arrival": "2026-11-21T14:13:00Z",
+      "scheduledArrival": "2026-11-21T14:13:00Z",
+      "vertexType": "NORMAL"
+     },
+     "duration": 120,
+     "startTime": "2026-11-21T14:11:00Z",
+     "endTime": "2026-11-21T14:13:00Z",
+     "scheduledStartTime": "2026-11-21T14:11:00Z",
+     "scheduledEndTime": "2026-11-21T14:13:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 119.0,
+     "legGeometry": {
+      "points": "utymbZopqmnDay@_[??~Ygy@??wEuE??sDuC??}CkD??{HgH??_RoP??kFcF??kX{U??]a@??{FcF??oBeB??oFyE??}AuA??nM{VtWsf@??drCyqICkGuAqA??bCcG??tMa\\??~FyN??`J}T??i\\m\\",
+      "precision": 7,
+      "length": 45
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 10.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9129183312,
+       "polyline": {
+        "points": "utymbZopqmnDay@_[",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 987662303,
+       "fromOsmNode": 9129183312,
+       "toOsmNode": 9101589163,
+       "polyline": {
+        "points": "wn{mbZolrmnD~Ygy@",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1431129950,
+       "fromOsmNode": 9101589163,
+       "toOsmNode": 9346739614,
+       "polyline": {
+        "points": "wszmbZwftmnDwEuE",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390794,
+       "fromOsmNode": 9346739614,
+       "toOsmNode": 9101589164,
+       "polyline": {
+        "points": "ozzmbZmmtmnDsDuC",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 1.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390794,
+       "fromOsmNode": 9101589164,
+       "toOsmNode": 9346739613,
+       "polyline": {
+        "points": "c`{mbZcrtmnD}CkD",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1365390793,
+       "fromOsmNode": 9346739613,
+       "toOsmNode": 9346739612,
+       "polyline": {
+        "points": "ae{mbZowtmnD{HgH",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013091699,
+       "fromOsmNode": 9346739612,
+       "toOsmNode": 13284157375,
+       "polyline": {
+        "points": "}n{mbZw`umnD_RoP",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 2.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1013091699,
+       "fromOsmNode": 13284157375,
+       "toOsmNode": 2633770659,
+       "polyline": {
+        "points": "}a|mbZgrumnDkFcF",
+        "precision": 7,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false,
+       "elevationUp": 0,
+       "elevationDown": 0
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "previousPageCursor": "EARLIER|1795268760",
+ "nextPageCursor": "LATER|1795269780"
+}

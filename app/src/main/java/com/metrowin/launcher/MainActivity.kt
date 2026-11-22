@@ -67,6 +67,8 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_SEARCH, false)) viewModel.requestSearch()
         // A note or a contact of a mini app asks to be kept on Start (see [StartPin]).
         intent.getStringExtra(EXTRA_PIN_URI)?.let { viewModel.pinFromApp(it, intent.getStringExtra(EXTRA_PIN_LABEL).orEmpty()) }
+        // An app just installed from a mini app asks to be put on Start (the banner after an install).
+        intent.getStringExtra(EXTRA_PIN_PACKAGE)?.let { viewModel.pinPackage(it) }
         // "Share" in any browser lists the launcher: the page is pinned to Start.
         if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             val shared = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
@@ -211,6 +213,7 @@ class MainActivity : ComponentActivity() {
         /** String extras of the intent that starts the launcher to keep something on Start: its address (a note link or a contact) and its name. */
         const val EXTRA_PIN_URI = "pin_uri"
         const val EXTRA_PIN_LABEL = "pin_label"
+        const val EXTRA_PIN_PACKAGE = "pin_package"
 
         /** The check for an idle screen comes a moment after the rate would run out. */
         private const val IDLE_SLACK_MS = 100L

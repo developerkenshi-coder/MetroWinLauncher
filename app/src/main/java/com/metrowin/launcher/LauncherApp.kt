@@ -79,6 +79,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrowin.launcher.data.AboutInfo
 import com.metrowin.launcher.data.AppFilter
+import com.metrowin.launcher.data.AppList
 import com.metrowin.launcher.data.AppLists
 import com.metrowin.launcher.data.AppLock
 import com.metrowin.launcher.data.DeviceAuth
@@ -231,6 +232,8 @@ import com.metrowin.launcher.ui.theme.rememberIsDark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.produceState
+import com.metrowin.launcher.data.AppOrigins
 import kotlinx.coroutines.launch
 
 /** Time for the tiles (or rows) to turn away before the app opens. */
@@ -317,9 +320,19 @@ fun LauncherApp(vm: LauncherViewModel) {
     var selectedList by remember { mutableStateOf<String?>(null) }
     val adding = remember { AddTileState() }
     val naming = remember { NameDialogState() }
-    val visibleLists = remember(listItems, settings.appLists, settings.showCategories) {
+    val ownLists = remember(listItems, settings.appLists, settings.showCategories) {
         if (settings.showCategories) AppLists.visible(settings.appLists, listItems) else null
     }
+    // Lists by who installed each app, and the apps with an update waiting in F-Droid: only when the switch of that mini app says so (F375, F389, F390).
+    val originContext = LocalContext.current
+    val originOn = com.metrowin.launcher.fdroid.FdStore(originContext).on(com.metrowin.launcher.fdroid.FdOption.OriginLists)
+    val originLists by produceState(emptyList<AppList>(), listItems, originOn, settings.showCategories) {
+        value = if (!originOn || !settings.showCategories) emptyList() else withContext(Dispatchers.IO) {
+            val st = com.metrowin.launcher.fdroid.FdStore(originContext)
+            AppOrigins.lists(originContext, listItems, st.downloads().filter { it.result == "ok" && (it.kind == "install" || it.kind == "update") }.map { it.id }.toSet(), st.updateIds.toSet())
+        }
+    }
+    val visibleLists = remember(ownLists, originLists) { ownLists?.plus(originLists) }
     val chosenList = remember(visibleLists, selectedList) { visibleLists?.firstOrNull { it.id == selectedList } }
     LaunchedEffect(chosenList) { if (selectedList != null && chosenList == null) selectedList = null }
     val frequent = remember(usage, listItems, settings.showFrequentApps) {
@@ -1703,6 +1716,14 @@ fun LauncherApp(vm: LauncherViewModel) {
                             {
                                 menu = null
                                 vm.shareApp(state.item)
+                            }
+                        } else {
+                            null
+                        },
+                        onSimilar = if (state.item.packageName?.let(AppLinks::valid) == true && !state.item.pinOnly && vm.fdroidSearchOn()) {
+                            {
+                                menu = null
+                                vm.openSimilar(state.item)
                             }
                         } else {
                             null

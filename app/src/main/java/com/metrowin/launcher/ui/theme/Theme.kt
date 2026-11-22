@@ -22,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -203,7 +204,8 @@ fun MetroTheme(
     val typed = remember(resolved.style, boldText, systemBold, systemFont, chosen) { resolved.style.withType(boldText || systemBold, systemFont, chosen) }
     val density = LocalDensity.current
     val colors = if (highContrast) resolved.colors.highContrast() else resolved.colors
-    SystemBarIcons(light = pageIsLight(resolved.style.kind, colors, resolved.accent, oled && dark))
+    val top = pageTopColor(resolved.style.kind, colors, resolved.accent, oled && dark)
+    SystemBarIcons(light = pageIsLight(resolved.style.kind, colors, resolved.accent, oled && dark), top = top)
     CompositionLocalProvider(
         LocalAccent provides resolved.accent,
         LocalMetroColors provides colors.eased(reduceMotion),
@@ -247,16 +249,22 @@ private const val THEME_FADE_MS = 400
 
 /** Dark icons in the status and navigation bars on a light page (see [pageIsLight]), light icons on a dark one. */
 @Composable
-private fun SystemBarIcons(light: Boolean) {
+private fun SystemBarIcons(light: Boolean, top: Color) {
     val view = LocalView.current
     if (view.isInEditMode) return
+    val page = top.toArgb() or (0xFF shl 24)
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     SideEffect {
         val window = view.context.findActivity()?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = light
             isAppearanceLightNavigationBars = light
         }
+        // The navigation bar of the launcher (Smart colour) takes the colour of the page of the screen that is in front, only that one.
+        if (owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) com.metrowin.launcher.gestures.NavBarColor.publishOwn(page)
     }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { com.metrowin.launcher.gestures.NavBarColor.publishOwn(page) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_PAUSE) { com.metrowin.launcher.gestures.NavBarColor.leave() }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

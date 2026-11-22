@@ -155,6 +155,8 @@ object SettingsIndex {
         e("gest.gamebars", NavBar, R.string.gest_game_bars, "game", "games", "bars", "hide", "status bar", "navigation", "gioco", "giochi", "barre", "nascondi", "barra di stato", "navigazione"),
         e("gest.navorder", NavBar, R.string.gest_navbar_order, "navigation", "bar", "order", "buttons", "move", "swap", "start", "back", "barra", "ordine", "tasti", "sposta", "scambia", "indietro"),
         e("gest.navspacing", NavBar, R.string.gest_navbar_spacing, "navigation", "bar", "spacing", "distance", "buttons", "barra", "distanza", "tasti", "spaziatura"),
+        e("gest.navstyle", NavBar, R.string.navbar_style_title, "navigation", "bar", "color", "colour", "dark", "light", "theme", "black", "white", "barra", "colore", "scura", "chiara", "tema", "nera", "bianca"),
+        e("gest.navtint", NavBar, R.string.navbar_tint_title, "navigation", "bar", "tint", "match", "color", "colour", "page", "mini apps", "barra", "tinta", "colore", "pagina", "schermate", "in tinta"),
         e("gest.navbarhold", NavBar, R.string.gest_navbar_hold, "navigation", "bar", "hold", "recent", "long", "barra", "tieni", "recenti", "lunga"),
         e("icons.glass", Icons, R.string.icons_glass, "glass", "transparent", "see-through", "icon", "tile", "vetro", "trasparente", "icona", "riquadro"),
         e("icons.largetiles", Icons, R.string.icons_large_tiles, "large", "big", "tile", "icon", "full", "grandi", "grande", "riquadro", "icona", "riempie"),

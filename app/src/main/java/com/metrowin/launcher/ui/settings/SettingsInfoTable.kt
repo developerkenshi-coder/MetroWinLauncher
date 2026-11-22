@@ -149,6 +149,8 @@ internal object SettingsInfoTable {
         "gest.navorder" to R.string.info_navbar_order,
         "gest.navspacing" to R.string.info_navbar_spacing,
         "gest.navbarhold" to R.string.info_navbar_hold,
+        "gest.navstyle" to R.string.info_navbar_style,
+        "gest.navtint" to R.string.info_navbar_tint,
         "ac.enabled" to R.string.info_ac_enabled,
         "ac.edge" to R.string.info_ac_edge,
         "ac.buttons" to R.string.info_ac_buttons,

@@ -8,7 +8,8 @@ import com.metrowin.launcher.model.AppItem
 import com.metrowin.launcher.model.Launch
 
 /** A shortcut an app offers on long press ("new message", "incognito tab"), for the menu of the app list. */
-data class AppShortcut(val id: String, val packageName: String, val label: String, val user: UserHandle)
+/** [icon] is the small picture the app gave it, when it gave one (FG95); the menu draws it before the name. */
+data class AppShortcut(val id: String, val packageName: String, val label: String, val user: UserHandle, val icon: android.graphics.drawable.Drawable? = null)
 
 /**
  * The shortcuts apps publish (the same ones the home screen of Android shows on a long press). Only the launcher the
@@ -21,17 +22,21 @@ class AppShortcuts(
     private val queryFlags: Int = LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST,
 ) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
+    private val ownPackage = context.packageName
 
     /** Blocking (a call to the system); at most [limit], in the order the app ranks them. */
     fun of(item: AppItem, limit: Int = SHOWN): List<AppShortcut> {
         val target = item.launch as? Launch.Activity ?: return emptyList()
         if (!launcherApps.hasShortcutHostPermission()) return emptyList()
-        return runCatching {
+        val found = runCatching {
             val query = LauncherApps.ShortcutQuery()
                 .setPackage(target.component.packageName)
                 .setQueryFlags(queryFlags)
+            // The mini apps are all in this package: each one has the shortcuts it published for itself (F128, F258, F366).
+            if (target.component.packageName == ownPackage) query.setActivity(target.component)
             launcherApps.getShortcuts(query, target.user).orEmpty()
-        }.getOrDefault(emptyList()).let { found -> choose(found, target.user, limit) }
+        }.getOrDefault(emptyList())
+        return choose(found, target.user, limit).map { s -> s.copy(icon = found.firstOrNull { it.id == s.id }?.let { runCatching { launcherApps.getShortcutIconDrawable(it, 0) }.getOrNull() }) }
     }
 
     /** Starts [shortcut]; false when the system refused (it was removed, or the app is not ready). */

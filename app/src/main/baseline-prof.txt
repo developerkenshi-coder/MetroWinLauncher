@@ -2,3 +2,6 @@
 # (and burns the battery doing so): all the classes and methods of the app. The libraries (Compose, AndroidX) bring their own.
 HSPLcom/metrowin/launcher/**;->**(**)**
 Lcom/metrowin/launcher/**;
+# The map of the launcher draws with osmdroid (a library with no profile of its own): its views, overlays, projection and tile cache are compiled ahead of time too.
+HSPLorg/osmdroid/**;->**(**)**
+Lorg/osmdroid/**;

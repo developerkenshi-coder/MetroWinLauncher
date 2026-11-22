@@ -21,7 +21,7 @@ class SearchHit<T>(val value: T, val score: Int)
 
 /** How text is cut into the words the search compares. */
 object SearchText {
-    private val separators = Regex("[^\\p{L}\\p{N}]+")
+    internal val separators = Regex("[^\\p{L}\\p{N}]+")
 
     /** Lower case, without accents or marks: how everything is compared. */
     fun fold(text: String): String = AppSections.fold(text)
@@ -130,7 +130,7 @@ class SearchIndex<T>(
             }
             SearchText.words(entry.title).forEach { add(it, weak = false) }
             entry.keywords.forEach { keyword -> SearchText.words(keyword).forEach { add(it, weak = true) } }
-            val wordParts = entry.title.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+            val wordParts = entry.title.split(SearchText.separators).filter { it.isNotEmpty() }
             val forms = listOfNotNull(SearchText.initials(wordParts), SearchText.initials(SearchText.parts(entry.title))).distinct()
             forms.forEach { initials.getOrPut(it) { mutableListOf() } += index }
         }

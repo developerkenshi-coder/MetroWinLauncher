@@ -1487,6 +1487,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     suspend fun searchFiles(query: String): List<FileMatch> = search.searchFiles(query)
 
+    /** Whether the search looks in the F-Droid catalog: the switch of the mini app, not a setting of the launcher. */
+    fun fdroidSearchOn(): Boolean = com.metrowin.launcher.fdroid.FdStore(getApplication<Application>()).on(com.metrowin.launcher.fdroid.FdOption.SearchGlobal)
+
+    /** Whether the search of Start offers the map for an address or a place: the switch of the mini app Maps, not a setting of the launcher. */
+    fun mapsSearchOn(): Boolean = com.metrowin.launcher.maps.MapsStore(getApplication<Application>()).on(com.metrowin.launcher.maps.MapsOption.StartSearch)
+
+    /** Opens the F-Droid mini app on the name of [item], to see apps like it (F370). */
+    fun openSimilar(item: AppItem) {
+        val app = getApplication<Application>()
+        runCatching {
+            app.startActivity(
+                Intent(app, com.metrowin.launcher.fdroid.FdroidActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(com.metrowin.launcher.fdroid.FdroidActivity.EXTRA_QUERY, item.label),
+            )
+        }
+    }
+
+    /** The apps of the catalog on the phone that [query] finds, the best three; none without a catalog (nothing is fetched here, F364). */
+    suspend fun searchFdroid(query: String): List<com.metrowin.launcher.data.FdroidMatch> =
+        withContext(Dispatchers.IO) { runCatching { com.metrowin.launcher.fdroid.FdSearchLink.find(getApplication<Application>(), query) }.getOrDefault(emptyList()) }
+
     fun searchNotifications(query: String): List<NotificationEntry> = search.searchNotifications(query)
 
     suspend fun searchMessages(query: String): List<com.metrowin.launcher.messages.Conversation> = search.searchMessages(query)
@@ -1538,6 +1559,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             NotificationHub.clearOnOpen = updated.clearOnOpen
             NotificationHub.actionCenterOn = updated.actionCenterEnabled
             LockAccessibilityService.safeSettingsChanged(updated)
+            LockAccessibilityService.settingsChanged(updated)
             // Turned off, Android gets its own wallpaper back (what it had before is not kept: reading it needs a permission the launcher does not ask for).
             if (previous.systemWallpaperFollows && !updated.systemWallpaperFollows && wallpaperPrefs.contains("key")) {
                 viewModelScope.launch(Dispatchers.IO) {
@@ -1702,6 +1724,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Pins [item] at the end of Start screen [page]. */
     fun pin(item: AppItem, page: Int = 0) = updatePages { StartPages.pin(it, item.id, page) }
+
+    /** Pins the app with this package, when it is among the apps of the phone and not on Start yet (the banner after an install from F-Droid). */
+    fun pinPackage(packageName: String) {
+        val item = _items.value.firstOrNull { it.packageName == packageName && !it.pinOnly }
+        if (item == null) tell(R.string.pin_missing) else if (isPinned(item.id)) tell(R.string.pin_already) else { pin(item); tell(R.string.pin_done) }
+    }
 
     /** Pins [items] together at the end of Start screen [page]; one step to undo. */
     fun pinAll(items: List<AppItem>, page: Int = 0) =
@@ -1994,9 +2022,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * A note already there is not pinned twice.
      */
     fun pinFromApp(uri: String, label: String) {
-        if (MiniLink.parse(uri)?.first == MiniLink.NOTE) {
-            val done = _shortcuts.value.none { it.kind == ShortcutKind.NoteLink && it.uri == uri }
-            if (done) addShortcut(ShortcutDef(ShortcutDef.newId(ShortcutKind.NoteLink, uri), ShortcutKind.NoteLink, label, uri), 0)
+        val kind = MiniLink.parse(uri)?.first
+        if (kind == MiniLink.NOTE || kind == MiniLink.FDROID || kind == MiniLink.FDROID_LIST) {
+            val shortcut = if (kind == MiniLink.NOTE) ShortcutKind.NoteLink else ShortcutKind.FdroidLink
+            val done = _shortcuts.value.none { it.kind == shortcut && it.uri == uri }
+            if (done) addShortcut(ShortcutDef(ShortcutDef.newId(shortcut, uri), shortcut, label, uri), 0)
             tell(if (done) R.string.pin_done else R.string.pin_already)
         } else if (uri.startsWith("content://")) {
             if (_shortcuts.value.any { it.kind == ShortcutKind.Contact && it.uri == uri }) tell(R.string.pin_already)

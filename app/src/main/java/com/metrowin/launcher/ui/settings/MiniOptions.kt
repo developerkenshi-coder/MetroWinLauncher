@@ -14,6 +14,12 @@ import com.metrowin.launcher.datasense.DsOptions
 import com.metrowin.launcher.datasense.Opt as DataOpt
 import com.metrowin.launcher.mail.MailOption
 import com.metrowin.launcher.mail.MailOptions
+import com.metrowin.launcher.fdroid.FdAuto
+import com.metrowin.launcher.fdroid.FdBackground
+import com.metrowin.launcher.fdroid.FdOption
+import com.metrowin.launcher.fdroid.FdStore
+import com.metrowin.launcher.maps.MapsOption
+import com.metrowin.launcher.maps.MapsStore
 import com.metrowin.launcher.messages.MessagesOptions
 import com.metrowin.launcher.news.NewsHub
 import com.metrowin.launcher.recorder.Opt as RecorderOpt
@@ -65,6 +71,8 @@ object MiniOptions {
         RecorderOpt.entries.filter { it.max == 1 }.forEach { o ->
             add(MiniOption("voicerecorder", o.key, recorderLabel(o), null, { RecorderPrefs.on(it, o) }, { c, v -> RecorderOptions(c)[o] = if (v) 1 else 0 }))
         }
+        MapsOption.entries.forEach { o -> add(MiniOption("maps", o.key, o.label, null, { MapsStore(it).on(o) }, { c, v -> MapsStore(c).set(o, v) })) }
+        FdOption.entries.forEach { o -> add(MiniOption("fdroid", o.key, o.label, null, { FdStore(it).on(o) }, { c, v -> FdStore(c).set(o, v); if (o == FdOption.AutoUpdate) FdAuto.schedule(c) else FdBackground.schedule(c) })) }
         // The live tile of the mini apps that do not have one of their own (see MiniTiles): off where the face says something personal.
         MiniTiles.apps.forEach { app -> add(MiniOption(app, "live_tile", R.string.mini_live_label, null, { MiniTiles.on(it, app) }, { c, v -> MiniTiles.set(c, app, v) })) }
     }

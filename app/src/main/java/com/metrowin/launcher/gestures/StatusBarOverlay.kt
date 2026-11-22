@@ -106,6 +106,16 @@ internal class StatusBarOverlay(private val service: AccessibilityService) {
         return maxOf(px, (MIN_DP * density).toInt())
     }
 
+    /** The settings changed: the bar that is up takes the new look at once (no need to show it again). */
+    fun refresh(settings: com.metrowin.launcher.data.LauncherSettings) {
+        if (shown == null) return
+        look = settings
+        hidden = StatusItem.hiddenIds(settings.statusBarHidden)
+        mainSim = settings.statusMainSim
+        launcherBar = settings.metroStatusBar
+        chargeAnimation = settings.chargeAnimation
+    }
+
     fun show() {
         val height = heightPx()
         barHeight = (height / service.resources.displayMetrics.density).dp

@@ -289,16 +289,18 @@ private fun auroraBase(dark: Boolean, oled: Boolean) = if (oled) Color.Black els
  * not on the dark flag. Modern Glass puts the pool of the accent under the clock (a yellow one turns a dark page pale), and Modern Droid
  * takes its background from the wallpaper. shortcut: only the first pool of light of the aurora is counted, the others are far from the bar.
  */
-fun pageIsLight(kind: ThemeStyle, colors: MetroColors, accent: Color, oled: Boolean): Boolean {
-    val top = if (kind == ThemeStyle.Glass) {
+fun pageIsLight(kind: ThemeStyle, colors: MetroColors, accent: Color, oled: Boolean): Boolean =
+    ColorMath.inkOn(pageTopColor(kind, colors, accent, oled)) == Color.Black
+
+/** The colour of the page at the edge of the screen that [pageIsLight] looks at, and that the navigation bar takes in the Smart colour. */
+fun pageTopColor(kind: ThemeStyle, colors: MetroColors, accent: Color, oled: Boolean): Color =
+    if (kind == ThemeStyle.Glass) {
         val base = auroraBase(colors.dark, oled && colors.dark)
         val alpha = (if (colors.dark) 0.55f else 0.45f) * (if (oled && colors.dark) 0.22f else 1f)
         lerp(base, accent, alpha)
     } else {
         colors.background
     }
-    return ColorMath.inkOn(top) == Color.Black
-}
 
 /**
  * The backdrop of Modern Glass: a deep (or pale) base with soft pools of light, the accent color and two turns of its

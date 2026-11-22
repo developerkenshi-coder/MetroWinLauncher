@@ -1,0 +1,429 @@
+[
+ {
+  "trips": [
+   {
+    "tripId": "20261121_13:30_it-Sardegna-Planes-Cagliari-Airport_FR-VCE-CAG-01552-36-20261025-1330",
+    "displayName": "CAG-VCE"
+   }
+  ],
+  "mode": "AIRPLANE",
+  "distance": 745640.4375,
+  "from": {
+   "name": "Aeroporto di Cagliari (CAG) (ELMAS)",
+   "stopId": "it-Sardegna-Planes-Cagliari-Airport_CAG",
+   "importance": 0.0022499666083604097,
+   "lat": 39.25421,
+   "lon": 9.060435000000002,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "description": "Aeroporto di Cagliari (CAG)",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "AIRPLANE"
+   ]
+  },
+  "to": {
+   "name": "Aeroporto di Venezia (VCE)",
+   "stopId": "it-Sardegna-Planes-Cagliari-Airport_VCE",
+   "importance": 0.00012746331049129367,
+   "lat": 45.505300000000005,
+   "lon": 12.3519,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "description": "Aeroporto di Venezia (VCE)",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "AIRPLANE"
+   ]
+  },
+  "departure": "2026-11-21T12:30:00Z",
+  "arrival": "2026-11-21T14:00:00Z",
+  "scheduledDeparture": "2026-11-21T12:30:00Z",
+  "scheduledArrival": "2026-11-21T14:00:00Z",
+  "realTime": false,
+  "polyline": "yyqnFwrhv@i|ce@szaS"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "20261121_10:50_it-trenitalia_0083_680083_0_v_68-9626-9649-0083_v_68-9626-9649-0083",
+    "displayName": "FR 9626"
+   }
+  ],
+  "routeColor": "c8102e",
+  "mode": "HIGHSPEED_RAIL",
+  "distance": 556644.1875,
+  "from": {
+   "name": "MILANO CENTRALE",
+   "stopId": "it-trenitalia_01700",
+   "parentId": "it-trenitalia_01700:station",
+   "importance": 0.009580704383552074,
+   "lat": 45.486340999999996,
+   "lon": 9.204544,
+   "level": 2.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "TRAM",
+    "BUS"
+   ]
+  },
+  "to": {
+   "name": "TORINO PORTA SUSA",
+   "stopId": "it-trenitalia_00222",
+   "importance": 0.0027147899381816387,
+   "lat": 45.074102,
+   "lon": 7.667250999999999,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "BUS"
+   ]
+  },
+  "departure": "2026-11-21T13:11:00Z",
+  "arrival": "2026-11-21T14:00:00Z",
+  "scheduledDeparture": "2026-11-21T13:10:00Z",
+  "scheduledArrival": "2026-11-21T13:59:00Z",
+  "realTime": true,
+  "polyline": "s`stGkwdw@LFch@ii@kRaO_OwGoHm@yDf@kCfA{B`BmCfDgDbJy@xFQlFnBxy@SlRog@tgGVvJbB~I|ChHvKvQdC|GvAfLOrL_G~h@yMb~@oSn}@gNvh@k_@p_B{VhkAgCfRq@zRh@|T`CtRjE|OrDrIfJzMrFfFpQ~MtEdFnExGbFjKtCrI|CvNpAdKhYtrFnF|o@zArVhTjdG|[|oGvC`d@rFro@n\\`bDxC~RzFjYvv@tzC|DxNjYdx@xGpV~F~YzC`T|BrTzAzT|@hXtBzuBjGb_BzA|n@p@tr@?rt@kFz{LLzwAQxf@kBtsB_Bpk@}Czg@mUznCqCbg@u@pZQ`UHdZ`@hVbHjeBlr@`yTnBvu@lM|tGrEjiBrCxo@|Dph@pfC|rXfE`_@hF`_@rGn_@rJpd@|Kxb@`L~^vLx\\|Ov_@nNbYdL`S~Wjc@hSbZlJjLvYvZniCn}Bfa@da@bTtV`RfVrTz[~j@l|@f^~d@`yQzlSfS`XnXjd@`M|VvQlc@tc@vuA`Qtm@tOtn@ll@|gCfI~ZzuA~rExk@zfBfeAh~CzSfl@pk@f{AzjAdsC`f@xrAxRfg@jeAdjCfv@jnBtHzMjInJ|FrE`XvPrGdGpHtK~DzIbF`Rfy@|vDbCtI|EvJbIxIdHzD~FxApTrBrFhBfFxCdv@~v@lYx\\rJpJjf@~[jn@h_@nWhMBM"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "20261121_06:06_it-trenitalia_0083_680083_0_p_68-9635-03B-0083_p_68-9635-03B-0083",
+    "displayName": "FR 9635"
+   }
+  ],
+  "routeColor": "c8102e",
+  "mode": "HIGHSPEED_RAIL",
+  "distance": 991329.75,
+  "from": {
+   "name": "MILANO CENTRALE",
+   "stopId": "it-trenitalia_01700",
+   "parentId": "it-trenitalia_01700:station",
+   "importance": 0.009580704383552074,
+   "lat": 45.486340999999996,
+   "lon": 9.204544,
+   "level": 2.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "TRAM",
+    "BUS"
+   ]
+  },
+  "to": {
+   "name": "TORINO PORTA SUSA",
+   "stopId": "it-trenitalia_00222",
+   "importance": 0.0027147899381816387,
+   "lat": 45.074102,
+   "lon": 7.667250999999999,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "BUS"
+   ]
+  },
+  "departure": "2026-11-21T13:10:00Z",
+  "arrival": "2026-11-21T14:00:00Z",
+  "scheduledDeparture": "2026-11-21T13:09:00Z",
+  "scheduledArrival": "2026-11-21T13:59:00Z",
+  "realTime": true,
+  "polyline": "s`stGkwdw@LFch@ii@kRaO_OwGoHm@yDf@kCfA{B`BmCfDgDbJy@xFQlFnBxy@SlRog@tgGVvJbB~I|ChHvKvQdC|GvAfLOrL_G~h@yMb~@oSn}@gNvh@k_@p_B{VhkAgCfRq@zRh@|T`CtRjE|OrDrIfJzMrFfFpQ~MtEdFnExGbFjKtCrI|CvNpAdKhYtrFnF|o@zArVhTjdG|[|oGvC`d@rFro@n\\`bDxC~RzFjYvv@tzC|DxNjYdx@xGpV~F~YzC`T|BrTzAzT|@hXtBzuBjGb_BzA|n@p@tr@?rt@kFz{LLzwAQxf@kBtsB_Bpk@}Czg@mUznCqCbg@u@pZQ`UHdZ`@hVbHjeBlr@`yTnBvu@lM|tGrEjiBrCxo@|Dph@pfC|rXfE`_@hF`_@rGn_@rJpd@|Kxb@`L~^vLx\\|Ov_@nNbYdL`S~Wjc@hSbZlJjLvYvZniCn}Bfa@da@bTtV`RfVrTz[~j@l|@f^~d@`yQzlSfS`XnXjd@`M|VvQlc@tc@vuA`Qtm@tOtn@ll@|gCfI~ZzuA~rExk@zfBfeAh~CzSfl@pk@f{AzjAdsC`f@xrAxRfg@jeAdjCfv@jnBtHzMjInJ|FrE`XvPrGdGpHtK~DzIbF`Rfy@|vDbCtI|EvJbIxIdHzD~FxApTrBrFhBfFxCdv@~v@lYx\\rJpJjf@~[jn@h_@nWhMBM"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "20261121_06:06_it-trenitalia_0083_680083_0_p_68-9635-03C-0083_p_68-9635-03C-0083",
+    "displayName": "FR 9635"
+   }
+  ],
+  "routeColor": "c8102e",
+  "mode": "HIGHSPEED_RAIL",
+  "distance": 991329.75,
+  "from": {
+   "name": "MILANO CENTRALE",
+   "stopId": "it-trenitalia_01700",
+   "parentId": "it-trenitalia_01700:station",
+   "importance": 0.009580704383552074,
+   "lat": 45.486340999999996,
+   "lon": 9.204544,
+   "level": 2.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "TRAM",
+    "BUS"
+   ]
+  },
+  "to": {
+   "name": "TORINO PORTA SUSA",
+   "stopId": "it-trenitalia_00222",
+   "importance": 0.0027147899381816387,
+   "lat": 45.074102,
+   "lon": 7.667250999999999,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "BUS"
+   ]
+  },
+  "departure": "2026-11-21T13:10:00Z",
+  "arrival": "2026-11-21T14:00:00Z",
+  "scheduledDeparture": "2026-11-21T13:09:00Z",
+  "scheduledArrival": "2026-11-21T13:59:00Z",
+  "realTime": true,
+  "polyline": "s`stGkwdw@LFch@ii@kRaO_OwGoHm@yDf@kCfA{B`BmCfDgDbJy@xFQlFnBxy@SlRog@tgGVvJbB~I|ChHvKvQdC|GvAfLOrL_G~h@yMb~@oSn}@gNvh@k_@p_B{VhkAgCfRq@zRh@|T`CtRjE|OrDrIfJzMrFfFpQ~MtEdFnExGbFjKtCrI|CvNpAdKhYtrFnF|o@zArVhTjdG|[|oGvC`d@rFro@n\\`bDxC~RzFjYvv@tzC|DxNjYdx@xGpV~F~YzC`T|BrTzAzT|@hXtBzuBjGb_BzA|n@p@tr@?rt@kFz{LLzwAQxf@kBtsB_Bpk@}Czg@mUznCqCbg@u@pZQ`UHdZ`@hVbHjeBlr@`yTnBvu@lM|tGrEjiBrCxo@|Dph@pfC|rXfE`_@hF`_@rGn_@rJpd@|Kxb@`L~^vLx\\|Ov_@nNbYdL`S~Wjc@hSbZlJjLvYvZniCn}Bfa@da@bTtV`RfVrTz[~j@l|@f^~d@`yQzlSfS`XnXjd@`M|VvQlc@tc@vuA`Qtm@tOtn@ll@|gCfI~ZzuA~rExk@zfBfeAh~CzSfl@pk@f{AzjAdsC`f@xrAxRfg@jeAdjCfv@jnBtHzMjInJ|FrE`XvPrGdGpHtK~DzIbF`Rfy@|vDbCtI|EvJbIxIdHzD~FxApTrBrFhBfFxCdv@~v@lYx\\rJpJjf@~[jn@h_@nWhMBM"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "20261121_13:50_it-trenitalia_0083_680083_0_p_68-9641-037-0083_p_68-9641-037-0083",
+    "displayName": "FR 9641"
+   }
+  ],
+  "routeColor": "c8102e",
+  "mode": "HIGHSPEED_RAIL",
+  "distance": 995745.4375,
+  "from": {
+   "name": "TORINO PORTA SUSA",
+   "stopId": "it-trenitalia_00222",
+   "importance": 0.0027147899381816387,
+   "lat": 45.074102,
+   "lon": 7.667250999999999,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "BUS"
+   ]
+  },
+  "to": {
+   "name": "MILANO CENTRALE",
+   "stopId": "it-trenitalia_01700",
+   "parentId": "it-trenitalia_01700:station",
+   "importance": 0.009580704383552074,
+   "lat": 45.486340999999996,
+   "lon": 9.204544,
+   "level": 2.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "TRAM",
+    "BUS"
+   ]
+  },
+  "departure": "2026-11-21T13:00:00Z",
+  "arrival": "2026-11-21T13:51:00Z",
+  "scheduledDeparture": "2026-11-21T13:00:00Z",
+  "scheduledArrival": "2026-11-21T13:51:00Z",
+  "realTime": false,
+  "polyline": "cpbrGioxm@CLoWiMkn@i_@kf@_\\sJqJmYy\\ev@_w@gFyCsFiBqTsB_GyAeH{DcIyI}EwJcCuIgy@}vDcFaR_E{IqHuKsGeGaXwP}FsEkIoJuH{Mgv@knBkeAejCyRgg@af@yrA{jAesCqk@g{A{Sgl@geAi~Cyk@{fB{uA_sEgI_[ml@}gCuOun@aQum@uc@wuAwQmc@aM}VoXkd@gSaXayQ{lSg^_e@_k@m|@sT{[aRgVcTuVga@ea@oiCo}BwYwZmJkLiScZ_Xkc@eLaSoNcY}Ow_@wLy\\aL__@}Kyb@sJqd@sGo_@iFa_@gEa_@qfC}rX}Dqh@sCyo@sEkiBmM}tGoBwu@mr@ayTcHkeBa@iVIeZPaUt@qZpCcg@lU{nC|C{g@~Aqk@jBusBPyf@M{wAjF{{L?st@q@ur@{A}n@kGc_BuB{uB}@iX{A{T}BsT{CaT_G_ZyGqVkYex@}DyNwv@uzC{FkYyC_So\\abDsFso@wCad@}[}oGiTkdG{AsVoF}o@iYurFqAeK}CwNuCsIcFkKoEyGuEeFqQ_NsFgFgJ{MsDsIkE}OaCuRi@}Tp@{RfCgRzVikAj_@q_BfNwh@nSo}@xMc~@~F_i@NsLwAgLeC}GwKwQ}CiHcB_JWwJng@ugGRmRoByy@PmFx@yFfDcJlCgDzBaBjCgAxDg@nHl@~NvGjR`Obh@hi@KK"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "20261121_13:50_it-trenitalia_0083_680083_0_p_68-9641-036-0083_p_68-9641-036-0083",
+    "displayName": "FR 9641"
+   }
+  ],
+  "routeColor": "c8102e",
+  "mode": "HIGHSPEED_RAIL",
+  "distance": 995745.4375,
+  "from": {
+   "name": "TORINO PORTA SUSA",
+   "stopId": "it-trenitalia_00222",
+   "importance": 0.0027147899381816387,
+   "lat": 45.074102,
+   "lon": 7.667250999999999,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "BUS"
+   ]
+  },
+  "to": {
+   "name": "MILANO CENTRALE",
+   "stopId": "it-trenitalia_01700",
+   "parentId": "it-trenitalia_01700:station",
+   "importance": 0.009580704383552074,
+   "lat": 45.486340999999996,
+   "lon": 9.204544,
+   "level": 2.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "TRAM",
+    "BUS"
+   ]
+  },
+  "departure": "2026-11-21T13:00:00Z",
+  "arrival": "2026-11-21T13:51:00Z",
+  "scheduledDeparture": "2026-11-21T13:00:00Z",
+  "scheduledArrival": "2026-11-21T13:51:00Z",
+  "realTime": false,
+  "polyline": "cpbrGioxm@CLoWiMkn@i_@kf@_\\sJqJmYy\\ev@_w@gFyCsFiBqTsB_GyAeH{DcIyI}EwJcCuIgy@}vDcFaR_E{IqHuKsGeGaXwP}FsEkIoJuH{Mgv@knBkeAejCyRgg@af@yrA{jAesCqk@g{A{Sgl@geAi~Cyk@{fB{uA_sEgI_[ml@}gCuOun@aQum@uc@wuAwQmc@aM}VoXkd@gSaXayQ{lSg^_e@_k@m|@sT{[aRgVcTuVga@ea@oiCo}BwYwZmJkLiScZ_Xkc@eLaSoNcY}Ow_@wLy\\aL__@}Kyb@sJqd@sGo_@iFa_@gEa_@qfC}rX}Dqh@sCyo@sEkiBmM}tGoBwu@mr@ayTcHkeBa@iVIeZPaUt@qZpCcg@lU{nC|C{g@~Aqk@jBusBPyf@M{wAjF{{L?st@q@ur@{A}n@kGc_BuB{uB}@iX{A{T}BsT{CaT_G_ZyGqVkYex@}DyNwv@uzC{FkYyC_So\\abDsFso@wCad@}[}oGiTkdG{AsVoF}o@iYurFqAeK}CwNuCsIcFkKoEyGuEeFqQ_NsFgFgJ{MsDsIkE}OaCuRi@}Tp@{RfCgRzVikAj_@q_BfNwh@nSo}@xMc~@~F_i@NsLwAgLeC}GwKwQ}CiHcB_JWwJng@ugGRmRoByy@PmFx@yFfDcJlCgDzBaBjCgAxDg@nHl@~NvGjR`Obh@hi@KK"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "20261121_13:40_it-trenitalia_0083_680083_0_v_68-9321-6E97-0083_v_68-9321-6E97-0083",
+    "displayName": "FR 9321"
+   }
+  ],
+  "routeColor": "c8102e",
+  "mode": "HIGHSPEED_RAIL",
+  "distance": 563969.125,
+  "from": {
+   "name": "MILANO PORTA GARIBALDI",
+   "stopId": "it-trenitalia_01645",
+   "parentId": "it-trenitalia_01645:station",
+   "importance": 0.004302209708839655,
+   "lat": 45.484919999999995,
+   "lon": 9.187689,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "BUS"
+   ]
+  },
+  "to": {
+   "name": "MILANO ROGOREDO",
+   "stopId": "it-trenitalia_01820",
+   "parentId": "it-trenitalia_01820:station",
+   "importance": 0.004852636717259884,
+   "lat": 45.433862,
+   "lon": 9.239109999999998,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "REGIONAL_RAIL",
+    "BUS"
+   ]
+  },
+  "departure": "2026-11-21T13:48:00Z",
+  "arrival": "2026-11-21T14:03:00Z",
+  "scheduledDeparture": "2026-11-21T13:48:00Z",
+  "scheduledArrival": "2026-11-21T14:03:00Z",
+  "realTime": false,
+  "polyline": "wwrtGanaw@GCbCeONcEOsDkAgEsAmBwHwCucAot@}EyEmC}DaCmFiBuGmAyIYaIb@mOhBeNdCkJjJ}RpIi]jEyJ`CwCxG_GjUgQhZcWlGsDbFqAtOmA|`DvE~VhBxDnA~K~F~Hx@jIqApf@wNfWuG?E"
+ },
+ {
+  "trips": [
+   {
+    "tripId": "20261121_13:50_it-trenitalia_0083_680083_0_v_68-9641-95C3-0083_v_68-9641-95C3-0083",
+    "displayName": "FR 9641"
+   }
+  ],
+  "routeColor": "c8102e",
+  "mode": "HIGHSPEED_RAIL",
+  "distance": 563873.625,
+  "from": {
+   "name": "TORINO PORTA SUSA",
+   "stopId": "it-trenitalia_00222",
+   "importance": 0.0027147899381816387,
+   "lat": 45.074102,
+   "lon": 7.667250999999999,
+   "level": 0.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "BUS"
+   ]
+  },
+  "to": {
+   "name": "MILANO CENTRALE",
+   "stopId": "it-trenitalia_01700",
+   "parentId": "it-trenitalia_01700:station",
+   "importance": 0.009580704383552074,
+   "lat": 45.486340999999996,
+   "lon": 9.204544,
+   "level": 2.0,
+   "tz": "Europe/Rome",
+   "vertexType": "TRANSIT",
+   "modes": [
+    "HIGHSPEED_RAIL",
+    "LONG_DISTANCE",
+    "NIGHT_RAIL",
+    "REGIONAL_RAIL",
+    "SUBURBAN",
+    "TRAM",
+    "BUS"
+   ]
+  },
+  "departure": "2026-11-21T13:00:00Z",
+  "arrival": "2026-11-21T13:50:00Z",
+  "scheduledDeparture": "2026-11-21T13:00:00Z",
+  "scheduledArrival": "2026-11-21T13:50:00Z",
+  "realTime": false,
+  "polyline": "cpbrGioxm@CLoWiMkn@i_@kf@_\\sJqJmYy\\ev@_w@gFyCsFiBqTsB_GyAeH{DcIyI}EwJcCuIgy@}vDcFaR_E{IqHuKsGeGaXwP}FsEkIoJuH{Mgv@knBkeAejCyRgg@af@yrA{jAesCqk@g{A{Sgl@geAi~Cyk@{fB{uA_sEgI_[ml@}gCuOun@aQum@uc@wuAwQmc@aM}VoXkd@gSaXayQ{lSg^_e@_k@m|@sT{[aRgVcTuVga@ea@oiCo}BwYwZmJkLiScZ_Xkc@eLaSoNcY}Ow_@wLy\\aL__@}Kyb@sJqd@sGo_@iFa_@gEa_@qfC}rX}Dqh@sCyo@sEkiBmM}tGoBwu@mr@ayTcHkeBa@iVIeZPaUt@qZpCcg@lU{nC|C{g@~Aqk@jBusBPyf@M{wAjF{{L?st@q@ur@{A}n@kGc_BuB{uB}@iX{A{T}BsT{CaT_G_ZyGqVkYex@}DyNwv@uzC{FkYyC_So\\abDsFso@wCad@}[}oGiTkdG{AsVoF}o@iYurFqAeK}CwNuCsIcFkKoEyGuEeFqQ_NsFgFgJ{MsDsIkE}OaCuRi@}Tp@{RfCgRzVikAj_@q_BfNwh@nSo}@xMc~@~F_i@NsLwAgLeC}GwKwQ}CiHcB_JWwJng@ugGRmRoByy@PmFx@yFfDcJlCgDzBaBjCgAxDg@nHl@~NvGjR`Obh@hi@KK"
+ }
+]

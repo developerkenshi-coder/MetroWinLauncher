@@ -29,6 +29,7 @@
     <!-- A recording goes on, with a notification, when the launcher is left. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- "Real-time mail": the connection that waits for new mail (IMAP IDLE), with a notification that can be stopped. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- A long copy, move or archive of the file manager goes on with the screen off, with a notification that shows how far it is. -->
@@ -252,6 +253,7 @@
         android:requestLegacyExternalStorage="true"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:fullBackupContent="false"
         android:enableOnBackInvokedCallback="true"
         android:localeConfig="@xml/locales_config"
@@ -333,6 +335,70 @@
             android:label="@string/stock_notes"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity
+            android:name=".fdroid.FdroidActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="true"
+            android:label="@string/stock_fdroid"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <!-- The page of an app from a link of f-droid.org, or from a text shared to the mini app that holds one. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="f-droid.org" />
+                <data android:host="www.f-droid.org" />
+                <data android:host="fdroid.link" />
+                <data android:pathPattern="/packages/..*" />
+                <data android:pathPattern="/..*/packages/..*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".maps.MapsActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="true"
+            android:label="@string/stock_maps"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <!-- A place from another app: a geo: link, a link of OpenStreetMap, or a text shared to the map. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="geo" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.openstreetmap.org" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <!-- Records a track of the position while the map is not on screen: a notification to see it, hold it and stop it. -->
+        <!-- The reminders of a public transport trip: they ring at their moment, and are set again once after a reboot or an update of the launcher (Android forgets them). -->
+        <receiver android:name=".maps.TransitAlarmReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".maps.TrackService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- "Share" in any app: the words or the pictures become a note, a thing to do or a card of the wallet. -->
         <activity
@@ -516,6 +582,8 @@
         </service>
         <service android:name=".recorder.RecorderService" android:exported="false" android:foregroundServiceType="microphone" />
         <service android:name=".files.FilesWorkService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <!-- The downloads of the F-Droid mini app go on with the screen closed; it stops itself when none is under way. -->
+        <service android:name=".fdroid.FdDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service
             android:name=".messages.RespondViaMessageService"
             android:exported="true"
@@ -586,6 +654,16 @@
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- The "mark as read" and "delete" buttons of a new mail notification. -->
         <receiver android:name=".mail.MailActionReceiver" android:exported="false" />
+        <!-- The F-Droid catalog, once a day on an unmetered network while charging, when the user turned it on. -->
+        <service
+            android:name=".fdroid.FdSyncJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- The look for updates of the F-Droid mini app (one notification a day), only when the user turned it on. -->
+        <service
+            android:name=".fdroid.FdUpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- The look at the mobile data used, every hour while a limit is set. -->
         <service
             android:name=".datasense.DataLimitJob"

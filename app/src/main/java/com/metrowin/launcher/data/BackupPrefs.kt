@@ -11,11 +11,18 @@ import org.json.JSONObject
  * saved terminal commands, the state of an alert or the history itself. The news source is a launcher setting, already in the backup.
  */
 object BackupPrefs {
-    private enum class Kind { Bool, Int, Long, Set }
+    private enum class Kind { Bool, Int, Long, Set, Text }
 
     private class Key(val file: String, val name: String, val kind: Kind) {
         val id get() = "$file:$name"
     }
+
+    /** The longest text of a choice that is read back from a file (the lists of F-Droid are the biggest). */
+    private const val MAX_TEXT = 400_000
+
+    /** The file of the map and the switch that lets its routes into the backup (off at the start: the places of a route are where you live and work). */
+    private const val MAPS = "metrowin_maps"
+    private const val MAPS_SWITCH = "opt_backup_maps"
 
     private val choices = listOf(
         Key(Prefs.SHIZUKU, "buttons", Kind.Set),
@@ -23,18 +30,26 @@ object BackupPrefs {
         Key(Prefs.SHIZUKU, "history", Kind.Bool),
         Key(Prefs.DATA_SENSE, "limit_mb", Kind.Long),
         Key(Prefs.DATA_SENSE, "bill_day", Kind.Int),
-    )
+        // The routes kept in the map, their labels and the names of the tracks (the GPX files of the tracks are too big for the file).
+        Key(MAPS, "routes", Kind.Text), Key(MAPS, "labels", Kind.Text), Key(MAPS, "track_names", Kind.Text),
+    ) + com.metrowin.launcher.fdroid.FdOption.entries.map { Key(com.metrowin.launcher.fdroid.FdStore.PREFS, "opt_" + it.key, Kind.Bool) } +
+        // What the user keeps in F-Droid: lists, favourites, labels, notes, saved filters (F340, F380). Not the searches, the viewed apps or the log of downloads.
+        listOf("lists", "favorites", "to_try", "ignored", "ratings", "labels", "label_colors", "saved", "important", "beta").map { Key(com.metrowin.launcher.fdroid.FdStore.PREFS, it, Kind.Text) }
 
     /** The choices that are set on this phone, by `file:name`. */
     fun read(context: Context): Map<String, Any> = buildMap {
         choices.forEach { key ->
             val prefs = Prefs.open(context, key.file)
             if (!prefs.contains(key.name)) return@forEach
+            if (key.file == MAPS && !prefs.getBoolean(MAPS_SWITCH, false)) return@forEach
+            // A text that would be cut is left out whole: half a list of routes is not one.
+            if (key.kind == Kind.Text && prefs.getString(key.name, "").orEmpty().length > MAX_TEXT) return@forEach
             when (key.kind) {
                 Kind.Bool -> put(key.id, prefs.getBoolean(key.name, false))
                 Kind.Int -> put(key.id, prefs.getInt(key.name, 0))
                 Kind.Long -> put(key.id, prefs.getLong(key.name, 0L))
                 Kind.Set -> put(key.id, prefs.getStringSet(key.name, null).orEmpty().sorted())
+                Kind.Text -> put(key.id, prefs.getString(key.name, "").orEmpty())
             }
         }
     }
@@ -49,6 +64,7 @@ object BackupPrefs {
                     key.kind == Kind.Int && value is Number -> putInt(key.name, value.toInt())
                     key.kind == Kind.Long && value is Number -> putLong(key.name, value.toLong())
                     key.kind == Kind.Set && value is List<*> -> putStringSet(key.name, value.filterIsInstance<String>().toSet())
+                    key.kind == Kind.Text && value is String -> putString(key.name, value.take(MAX_TEXT))
                 }
             }
         }
@@ -61,6 +77,7 @@ object BackupPrefs {
             when (val v = o.get(k)) {
                 is JSONArray -> put(k, (0 until v.length()).mapNotNull { v.optString(it, null) })
                 is Boolean, is Number -> put(k, v)
+                is String -> put(k, v)
             }
         }
     }

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_ver_recommended">Empfohlen</string>
+    <string name="fd_step_get">Lade</string>
+    <string name="fd_step_check">Prüfe</string>
+    <string name="fd_step_put">Installiere</string>
+    <string name="fd_band_of">%1$s von %2$s</string>
+    <string name="fd_details">Details</string>
+    <string name="fd_up_title">Verfügbare Updates</string>
+    <string name="fd_health_active">Aktiv</string>
+    <string name="fd_health_slow">Wird langsamer</string>
+    <string name="fd_health_dead">Aufgegeben</string>
+    <string name="fd_space_used">Die Pakete dieser Apps belegen %1$s.</string>
+    <string name="fd_repo_ok">Funktioniert</string>
+    <string name="fd_repo_bad">Problem</string>
+    <string name="fd_repo_off">Aus</string>
+    <string name="fd_repo_when">aktualisiert %1$s</string>
+    <string name="fd_add_step1">Adresse</string>
+    <string name="fd_add_step2">Fingerabdruck</string>
+    <string name="fd_add_step3">Bestätigen</string>
+    <string name="fd_add_back">Zurück</string>
+    <string name="fd_repo_scan">QR-Code scannen</string>
+    <string name="fd_repo_qr_bad">Dieser Code ist nicht die Adresse eines Repositorys.</string>
+    <string name="fd_g_look">Aussehen</string>
+    <string name="fd_g_search">Suche</string>
+    <string name="fd_g_downloads">Downloads</string>
+    <string name="fd_g_updates">Updates</string>
+    <string name="fd_g_shizuku">Shizuku</string>
+    <string name="fd_g_privacy">Datenschutz und Sicherheit</string>
+    <string name="fd_g_more">Mehr</string>
+    <string name="fd_welcome_text">Freie Apps, auf dem Handy geprüft, bevor sie installiert werden.</string>
+    <string name="fd_start">Los</string>
+    <string name="fd_guard_title">Wächter</string>
+    <string name="fd_guard_ok">Keine installierte App fällt auf.</string>
+    <string name="fd_old_data">Offline. Daten von: %1$s</string>
+    <string name="fd_opt_one_hand">Eine Hand: Liste nach unten ziehen, um zu suchen</string>
+    <plurals name="fd_guard_n"><item quantity="one">%1$d installierte App verdient einen Blick.</item><item quantity="other">%1$d installierte Apps verdienen einen Blick.</item></plurals>
+</resources>

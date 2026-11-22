@@ -300,6 +300,9 @@ enum class Glyph {
     Cast, Brightness, Bell, Kids, Globe, Widget, Lock, Star, Home, Gesture, Folder, Recents,
     Hourglass, Stopwatch, Timeout, AutoBrightness, Notes, Todo, Terminal,
 
+    /** The free-apps store: a square with an arrow going down into a tray, our own drawing (FG100). */
+    FDroid,
+
     /** The Metro tiles: the settings of this launcher. */
     Launcher,
 

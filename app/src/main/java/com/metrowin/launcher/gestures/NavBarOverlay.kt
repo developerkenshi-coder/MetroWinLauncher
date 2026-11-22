@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.animation.ArgbEvaluator
+import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -23,8 +25,10 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import com.metrowin.launcher.MainActivity
 import com.metrowin.launcher.data.LauncherSettings
+import com.metrowin.launcher.data.NavBarStyle
 import com.metrowin.launcher.data.NavButtons
 import com.metrowin.launcher.notifications.overBars
 
@@ -38,6 +42,15 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     private var holdMs = DEFAULT_HOLD_MS
     private var spacing = LauncherSettings.NAV_SPACING_DEFAULT
     private var order = NavButtons.DEFAULT
+    private var style = NavBarStyle.Auto
+    private var tint = true
+    // The bar of Android is on screen (it goes away in a video or a game): ours is out of sight and takes no touch while it is not.
+    private var systemBarShown = true
+    private val blurListener = java.util.function.Consumer<Boolean> { handler.post { restyle() } }
+    private var blurListening = false
+    init {
+        NavBarColor.onOwnChanged = { handler.post { restyle() } }
+    }
     private var attempts = 0
     private val handler = Handler(Looper.getMainLooper())
 
@@ -50,7 +63,10 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     private var receiving = false
     private val lockCheck = Runnable { checkLock() }
     private val screen = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = checkLock()
+        override fun onReceive(context: Context, intent: Intent) {
+            checkLock()
+            
+        }
     }
 
     private fun checkLock() {
@@ -59,15 +75,112 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         val view = bar ?: return
         view.visibility = if (locked) View.INVISIBLE else View.VISIBLE
         (view.layoutParams as? WindowManager.LayoutParams)?.let { applyTouch(view, it) }
+        syncStrip()
         // Android says "unlocked" to a service some tenths of a second late: asked again until the lock screen is gone (only with the screen on).
         if (locked && service.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true) handler.postDelayed(lockCheck, LOCK_CHECK_MS)
     }
 
     fun isShown() = bar != null
 
+    /** Light, dark, the one of Android now: the colours of the bar and of its buttons. */
+    private fun palette(style: NavBarStyle): Pair<Int, Int> {
+        val night = when (style) {
+            NavBarStyle.Dark -> true
+            NavBarStyle.Light -> false
+            else -> service.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        }
+        return if (night) Color.BLACK to Color.WHITE else Color.rgb(230, 230, 230) to Color.rgb(32, 32, 32)
+    }
+
+    /**
+     * Puts the colours on the bar that is up, at once (the phone went dark or light, the user chose another colour): no need to turn the service
+     * off and on. In one of our own screens, with the tint on, they are the colour of its page; elsewhere the ones of [style].
+     */
+    fun restyle() {
+        val view = bar ?: return
+        val page = NavBarColor.own
+        var (bg, ink) = if (tint && page != 0) page to NavBarColor.inkOn(page) else palette(style)
+        // Transparent: a veil over a blur of what is behind the bar, in a window of its own under the buttons (the buttons of Android below are smeared out of sight).
+        veil = ColorUtils.setAlphaComponent(bg, VEIL_ALPHA)
+        syncStrip()
+        // The strip carries the colour while it is up; if it cannot be (not blurring, broken), the bar is opaque as the others.
+        view.look(if (strip.active) Color.TRANSPARENT else bg, ink, true)
+    }
+
+    @SuppressLint("NewApi")
+    private fun blurOn() = !blurBroken && android.os.Build.VERSION.SDK_INT >= 31 && service.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
+
+    // The blurred window could not be made on this phone: the style is the colour of Android from then on.
+    private var blurBroken = false
+
+    private var veil = 0
+
+    /** The blurred strip is up when the style asks for it, the phone blurs windows, and the bar is in sight (the bar of Android is on screen, no lock screen, no game). */
+    private fun syncStrip() {
+        val view = bar
+        val wanted = view != null && style == NavBarStyle.Transparent && blurOn() && systemBarShown && !locked && !gameHidden
+        if (!wanted) return strip.hide()
+        strip.show(widthPx(), heightPx(), veil)
+        // Under the buttons: the window of the buttons is put up again, after the strip.
+        if (strip.fresh) { strip.fresh = false; raise(view!!) }
+    }
+
+    private fun raise(view: View) {
+        val windows = service.getSystemService(WindowManager::class.java)
+        val params = view.layoutParams as? WindowManager.LayoutParams ?: return
+        runCatching { windows.removeViewImmediate(view); windows.addView(view, params) }
+    }
+
+    /** The window that blurs what is behind the bar: a dialog of the accessibility kind, whose blur is clipped to its own area. Only looks, takes no touch. */
+    @SuppressLint("NewApi")
+    private inner class BlurStrip {
+        private var dialog: android.app.Dialog? = null
+        var fresh = false
+        val active get() = dialog != null
+
+        fun show(width: Int, height: Int, veil: Int) {
+            runCatching { put(width, height, veil) }.onFailure {
+                blurBroken = true
+                hide()
+            }
+        }
+
+        private fun put(width: Int, height: Int, veil: Int) {
+            val d = dialog ?: android.app.Dialog(android.view.ContextThemeWrapper(service, android.R.style.Theme_Translucent_NoTitleBar)).also {
+                // The window has no decor, and nothing to blur through, until it has a content.
+                it.setContentView(View(service))
+                dialog = it
+                fresh = true
+            }
+            val w = d.window ?: return
+            w.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+            w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(veil))
+            w.setBackgroundBlurRadius(BLUR_PX)
+            w.setFlags(
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                -1,
+            )
+            w.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            w.setLayout(width, height)
+            w.attributes = w.attributes.apply { y = -bleedPx() }.overBars()
+            if (!d.isShowing) d.show()
+        }
+
+        fun hide() {
+            val d = dialog ?: return
+            dialog = null
+            fresh = false
+            runCatching { d.dismiss() }
+        }
+    }
+
+    private val strip = BlurStrip()
+
     /** Slides the buttons down out of the screen (or back), and leaves the window there but untouchable and clear while they are away. */
     fun gameHidden(hidden: Boolean) {
         gameHidden = hidden
+        syncStrip()
         val view = bar ?: return
         val params = view.layoutParams as? WindowManager.LayoutParams ?: return
         val away = view.height.toFloat().coerceAtLeast(1f)
@@ -77,12 +190,12 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         } else {
             applyTouch(view, params)
             view.animate().cancel()
-            view.animate().translationY(0f).alpha(1f).setDuration(SLIDE_MS).start()
+            view.animate().translationY(0f).alpha(if (systemBarShown) 1f else 0f).setDuration(SLIDE_MS).start()
         }
     }
 
     private fun applyTouch(view: View, params: WindowManager.LayoutParams) {
-        val flags = if (gameHidden || locked) params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        val flags = if (gameHidden || locked || !systemBarShown) params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
         if (flags == params.flags) return
         params.flags = flags
         runCatching { service.getSystemService(WindowManager::class.java).updateViewLayout(view, params) }
@@ -99,8 +212,16 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
 
     private fun bleedPx() = (BLEED_DP * service.resources.displayMetrics.density).toInt()
 
-    fun show(holdMs: Int = DEFAULT_HOLD_MS, spacing: Int = LauncherSettings.NAV_SPACING_DEFAULT, order: String = NavButtons.DEFAULT) {
+    /** The width of the screen and a bleed at each side: the corners and the edges of the bar of Android are covered too. */
+    private fun widthPx(): Int {
+        val screen = if (android.os.Build.VERSION.SDK_INT >= 30) service.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.width() else service.resources.displayMetrics.widthPixels
+        return screen + 2 * bleedPx()
+    }
+
+    fun show(holdMs: Int = DEFAULT_HOLD_MS, spacing: Int = LauncherSettings.NAV_SPACING_DEFAULT, style: NavBarStyle = NavBarStyle.Auto, tint: Boolean = true, order: String = NavButtons.DEFAULT) {
         val windows = service.getSystemService(WindowManager::class.java)
+        this.style = style
+        this.tint = tint
         bar?.let { view ->
             if (this.holdMs != holdMs || this.spacing != spacing || this.order != order) {
                 hide()
@@ -109,25 +230,30 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
                 view.visibility = View.VISIBLE
                 val params = view.layoutParams as? WindowManager.LayoutParams
                 val height = heightPx()
-                if (params != null && params.height != height) {
+                val width = widthPx()
+                if (params != null && (params.height != height || params.width != width)) {
                     params.height = height
+                    params.width = width
                     runCatching { windows.updateViewLayout(view, params) }
+                    syncStrip()
                 }
                 coverPx = height - bleedPx()
+                restyle()
                 return
             }
         }
         this.holdMs = holdMs
         this.spacing = spacing
         this.order = order
-        val view = Bar(service, holdMs, spacing, order) { visible -> bar?.let { setShown(it, visible) } }
+        val (bg0, ink0) = palette(style)
+        val view = Bar(service, holdMs, spacing, order, bg0, ink0) { visible -> bar?.let { setShown(it, visible) } }
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, heightPx(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            widthPx(), heightPx(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.BOTTOM
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             // Pushed down by the bleed, so the part of it below the bar of Android is off the screen (the flags above allow that).
             y = -bleedPx()
         }.overBars()
@@ -136,6 +262,11 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
             coverPx = heightPx() - bleedPx()
             attempts = 0
             view.visibility = View.VISIBLE
+            restyle()
+            if (android.os.Build.VERSION.SDK_INT >= 31 && !blurListening) {
+                blurListening = true
+                windows.addCrossWindowBlurEnabledListener(service.mainExecutor, blurListener)
+            }
             if (!receiving) {
                 ContextCompat.registerReceiver(
                     service, screen,
@@ -150,7 +281,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         } else if (attempts < MAX_ATTEMPTS) {
             // Right after the service connects Android may not take the window yet: it is tried again a moment later.
             attempts++
-            handler.postDelayed({ if (bar == null) show(holdMs, spacing, order) }, RETRY_MS * attempts)
+            handler.postDelayed({ if (bar == null) show(holdMs, spacing, style, tint, order) }, RETRY_MS * attempts)
         }
     }
 
@@ -159,14 +290,14 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
      * follows, as a sliver that takes no touch while it is away.
      */
     private fun setShown(view: View, visible: Boolean) {
-        val params = view.layoutParams as? WindowManager.LayoutParams ?: return
-        val height = if (visible) heightPx() else 1
-        if (params.height == height) return
-        params.height = height
-        coverPx = if (visible) height - bleedPx() else 0
-        params.flags = if (visible && !gameHidden && !locked) params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv() else params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        view.visibility = if (visible && !locked) View.VISIBLE else View.INVISIBLE
-        runCatching { service.getSystemService(WindowManager::class.java).updateViewLayout(view, params) }
+        if (systemBarShown == visible) return
+        systemBarShown = visible
+        coverPx = if (visible) heightPx() - bleedPx() else 0
+        // At full size all the time, only out of sight (alpha) and out of reach (no touch) while the bar of Android is away: when it comes back with a
+        // swipe it is covered in the very frame it appears, not after a window had to grow.
+        view.alpha = if (visible && !gameHidden) 1f else 0f
+        (view.layoutParams as? WindowManager.LayoutParams)?.let { applyTouch(view, it) }
+        syncStrip()
     }
 
     /**
@@ -177,7 +308,12 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         bar?.shift(dx, dy)
     }
 
+    @SuppressLint("NewApi")
     fun hide() {
+        if (blurListening) runCatching { service.getSystemService(WindowManager::class.java).removeCrossWindowBlurEnabledListener(blurListener) }
+        blurListening = false
+        systemBarShown = true
+        strip.hide()
         handler.removeCallbacksAndMessages(null)
         if (receiving) runCatching { service.unregisterReceiver(screen) }
         receiving = false
@@ -193,11 +329,11 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         private val holdMs: Int,
         private val spacing: Int,
         private val order: String,
+        private var bg: Int,
+        private var ink: Int,
         private val onSystemBar: (Boolean) -> Unit,
     ) : View(service) {
         private val density = resources.displayMetrics.density
-        private val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        private val ink = if (dark) Color.WHITE else Color.rgb(32, 32, 32)
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ink
             style = Paint.Style.STROKE
@@ -222,7 +358,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
 
         init {
             visibility = VISIBLE
-            setBackgroundColor(if (dark) Color.BLACK else Color.rgb(230, 230, 230))
+            setBackgroundColor(bg)
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 setOnApplyWindowInsetsListener { view, insets ->
                     val shown = insets.isVisible(android.view.WindowInsets.Type.navigationBars())
@@ -235,6 +371,34 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
 
         private var shiftX = 0f
         private var shiftY = 0f
+        private var fade: ValueAnimator? = null
+
+        /** The colours of the bar and of the buttons, now or in a short fade. */
+        fun look(newBg: Int, newInk: Int, animate: Boolean) {
+            fade?.cancel()
+            if (newBg == bg && newInk == ink) return
+            if (!animate || !isAttachedToWindow) {
+                paint(newBg, newInk)
+                return
+            }
+            val fromBg = bg
+            val fromInk = ink
+            val mix = ArgbEvaluator()
+            fade = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = LOOK_MS
+                addUpdateListener { paint(mix.evaluate(it.animatedFraction, fromBg, newBg) as Int, mix.evaluate(it.animatedFraction, fromInk, newInk) as Int) }
+                start()
+            }
+        }
+
+        private fun paint(newBg: Int, newInk: Int) {
+            bg = newBg
+            ink = newInk
+            setBackgroundColor(newBg)
+            line.color = newInk
+            fill.color = newInk
+            invalidate()
+        }
 
         fun shift(dx: Float, dy: Float) {
             shiftX = dx
@@ -328,9 +492,12 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         const val DEFAULT_HOLD_MS = 500
         private const val MAX_ATTEMPTS = 5
         private const val RETRY_MS = 600L
-        private const val BLEED_DP = 4
+        private const val BLEED_DP = 8
+        private const val VEIL_ALPHA = 0xB8
+        private const val BLUR_PX = 100
         private const val SLIDE_MS = 220L
         private const val LOCK_CHECK_MS = 100L
+        private const val LOOK_MS = 220L
 
         /** Whether the phone uses the three buttons (0), not the two-button bar (1) or the gestures (2). Where it is not told, the three buttons. */
         fun threeButtons(context: Context): Boolean =

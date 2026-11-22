@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The whole launcher speaks https. The one exception is the phone itself: a routing, search or tile server of your own that runs on this
+    phone (for example in Termux) is reached with plain http on localhost, and that traffic never leaves the phone (Maps, Options, Own servers).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

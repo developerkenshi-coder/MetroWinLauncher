@@ -1,0 +1,807 @@
+{
+ "code": "Ok",
+ "routes": [
+  {
+   "legs": [
+    {
+     "steps": [
+      {
+       "intersections": [
+        {
+         "out": 0,
+         "entry": [
+          true
+         ],
+         "bearings": [
+          182
+         ],
+         "location": [
+          9.189984,
+          45.463581
+         ]
+        },
+        {
+         "out": 1,
+         "in": 0,
+         "entry": [
+          false,
+          true,
+          true
+         ],
+         "bearings": [
+          15,
+          180,
+          285
+         ],
+         "location": [
+          9.18994,
+          45.463273
+         ]
+        }
+       ],
+       "driving_side": "right",
+       "geometry": {
+        "coordinates": [
+         [
+          9.189984,
+          45.463581
+         ],
+         [
+          9.189983,
+          45.463564
+         ],
+         [
+          9.189977,
+          45.463301
+         ],
+         [
+          9.18996,
+          45.463285
+         ],
+         [
+          9.18994,
+          45.463273
+         ],
+         [
+          9.18994,
+          45.463257
+         ],
+         [
+          9.189923,
+          45.462756
+         ],
+         [
+          9.189921,
+          45.46271
+         ]
+        ],
+        "type": "LineString"
+       },
+       "maneuver": {
+        "bearing_after": 182,
+        "bearing_before": 0,
+        "location": [
+         9.189984,
+         45.463581
+        ],
+        "modifier": "left",
+        "type": "depart"
+       },
+       "name": "Via Guglielmo Marconi",
+       "mode": "driving",
+       "weight": 37.2,
+       "duration": 37.2,
+       "distance": 98
+      },
+      {
+       "intersections": [
+        {
+         "out": 2,
+         "in": 0,
+         "entry": [
+          false,
+          false,
+          true
+         ],
+         "bearings": [
+          0,
+          90,
+          270
+         ],
+         "location": [
+          9.189921,
+          45.46271
+         ]
+        }
+       ],
+       "driving_side": "right",
+       "geometry": {
+        "coordinates": [
+         [
+          9.189921,
+          45.46271
+         ],
+         [
+          9.189707,
+          45.462712
+         ]
+        ],
+        "type": "LineString"
+       },
+       "maneuver": {
+        "bearing_after": 270,
+        "bearing_before": 180,
+        "location": [
+         9.189921,
+         45.46271
+        ],
+        "modifier": "right",
+        "type": "end of road"
+       },
+       "name": "Piazza Armando Diaz",
+       "mode": "driving",
+       "weight": 7.9,
+       "duration": 7.9,
+       "distance": 16.7
+      },
+      {
+       "intersections": [
+        {
+         "out": 1,
+         "in": 0,
+         "entry": [
+          false,
+          true,
+          true
+         ],
+         "bearings": [
+          90,
+          180,
+          270
+         ],
+         "location": [
+          9.189707,
+          45.462712
+         ]
+        }
+       ],
+       "driving_side": "right",
+       "geometry": {
+        "coordinates": [
+         [
+          9.189707,
+          45.462712
+         ],
+         [
+          9.1897,
+          45.462144
+         ],
+         [
+          9.189699,
+          45.462059
+         ],
+         [
+          9.189717,
+          45.462043
+         ],
+         [
+          9.189768,
+          45.462028
+         ]
+        ],
+        "type": "LineString"
+       },
+       "maneuver": {
+        "bearing_after": 180,
+        "bearing_before": 270,
+        "location": [
+         9.189707,
+         45.462712
+        ],
+        "modifier": "left",
+        "type": "continue"
+       },
+       "name": "Piazza Armando Diaz",
+       "mode": "driving",
+       "weight": 12.4,
+       "duration": 12.4,
+       "distance": 79.2
+      },
+      {
+       "intersections": [
+        {
+         "out": 0,
+         "in": 2,
+         "entry": [
+          true,
+          true,
+          false
+         ],
+         "bearings": [
+          90,
+          225,
+          315
+         ],
+         "location": [
+          9.189768,
+          45.462028
+         ]
+        }
+       ],
+       "driving_side": "right",
+       "geometry": {
+        "coordinates": [
+         [
+          9.189768,
+          45.462028
+         ],
+         [
+          9.189926,
+          45.462029
+         ],
+         [
+          9.190225,
+          45.462028
+         ],
+         [
+          9.190255,
+          45.46203
+         ]
+        ],
+        "type": "LineString"
+       },
+       "maneuver": {
+        "bearing_after": 88,
+        "bearing_before": 136,
+        "location": [
+         9.189768,
+         45.462028
+        ],
+        "modifier": "left",
+        "type": "continue"
+       },
+       "name": "Piazza Armando Diaz",
+       "mode": "driving",
+       "weight": 5.9,
+       "duration": 5.9,
+       "distance": 38.1
+      },
+      {
+       "intersections": [
+        {
+         "out": 1,
+         "in": 2,
+         "entry": [
+          true,
+          true,
+          false
+         ],
+         "bearings": [
+          0,
+          135,
+          270
+         ],
+         "location": [
+          9.190255,
+          45.46203
+         ]
+        },
+        {
+         "out": 1,
+         "in": 3,
+         "entry": [
+          true,
+          true,
+          false,
+          false
+         ],
+         "bearings": [
+          45,
+          135,
+          225,
+          315
+         ],
+         "location": [
+          9.190691,
+          45.46168
+         ]
+        },
+        {
+         "out": 1,
+         "in": 3,
+         "entry": [
+          false,
+          true,
+          true,
+          false
+         ],
+         "bearings": [
+          45,
+          135,
+          225,
+          315
+         ],
+         "location": [
+          9.191461,
+          45.4611
+         ]
+        }
+       ],
+       "driving_side": "right",
+       "geometry": {
+        "coordinates": [
+         [
+          9.190255,
+          45.46203
+         ],
+         [
+          9.190276,
+          45.462011
+         ],
+         [
+          9.190308,
+          45.461977
+         ],
+         [
+          9.190366,
+          45.461932
+         ],
+         [
+          9.19063,
+          45.461728
+         ],
+         [
+          9.190691,
+          45.46168
+         ],
+         [
+          9.19076,
+          45.461629
+         ],
+         [
+          9.191392,
+          45.461153
+         ]
+        ],
+        "type": "LineString"
+       },
+       "maneuver": {
+        "bearing_after": 137,
+        "bearing_before": 88,
+        "location": [
+         9.190255,
+         45.46203
+        ],
+        "modifier": "right",
+        "type": "turn"
+       },
+       "name": "Via Flavio Baracchini",
+       "mode": "driving",
+       "weight": 33,
+       "duration": 33,
+       "distance": 157
+      },
+      {
+       "intersections": [
+        {
+         "out": 0,
+         "in": 2,
+         "entry": [
+          true,
+          false,
+          false
+         ],
+         "bearings": [
+          45,
+          225,
+          315
+         ],
+         "location": [
+          9.191615,
+          45.460992
+         ]
+        },
+        {
+         "out": 0,
+         "in": 2,
+         "entry": [
+          true,
+          true,
+          false
+         ],
+         "bearings": [
+          60,
+          150,
+          240
+         ],
+         "location": [
+          9.193301,
+          45.462123
+         ]
+        },
+        {
+         "out": 0,
+         "in": 1,
+         "entry": [
+          true,
+          false,
+          false
+         ],
+         "bearings": [
+          60,
+          240,
+          285
+         ],
+         "location": [
+          9.193959,
+          45.462431
+         ]
+        },
+        {
+         "out": 0,
+         "in": 2,
+         "entry": [
+          true,
+          true,
+          false
+         ],
+         "bearings": [
+          60,
+          150,
+          240
+         ],
+         "location": [
+          9.194151,
+          45.462519
+         ]
+        }
+       ],
+       "driving_side": "right",
+       "geometry": {
+        "coordinates": [
+         [
+          9.191615,
+          45.460992
+         ],
+         [
+          9.191686,
+          45.461042
+         ],
+         [
+          9.192264,
+          45.461457
+         ],
+         [
+          9.192719,
+          45.461782
+         ],
+         [
+          9.192921,
+          45.461927
+         ],
+         [
+          9.193086,
+          45.462021
+         ],
+         [
+          9.193301,
+          45.462123
+         ],
+         [
+          9.193492,
+          45.462214
+         ]
+        ],
+        "type": "LineString"
+       },
+       "maneuver": {
+        "bearing_after": 43,
+        "bearing_before": 133,
+        "location": [
+         9.191615,
+         45.460992
+        ],
+        "modifier": "left",
+        "type": "end of road"
+       },
+       "name": "Via Larga",
+       "mode": "driving",
+       "weight": 56.6,
+       "duration": 56.6,
+       "distance": 337.8
+      },
+      {
+       "intersections": [
+        {
+         "out": 0,
+         "in": 1,
+         "entry": [
+          true,
+          false,
+          false
+         ],
+         "bearings": [
+          75,
+          255,
+          330
+         ],
+         "location": [
+          9.194975,
+          45.462863
+         ]
+        },
+        {
+         "out": 0,
+         "in": 1,
+         "entry": [
+          true,
+          false,
+          false
+         ],
+         "bearings": [
+          75,
+          255,
+          345
+         ],
+         "location": [
+          9.195189,
+          45.462887
+         ]
+        },
+        {
+         "out": 0,
+         "in": 2,
+         "entry": [
+          true,
+          false,
+          false
+         ],
+         "bearings": [
+          75,
+          180,
+          255
+         ],
+         "location": [
+          9.195923,
+          45.462969
+         ]
+        },
+        {
+         "out": 1,
+         "in": 2,
+         "entry": [
+          false,
+          true,
+          false
+         ],
+         "bearings": [
+          0,
+          120,
+          285
+         ],
+         "location": [
+          9.197081,
+          45.462926
+         ]
+        },
+        {
+         "out": 0,
+         "in": 2,
+         "entry": [
+          true,
+          true,
+          false
+         ],
+         "bearings": [
+          135,
+          210,
+          300
+         ],
+         "location": [
+          9.197394,
+          45.462769
+         ]
+        }
+       ],
+       "driving_side": "right",
+       "geometry": {
+        "coordinates": [
+         [
+          9.194975,
+          45.462863
+         ],
+         [
+          9.195025,
+          45.462869
+         ],
+         [
+          9.195189,
+          45.462887
+         ],
+         [
+          9.195582,
+          45.462932
+         ],
+         [
+          9.195923,
+          45.462969
+         ],
+         [
+          9.196094,
+          45.462985
+         ],
+         [
+          9.196293,
+          45.462992
+         ],
+         [
+          9.196567,
+          45.462992
+         ]
+        ],
+        "type": "LineString"
+       },
+       "maneuver": {
+        "bearing_after": 80,
+        "bearing_before": 74,
+        "location": [
+         9.194975,
+         45.462863
+        ],
+        "modifier": "straight",
+        "type": "new name"
+       },
+       "name": "Via Verziere",
+       "mode": "driving",
+       "weight": 49.2,
+       "duration": 49.2,
+       "distance": 260.9
+      },
+      {
+       "intersections": [
+        {
+         "out": 0,
+         "in": 3,
+         "entry": [
+          true,
+          true,
+          false,
+          false
+         ],
+         "bearings": [
+          30,
+          120,
+          210,
+          315
+         ],
+         "location": [
+          9.198006,
+          45.462385
+         ]
+        }
+       ],
+       "driving_side": "right",
+       "geometry": {
+        "coordinates": [
+         [
+          9.198006,
+          45.462385
+         ],
+         [
+          9.198075,
+          45.462457
+         ],
+         [
+          9.198086,
+          45.462468
+         ],
+         [
+          9.198097,
+          45.46248
+         ],
+         [
+          9.198135,
+          45.462521
+         ],
+         [
+          9.198262,
+          45.462649
+         ],
+         [
+          9.198376,
+          45.462772
+         ],
+         [
+          9.198739,
+          45.463154
+         ]
+        ],
+        "type": "LineString"
+       },
+       "maneuver": {
+        "bearing_after": 33,
+        "bearing_before": 130,
+        "location": [
+         9.198006,
+         45.462385
+        ],
+        "modifier": "left",
+        "type": "turn"
+       },
+       "name": "Via Francesco Sforza",
+       "mode": "driving",
+       "weight": 14.2,
+       "duration": 14.2,
+       "distance": 112.5
+      }
+     ],
+     "weight": 487.4,
+     "summary": "Via Larga, Piazza della Repubblica",
+     "duration": 487.4,
+     "distance": 3462.3
+    }
+   ],
+   "weight_name": "routability",
+   "geometry": {
+    "coordinates": [
+     [
+      9.189984,
+      45.463581
+     ],
+     [
+      9.189983,
+      45.463564
+     ],
+     [
+      9.189977,
+      45.463301
+     ],
+     [
+      9.18996,
+      45.463285
+     ],
+     [
+      9.18994,
+      45.463273
+     ],
+     [
+      9.18994,
+      45.463257
+     ],
+     [
+      9.189923,
+      45.462756
+     ],
+     [
+      9.189921,
+      45.46271
+     ]
+    ],
+    "type": "LineString"
+   },
+   "weight": 487.4,
+   "duration": 487.4,
+   "distance": 3462.3
+  }
+ ],
+ "waypoints": [
+  {
+   "hint": "M2cWgGbR0YgHAAAAAAAAAHgAAAAAAAAAygzyPwAAAACXCQZCAAAAAAcAAAAAAAAAeAAAAAAAAADMKgEAYDqMAB24tQKwQIwAiLq1AgYALwAAAAAA",
+   "location": [
+    9.189984,
+    45.463581
+   ],
+   "name": "Via Guglielmo Marconi",
+   "distance": 143.8735885
+  },
+  {
+   "hint": "6in1gO0p9YAJAAAAMAAAABAAAAAJAAAA3orJQLRz_kFgLStBPSLFQAkAAAAwAAAAEAAAAAkAAADMKgEAbmGMAEn4tQKAYYwAQPi1AggALwIAAAAA",
+   "location": [
+    9.199982,
+    45.480009
+   ],
+   "name": "Via Luigi Razza",
+   "distance": 1.726703284
+  }
+ ]
+}

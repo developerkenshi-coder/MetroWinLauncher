@@ -108,6 +108,7 @@ object SearchAliases {
         Glyph.Skype -> listOf("video", "call", "chiamata", "videochiamata")
         Glyph.Sports -> listOf("sports", "scores", "sport", "calcio", "risultati")
         Glyph.Storage -> listOf("storage", "space", "memory", "disk", "memoria", "spazio")
+        Glyph.FDroid -> listOf("f-droid", "fdroid", "store", "free", "open source", "apps", "download", "scarica")
         Glyph.Store -> listOf("store", "shop", "apps", "download", "negozio", "scarica")
         Glyph.Video -> listOf("video", "movies", "films", "film", "filmati")
         Glyph.Wallet -> listOf("wallet", "pay", "cards", "scan", "barcode", "tickets", "portafoglio", "pagamenti", "carte", "scansiona", "biglietti")

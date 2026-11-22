@@ -20,6 +20,14 @@ object MiniLink {
     const val NOTE = "note"
     const val TODO = "todo"
 
+    /** An app of the F-Droid catalog (its package), a list of the user (its name) and a search in the catalog (its words). */
+    const val FDROID = "fdroid"
+    const val FDROID_LIST = "fdroidlist"
+    const val FDROID_SEARCH = "fdroidsearch"
+
+    /** The map opened on a text: an address to look for, coordinates or a link of a map. */
+    const val MAPS = "maps"
+
     /** The start of a link to the conversation with a number (see [sms]). */
     const val SMS = "${SCHEME}sms/"
 
@@ -27,13 +35,19 @@ object MiniLink {
 
     fun note(id: String) = "$SCHEME$NOTE/$id"
     fun todo(id: Long) = "$SCHEME$TODO/$id"
+    fun fdroid(packageName: String) = "$SCHEME$FDROID/$packageName"
+    fun fdroidList(name: String) = "$SCHEME$FDROID_LIST/" + android.net.Uri.encode(name)
+    fun fdroidSearch(words: String) = "$SCHEME$FDROID_SEARCH/" + android.net.Uri.encode(words)
+    fun maps(text: String) = "$SCHEME$MAPS/" + android.net.Uri.encode(text)
+
+    private val KINDS = setOf(NOTE, TODO, FDROID, FDROID_LIST, FDROID_SEARCH, MAPS)
 
     /** The kind (`note` or `todo`) and the id of [uri], or null when it is not a link to a mini app. */
     fun parse(uri: String): Pair<String, String>? {
         if (!uri.startsWith(SCHEME)) return null
         val kind = uri.removePrefix(SCHEME).substringBefore('/')
         val id = uri.removePrefix(SCHEME).substringAfter('/', "")
-        return if ((kind == NOTE || kind == TODO) && id.isNotEmpty()) kind to id else null
+        return if (kind in KINDS && id.isNotEmpty()) kind to (if (kind == FDROID_LIST || kind == FDROID_SEARCH || kind == MAPS) android.net.Uri.decode(id) else id) else null
     }
 }
 

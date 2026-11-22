@@ -1,8 +1,12 @@
 package com.metrowin.launcher.data
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.location.LocationManager
 import android.content.Context
 import android.provider.CallLog
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import com.metrowin.launcher.R
 import com.metrowin.launcher.messages.SmsRepository
@@ -23,6 +27,12 @@ class MiniWords(
     val lockedNote: String,
     val lastRecording: String,
     val mostUsedCard: String,
+    val parkedCar: String = "",
+    val homeAway: (String) -> String = { it },
+    val updates: (Int) -> String = { it.toString() },
+    val fdNewest: String = "",
+    val fdWeek: String = "",
+    val mapView: String = "",
 ) {
     companion object {
         fun of(context: Context): MiniWords {
@@ -32,6 +42,9 @@ class MiniWords(
                 { r.getQuantityString(R.plurals.minilive_texts, it, it) },
                 { r.getQuantityString(R.plurals.minilive_missed, it, it) },
                 r.getString(R.string.minilive_note_locked), r.getString(R.string.minilive_recording), r.getString(R.string.minilive_card),
+                r.getString(R.string.minilive_parked), { r.getString(R.string.minilive_home, it) },
+                { r.getQuantityString(R.plurals.minilive_updates, it, it) },
+                r.getString(R.string.minilive_fd_newest), r.getString(R.string.minilive_fd_week), r.getString(R.string.minilive_map),
             )
         }
     }
@@ -45,10 +58,10 @@ class MiniWords(
  */
 object MiniTiles {
     /** The apps that get a face, in the order of the settings. */
-    val apps = listOf("mail", "messaging", "phone", "notes", "voicerecorder", "wallet", "nowplaying")
+    val apps = listOf("mail", "messaging", "phone", "notes", "voicerecorder", "wallet", "nowplaying", "maps", "fdroid")
 
     /** The apps whose face says something personal: their switch starts off. */
-    val personal = setOf("mail", "messaging", "notes", "voicerecorder", "wallet")
+    val personal = setOf("mail", "messaging", "notes", "voicerecorder", "wallet", "maps", "fdroid")
 
     private fun key(app: String) = "mini_live:$app"
 
@@ -95,6 +108,24 @@ object MiniTiles {
         return digest(w.mostUsedCard, card.name)
     }
 
+    /**
+     * Where the car is and how far home is, from what the map already keeps: no request is made, and nothing is said without a place saved. With [crop], a piece of the map as it was last
+     * looked at (MG99) is one more face: the tile turns over to it as it does between the others.
+     */
+    fun maps(w: MiniWords, parked: ParkedCar?, homeMeters: Double?, crop: androidx.compose.ui.graphics.ImageBitmap? = null, text: (Double) -> String): List<LiveCard> {
+        val home = homeMeters?.let { w.homeAway(text(it)) }.orEmpty()
+        val faces = if (parked != null) digest(w.parkedCar, home) else if (home.isNotEmpty()) digest(home) else emptyList()
+        return faces + (crop?.let { listOf(LiveCard.Picture(it, w.mapView)) } ?: emptyList())
+    }
+
+    /** The piece of map the screen of the map leaves here when it is closed, only while the switch of the face is on (it is a picture of where you were): in the cache, never in a backup. */
+    fun cropFile(context: Context) = java.io.File(context.cacheDir, "maps_start_crop.png")
+
+    /** How many updates wait in F-Droid and the first names: counted on the phone at the last look, nothing is asked of the network (F256, F257). */
+    fun fdroid(w: MiniWords, count: Int, names: List<String>, newest: String? = null, week: String? = null, icons: androidx.compose.ui.graphics.ImageBitmap? = null): List<LiveCard> =
+        (if (count <= 0) emptyList() else digest(w.updates(count), names.take(3).joinToString(", ")) + (icons?.let { listOf(LiveCard.Picture(it, w.updates(count))) } ?: emptyList())) +
+            (if (newest.isNullOrBlank()) emptyList() else digest(w.fdNewest, newest)) + (if (week.isNullOrBlank()) emptyList() else digest(w.fdWeek, week))
+
     // --- the reading
 
     /** Blocking, call it off the main thread. The faces of the [ids] whose switch is on, by tile id; an app with nothing to say is not in the map. */
@@ -110,6 +141,17 @@ object MiniTiles {
                     "phone" -> missed(context, w)
                     "notes" -> note(w, NoteStore(context).load())
                     "voicerecorder" -> recording(w, Recordings(context).list().firstOrNull()?.name)
+                    "maps" -> mapsFace(context, w)
+                    "fdroid" -> com.metrowin.launcher.fdroid.FdStore(context).let { st ->
+                        // The newest app of the catalog and a favourite of the week come from the catalog on the phone (F361, F362); not in private mode.
+                        val extra = st.on(com.metrowin.launcher.fdroid.FdOption.TileExtra) && !st.on(com.metrowin.launcher.fdroid.FdOption.PrivateMode)
+                        val db = com.metrowin.launcher.fdroid.FdDb.of(context)
+                        // The colours of the first three apps with an update, as squares that the tile turns over to (FG94).
+                        val art = st.updateIds.take(3).mapNotNull { id -> db.get(id) }.takeIf { st.updateCount > 0 && it.isNotEmpty() }?.let { apps ->
+                            com.metrowin.launcher.fdroid.FdTileArt.draw(apps.map { it.name }, apps.map { com.metrowin.launcher.fdroid.FdStyle.tint(com.metrowin.launcher.fdroid.FdImages.toneOf(context, it.iconUrl), it.id).toArgb() }).asImageBitmap()
+                        }
+                        fdroid(w, st.updateCount, st.updateNames, if (extra) db.newest() else null, if (extra) com.metrowin.launcher.fdroid.FdLists.weekPick(st.favorites(), System.currentTimeMillis() / 86_400_000L)?.let { db.get(it)?.name } else null, art)
+                    }
                     "wallet" -> WalletPrefs(context).lock.on.let { locked -> wallet(w, if (locked) emptyList() else WalletVault(context).load(), locked) }
                     else -> emptyList()
                 }
@@ -117,6 +159,19 @@ object MiniTiles {
             if (faces.isNotEmpty()) out[tileId(app)] = faces
         }
         return out
+    }
+
+    /** The last known position is the one Android already has: asking for it starts nothing. Without the permission only the car is shown. */
+    @SuppressLint("MissingPermission")
+    private fun mapsFace(context: Context, w: MiniWords): List<LiveCard> {
+        val store = com.metrowin.launcher.maps.MapsStore(context)
+        val home = store.special("home")
+        val last = if (home != null && LivePermissions.isGranted(context, Manifest.permission.ACCESS_FINE_LOCATION)) {
+            context.getSystemService(LocationManager::class.java)?.let { m -> listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).mapNotNull { m.getLastKnownLocation(it) }.maxByOrNull { it.time } }
+        } else null
+        val meters = if (home != null && last != null) com.metrowin.launcher.maps.Geo.distance(last.latitude, last.longitude, home.lat, home.lon) else null
+        val crop = cropFile(context).takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path) }?.asImageBitmap()
+        return maps(w, ParkedCarStore(context).load(), meters, crop) { com.metrowin.launcher.maps.distanceText(it, miles = store.on(com.metrowin.launcher.maps.MapsOption.Miles)) }
     }
 
     private fun texts(context: Context, w: MiniWords, hideText: Boolean): List<LiveCard> {

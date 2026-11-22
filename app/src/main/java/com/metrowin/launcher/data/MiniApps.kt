@@ -6,8 +6,10 @@ import com.metrowin.launcher.calendar.CalendarActivity
 import com.metrowin.launcher.datasense.DataSenseActivity
 import com.metrowin.launcher.dialer.DialerActivity
 import com.metrowin.launcher.dialer.PeopleActivity
+import com.metrowin.launcher.fdroid.FdroidActivity
 import com.metrowin.launcher.files.FilesActivity
 import com.metrowin.launcher.mail.MailActivity
+import com.metrowin.launcher.maps.MapsActivity
 import com.metrowin.launcher.messages.MessagesActivity
 import com.metrowin.launcher.music.NowPlayingActivity
 import com.metrowin.launcher.news.NewsActivity
@@ -35,6 +37,8 @@ object MiniApps {
         "calendar" to CalendarActivity::class.java,
         "wallet" to WalletActivity::class.java,
         "files" to FilesActivity::class.java,
+        "fdroid" to FdroidActivity::class.java,
+        "maps" to MapsActivity::class.java,
         "photohub" to PhotosActivity::class.java,
         "musichub" to MusicActivity::class.java,
         "nowplaying" to NowPlayingActivity::class.java,

@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- A square with an arrow going down into a tray: the small icon of the notifications of F-Droid, one colour, our own drawing. -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:pathData="M4,3h16v13H4z M12,7v6 M8.5,10l3.5,3.5l3.5,-3.5 M4,21h16" />
+</vector>

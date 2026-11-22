@@ -256,6 +256,7 @@ private fun build(glyph: Glyph): Spec = when (glyph) {
         ),
     )
     Glyph.Maps -> spec(stroke("M50 92C50 92 20 60 20 40A30 30 0 0 1 80 40C80 60 50 92 50 92Z", circle(50f, 40f, 10f)))
+    Glyph.FDroid -> spec(stroke(rect(18f, 14f, 64f, 56f, 3f), "M50 28V54", "M36 42L50 56L64 42", "M18 84H82"))
     Glyph.Store -> spec(stroke(rect(20f, 34f, 60f, 54f, 3f), "M36 34V28A14 14 0 0 1 64 28V34"))
     Glyph.Settings -> spec(stroke(gear(), circle(50f, 50f, 12f)))
     Glyph.Launcher -> spec(stroke(rect(12f, 12f, 34f, 34f, 2f), rect(54f, 12f, 34f, 34f, 2f), rect(12f, 54f, 76f, 34f, 2f)))

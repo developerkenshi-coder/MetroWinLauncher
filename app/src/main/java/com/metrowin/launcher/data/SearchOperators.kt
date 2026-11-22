@@ -16,7 +16,9 @@ object SearchOperators {
         Notes("note", "notes", "nota"),
         Todos("todo", "todos", "task", "tasks", "fare"),
         Messages("message", "messages", "sms", "messaggio", "messaggi", "m"),
+        Fdroid("fdroid", "f-droid", "fd"),
         Web("web", "w"),
+        Maps("map", "maps", "mappa", "mappe"),
     }
 
     /** What is left to look for ([text]) and where ([scope]; null looks everywhere). */

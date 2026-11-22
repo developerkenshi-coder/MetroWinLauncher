@@ -79,7 +79,7 @@ private val FIXED = setOf(
  */
 internal fun protectedPackages(own: String, vararg roles: String?): Set<String> = FIXED + own + roles.filterNotNull()
 
-private fun rolePackages(context: Context): List<String?> {
+internal fun rolePackages(context: Context): List<String?> {
     val pm = context.packageManager
     val telecom = context.getSystemService(android.telecom.TelecomManager::class.java)
     val keyboard = runCatching { Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.let { ComponentName.unflattenFromString(it)?.packageName } }.getOrNull()

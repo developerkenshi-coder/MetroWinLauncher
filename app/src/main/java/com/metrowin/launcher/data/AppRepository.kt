@@ -204,10 +204,19 @@ class AppRepository(private val context: Context) {
                         )
                     } else if (inside != null) {
                         val (kind, id) = inside
-                        val intent = Intent(context, if (kind == MiniLink.NOTE) NotesActivity::class.java else TodoActivity::class.java)
+                        val fdroid = kind == MiniLink.FDROID || kind == MiniLink.FDROID_LIST || kind == MiniLink.FDROID_SEARCH
+                        val intent = Intent(context, if (fdroid) com.metrowin.launcher.fdroid.FdroidActivity::class.java else if (kind == MiniLink.MAPS) com.metrowin.launcher.maps.MapsActivity::class.java else if (kind == MiniLink.NOTE) NotesActivity::class.java else TodoActivity::class.java)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             .putExtra(com.metrowin.launcher.ui.mini.PageTurn.EXTRA, ownPage)
-                        if (kind == MiniLink.NOTE) intent.putExtra(NotesActivity.EXTRA_NOTE, id) else intent.putExtra(TodoActivity.EXTRA_TODO, id.toLong())
+                        when (kind) {
+                            MiniLink.FDROID -> intent.putExtra(com.metrowin.launcher.fdroid.FdroidActivity.EXTRA_PACKAGE, id)
+                            MiniLink.FDROID_LIST -> intent.putExtra(com.metrowin.launcher.fdroid.FdroidActivity.EXTRA_LIST, id)
+                            MiniLink.FDROID_SEARCH -> intent.putExtra(com.metrowin.launcher.fdroid.FdroidActivity.EXTRA_QUERY, id)
+                            // The map takes the text as a shared one: a point opens at once, words go to its search.
+                            MiniLink.MAPS -> intent.setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, id)
+                            MiniLink.NOTE -> intent.putExtra(NotesActivity.EXTRA_NOTE, id)
+                            else -> intent.putExtra(TodoActivity.EXTRA_TODO, id.toLong())
+                        }
                         context.startActivity(intent, options)
                     } else if (shortcut != null) {
                         // A shortcut of an app, pinned to Start: the system starts it (only for the app that is the phone's Home).

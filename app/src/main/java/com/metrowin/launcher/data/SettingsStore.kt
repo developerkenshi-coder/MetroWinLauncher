@@ -213,6 +213,20 @@ enum class GallerySource(val code: String) {
     }
 }
 
+/** The colour of the Windows Phone navigation bar over the one of Android: the theme of Android, always light, always dark, or a veil that blurs what is behind it. */
+enum class NavBarStyle(val code: String, @param:StringRes val label: Int) {
+    Auto("auto", R.string.navbar_style_auto),
+    Light("light", R.string.navbar_style_light),
+    Dark("dark", R.string.navbar_style_dark),
+
+    /** A veil over a blur of what is behind the bar (Android 12 and later, where the phone blurs windows); the colour of Android where it does not. */
+    Transparent("transparent", R.string.navbar_style_transparent);
+
+    companion object {
+        fun fromCode(code: String?) = entries.firstOrNull { it.code == code } ?: Auto
+    }
+}
+
 /** The bar of actions at the bottom of Start (while editing) and of the mini apps: the Super one, or the original of Windows Phone 8.1. */
 enum class ActionBarStyle(val code: String, @param:StringRes val label: Int) {
     Super("super", R.string.action_bar_super),
@@ -787,13 +801,26 @@ class SettingsStore(context: Context) {
         ?.coerceIn(LauncherSettings.NAV_SPACING_MIN, LauncherSettings.NAV_SPACING_MAX) ?: LauncherSettings.NAV_SPACING_DEFAULT
 
     /**
-     * Which button sits in each place of the navigation bar, from the left (see [NavButtons.valid]). Kept in its own key, not in [LauncherSettings]:
-     * that class has no room for one more field (the limit of 255 words in a constructor).
+     * The colour of the navigation bar over Android's. Kept in a preference of its own, not in [LauncherSettings]: that class has as many
+     * constructor parameters as the dex format lets one call pass (255 words), and one more makes the app fail to load (VerifyError).
+     */
+    fun navBarStyle(): NavBarStyle = NavBarStyle.fromCode(prefs.getString(KEY_NAV_STYLE, null))
+
+    fun setNavBarStyle(style: NavBarStyle) = prefs.edit().putString(KEY_NAV_STYLE, style.code).apply()
+
+    /** The navigation bar takes the colour of the page in the screens of the launcher itself (Start, the mini apps). On unless the user turns it off. */
+    fun navBarTintOn(): Boolean = prefs.getBoolean(KEY_NAV_TINT, true)
+
+    fun setNavBarTint(on: Boolean) = prefs.edit().putBoolean(KEY_NAV_TINT, on).apply()
+
+    /**
+     * Which button sits in each place of the navigation bar, from the left (see [NavButtons.valid]). Kept in a preference of its own, like the
+     * colour above (the dex limit of [LauncherSettings]).
      * shortcut: so it is not in the backup file and the "put the page back" button leaves it; upgrade when the settings are split in two classes.
      */
     fun navOrder(): String = NavButtons.orDefault(prefs.getString(KEY_NAV_ORDER, null))
 
-    fun setNavOrder(order: String) = prefs.edit { putString(KEY_NAV_ORDER, NavButtons.orDefault(order)) }
+    fun setNavOrder(order: String) = prefs.edit().putString(KEY_NAV_ORDER, NavButtons.orDefault(order)).apply()
 
     fun hideSystemOn(): Boolean = switchOn("hideSystemNotifications", false)
 
@@ -825,6 +852,8 @@ class SettingsStore(context: Context) {
 
     companion object {
         private const val KEY_JSON = "settings_json"
+        private const val KEY_NAV_STYLE = "nav_bar_style"
+        private const val KEY_NAV_TINT = "nav_bar_tint"
         private const val KEY_NAV_ORDER = "nav_order"
 
         @Volatile
