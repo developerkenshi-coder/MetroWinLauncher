@@ -57,6 +57,8 @@ class NotificationService : NotificationListenerService() {
         plugReceiver?.let { runCatching { unregisterReceiver(it) } }
         plugReceiver = null
         handler.removeCallbacks(readLater)
+        pendingCancel.values.forEach(handler::removeCallbacks)
+        pendingCancel.clear()
         overlay.hide()
         overlaySeen.clear()
         edge?.dispose()
@@ -79,7 +81,7 @@ class NotificationService : NotificationListenerService() {
         keepAtOnce(sbn)
         // A banner that was due and could not be drawn leaves the notification of Android where it is: it is shown by one of the two, never by none.
         if (showOverBanner(sbn)) hideSystemCopy(sbn)
-        changed()
+        changed(news = !sbn.isOngoing)
         clearIfSeen(sbn)
     }
 
@@ -97,7 +99,9 @@ class NotificationService : NotificationListenerService() {
             category = notification.category, fullScreen = notification.fullScreenIntent != null, hiddenFromCenter = false,
         )
         if (!keepable) return
-        val entry = toEntry(sbn, withPictures = NotificationHub.watched, groupHeadings = true)
+        val summary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+        // The read that follows (and the banner over other apps) build this same entry: a post is decoded once. Not without the pictures, which the read needs.
+        val entry = if (!summary && NotificationHub.watched) entryOf(sbn) else toEntry(sbn, withPictures = NotificationHub.watched, groupHeadings = true)
         NotificationHub.note("posted ${sbn.packageName} kept=${entry != null} summary=${sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0}")
         if (entry != null) NotificationHub.keep(entry)
     }
@@ -121,8 +125,12 @@ class NotificationService : NotificationListenerService() {
      */
     private fun hideSystemCopy(sbn: StatusBarNotification) {
         val store = SettingsStore.of(this)
-        if (!store.actionCenterOn() || !store.hideSystemOn() || awayFromScreen()) return
-        hideFromAndroid(sbn, store.load())
+        if (!store.actionCenterOn() || !store.hideSystemOn()) return
+        val settings = store.load()
+        // With the Metro sounds on the sound is Metro's, so the copy goes at once even with the screen off: left in the shade, an
+        // app that updates it with "alert only once" (WhatsApp does) made no sound for every message after the first.
+        if (awayFromScreen() && !settings.metroSounds) return
+        hideFromAndroid(sbn, settings)
     }
 
     private fun isOwn(sbn: StatusBarNotification) = NotificationHub.isOwn(sbn.packageName, packageName, sbn.notification.channelId)
@@ -152,7 +160,7 @@ class NotificationService : NotificationListenerService() {
         if (known == null && !store.filterOn()) return false
         val settings = known ?: store.load()
         if (!settings.notifFilterOn) return false
-        val entry = toEntry(sbn) ?: return false
+        val entry = entryOf(sbn) ?: return false
         if (!NotificationControl.filtered(entry, settings)) return false
         val notification = sbn.notification
         val allowed = NotificationHub.mayHide(
@@ -215,6 +223,7 @@ class NotificationService : NotificationListenerService() {
             if (NotificationHub.removedByUser(reason)) NotificationHub.forget(sbn.key)
             overlaySeen.remove(sbn.key)
         }
+        entries.remove(sbn.key)
         changed()
     }
 
@@ -236,7 +245,7 @@ class NotificationService : NotificationListenerService() {
         if (!store.actionCenterOn() || !store.overlayBannerOn()) return true
         val ranking = NotificationListenerService.Ranking()
         val known = runCatching { currentRanking.getRanking(sbn.key, ranking) }.getOrDefault(false)
-        val entry = toEntry(sbn) ?: return true.also { skipped(sbn, "not worth showing (ongoing, group summary or empty)") }
+        val entry = entryOf(sbn) ?: return true.also { skipped(sbn, "not worth showing (ongoing, group summary or empty)") }
         if (BannerGate.same(overlaySeen[sbn.key], entry)) return true.also { skipped(sbn, "the same post again") }
         val settings = store.load()
         val allowed = OverlayRules.shows(
@@ -259,11 +268,43 @@ class NotificationService : NotificationListenerService() {
         return true
     }
 
+    private val pendingCancel = HashMap<String, Runnable>()
+
+    /**
+     * Android stops the sound and the vibration of a notification the moment it is cancelled, and the launcher cancels its copy right
+     * after the post. With the Metro sounds on, [NotifAlert] (the sound the user chose, and the vibration) stands for the sound of the app
+     * and the copy goes at once. With them off, a notification that makes a sound is cancelled only when [NotificationHub.SOUND_GRACE_MS]
+     * has passed since it came. A silent one (no sound, no vibration, low importance, Do Not Disturb) goes at once either way.
+     */
+    internal fun cancelAfterSound(key: String, postTime: Long, packageName: String, summary: Boolean = false) {
+        pendingCancel.remove(key)?.let(handler::removeCallbacks)
+        // The heading of a bundle ("3 new messages") makes no sound of its own: its messages do, and a second chime for it is noise.
+        if (summary) return cancelNotification(key)
+        val ranking = Ranking()
+        val known = runCatching { currentRanking.getRanking(key, ranking) }.getOrDefault(false)
+        val sounds = !known || ranking.importance >= NotificationManager.IMPORTANCE_DEFAULT && ranking.matchesInterruptionFilter() &&
+            ranking.channel.let { it.sound != null || it.shouldVibrate() }
+        val wait = NotificationHub.SOUND_GRACE_MS - (System.currentTimeMillis() - postTime)
+        if (!sounds || wait <= 0) {
+            cancelNotification(key)
+            return
+        }
+        val settings = SettingsStore.of(this).load()
+        if (settings.metroSounds) {
+            NotifAlert.alert(this, key, postTime, packageName, settings)
+            cancelNotification(key)
+            return
+        }
+        val later = Runnable { pendingCancel.remove(key); cancelNotification(key) }
+        pendingCancel[key] = later
+        handler.postDelayed(later, wait)
+    }
+
     private fun skipped(sbn: StatusBarNotification, why: String) {
         Log.i(TAG, "no banner for ${sbn.packageName}: $why")
     }
 
-    private fun changed() = act(pacer.changed(SystemClock.elapsedRealtime(), NotificationHub.watched))
+    private fun changed(news: Boolean = false) = act(pacer.changed(SystemClock.elapsedRealtime(), NotificationHub.watched, news))
 
     private fun act(step: NotificationPacer.Step) {
         when (step) {

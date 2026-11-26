@@ -9,7 +9,12 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.QuickAction
+import com.metrowin.launcher.data.NavBarOpts
+import com.metrowin.launcher.data.NavBarOptions
+import com.metrowin.launcher.data.NavButtons
+import androidx.compose.ui.graphics.toArgb
 import com.metrowin.launcher.data.RecentTasks
+import com.metrowin.launcher.recents.RecentsOptions
 import com.metrowin.launcher.data.ShizukuShell
 import com.metrowin.launcher.power.PowerActivity
 import android.content.Intent
@@ -18,6 +23,9 @@ import com.metrowin.launcher.data.SettingsStore
 import com.metrowin.launcher.MainActivity
 import com.metrowin.launcher.notifications.NotificationHub
 import kotlin.concurrent.thread
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Locks the screen, or opens the recent apps, when the launcher asks. Android gives an app no other way to do either.
@@ -47,7 +55,14 @@ class LockAccessibilityService : AccessibilityService() {
         lockScreen.start()
         plugReceiver = ChargeAnnounce.listen(this)
         syncGameFromUsage()
+        // The marks on the bar: unread notifications, and a call on.
+        watchers = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main).also { scope ->
+            scope.launch { NotificationHub.entries.collect { navBar.notifications(it.size) } }
+            scope.launch { com.metrowin.launcher.calls.CallManager.lines.collect { NavActions.callActive = it.isNotEmpty(); navBar.callChanged() } }
+        }
     }
+
+    private var watchers: kotlinx.coroutines.CoroutineScope? = null
 
     /**
      * The service connects (it was restarted, or just turned on) with a game perhaps in front, and no window event comes until something changes:
@@ -82,6 +97,8 @@ class LockAccessibilityService : AccessibilityService() {
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         nudgeHandler.removeCallbacksAndMessages(null)
+        watchers?.cancel()
+        watchers = null
         lockScreen.stop()
         plugReceiver?.let { runCatching { unregisterReceiver(it) } }
         plugReceiver = null
@@ -105,6 +122,7 @@ class LockAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        if (replaceSystemRecents(pkg, event.className?.toString())) return
         // The windows this service draws (the bars, the strips at the edges, the lock screen) are windows of this package too, and each one that
         // comes or goes sends this event: only a screen of the launcher (an activity) is "back at the launcher", or the bars of a game would be
         // taken away by the strips that call them back.
@@ -132,10 +150,23 @@ class LockAccessibilityService : AccessibilityService() {
         setSafe(SafeMode.isSensitive(pkg, safeSettings))
         if (pkg == NotificationHub.foregroundPackage) return
         NotificationHub.foregroundPackage = pkg
+        navBar.appChanged()
         NotificationHub.appOpened(pkg)
     }
 
     private val gamePackages = HashMap<String, Boolean>()
+
+    /**
+     * The recent apps of Android came up (a system window of the overview) and the user asked for the launcher's own instead: they open over it. Not while
+     * a bank is in front, nor for a few seconds after the launcher itself asked for Android's (its "Android" button), nor when the cards have nothing to show.
+     * True when the window was taken over, so the event is not read as an app coming to the front.
+     */
+    private fun replaceSystemRecents(pkg: String, className: String?): Boolean {
+        if (pkg == packageName || !RecentsOptions.isSystemRecents(className) || safe || System.currentTimeMillis() < systemRecentsUntil) return false
+        if (!RecentsOptions.replaceSystem(this)) return false
+        val system = runCatching { packageManager.getApplicationInfo(pkg, 0).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0 }.getOrDefault(false)
+        return system && RecentTasks.open(this)
+    }
 
     /**
      * The app in front is a game (and the user wants the bars away): the bars slide out. [pkg] is null at the launcher. What an app is
@@ -174,10 +205,46 @@ class LockAccessibilityService : AccessibilityService() {
         fun syncNavBar() {
             val service = instance ?: return
             val store = SettingsStore.of(service)
-            if (!safe && store.metroNavBarOn() && NavBarOverlay.threeButtons(service) && !NavBarOverlay.onSide(service)) service.navBar.show(store.navHoldMs(), store.navSpacing(), store.navBarStyle(), store.navBarTintOn(), store.navOrder())
+            val opts = NavBarOptions.of(service).load()
+            // A phone that puts the buttons of Android at the side has no room for ours along the bottom: there it is a bar at the side, if the user asked for one.
+            if (!safe && !opts.paused && store.metroNavBarOn() && (NavBarOverlay.threeButtons(service) || opts.gestureStrip) && (!NavBarOverlay.onSide(service) || opts.sideBar)) service.navBar.show(navConfig(service, store, opts))
             else service.navBar.hide()
             service.gameBars.refresh()
         }
+
+        /** Everything the bar is made from, read from the settings. The corner of the children has back and the logo only (if the user did not ask otherwise). */
+        private fun navConfig(service: Context, store: SettingsStore, opts: NavBarOpts): NavConfig {
+            val s = store.load()
+            val order = store.navOrder().let { if (s.kidsMode && opts.kidsTwo) NavButtons.withoutSearch(it) else it }
+            val accent = if (s.customAccent != 0) s.customAccent else com.metrowin.launcher.ui.theme.MetroAccents[s.accentIndex.coerceIn(com.metrowin.launcher.ui.theme.MetroAccents.indices)].toArgb()
+            return NavConfig(store.navHoldMs(), store.navSpacing(), store.navBarStyle(), store.navBarTintOn(), order, opts, s.tapHaptics, s.vibrationStrength, s.tapSound, 100, accent, peek = !NavBarOverlay.threeButtons(service) && opts.gestureStrip)
+        }
+
+        /**
+         * The bar is wanted and the service is on, but it is not running: a phone that is thrifty with the battery stopped it. True once per run of the
+         * launcher, so the screen that asks can say so (and point to what to turn off), not every time it is opened.
+         */
+        fun barStopped(context: Context): Boolean {
+            if (warned || instance != null) return false
+            if (!SettingsStore.of(context).metroNavBarOn() || !isEnabled(context)) return false
+            warned = true
+            return true
+        }
+
+        private var warned = false
+
+        /** The bar is on and in sight now: wanted, not put away, and the service runs. */
+        fun barShown(context: Context): Boolean = instance != null && SettingsStore.of(context).metroNavBarOn() && !NavBarOptions.of(context).load().paused
+
+        /** Puts the bar away, or brings it back, without touching the setting that turns it on. The state it has now. */
+        fun togglePaused(context: Context): Boolean {
+            val now = NavBarOptions.of(context).update { it.copy(paused = !it.paused) }
+            syncNavBar()
+            return !now.paused
+        }
+
+        /** Whether the service is running now (it is on in the settings of Android and Android has started it). */
+        fun isRunning() = instance != null
 
         /** The Windows Phone status bar over the apps outside the launcher: there when the user turned it on and this service is on. */
         /** Whether the launcher is on screen, said by its activity: the status bar over the apps has no background there. */
@@ -273,24 +340,35 @@ class LockAccessibilityService : AccessibilityService() {
 
         /** Opens the recent apps, at once. False when the service is off. */
         fun recents(): Boolean {
+            // The cards of the launcher come first, with Shizuku or without (its "recent apps" button sends the key of Android, which is the stock screen):
+            // they need the usage access or a mini app open; with nothing to show the recent apps of Android open instead.
+            val context = instance ?: ShizukuButtons.context()
+            if (context != null && RecentTasks.open(context)) return true
+            systemRecentsUntil = System.currentTimeMillis() + SYSTEM_RECENTS_MS
             if (ShizukuButtons.pressIfChosen(QuickAction.Recents)) return true
-            val service = instance ?: return false
-            // The cards of the launcher when the usage access is given (they list the apps by it); the recent apps of Android otherwise.
-            if (RecentTasks.open(service)) return true
-            return service.performGlobalAction(GLOBAL_ACTION_RECENTS)
+            return instance?.performGlobalAction(GLOBAL_ACTION_RECENTS) ?: false
         }
 
-        /** The recent apps of Android itself (what the cards offer as a way out). */
-        fun systemRecents(): Boolean = instance?.performGlobalAction(GLOBAL_ACTION_RECENTS) == true
+        /** The recent apps of Android itself (what the cards offer as a way out): the launcher does not take them over for the next few seconds. */
+        fun systemRecents(): Boolean {
+            systemRecentsUntil = System.currentTimeMillis() + SYSTEM_RECENTS_MS
+            return instance?.performGlobalAction(GLOBAL_ACTION_RECENTS) == true || ShizukuButtons.pressIfChosen(QuickAction.Recents)
+        }
+
+        @Volatile
+        private var systemRecentsUntil = 0L
+
+        private const val SYSTEM_RECENTS_MS = 3_000L
 
         /**
          * Opens the recent apps from the Quick Settings panel: the panel is closed first (Android 12 and later can do that
          * from a service), then the recent apps open. False when the service is off.
          */
         fun recentsFromPanel(): Boolean {
-            if (ShizukuButtons.pressIfChosen(QuickAction.Recents)) return true
-            val service = instance ?: return false
+            val service = instance
+            if (service == null) return ShizukuButtons.context()?.let { RecentTasks.open(it) } == true || ShizukuButtons.pressIfChosen(QuickAction.Recents)
             if (RecentTasks.open(service)) return true
+            if (ShizukuButtons.pressIfChosen(QuickAction.Recents)) return true
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return service.performGlobalAction(GLOBAL_ACTION_RECENTS)
             service.performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
             Handler(Looper.getMainLooper()).postDelayed({ service.performGlobalAction(GLOBAL_ACTION_RECENTS) }, PANEL_CLOSE_MS)

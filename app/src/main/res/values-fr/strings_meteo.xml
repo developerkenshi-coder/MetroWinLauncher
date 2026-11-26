@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_tab_today">aujourd\'hui</string>
+    <string name="weather_tab_hours">heures</string>
+    <string name="weather_tab_days">jours</string>
+    <string name="weather_tab_air">air</string>
+    <string name="weather_tab_places">lieux</string>
+    <string name="weather_group_rain">Pluie</string>
+    <string name="weather_group_wind">Vent</string>
+    <string name="weather_group_atmosphere">Atmosphère</string>
+    <string name="weather_group_sun">Soleil et lune</string>
+    <string name="weather_high_low">max. %1$d° · min. %2$d°</string>
+    <string name="weather_units">Unités</string>
+    <string name="weather_unit_metric">°C · km/h</string>
+    <string name="weather_unit_imperial">°F · mph</string>
+    <string name="weather_settings_link">réglages météo</string>
+    <string name="weather_main_city">Ville principale</string>
+    <string name="weather_make_main_hint">Touchez une ville pour en faire la principale.</string>
+    <string name="weather_searching">Recherche…</string>
+    <string-array name="uv_levels">
+        <item>Faible</item><item>Modéré</item><item>Élevé</item><item>Très élevé</item><item>Extrême</item>
+    </string-array>
+</resources>

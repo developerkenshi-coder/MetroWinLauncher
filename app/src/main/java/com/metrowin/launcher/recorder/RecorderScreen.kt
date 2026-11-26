@@ -310,21 +310,21 @@ fun RecorderScreen() {
                 if (working) com.metrowin.launcher.ui.components.MetroProgressBar(Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
                 if (opts.on(Opt.MINI) && pager.currentPage == 1 && player.file != null) MiniPlayer(player, opts.on(Opt.PRETTY), onOpen = { player.file?.let { f -> selected = f.name } })
                 val menu = listOf(
-                    AppBarItem("⚙", stringResource(R.string.rec_options)) { showOptions = true },
+                    AppBarItem(Mark.Gear, stringResource(R.string.rec_options)) { showOptions = true },
                     AppBarItem("∑", stringResource(R.string.rec_stats)) { showStats = true },
                 )
                 if (pager.currentPage == 1) {
                     // The bar of the list: bring sound in, and act on the recordings that are ticked (a long press ticks one).
                     AppBar(
                         buildList {
-                            add(AppBarItem("＋", stringResource(R.string.rec_import)) { importer.launch(RecorderShare.IMPORT_TYPES) })
+                            add(AppBarItem(Mark.Add, stringResource(R.string.rec_import)) { importer.launch(RecorderShare.IMPORT_TYPES) })
                             if (picked.isNotEmpty()) {
                                 val chosen = recs.filter { it.name in picked }.map { it.file }
-                                add(AppBarItem("⇧", stringResource(R.string.recorder_share)) { RecorderShare.audio(context, chosen)?.let { runCatching { context.startActivity(it) } } })
+                                add(AppBarItem(Mark.Upload, stringResource(R.string.recorder_share)) { RecorderShare.audio(context, chosen)?.let { runCatching { context.startActivity(it) } } })
                                 add(AppBarItem("", stringResource(R.string.rec_play_all)) { player.playQueue(chosen.sortedBy { it.name }, 0); picked = emptySet() }.icon(Mark.Play))
                                 if (chosen.size >= 2 && !working) add(AppBarItem("⊕", stringResource(R.string.rec_merge)) { merge(chosen) })
-                                add(AppBarItem("⌫", stringResource(if (armed) R.string.notes_delete_confirm else R.string.recorder_delete)) { if (armed) delete(chosen) else armed = true }.marked(armed))
-                                add(AppBarItem("✕", stringResource(R.string.rec_clear)) { picked = emptySet(); armed = false })
+                                add(AppBarItem(Mark.Backspace, stringResource(if (armed) R.string.notes_delete_confirm else R.string.recorder_delete)) { if (armed) delete(chosen) else armed = true }.marked(armed))
+                                add(AppBarItem(Mark.Close, stringResource(R.string.rec_clear)) { picked = emptySet(); armed = false })
                             }
                         },
                         menu = menu,
@@ -337,7 +337,7 @@ fun RecorderScreen() {
             recs.firstOrNull { it.name == name }?.let { rec ->
                 MiniFrame {
                     detail(rec, Modifier.weight(1f).padding(horizontal = 24.dp))
-                    AppBar(listOf(AppBarItem("←", stringResource(R.string.rec_back)) { selected = null }))
+                    AppBar(listOf(AppBarItem(Mark.Back, stringResource(R.string.rec_back)) { selected = null }))
                 }
             }
         },

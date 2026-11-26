@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_vib">Vibrazione delle notifiche</string>
+    <string name="ac_vib_hint">Metro vibra quando arriva una notifica, al posto della vibrazione di Android. Richiede i suoni Metro.</string>
+    <string name="ac_vib_strength">Intensità della vibrazione</string>
+    <string name="ac_vib_length">Durata della vibrazione</string>
+    <string name="ac_level_low">Bassa</string>
+    <string name="ac_level_medium">Media</string>
+    <string name="ac_level_high">Alta</string>
+    <string name="ac_length_short">Breve</string>
+    <string name="ac_length_long">Lunga</string>
+    <string name="ac_sound_pick">Suono delle notifiche: %1$s</string>
+    <string name="ac_sound_metro">Tono Metro</string>
+    <string name="ac_sound_none">Nessuno</string>
+    <string name="ac_sound_hint">Il suono che Metro riproduce quando arriva una notifica: il tono Metro o uno dei suoni di notifica del telefono. Richiede i suoni Metro.</string>
+    <string name="ac_sound_reset">Usa il tono Metro</string>
+    <string name="ac_sound_title">Suono delle notifiche</string>
+    <string name="ac_sound_all">come tutte le app</string>
+    <string name="ac_app_sound_pick">Suono in Metro: %1$s</string>
+    <string name="ac_app_sound_reset">Usa il suono di tutte le app</string>
+    <string name="info_ac_vib">Attiva o disattiva la vibrazione delle notifiche e ne imposta intensità e durata. La riproduce Metro al posto di quella di Android, che si interrompe quando il launcher porta via la notifica.</string>
+    <string name="info_ac_vibstrength">Quanto è forte la vibrazione di una notifica: bassa, media o alta. I telefoni che non possono variarla usano la propria.</string>
+    <string name="info_ac_viblength">Quanto dura la vibrazione di una notifica: breve, media o lunga.</string>
+    <string name="info_ac_sound">Il suono che Metro riproduce per una notifica: il tono Metro o un suono di notifica del telefono. Ogni app può avere il suo nell\'elenco delle app qui sotto; “Nessuno” rende muta un\'app.</string>
+</resources>

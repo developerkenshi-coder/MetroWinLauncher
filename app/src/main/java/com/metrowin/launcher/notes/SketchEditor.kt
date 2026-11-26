@@ -281,14 +281,14 @@ fun SketchEditor(initial: List<Stroke>, initialPaper: Int, prefs: NotePrefs, onD
         }
         AppBar(
             listOf(
-                AppBarItem("↶", stringResource(R.string.sketch_undo)) {
+                AppBarItem(Mark.Undo, stringResource(R.string.sketch_undo)) {
                     undo.lastOrNull()?.let { previous -> redo = redo + listOf(strokes); strokes = previous; undo = undo.dropLast(1) }
                 },
-                AppBarItem("↷", stringResource(R.string.sketch_redo)) {
+                AppBarItem(Mark.Redo, stringResource(R.string.sketch_redo)) {
                     redo.lastOrNull()?.let { next -> undo = undo + listOf(strokes); strokes = next; redo = redo.dropLast(1) }
                 },
-                AppBarItem("✕", stringResource(R.string.sketch_clear)) { if (strokes.isNotEmpty()) commit(emptyList()) },
-                AppBarItem("✓", stringResource(R.string.sketch_done)) { onDone(strokes, paper) },
+                AppBarItem(Mark.Close, stringResource(R.string.sketch_clear)) { if (strokes.isNotEmpty()) commit(emptyList()) },
+                AppBarItem(Mark.Check, stringResource(R.string.sketch_done)) { onDone(strokes, paper) },
             ),
         )
     }

@@ -2,11 +2,11 @@
 <resources>
     <string name="nws_retry">Réessayer</string>
     <string name="nws_err_http">Le site a répondu par une erreur (%1$d).</string>
-    <string name="nws_err_parse">Ce n’est pas un flux que le lanceur sait lire.</string>
+    <string name="nws_err_parse">Ce n\'est pas un flux que le lanceur sait lire.</string>
     <string name="nws_err_blocked">Le flux a été redirigé vers un endroit non autorisé.</string>
     <string name="nws_err_toobig">Le flux est trop volumineux.</string>
     <string name="nws_err_metered">En attente du Wi-Fi : la lecture en données mobiles est désactivée. Actualiser lit quand même.</string>
-    <string name="nws_err_address">Cette adresse n’est pas valide.</string>
+    <string name="nws_err_address">Cette adresse n\'est pas valide.</string>
     <string name="nws_stale">Pas mis à jour.</string>
     <string name="nws_topic_short_WORLD">Monde</string>
     <string name="nws_topic_short_NATION">Ton pays</string>
@@ -28,9 +28,9 @@
     <string name="nws_import">importer</string>
     <string name="nws_o_any_site">Suivre un flux vers un autre site (un CDN)</string>
     <string name="nws_o_unmetered">Lire les flux seulement en Wi-Fi</string>
-    <string name="nws_o_more">Garder jusqu’à 50 titres par source</string>
-    <string name="nws_o_discover">Trouver le flux d’une page web</string>
-    <string name="nws_o_track">Retenir ce que j’ai ouvert</string>
+    <string name="nws_o_more">Garder jusqu\'à 50 titres par source</string>
+    <string name="nws_o_discover">Trouver le flux d\'une page web</string>
+    <string name="nws_o_track">Retenir ce que j\'ai ouvert</string>
     <string name="nws_o_new">Marquer les nouveaux titres</string>
     <string name="nws_o_days">Afficher le jour entre les titres</string>
     <string name="nws_o_compact">Lignes compactes, sans images</string>
@@ -40,7 +40,7 @@
     <string name="nws_o_fresh">Une source est à jour pendant</string>
     <string name="nws_all">Toutes</string>
     <string name="nws_saved">Enregistrées</string>
-    <string name="nws_day_today">Aujourd’hui</string>
+    <string name="nws_day_today">Aujourd\'hui</string>
     <string name="nws_day_yesterday">Hier</string>
     <string name="nws_new">nouveau</string>
     <string name="nws_read">lu</string>
@@ -51,13 +51,13 @@
     <string name="nws_mark_read">Marquer comme lu</string>
     <string name="nws_mark_unread">Marquer comme non lu</string>
     <string name="nws_empty">Aucun titre ici. Touchez ↻ pour relire les sources.</string>
-    <string name="nws_empty_search">Aucun titre ne correspond. Essayez d’autres mots.</string>
+    <string name="nws_empty_search">Aucun titre ne correspond. Essayez d\'autres mots.</string>
     <string name="nws_opml_done">%1$d flux ajoutés.</string>
     <string name="nws_opml_none">Ce fichier ne contient aucun nouveau flux.</string>
     <string name="nws_opml_saved">La liste des flux est enregistrée.</string>
-    <string name="nws_opml_error">Le fichier n’a pas pu être lu ou écrit. Vérifiez que le fichier est valide et réessayez.</string>
+    <string name="nws_opml_error">Le fichier n\'a pas pu être lu ou écrit. Vérifiez que le fichier est valide et réessayez.</string>
     <string name="nws_find">Trouver le flux</string>
-    <string name="nws_found">Flux trouvé : l’adresse est dans le champ.</string>
+    <string name="nws_found">Flux trouvé : l\'adresse est dans le champ.</string>
     <string name="nws_not_found">Aucun flux à cette adresse.</string>
     <string name="nws_tile_source">vignette de Démarrer</string>
     <string name="nws_o_read">Page de lecture sans publicité, au texte réglable</string>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -65,7 +66,7 @@ fun MenuPanel(modifier: Modifier = Modifier, tag: String? = null, content: @Comp
             .panel()
             // A thin line along the top edge, as the menu of an application bar of Windows Phone has it.
             .drawBehind { drawLine(edge, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx()) }
-            .heightIn(max = MENU_MAX_HEIGHT)
+            .heightIn(max = menuMaxHeight())
             .verticalScroll(rememberScrollState())
             .padding(vertical = Spacing.Medium),
         content = content,
@@ -76,12 +77,15 @@ fun MenuPanel(modifier: Modifier = Modifier, tag: String? = null, content: @Comp
 /** Counts the entries of the [MenuPanel] as they are first composed, so that each one knows its place in the cascade. Null outside a panel. */
 private val LocalMenuOrder = staticCompositionLocalOf<IntArray?> { null }
 
-/** An entry of a [MenuPanel]: at least 48 dp high, so that a finger finds it, and growing with the text when this is made bigger. */
+/**
+ * An entry of a [MenuPanel]: at least 48 dp high, so that a finger finds it, and growing with the text when this is made bigger. [checked] true
+ * puts a tick at its end (a choice that is on); a [enabled] false entry is grey and cannot be touched.
+ */
 @Composable
-fun MenuItem(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color? = null) {
+fun MenuItem(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color? = null, checked: Boolean? = null, enabled: Boolean = true) {
     // Windows Phone: the entry that is touched fills with the accent.
     var pressed by remember { mutableStateOf(false) }
-    val lit = pressed && LocalStyle.current.isClassic
+    val lit = pressed && enabled && LocalStyle.current.isClassic
     // In a panel the entries come in one after the other, not all together.
     val order = LocalMenuOrder.current
     val reduce = LocalReduceMotion.current
@@ -93,14 +97,28 @@ fun MenuItem(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, c
         }
     }
     Box(
-        modifier.graphicsLayer { alpha = cascade.value; translationY = (1f - cascade.value) * 10.dp.toPx() }.fillMaxWidth().heightIn(min = 48.dp).then(if (lit) Modifier.background(LocalAccent.current) else Modifier)
-            .metroPress(onClick = onClick, onPressedChange = { pressed = it }).padding(horizontal = Spacing.Page, vertical = Spacing.Large),
+        modifier.graphicsLayer { alpha = cascade.value * (if (enabled) 1f else DISABLED_ALPHA); translationY = (1f - cascade.value) * 10.dp.toPx() }.fillMaxWidth().heightIn(min = 48.dp).then(if (lit) Modifier.background(LocalAccent.current) else Modifier)
+            .metroPress(onClick = onClick, enabled = enabled, onPressedChange = { pressed = it }).padding(horizontal = Spacing.Page, vertical = Spacing.Large),
         contentAlignment = Alignment.CenterStart,
     ) {
-        MetroText(text, size = MENU_TEXT, color = if (lit) onAccent() else color ?: LocalMetroColors.current.foreground)
+        val ink = if (lit) onAccent() else color ?: LocalMetroColors.current.foreground
+        MetroText(text, size = MENU_TEXT, color = ink)
+        if (checked == true) Box(Modifier.align(Alignment.CenterEnd)) { MarkIcon(Mark.Check, 20.dp, color = ink) }
     }
 }
 
+/** A thin line between two groups of entries. */
+@Composable
+fun MenuDivider() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.Small).height(1.dp).background(LocalMetroColors.current.subtle.copy(alpha = 0.4f)))
+}
+
+/** A menu is as tall as 440 dp, and never more than 60 % of the screen: on a phone on its side it would cover the bar and the page. */
+@Composable
+internal fun menuMaxHeight(): androidx.compose.ui.unit.Dp = minOf(MENU_MAX_HEIGHT, (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * MENU_MAX_SHARE).dp)
+
+private const val DISABLED_ALPHA = 0.4f
+private const val MENU_MAX_SHARE = 0.6f
 /** The entries of a menu are 21 sp. */
 private val MENU_TEXT = 21.sp
 private const val POP_FROM = 0.94f

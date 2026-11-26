@@ -1,5 +1,6 @@
 package com.metrowin.launcher.wallet
 
+import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.isWide
 import com.metrowin.launcher.ui.components.windowClass
 import com.metrowin.launcher.ui.mini.miniPageSide
@@ -187,13 +188,13 @@ internal fun CardView(
         if (confirm) MetroButton(stringResource(R.string.notes_delete_confirm), Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).testTag("wal:delete:confirm"), role = ButtonRole.Danger) { onDelete() }
         AppBar(
             listOf(
-                AppBarItem("←", stringResource(R.string.rec_back), onBack),
-                AppBarItem("✎", stringResource(R.string.notes_edit), onEdit),
-                AppBarItem("✕", stringResource(R.string.todo_delete)) { confirm = true },
+                AppBarItem(Mark.Back, stringResource(R.string.rec_back), onBack),
+                AppBarItem(Mark.Edit, stringResource(R.string.notes_edit), onEdit),
+                AppBarItem(Mark.Close, stringResource(R.string.todo_delete)) { confirm = true },
             ),
             menu = listOf(
                 AppBarItem(if (card.favorite) "★" else "☆", stringResource(R.string.wal_favourite), onFavorite),
-                AppBarItem("⇪", stringResource(R.string.wal_export_card), onExport),
+                AppBarItem(Mark.Upload, stringResource(R.string.wal_export_card), onExport),
             ),
         )
     }

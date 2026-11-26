@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the filters of public transport in Maps: more kinds of vehicle, and the company of the trips. -->
+<resources>
+    <string name="mp5_m_ferry">Fähre</string>
+    <string name="mp5_m_coach">Fernbus</string>
+    <string name="mp5_m_cable">Seilbahn</string>
+    <string name="mp_company_all">Alle Unternehmen</string>
+    <string name="mp_company_none">Keine Fahrt mit diesem Unternehmen gefunden. Versuche eine andere Zeit oder ein anderes Unternehmen.</string>
+    <string name="mp14_opt_stops">Haltestellen auf der Karte</string>
+    <string name="mp14_stops_toggle">Haltestellen zeigen oder verbergen</string>
+    <string name="mp14_stops_search">Haltestellen in der Nähe suchen</string>
+    <string name="mp14_stops_zoom">Zoome näher heran, um die Haltestellen zu sehen.</string>
+    <string name="mp14_stops_failed">Die Haltestellen konnten nicht geladen werden.</string>
+    <string name="mp14_opt_sheet">Karte "Haltestelle hier" in Erkunden</string>
+</resources>

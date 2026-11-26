@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mini_leave_ask">Schließen oder im Hintergrund geöffnet lassen?</string>
+    <string name="mini_leave_close">Schließen</string>
+    <string name="mini_leave_keep">Offen lassen</string>
+    <string name="mini_leave_remember">Nicht mehr fragen</string>
+    <string name="rc_drive_on">Fahrt läuft</string>
+    <string name="gest_mini_ask">Vor dem Schließen einer Mini-App fragen</string>
+    <string name="gest_mini_ask_hint">Beim Verlassen einer Mini-App mit Zurück oder Home wird gefragt, ob sie geschlossen oder im Hintergrund offen bleiben soll. Aus: Es gilt, was du mit \"Nicht mehr fragen\" gewählt hast (ohne Wahl bleibt sie offen).</string>
+    <string name="info_mini_ask">Eine Mini-App bleibt nach dem Verlassen im Hintergrund offen, bis du sie in den letzten Apps schließt. Standardmäßig fragt der Launcher, ob sie geschlossen oder offen bleiben soll, wenn die letzten Apps des Launchers nicht die von Android ersetzen. \"Nicht mehr fragen\" speichert deine Antwort, dieser Schalter fragt wieder. Eine von einer anderen App geöffnete oder eine andere App öffnende Mini-App bleibt ohne Frage offen, und Karten schließt sich während einer Fahrt nie.</string>
+</resources>

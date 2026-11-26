@@ -109,6 +109,8 @@ internal object MiniInfoTable {
         "mini.maps.mode_times" to R.string.infom_maps_mode_times,
         "mini.maps.transit" to R.string.infom_maps_transit,
         "mini.maps.transit_live" to R.string.infom_maps_transit_live,
+        "mini.maps.transit_stops" to R.string.infom_maps_transit_stops,
+        "mini.maps.transit_sheet" to R.string.infom_maps_transit_sheet,
         "mini.maps.news_notice" to R.string.infom_maps_news_notice,
         "mini.maps.start_search" to R.string.infom_maps_start_search,
         "mini.maps.nav_notification" to R.string.infom_maps_nav_notification,

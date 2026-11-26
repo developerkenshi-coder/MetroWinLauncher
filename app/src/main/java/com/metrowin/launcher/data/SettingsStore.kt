@@ -219,6 +219,9 @@ enum class NavBarStyle(val code: String, @param:StringRes val label: Int) {
     Light("light", R.string.navbar_style_light),
     Dark("dark", R.string.navbar_style_dark),
 
+    /** The greys of the bar of Windows Phone (the same as the Retro action bar): dark or light as the phone is. */
+    Phone("phone", R.string.navbar_style_phone),
+
     /** A veil over a blur of what is behind the bar (Android 12 and later, where the phone blurs windows); the colour of Android where it does not. */
     Transparent("transparent", R.string.navbar_style_transparent);
 

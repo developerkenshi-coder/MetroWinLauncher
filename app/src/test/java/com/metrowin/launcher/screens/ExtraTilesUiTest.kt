@@ -220,7 +220,9 @@ class ExtraTilesUiTest : ScreenshotBase() {
         }
         advance(600)
         capture("weather_hours_cities")
+        openTab("hours")
         compose.onNodeWithTag("weather:hourly").assertExists()
+        openTab("places")
         compose.onNodeWithTag("weather:other:0").assertExists()
         compose.onNodeWithTag("weather:other:1").assertExists()
     }

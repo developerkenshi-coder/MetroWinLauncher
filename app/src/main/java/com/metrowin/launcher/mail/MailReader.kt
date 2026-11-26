@@ -1,5 +1,6 @@
 package com.metrowin.launcher.mail
 
+import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.mini.MiniFrame
 import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.ui.components.centeredContent
@@ -151,18 +152,18 @@ fun MessageReaderView(message: MailMessage, body: MailBody?, failure: String?, a
         }
         AppBar(
             listOf(
-                AppBarItem("↩", stringResource(R.string.mail_reply), actions.onReply),
-                AppBarItem("↩↩", stringResource(R.string.mail_reply_all), actions.onReplyAll),
-                AppBarItem("↪", stringResource(R.string.mail_forward), actions.onForward),
-                AppBarItem("✕", stringResource(R.string.mail_delete), actions.onDelete),
+                AppBarItem(Mark.Undo, stringResource(R.string.mail_reply), actions.onReply),
+                AppBarItem(Mark.ReplyAll, stringResource(R.string.mail_reply_all), actions.onReplyAll),
+                AppBarItem(Mark.Redo, stringResource(R.string.mail_forward), actions.onForward),
+                AppBarItem(Mark.Close, stringResource(R.string.mail_delete), actions.onDelete),
             ),
             menu = listOfNotNull(
                 AppBarItem(if (message.isFlagged) "⚐" else "⚑", stringResource(R.string.mail_flag), actions.onFlag),
-                AppBarItem("✉", stringResource(R.string.mail_mark_unread), actions.onUnread),
-                actions.onArchive?.let { AppBarItem("▤", stringResource(R.string.mail_archive), it) },
+                AppBarItem(Mark.Mail, stringResource(R.string.mail_mark_unread), actions.onUnread),
+                actions.onArchive?.let { AppBarItem(Mark.Archive, stringResource(R.string.mail_archive), it) },
                 actions.onSpam?.let { AppBarItem("⊘", stringResource(R.string.mail_spam), it) },
-                actions.onMove?.let { AppBarItem("➜", stringResource(R.string.mail_move), it) },
-                AppBarItem("←", stringResource(R.string.mail_back), actions.onBack),
+                actions.onMove?.let { AppBarItem(Mark.Arrow, stringResource(R.string.mail_move), it) },
+                AppBarItem(Mark.Back, stringResource(R.string.mail_back), actions.onBack),
             ),
         )
     }

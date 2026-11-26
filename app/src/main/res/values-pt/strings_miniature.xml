@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings of the real previews in the recent apps (recents/, shizukuservice/). -->
 <resources>
-    <string name="rc_previews">pré-vistas</string>
-    <string name="rc_previews_hint">Os ecrãs reais das apps, através do Shizuku. Só em memória e apagados ao sair; uma app que esconde o ecrã (um banco) mostra o ícone.</string>
-    <string name="rc_previews_no_shizuku">As pré-vistas precisam do Shizuku a correr e autorizado.</string>
+    <string name="rc_previews">prévias</string>
+    <string name="rc_previews_hint">As telas reais das apps, através do Shizuku. Só em memória e apagados ao sair; uma app que esconde a tela (um banco) mostra o ícone.</string>
+    <string name="rc_previews_no_shizuku">As prévias precisam do Shizuku a correr e autorizado.</string>
     <string name="rc_previews_allow">Permite o launcher na janela do Shizuku e toca outra vez em Pré-vistas.</string>
+    <string name="rc_close">Fechar</string>
+    <string name="rc_no_usage">Só estão listadas as mini apps abertas. Permite o acesso ao uso para listar também as outras apps.</string>
+    <string name="rc_no_shizuku_note">Sem o Shizuku, a cruz tira a app da lista e só para o que o Android deixa parar a um launcher; sem prévias.</string>
+    <string name="rc_usage_allow">Acesso à utilização</string>
+    <string name="gest_recents_replace">Apps recentes do Metro em vez das do Android</string>
+    <string name="gest_recents_replace_hint">Quando o telefone abre as suas apps recentes (o botão quadrado, o gesto ou o logotipo do Windows), abrem-se em vez disso os cartões do launcher, com as mini apps no meio. Precisa do serviço de acessibilidade. A janela do sistema reconhece-se pelo nome, por isso pode não funcionar em todos os telefones: o botão Android dos cartões abre as originais.</string>
+    <!-- s_rc_main:begin -->
+    <string name="rc_close_failed">O Android não deixou parar a app. Confirme no Shizuku que o launcher está autorizado.</string>
+    <string name="rc_close_no_shizuku">Sem o Shizuku o Android só deixa um launcher parar o que corre em segundo plano: uma app aberta continua aberta.</string>
+    <!-- s_rc_main:end -->
 </resources>

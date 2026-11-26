@@ -5,4 +5,14 @@
     <string name="rc_previews_hint">Las pantallas reales de las apps, con Shizuku. Solo en memoria y se borran al salir; una app que oculta su pantalla (un banco) muestra su icono.</string>
     <string name="rc_previews_no_shizuku">Las vistas necesitan Shizuku en marcha y autorizado.</string>
     <string name="rc_previews_allow">Permite el launcher en la ventana de Shizuku y toca Vistas otra vez.</string>
+    <string name="rc_close">Cerrar</string>
+    <string name="rc_no_usage">Solo se listan las mini apps abiertas. Permite el acceso al uso para listar también las demás apps.</string>
+    <string name="rc_no_shizuku_note">Sin Shizuku la cruz quita la app de la lista y solo detiene lo que Android deja detener a un launcher; sin vistas previas.</string>
+    <string name="rc_usage_allow">Acceso al uso</string>
+    <string name="gest_recents_replace">Apps recientes de Metro en lugar de las de Android</string>
+    <string name="gest_recents_replace_hint">Cuando el teléfono abre sus apps recientes (el botón cuadrado, el gesto o el logo de Windows), se abren en su lugar las tarjetas del launcher, con las mini apps entre ellas. Necesita el servicio de accesibilidad. La ventana del sistema se reconoce por su nombre, así que puede no funcionar en todos los teléfonos: el botón Android de las tarjetas abre las originales.</string>
+    <!-- s_rc_main:begin -->
+    <string name="rc_close_failed">Android no dejó detener la app. Comprueba en Shizuku que el launcher esté autorizado.</string>
+    <string name="rc_close_no_shizuku">Sin Shizuku Android deja a un launcher detener solo lo que corre en segundo plano: una app abierta sigue abierta.</string>
+    <!-- s_rc_main:end -->
 </resources>

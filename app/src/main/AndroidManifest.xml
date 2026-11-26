@@ -294,6 +294,7 @@
         <!-- The dialer: opened for "dial" and tel: links, and listed as an app of its own. Android needs both tel: filters to offer the launcher as the phone app. -->
         <activity
             android:name=".dialer.DialerActivity"
+            android:taskAffinity="${applicationId}.mini.dialer"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="true"
             android:label="@string/dialer_app_name"
@@ -315,6 +316,7 @@
         <!-- The old "people" of the mini apps: it only hands over to the People hub below. -->
         <activity
             android:name=".dialer.PeopleActivity"
+            android:taskAffinity="${applicationId}.mini.people"
             android:exported="false"
             android:label="@string/stock_people"
             android:launchMode="singleTask"
@@ -323,6 +325,7 @@
         <!-- The mini apps that are only opened from the launcher (see MiniApps): not exported, nothing else may start them. -->
         <activity
             android:name=".calculator.CalculatorActivity"
+            android:taskAffinity="${applicationId}.mini.calculator"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_calculator"
@@ -330,6 +333,7 @@
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
             android:name=".notes.NotesActivity"
+            android:taskAffinity="${applicationId}.mini.notes"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_notes"
@@ -337,6 +341,7 @@
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
             android:name=".fdroid.FdroidActivity"
+            android:taskAffinity="${applicationId}.mini.fdroid"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="true"
             android:label="@string/stock_fdroid"
@@ -362,6 +367,7 @@
         </activity>
         <activity
             android:name=".maps.MapsActivity"
+            android:taskAffinity="${applicationId}.mini.maps"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="true"
             android:label="@string/stock_maps"
@@ -422,6 +428,7 @@
         </activity>
         <activity
             android:name=".todo.TodoActivity"
+            android:taskAffinity="${applicationId}.mini.todo"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_todo"
@@ -430,6 +437,7 @@
 
         <activity
             android:name=".recorder.RecorderActivity"
+            android:taskAffinity="${applicationId}.mini.recorder"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/recorder_default_label"
@@ -438,6 +446,7 @@
 
         <activity
             android:name=".calendar.CalendarActivity"
+            android:taskAffinity="${applicationId}.mini.calendar"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_calendar"
@@ -462,6 +471,7 @@
 
         <activity
             android:name=".systemsettings.SystemSettingsActivity"
+            android:taskAffinity="${applicationId}.mini.systemsettings"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_settings"
@@ -470,6 +480,7 @@
 
         <activity
             android:name=".shizukuterminal.ShizukuTerminalActivity"
+            android:taskAffinity="${applicationId}.mini.shizukuterminal"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_shizukuterminal"
@@ -478,6 +489,7 @@
 
         <activity
             android:name=".datasense.DataSenseActivity"
+            android:taskAffinity="${applicationId}.mini.datasense"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_datasense"
@@ -485,6 +497,7 @@
 
         <activity
             android:name=".wallet.WalletActivity"
+            android:taskAffinity="${applicationId}.mini.wallet"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_wallet"
@@ -493,6 +506,7 @@
 
         <activity
             android:name=".news.NewsActivity"
+            android:taskAffinity="${applicationId}.mini.news"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_news"
@@ -500,6 +514,7 @@
 
         <activity
             android:name=".people.PeopleActivity"
+            android:taskAffinity="${applicationId}.mini.people"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_people"
@@ -508,6 +523,7 @@
 
         <activity
             android:name=".music.NowPlayingActivity"
+            android:taskAffinity="${applicationId}.mini.nowplaying"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_nowplaying"
@@ -515,6 +531,7 @@
 
         <activity
             android:name=".music.MusicActivity"
+            android:taskAffinity="${applicationId}.mini.music"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_musichub"
@@ -522,6 +539,7 @@
 
         <activity
             android:name=".photos.PhotosActivity"
+            android:taskAffinity="${applicationId}.mini.photos"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_photohub"
@@ -529,6 +547,7 @@
 
         <activity
             android:name=".files.FilesActivity"
+            android:taskAffinity="${applicationId}.mini.files"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_files"
@@ -538,6 +557,7 @@
         <!-- The messages app: opened for "send a message" links, and listed as an app of its own. Android needs all of the parts below to offer the launcher as the messaging app. -->
         <activity
             android:name=".messages.MessagesActivity"
+            android:taskAffinity="${applicationId}.mini.messages"
             android:exported="true"
             android:label="@string/messages_app_name"
             android:launchMode="singleTask"
@@ -602,6 +622,7 @@
         <!-- The Metro Mail app -->
         <activity
             android:name=".mail.MailActivity"
+            android:taskAffinity="${applicationId}.mini.mail"
             android:exported="true"
             android:label="@string/mail_app_title"
             android:launchMode="singleTask"
@@ -769,6 +790,18 @@
             android:exported="true"
             android:icon="@drawable/ic_tile_recents"
             android:label="@string/qa_recents"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- The navigation buttons tile for the Quick Settings (see NavBarTileService). -->
+        <service
+            android:name=".gestures.NavBarTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_navbar"
+            android:label="@string/nav_tile"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

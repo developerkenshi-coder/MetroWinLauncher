@@ -173,7 +173,7 @@ fun PeopleScreen() {
                         }
                     }
                     if (allowed) AppBar(
-                        listOf(AppBarItem("＋", stringResource(R.string.pp_add)) { runCatching { context.startActivity(ContactImporter.createInsertIntent()) } }),
+                        listOf(AppBarItem(Mark.Add, stringResource(R.string.pp_add)) { runCatching { context.startActivity(ContactImporter.createInsertIntent()) } }),
                         Modifier.background(LocalMetroColors.current.background),
                         menu = listOf(
                             AppBarItem("≡", stringResource(R.string.pp_options)) { options = true },

@@ -5,4 +5,14 @@
     <string name="rc_previews_hint">The real screens of the apps, from Shizuku. Kept in memory only and thrown away when you leave; an app that hides its screen (a bank) shows its icon.</string>
     <string name="rc_previews_no_shizuku">The previews need Shizuku running and allowed.</string>
     <string name="rc_previews_allow">Allow the launcher in the Shizuku window, then touch Previews again.</string>
+    <string name="rc_close">Close</string>
+    <string name="rc_no_usage">Only the open mini apps are listed. Allow usage access to list the other apps too.</string>
+    <string name="rc_no_shizuku_note">Without Shizuku the cross takes an app off the list and stops only what Android lets a launcher stop; there are no previews.</string>
+    <string name="rc_usage_allow">Usage access</string>
+    <string name="gest_recents_replace">Metro recent apps instead of Android\'s</string>
+    <string name="gest_recents_replace_hint">When the phone opens its own recent apps (the square button, the gesture or the Windows logo), the cards of the launcher open instead, with the mini apps among them. Needs the accessibility service. The window of the system is told by its name, so it may not work on every phone: the Android button of the cards opens the original ones.</string>
+    <!-- s_rc_main:begin -->
+    <string name="rc_close_failed">Android did not let the app be stopped. Check in Shizuku that the launcher is allowed.</string>
+    <string name="rc_close_no_shizuku">Without Shizuku Android lets a launcher stop only what runs in the background: an app on screen stays open.</string>
+    <!-- s_rc_main:end -->
 </resources>

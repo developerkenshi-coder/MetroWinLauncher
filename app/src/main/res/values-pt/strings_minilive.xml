@@ -21,9 +21,9 @@
     <string name="minilive_card">Cartão mais usado</string>
     <string name="infom_live_mail">O bloco do Correio no Início vira para dizer quantas mensagens não leste, quem escreveu a última e sobre o quê. Só se usam a contagem e a última chegada, guardada cifrada no telefone. Desligado: o bloco fica parado.</string>
     <string name="infom_live_messaging">O bloco das Mensagens no Início diz quantas mensagens não leste e quem escreveu a última. As palavras da mensagem só aparecem se \"ocultar o que está escrito\" dos blocos dinâmicos estiver desligado. Precisa da permissão para ler mensagens.</string>
-    <string name="infom_live_phone">O bloco do Telefone no Início diz quantas chamadas perdeste e quem ligou por último. Precisa da permissão para ler o registo de chamadas.</string>
+    <string name="infom_live_phone">O bloco do Telefone no Início diz quantas chamadas perdeste e quem ligou por último. Precisa da permissão para ler o registro de chamadas.</string>
     <string name="infom_live_notes">O bloco das Notas no Início mostra o título e a primeira linha da última nota que mudaste. Uma nota bloqueada mostra só que está bloqueada; as notas do lixo não contam.</string>
     <string name="infom_live_voicerecorder">O bloco do Gravador no Início mostra a data e o nome da última gravação. Do som não se lê nada.</string>
-    <string name="infom_live_wallet">O bloco da Carteira no Início mostra o nome do cartão que mais usas (ou o primeiro favorito). Nunca o código, o número nem as notas. Com o bloqueio da carteira ligado, o bloco não diz nada.</string>
+    <string name="infom_live_wallet">O bloco da Carteira no Início mostra o nome do cartão que você mais usa (ou o primeiro favorito). Nunca o código, o número nem as notas. Com o bloqueio da carteira ligado, o bloco não diz nada.</string>
     <string name="infom_live_nowplaying">O bloco Em reprodução no Início mostra a música que toca em qualquer app, com o artista. Usa as notificações que o launcher já lê, e só se o conteúdo dinâmico estiver ligado.</string>
 </resources>

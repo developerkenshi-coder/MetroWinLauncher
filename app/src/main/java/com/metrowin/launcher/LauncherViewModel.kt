@@ -721,6 +721,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _homePresses = MutableStateFlow(HomePress())
     val homePresses: StateFlow<HomePress> = _homePresses.asStateFlow()
 
+    /** The id of the mini app the user just left by Home, when Start has to ask whether to close it or keep it open (see `MiniLeave`). */
+    val askMini = MutableStateFlow<String?>(null)
+
     /** Asked from outside the launcher (the Action Center over other apps) to open its settings: counts the requests, back to 0 once they are met. */
     private val _settingsRequests = MutableStateFlow(0)
     val settingsRequests: StateFlow<Int> = _settingsRequests.asStateFlow()
@@ -744,6 +747,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun searchRequestMet() {
         _searchRequests.value = 0
     }
+
+    /** Asked by a button of the navigation bar to open the voice search; same counting as [searchRequests]. */
+    private val _voiceRequests = MutableStateFlow(0)
+    val voiceRequests: StateFlow<Int> = _voiceRequests.asStateFlow()
+
+    fun requestVoice() {
+        _voiceRequests.value += 1
+    }
+
+    fun voiceRequestMet() {
+        _voiceRequests.value = 0
+    }
+
+    /** The page of the settings that [requestSettings] was asked to open (a name of `SettingsSection`), or null for the first screen. */
+    var settingsPageAsked: String? = null
 
     /** Asked by the VPN button (which may be in the Action Center over other apps) to choose the VPN app; same counting as [settingsRequests]. */
     private val _vpnChoiceRequests = MutableStateFlow(0)

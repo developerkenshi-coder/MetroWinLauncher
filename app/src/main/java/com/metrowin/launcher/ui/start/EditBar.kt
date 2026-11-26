@@ -181,10 +181,10 @@ private fun RetroEditBar(
     onSelectMany: (() -> Unit)?,
 ) {
     val buttons = listOfNotNull(
-        onAdd?.let { AppBarItem("＋", stringResource(R.string.edit_label_add), it) },
-        onFolder?.let { AppBarItem("▣", stringResource(R.string.edit_label_folder), it) },
-        onSelectMany?.let { AppBarItem("☑", stringResource(R.string.edit_label_select), it).icon(Mark.Checked) },
-        AppBarItem("✓", stringResource(R.string.edit_done), onDone).icon(Mark.Check),
+        onAdd?.let { AppBarItem(Mark.Add, stringResource(R.string.edit_label_add), it) },
+        onFolder?.let { AppBarItem(Mark.Folder, stringResource(R.string.edit_label_folder), it) },
+        onSelectMany?.let { AppBarItem(Mark.Checked, stringResource(R.string.edit_label_select), it).icon(Mark.Checked) },
+        AppBarItem(Mark.Check, stringResource(R.string.edit_done), onDone).icon(Mark.Check),
     )
     val sizeItems = TileSize.entries.filter { it in sizes || it == size }.map { option ->
         val name = when (option) {

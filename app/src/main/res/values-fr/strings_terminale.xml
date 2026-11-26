@@ -4,7 +4,7 @@
     <string name="tm_o_readonly">Mode lecture seule</string>
     <string name="tm_o_readonly_h">Le Terminal n\'exécute que des commandes de lecture ; Apps et Système ne changent rien.</string>
     <string name="tm_o_lock">Demander le verrouillage de l\'écran</string>
-    <string name="tm_o_lock_h">Terminal et Apps restent fermés tant que tu n\'as pas confirmé le code, le schéma, le mot de passe ou l\'empreinte du téléphone.</string>
+    <string name="tm_o_lock_h">Terminal et Apps restent fermés tant que vous n\'avez pas confirmé le code, le schéma, le mot de passe ou l\'empreinte du téléphone.</string>
     <string name="tm_o_long">Commandes longues</string>
     <string name="tm_o_long_h">Le Terminal attend une commande jusqu\'à 5 minutes (sinon 20 secondes).</string>
     <string name="tm_o_keep_history">Mémoriser l\'historique des commandes</string>
@@ -24,7 +24,7 @@
     <string name="tm_o_smooth">Graphiques lissés</string>
     <string name="tm_o_smooth_h">Dessine les graphiques du Moniteur en courbe plutôt qu\'en ligne brisée.</string>
     <string name="tm_o_sticky">Titres de section fixes</string>
-    <string name="tm_o_sticky_h">Le titre d\'une section reste en haut pendant que tu fais défiler ses lignes.</string>
+    <string name="tm_o_sticky_h">Le titre d\'une section reste en haut pendant que vous faites défiler ses lignes.</string>
     <string name="tm_o_icons">Icônes dans Apps</string>
     <string name="tm_o_icons_h">Affiche l\'icône de chaque appli dans la liste.</string>
     <string name="tm_o_indicator">Voyant d\'état de Shizuku</string>
@@ -47,7 +47,7 @@
     <string name="tm_font_confirm">Une police très grande ou très petite peut rendre l\'écran difficile à lire. L\'appliquer ?</string>
     <string name="tm_end_noshizuku">Shizuku n\'est pas disponible : démarre-le et autorise le lanceur.</string>
     <string name="tm_end_timeout">Arrêté : plus de %1$d s.</string>
-    <string name="tm_end_stopped">Arrêté par toi.</string>
+    <string name="tm_end_stopped">Arrêté par vous.</string>
     <string name="tm_blocked_readonly">Bloqué : le mode lecture seule n\'exécute que des commandes de lecture.</string>
     <string name="tm_readonly_on">Mode lecture seule activé : rien ne peut être modifié d\'ici.</string>
     <string name="tm_empty">Pas encore de sortie. Tape une commande ci-dessous.</string>

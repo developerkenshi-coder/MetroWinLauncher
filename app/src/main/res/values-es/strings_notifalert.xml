@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_vib">Vibración de las notificaciones</string>
+    <string name="ac_vib_hint">Metro vibra cuando llega una notificación, en lugar de la vibración de Android. Necesita los sonidos Metro.</string>
+    <string name="ac_vib_strength">Intensidad de la vibración</string>
+    <string name="ac_vib_length">Duración de la vibración</string>
+    <string name="ac_level_low">Baja</string>
+    <string name="ac_level_medium">Media</string>
+    <string name="ac_level_high">Alta</string>
+    <string name="ac_length_short">Corta</string>
+    <string name="ac_length_long">Larga</string>
+    <string name="ac_sound_pick">Sonido de notificaciones: %1$s</string>
+    <string name="ac_sound_metro">Tono Metro</string>
+    <string name="ac_sound_none">Ninguno</string>
+    <string name="ac_sound_hint">El sonido que Metro reproduce cuando llega una notificación: el tono Metro o uno de los sonidos de notificación del teléfono. Necesita los sonidos Metro.</string>
+    <string name="ac_sound_reset">Usar el tono Metro</string>
+    <string name="ac_sound_title">Sonido de notificaciones</string>
+    <string name="ac_sound_all">como todas las apps</string>
+    <string name="ac_app_sound_pick">Sonido en Metro: %1$s</string>
+    <string name="ac_app_sound_reset">Usar el sonido de todas las apps</string>
+    <string name="info_ac_vib">Activa o desactiva la vibración de las notificaciones y fija su intensidad y duración. La reproduce Metro en lugar de la de Android, que se corta cuando el launcher retira la notificación.</string>
+    <string name="info_ac_vibstrength">Qué tan fuerte es la vibración de una notificación: baja, media o alta. Los teléfonos que no pueden variarla usan la suya.</string>
+    <string name="info_ac_viblength">Cuánto dura la vibración de una notificación: corta, media o larga.</string>
+    <string name="info_ac_sound">El sonido que Metro reproduce para una notificación: el tono Metro o un sonido de notificación del teléfono. Cada app puede tener el suyo en la lista de abajo; “Ninguno” silencia una app.</string>
+</resources>

@@ -150,9 +150,9 @@ private fun DataSenseContent(prefs: android.content.SharedPreferences) {
         }
         AppBar(
             listOfNotNull(
-                estimateLabel?.let { AppBarItem("⏱", it) { refresh++ } },
-                AppBarItem("↻", stringResource(R.string.dsx_refresh)) { refresh++ },
-                AppBarItem("⚙", stringResource(R.string.ds_limit)) { editingLimit = true },
+                estimateLabel?.let { AppBarItem(Mark.Timer, it) { refresh++ } },
+                AppBarItem(Mark.Refresh, stringResource(R.string.dsx_refresh)) { refresh++ },
+                AppBarItem(Mark.Gear, stringResource(R.string.ds_limit)) { editingLimit = true },
             ),
             menu = listOf(
                 AppBarItem("", stringResource(R.string.dsx_options)) { editingOptions = true }.icon(Mark.Check),

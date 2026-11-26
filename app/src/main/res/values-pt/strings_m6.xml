@@ -4,11 +4,11 @@
     <string name="notif_history_none">nenhuma corresponde</string>
     <string name="ac_quiet_schedule">Não incomodar com horário</string>
     <string name="ac_quiet_schedule_hint">Todos os dias o telefone fica em silêncio na primeira hora e volta na segunda. Os alarmes tocam sempre.</string>
-    <string name="ac_quiet_needs">Precisa do acesso a «Não incomodar» do Android: ative para abrir o ecrã que o dá.</string>
+    <string name="ac_quiet_needs">Precisa do acesso a «Não incomodar» do Android: ative para abrir a tela que o dá.</string>
     <string name="ac_quiet_from">Silêncio desde</string>
     <string name="ac_quiet_to">Silêncio até</string>
     <string name="ac_quiet_people">Deixar passar os favoritos</string>
-    <string name="ac_quiet_people_hint">Chamadas e mensagens dos contactos com estrela tocam na mesma, e também uma segunda chamada dentro de um quarto de hora. Desligado: só os alarmes.</string>
+    <string name="ac_quiet_people_hint">Chamadas e mensagens dos contatos com estrela tocam na mesma, e também uma segunda chamada dentro de um quarto de hora. Desligado: só os alarmes.</string>
     <string name="quiet_rule_name">Horas de silêncio MetroWin</string>
     <string name="dsx_bar_left">restam %1$s</string>
     <string name="dsx_bar_full">%1$s até à carga</string>

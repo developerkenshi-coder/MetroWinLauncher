@@ -48,7 +48,7 @@ import com.google.zxing.common.BitMatrix
 import com.metrowin.launcher.R
 import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.ui.anim.metroPress
-import com.metrowin.launcher.ui.components.AppBar
+import com.metrowin.launcher.ui.components.ConfirmBar
 import com.metrowin.launcher.ui.components.AppBarItem
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.MetroButton
@@ -160,14 +160,12 @@ internal fun CardEdit(initial: Card, prefs: WalletPrefs, today: Long, onSave: (C
                 }
             }
         }
-        AppBar(
-            listOf(
-                AppBarItem("✕", stringResource(R.string.rec_back), onCancel),
-                AppBarItem("✓", stringResource(R.string.todo_save)) {
-                    val fixed = Wallet.completed(trimmed, format)
-                    if (name.isNotBlank() && Wallet.valid(fixed, format)) onSave(initial.copy(name = name.trim(), code = fixed, format = format, kind = kind, expiry = expiry, note = note.trim(), color = color))
-                }.icon(Mark.Check),
-            ),
+        ConfirmBar(
+            onOk = {
+                val fixed = Wallet.completed(trimmed, format)
+                if (name.isNotBlank() && Wallet.valid(fixed, format)) onSave(initial.copy(name = name.trim(), code = fixed, format = format, kind = kind, expiry = expiry, note = note.trim(), color = color))
+            },
+            onCancel = onCancel,
         )
     }
     if (scanning) CodeScanDialog(

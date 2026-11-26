@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,6 +30,8 @@ import com.metrowin.launcher.data.FinanceItems
 import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.NewsSources
 import com.metrowin.launcher.data.TileTransition
+import com.metrowin.launcher.notifications.NotifAlert
+import com.metrowin.launcher.notifications.NotifAlertOptions
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.AppSquare
 import com.metrowin.launcher.ui.components.MetroText
@@ -166,6 +169,14 @@ fun LockQuickSettings(env: SettingsEnv) {
 @Composable
 fun NotificationAppsSetting(env: SettingsEnv) {
     val settings = env.settings
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // The sounds of single apps live in a file of their own: [rev] says they changed.
+    var rev by remember { mutableIntStateOf(0) }
+    var target by remember { mutableStateOf<String?>(null) }
+    val appSounds = remember(rev) { NotifAlertOptions.appSounds(context) }
+    val pickSound = rememberSoundPicker { value ->
+        target?.let { NotifAlertOptions.setAppSound(context, it, value); rev++; NotifAlert.preview(context, it, settings) }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SettingHeading(stringResource(R.string.ac_notifapps_title))
         ToggleSetting(
@@ -196,6 +207,9 @@ fun NotificationAppsSetting(env: SettingsEnv) {
                         onLock = { on -> env.onChange { it.copy(notifHideLock = if (on) it.notifHideLock - pkg else it.notifHideLock + pkg) } },
                         onBanner = { on -> env.onChange { it.copy(notifNoBanner = if (on) it.notifNoBanner - pkg else it.notifNoBanner + pkg) } },
                         onSound = { env.onAppNotificationSettings(pkg) },
+                        metroSound = appSounds[pkg],
+                        onMetroSound = { target = pkg; pickSound(appSounds[pkg] ?: NotifAlertOptions.sound(context)) },
+                        onMetroSoundReset = { NotifAlertOptions.setAppSound(context, pkg, null); rev++ },
                     )
                 }
             }
@@ -215,8 +229,13 @@ private fun NotificationAppRow(
     onLock: (Boolean) -> Unit,
     onBanner: (Boolean) -> Unit,
     onSound: () -> Unit,
+    /** The sound Metro plays for this app (see [NotifAlertOptions]); null when it plays the one for all apps. */
+    metroSound: String?,
+    onMetroSound: () -> Unit,
+    onMetroSoundReset: () -> Unit,
 ) {
     val colors = LocalMetroColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val pkg = app.packageName.orEmpty()
     Column(Modifier.fillMaxWidth().testTag("actions:notifapp:$pkg")) {
         Row(
@@ -242,6 +261,11 @@ private fun NotificationAppRow(
                 ToggleSetting(stringResource(R.string.ac_notif_center), center, onCenter, tag = "actions:notifapp:$pkg:center")
                 ToggleSetting(stringResource(R.string.ac_notif_lock), lock, onLock, tag = "actions:notifapp:$pkg:lock")
                 ToggleSetting(stringResource(R.string.ac_notif_banner), banner, onBanner, tag = "actions:notifapp:$pkg:banner")
+                ActionSetting(
+                    stringResource(R.string.ac_app_sound_pick, metroSound?.let { soundTitle(context, it) } ?: stringResource(R.string.ac_sound_all)),
+                    onClick = onMetroSound, tag = "actions:notifapp:$pkg:metrosound",
+                )
+                if (metroSound != null) ActionSetting(stringResource(R.string.ac_app_sound_reset), onClick = onMetroSoundReset, tag = "actions:notifapp:$pkg:metrosoundreset")
                 ActionSetting(stringResource(R.string.ac_notif_sound), onClick = onSound, tag = "actions:notifapp:$pkg:sound")
             }
         }

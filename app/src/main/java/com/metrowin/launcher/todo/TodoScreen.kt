@@ -428,15 +428,15 @@ fun TodoScreen(openId: Long = 0L) {
         if (!editPage && panel != Panel.Focus) {
             AppBar(
                 listOf(
-                    AppBarItem("✕", stringResource(R.string.todo_clear_done)) { clearDone() },
-                    AppBarItem("⌕", stringResource(R.string.todo_search)) { searching = !searching; if (!searching) query = "" }.marked(searching),
-                    AppBarItem("▶", stringResource(R.string.todo_focus)) { panel = Panel.Focus }.icon(Mark.Play),
+                    AppBarItem(Mark.Close, stringResource(R.string.todo_clear_done)) { clearDone() },
+                    AppBarItem(Mark.Search, stringResource(R.string.todo_search)) { searching = !searching; if (!searching) query = "" }.marked(searching),
+                    AppBarItem(Mark.Play, stringResource(R.string.todo_focus)) { panel = Panel.Focus }.icon(Mark.Play),
                 ),
                 menu = listOf(
-                    AppBarItem("☰", stringResource(R.string.todo_menu_lists)) { panel = Panel.Lists },
-                    AppBarItem("▣", stringResource(R.string.todo_menu_stats)) { panel = Panel.Stats },
-                    AppBarItem("⇪", stringResource(R.string.todo_menu_share)) { panel = Panel.Data },
-                    AppBarItem("⚙", stringResource(R.string.todo_menu_options)) { panel = Panel.Options },
+                    AppBarItem(Mark.Menu, stringResource(R.string.todo_menu_lists)) { panel = Panel.Lists },
+                    AppBarItem(Mark.Folder, stringResource(R.string.todo_menu_stats)) { panel = Panel.Stats },
+                    AppBarItem(Mark.Upload, stringResource(R.string.todo_menu_share)) { panel = Panel.Data },
+                    AppBarItem(Mark.Gear, stringResource(R.string.todo_menu_options)) { panel = Panel.Options },
                 ),
             )
         }

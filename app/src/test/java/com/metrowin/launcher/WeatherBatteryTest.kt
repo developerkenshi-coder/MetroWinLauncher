@@ -85,7 +85,7 @@ class WeatherBatteryTest {
             val url = OpenMeteo.forecastUrl(45.0703, 7.6869, fahrenheit = false)
             assertTrue(url, url.contains("latitude=45.0703&longitude=7.6869"))
             assertTrue(url.contains("temperature_unit=celsius"))
-            assertTrue(url.contains("forecast_days=5"))
+            assertTrue(url.contains("forecast_days=7"))
             assertTrue(OpenMeteo.forecastUrl(-33.87, 151.21, fahrenheit = true).contains("latitude=-33.8700&longitude=151.2100"))
             assertTrue(OpenMeteo.forecastUrl(0.0, 0.0, fahrenheit = true).contains("temperature_unit=fahrenheit"))
         } finally {

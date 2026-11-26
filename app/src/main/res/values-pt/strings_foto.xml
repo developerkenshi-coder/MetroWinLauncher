@@ -29,12 +29,12 @@
     <string name="ph_opt_swipe_close">deslizar para baixo fecha o visualizador</string>
     <string name="ph_opt_filmstrip">tira de miniaturas no visualizador</string>
     <string name="ph_opt_adaptive_background">o visualizador assume o tom da foto</string>
-    <string name="ph_opt_extras">apresentação e fundo de ecrã nas informações</string>
+    <string name="ph_opt_extras">apresentação e fundo de tela nas informações</string>
     <string name="ph_opt_strip_metadata">partilhar sem metadados (local, câmara, data)</string>
     <string name="ph_opt_duplicates">página de fotos idênticas</string>
     <string name="ph_opt_hints">dica sobre os gestos, da primeira vez</string>
     <string name="ph_opt_favorite_mark">coração pequeno nas fotos favoritas</string>
-    <string name="ph_opt_neutral_placeholder">marcador cinzento enquanto a foto é lida</string>
+    <string name="ph_opt_neutral_placeholder">marcador cinza enquanto a foto é lida</string>
     <string name="ph_memories">memórias</string>
     <string name="ph_duplicates">duplicados</string>
     <string name="ph_partial">Só algumas fotos são partilhadas com o hub.</string>
@@ -53,7 +53,7 @@
     <string name="ph_dup_group">%1$d idênticas · %2$s cada</string>
     <string name="ph_hint">Aperte ou toque duas vezes para ampliar, deslize para baixo para fechar.</string>
     <string name="ph_slideshow">apresentação</string>
-    <string name="ph_wallpaper">definir como fundo de ecrã</string>
+    <string name="ph_wallpaper">definir como fundo de tela</string>
     <string name="ph_zoom_in">ampliar</string>
     <string name="ph_zoom_out">reduzir</string>
     <string name="ph_strip_failed">Não foi possível preparar as cópias sem metadados. Nada foi partilhado.</string>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mini_leave_ask">Chiuderla o tenerla aperta in background?</string>
+    <string name="mini_leave_close">Chiudi</string>
+    <string name="mini_leave_keep">Tieni aperta</string>
+    <string name="mini_leave_remember">Non chiedere più</string>
+    <string name="rc_drive_on">Guida in corso</string>
+    <string name="gest_mini_ask">Chiedi prima di chiudere una mini app</string>
+    <string name="gest_mini_ask_hint">Quando esci da una mini app con Indietro o Home, chiede se chiuderla o tenerla aperta in background. Spento: fa ciò che hai scelto con \"Non chiedere più\" (resta aperta se non hai scelto).</string>
+    <string name="info_mini_ask">Una mini app resta aperta in background dopo l\'uscita, finché non la chiudi dai recenti. Di base il launcher chiede se chiuderla o tenerla aperta, quando i recenti del launcher non sostituiscono quelli di Android. \"Non chiedere più\" nella domanda salva la risposta, e questo interruttore torna a chiedere. Un\'app aperta da un\'altra app, o che ne apre un\'altra, resta aperta senza chiedere, e Mappe non si chiude mai durante un tragitto.</string>
+</resources>

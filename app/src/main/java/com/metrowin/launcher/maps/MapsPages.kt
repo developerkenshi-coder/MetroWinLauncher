@@ -245,6 +245,21 @@ internal fun GoRouteButton(g: GoState, a: GoActions) {
     MetroButton(stringResource(if (g.transit.selected) R.string.mp7_find_transit else R.string.mp_route), Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("maps:plan:go"), ButtonRole.Primary) { a.onCompute() }
 }
 
+/** Home or Work as a flat tile with its sign (the way Google Maps and Waze keep them one touch away): the accent fills it when it is the end of the plan. */
+@Composable
+private fun QuickTile(kind: String, label: String, on: Boolean, tag: String, modifier: Modifier, onClick: () -> Unit) {
+    val colors = LocalMetroColors.current
+    val accent = LocalAccent.current
+    val ink = if (on) Color(MapsStyle.ink(accent.toArgb())) else colors.foreground
+    Row(
+        modifier.heightIn(min = 56.dp).background(if (on) accent else colors.subtle.copy(alpha = 0.18f)).metroPress(onClick = onClick).padding(horizontal = 12.dp).testTag(tag),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Glyph(kind, 26.dp, ink)
+        MetroText(label, size = 18.sp, color = ink, maxLines = 1)
+    }
+}
+
 /** The page Go: the way, From and To with swap, the stops, Home and Work, what is asked of the route and the routes made before. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -252,7 +267,8 @@ internal fun ColumnScope.GoContent(g: GoState, a: GoActions) {
     val plan = g.plan
     val context = LocalContext.current
     val o = g.options
-    ModeSelector(g.travel, a.onTravel, g.times, TransitSlot(g.transit.selected, a.onTransit))
+    // Public transport takes one start and one end: the stops between are for the car, the bike and the walk, so with the lines the end is the only field after the start.
+    val oneEnd = g.transit.selected
     @Composable
     fun FromField(m: Modifier) = Field(stringResource(R.string.mp_from), plan.start?.name ?: stringResource(R.string.mp_my_position), "maps:from", a.onPickStart, m) {
         if (plan.start != null) SquareButton(Mark.Close, stringResource(R.string.mp2_remove), "maps:start:clear") { a.onPlan(plan.withStart(null)) }
@@ -260,7 +276,10 @@ internal fun ColumnScope.GoContent(g: GoState, a: GoActions) {
         if (plan.stops.isNotEmpty()) SquareButton(Mark.Sort, stringResource(R.string.mp3_swap), "maps:swap") { a.onPlan(plan.swapped(g.here)) }
     }
     @Composable
-    fun ToField(m: Modifier) = Field(stringResource(if (plan.stops.isEmpty()) R.string.mp2_to else R.string.mp2_add_stop_field), stringResource(R.string.mp2_choose_place), "maps:to", a.onPickStop, m) {
+    fun ToField(m: Modifier) = Field(
+        stringResource(if (plan.stops.isEmpty() || oneEnd) R.string.mp2_to else R.string.mp2_add_stop_field),
+        if (oneEnd) plan.stops.lastOrNull()?.name ?: stringResource(R.string.mp2_choose_place) else stringResource(R.string.mp2_choose_place), "maps:to", a.onPickStop, m,
+    ) {
         SquareButton(Mark.Pin, stringResource(R.string.mp3_on_map), "maps:to:map") { a.onMapStop() }
     }
     val config = LocalConfiguration.current
@@ -269,14 +288,15 @@ internal fun ColumnScope.GoContent(g: GoState, a: GoActions) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { FromField(Modifier.weight(1f)); ToField(Modifier.weight(1f)) }
     } else Column(Modifier.fillMaxWidth().then(if (LocalDensity.current.fontScale > 1.15f) Modifier else Modifier.rail(LocalAccent.current, LocalMetroColors.current.subtle).padding(start = 24.dp)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         FromField(Modifier.fillMaxWidth())
-        plan.stops.indices.forEach { i -> StopRow(plan, i, a.onPlan) }
+        if (!oneEnd) plan.stops.indices.forEach { i -> StopRow(plan, i, a.onPlan) }
         ToField(Modifier.fillMaxWidth())
     }
+    ModeSelector(g.travel, a.onTravel, g.times, TransitSlot(g.transit.selected, a.onTransit))
     if (plan.stops.isEmpty()) PageNote(stringResource(R.string.mp_plan_empty))
     Trip.crow(plan.start ?: g.here, plan.stops.lastOrNull())?.let { PageNote(stringResource(R.string.mp3_crow, distanceText(it, miles = g.miles)), Modifier.testTag("maps:crow")) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PageChip(stringResource(R.string.mp_home), g.home != null && plan.stops.lastOrNull()?.same(g.home) == true, "maps:go:home") { a.onHomeWork(true) }
-        PageChip(stringResource(R.string.mp_work), g.work != null && plan.stops.lastOrNull()?.same(g.work) == true, "maps:go:work") { a.onHomeWork(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QuickTile("home", stringResource(R.string.mp_home), g.home != null && plan.stops.lastOrNull()?.same(g.home) == true, "maps:go:home", Modifier.weight(1f)) { a.onHomeWork(true) }
+        QuickTile("work", stringResource(R.string.mp_work), g.work != null && plan.stops.lastOrNull()?.same(g.work) == true, "maps:go:work", Modifier.weight(1f)) { a.onHomeWork(false) }
     }
     if (g.home != null) Wide(stringResource(R.string.mp10_home), tag = "maps:go:backhome") { a.onBackHome() }
     // The button of the route is fixed at the foot of the page (see [GoRouteButton]); what is asked of the route (or of the lines) waits in Options, closed.

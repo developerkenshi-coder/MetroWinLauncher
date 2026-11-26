@@ -84,6 +84,8 @@ internal fun sheetSide(widthDp: Int, heightDp: Int) = widthDp >= 600 || widthDp 
  */
 internal fun sheetLevelFor(height: Float, targets: FloatArray, velocity: Float): Int {
     if (height < targets[0] * 0.7f) return -1
+    // At the peek already, a push down is the wish to close it: the finger often cannot go further down, the bar of the screen is there.
+    if (height <= targets[0] * 1.15f && velocity > 600f) return -1
     val projected = height - velocity * 0.12f
     return targets.indices.minBy { kotlin.math.abs(targets[it] - projected) }
 }

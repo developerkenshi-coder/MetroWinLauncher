@@ -61,8 +61,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // The phone stopped the service of the buttons to save battery: said once, with what to do.
+        // Looked at a few seconds later: right after the launcher starts the service is still being connected, and it would be told it was stopped.
+        window.decorView.postDelayed({
+            if (!isFinishing && com.metrowin.launcher.gestures.LockAccessibilityService.barStopped(this)) com.metrowin.launcher.ui.actioncenter.MetroToast.show(this, R.string.nav_stopped_note)
+        }, STOPPED_CHECK_MS)
+    }
+
     private fun openWhatTheIntentAsks(intent: Intent) {
-        if (intent.getBooleanExtra(EXTRA_SETTINGS, false)) viewModel.requestSettings()
+        if (intent.getBooleanExtra(EXTRA_SETTINGS, false)) {
+            viewModel.settingsPageAsked = intent.getStringExtra(EXTRA_SETTINGS_PAGE)
+            viewModel.requestSettings()
+        }
+        if (intent.getBooleanExtra(EXTRA_VOICE, false)) viewModel.requestVoice()
         if (intent.getBooleanExtra(EXTRA_VPN_CHOICE, false)) viewModel.requestVpnChoice()
         if (intent.getBooleanExtra(EXTRA_SEARCH, false)) viewModel.requestSearch()
         // A note or a contact of a mini app asks to be kept on Start (see [StartPin]).
@@ -207,6 +220,14 @@ class MainActivity : ComponentActivity() {
         /** Boolean extra of the intent that starts the launcher: open the search. */
         const val EXTRA_SEARCH = "open_search"
 
+        private const val STOPPED_CHECK_MS = 6_000L
+
+        /** Opens the voice search (the microphone of the search box). */
+        const val EXTRA_VOICE = "open_voice"
+
+        /** With [EXTRA_SETTINGS]: the name of the `SettingsSection` to open instead of the first screen. */
+        const val EXTRA_SETTINGS_PAGE = "open_settings_page"
+
         /** Boolean extra of the intent that starts the launcher: ask which VPN app the VPN button opens. */
         const val EXTRA_VPN_CHOICE = "vpn_choice"
 
@@ -260,6 +281,14 @@ class MainActivity : ComponentActivity() {
         openWhatTheIntentAsks(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             viewModel.onHomePressed(fromBackground = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+            // The user left a mini app by Home: without the recent apps of the launcher in place of Android's, it asks whether to close it or keep it open.
+            com.metrowin.launcher.recents.OpenMiniApps.takeLeft()?.let { id ->
+                when (com.metrowin.launcher.ui.mini.MiniLeave.decide(this, id, true)) {
+                    com.metrowin.launcher.ui.mini.MiniLeave.Action.Ask -> viewModel.askMini.value = id
+                    com.metrowin.launcher.ui.mini.MiniLeave.Action.Close -> com.metrowin.launcher.recents.OpenMiniApps.close(id, context = this)
+                    com.metrowin.launcher.ui.mini.MiniLeave.Action.Keep -> Unit
+                }
+            }
         }
     }
 }

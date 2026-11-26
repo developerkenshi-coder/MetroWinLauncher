@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="safe_title">Avvio provvisorio</string>
-    <string name="safe_text">Il launcher si è chiuso due volte subito dopo l’avvio, quindi è partito con il tema e lo Start di base. Impostazioni e tile sono al sicuro: finché dura non si cambia e non si salva nulla. Avvia normalmente per riaverli.</string>
+    <string name="safe_text">Il launcher si è chiuso due volte subito dopo l\'avvio, quindi è partito con il tema e lo Start di base. Impostazioni e tile sono al sicuro: finché dura non si cambia e non si salva nulla. Avvia normalmente per riaverli.</string>
     <string name="safe_leave">Avvia normalmente</string>
     <string name="safe_stay">Resta in modalità provvisoria</string>
     <string name="wal_sort_most">Più usate</string>

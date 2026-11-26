@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -67,6 +68,12 @@ abstract class ScreenshotBase {
     }
 
     protected fun advance(ms: Long) = compose.mainClock.advanceTimeBy(ms)
+
+    /** Touches a title of a pivot (the Forecast page has one for each section) and lets the page turn. */
+    protected fun openTab(title: String) {
+        compose.onNodeWithText(title).performClick()
+        advance(800)
+    }
 
     /**
      * Swipes the page up until the control is on screen. (performScrollTo animates its scroll, which never finishes

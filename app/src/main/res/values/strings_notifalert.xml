@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_vib">Vibration of notifications</string>
+    <string name="ac_vib_hint">Metro vibrates when a notification arrives, in place of the vibration of Android. It needs the Metro sounds.</string>
+    <string name="ac_vib_strength">Vibration strength</string>
+    <string name="ac_vib_length">Vibration length</string>
+    <string name="ac_level_low">Low</string>
+    <string name="ac_level_medium">Medium</string>
+    <string name="ac_level_high">High</string>
+    <string name="ac_length_short">Short</string>
+    <string name="ac_length_long">Long</string>
+    <string name="ac_sound_pick">Notification sound: %1$s</string>
+    <string name="ac_sound_metro">Metro chime</string>
+    <string name="ac_sound_none">None</string>
+    <string name="ac_sound_hint">The sound Metro plays when a notification arrives: the Metro chime or one of the notification sounds of the phone. It needs the Metro sounds.</string>
+    <string name="ac_sound_reset">Use the Metro chime</string>
+    <string name="ac_sound_title">Notification sound</string>
+    <string name="ac_sound_all">same as all apps</string>
+    <string name="ac_app_sound_pick">Sound in Metro: %1$s</string>
+    <string name="ac_app_sound_reset">Use the sound for all apps</string>
+    <string name="info_ac_vib">Turns the vibration of a notification on or off, and sets how strong and how long it is. Metro plays it in place of Android\'s, which is cut when the launcher takes the notification away.</string>
+    <string name="info_ac_vibstrength">How strong the vibration of a notification is: low, medium or high. Phones that cannot vary it use their own.</string>
+    <string name="info_ac_viblength">How long the vibration of a notification lasts: short, medium or long.</string>
+    <string name="info_ac_sound">The sound Metro plays for a notification: the Metro chime or a notification sound of the phone. Each app can have its own in the list of apps below; “None” there makes an app silent.</string>
+</resources>

@@ -41,7 +41,7 @@ import java.time.LocalDate
 import java.util.Locale
 
 /** One number with a plain decimal point of the language of the phone, one decimal. */
-private fun decimal(value: Double) = String.format(Locale.getDefault(), "%.1f", value)
+internal fun decimal(value: Double) = String.format(Locale.getDefault(), "%.1f", value)
 
 /** The line that says when it rains or stops raining ("Rain expected in 3 h"). */
 @Composable
@@ -50,41 +50,6 @@ internal fun rainOutlookText(outlook: RainOutlook): String = when {
     outlook.raining -> stringResource(R.string.weather_rain_all_day)
     outlook.hours != null -> stringResource(R.string.weather_rain_in, outlook.hours)
     else -> stringResource(R.string.weather_rain_none)
-}
-
-/**
- * The cells of the page after the details of today, one for each part that is switched on and that the forecast has:
- * the label and the value, in the order the page shows them.
- */
-@Composable
-internal fun extraCells(weather: WeatherData, blocks: Set<String>): List<Pair<String, String>> {
-    val d = weather.details
-    val speed = stringResource(if (weather.fahrenheit) R.string.unit_mph else R.string.unit_kmh)
-    val compass = stringArrayResource(R.array.wind_compass)
-    fun on(block: WeatherBlock) = block.code in blocks
-    return buildList {
-        if (on(WeatherBlock.RainAmount)) d.rainMm?.let { add(stringResource(R.string.weather_rain_amount) to "${decimal(it)} mm") }
-        if (on(WeatherBlock.DayLength)) {
-            d.dayLength?.let { add(stringResource(R.string.weather_day_length) to stringResource(R.string.weather_hours_minutes, it.toHours(), it.toMinutes() % 60)) }
-        }
-        if (on(WeatherBlock.Sunshine)) d.sunshineHours?.let { add(stringResource(R.string.weather_sunshine) to "${decimal(it)} h") }
-        if (on(WeatherBlock.Wind)) {
-            d.gusts?.let { add(stringResource(R.string.weather_gusts) to "$it $speed") }
-            d.windDirection?.let { add(stringResource(R.string.weather_direction) to "${compass[OpenMeteo.compassIndex(it)]} · $it°") }
-        }
-        if (on(WeatherBlock.Pressure)) d.pressure?.let { add(stringResource(R.string.weather_pressure) to "$it hPa") }
-        if (on(WeatherBlock.Clouds)) d.cloudCover?.let { add(stringResource(R.string.weather_clouds) to "$it%") }
-        if (on(WeatherBlock.Visibility)) {
-            d.visibilityKm?.let { km ->
-                add(stringResource(R.string.weather_visibility) to if (weather.fahrenheit) "${decimal(km * 0.621371)} mi" else "${decimal(km)} km")
-            }
-        }
-        if (on(WeatherBlock.Dew)) d.dewPoint?.let { add(stringResource(R.string.weather_dew) to "$it°") }
-        if (on(WeatherBlock.Moon)) {
-            val today = LocalDate.now()
-            add(stringResource(R.string.weather_moon) to "${stringResource(MoonPhase.name(today).label)} · ${(MoonPhase.illumination(today) * 100).toInt()}%")
-        }
-    }
 }
 
 /**

@@ -23,7 +23,7 @@
     <string name="dsx_close">fechar</string>
     <string name="dsx_options">opções</string>
     <string name="dsx_export">exportar CSV</string>
-    <string name="dsx_saver">poupança de dados</string>
+    <string name="dsx_saver">economia de dados</string>
     <string name="dsx_saver_on">ativado</string>
     <string name="dsx_saver_off">desativado</string>
     <string name="dsx_saver_exempt">ativado, esta app está isenta</string>
@@ -39,8 +39,8 @@
     <string name="dsx_notif_needed">As notificações estão desativadas para o launcher: o aviso do limite não pode aparecer.</string>
     <string name="dsx_no_mobile_old">Os dados móveis por app exigem Android 10 ou posterior: antes só se conta o Wi-Fi.</string>
     <string name="dsx_hotspot_included">Os dados móveis incluem %1$s usados pelo ponto de acesso.</string>
-    <string name="dsx_need_why">O Android guarda os dados usados, o tempo de ecrã e o tamanho das apps. O launcher lê-os só neste telemóvel: nada sai dele.</string>
-    <string name="dsx_step1">1  Toque no botão: abre-se um ecrã do Android</string>
+    <string name="dsx_need_why">O Android guarda os dados usados, o tempo de tela e o tamanho das apps. O launcher lê-os só neste telefone: nada sai dele.</string>
+    <string name="dsx_step1">1  Toque no botão: abre-se uma tela do Android</string>
     <string name="dsx_step2">2  Escolha o MetroWin</string>
     <string name="dsx_step3">3  Ative o interruptor e volte</string>
     <string name="dsx_sizes_need">O tamanho de cada app exige o acesso de utilização.</string>
@@ -66,7 +66,7 @@
     <string name="dsx_hours_desc">Mapa de calor dos últimos 7 dias por hora. A hora mais ativa é às %1$d:00.</string>
     <string name="dsx_flow">quem usa o quê</string>
     <string name="dsx_flow_desc">Fluxo de dados das apps para o Wi-Fi e o móvel. A maior app é %1$s.</string>
-    <string name="dsx_time_note">O tempo de ecrã pode diferir do Bem-estar digital; o launcher fica de fora, a menos que mude isso nas opções.</string>
+    <string name="dsx_time_note">O tempo de tela pode diferir do Bem-estar digital; o launcher fica de fora, a menos que mude isso nas opções.</string>
     <string name="dsx_donut_desc">Armazenamento usado: %1$d %%</string>
     <string name="dsx_free_up">libertar espaço</string>
     <string name="dsx_app_info_hint">Toque numa app para abrir a sua página no Android e limpar a cache.</string>
@@ -74,7 +74,7 @@
     <string name="dsx_free_trend">espaço livre ao longo do tempo</string>
     <string name="dsx_free_trend_wait">O espaço livre é anotado uma vez por dia: a linha aparece após dois dias.</string>
     <string name="dsx_free_range">de %1$s a %2$s livres</string>
-    <string name="dsx_big_files">maiores ficheiros</string>
+    <string name="dsx_big_files">maiores arquivos</string>
     <string name="dsx_big_none">Nada a mostrar: é preciso o acesso a fotos, vídeos ou música que já deu ao launcher.</string>
     <string name="dsx_duplicates">possíveis duplicados</string>
     <string name="dsx_gauge_battery">Bateria %1$d %%</string>
@@ -88,15 +88,15 @@
     <string name="dsx_opt_icons">Ícones das apps nas listas</string>
     <string name="dsx_opt_accent">Cores dos gráficos seguem o destaque</string>
     <string name="dsx_opt_compact">Listas de apps compactas</string>
-    <string name="dsx_opt_wide">Duas colunas em ecrã largo</string>
+    <string name="dsx_opt_wide">Duas colunas em tela larga</string>
     <string name="dsx_opt_trends">Tendências, projeção e uso invulgar</string>
     <string name="dsx_opt_tools">Pesquisa e filtro de rede para apps</string>
     <string name="dsx_opt_cleanup">Atalhos para libertar espaço</string>
-    <string name="dsx_opt_hide">Excluir o launcher do tempo de ecrã</string>
+    <string name="dsx_opt_hide">Excluir o launcher do tempo de tela</string>
     <string name="dsx_opt_live">Leituras em direto de bateria e rede (usa um pouco de bateria)</string>
-    <string name="dsx_opt_history">Guardar o meu próprio histórico de uso, espaço e bateria, só neste telemóvel</string>
-    <string name="dsx_opt_big">Maiores ficheiros e duplicados (lê as fotos, vídeos e música já permitidos)</string>
+    <string name="dsx_opt_history">Salvar o meu próprio histórico de uso, espaço e bateria, só neste telefone</string>
+    <string name="dsx_opt_big">Maiores arquivos e duplicados (lê as fotos, vídeos e música já permitidos)</string>
     <string name="dsx_opt_cost">Custo do plano: preço e custo acima do limite</string>
     <string name="dsx_opt_extra">Gráficos extra: calendário, horas e fluxo</string>
-    <string name="dsx_opt_overview">Página de resumo com mosaicos</string>
+    <string name="dsx_opt_overview">Página de resumo com blocos</string>
 </resources>

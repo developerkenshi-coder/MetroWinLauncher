@@ -225,6 +225,7 @@ fun NotificationsPage(env: SettingsEnv) {
                 enabled = env.settings.metroSounds,
                 tag = "notifications:panelsounds", id = "ac.panelsounds",
             )
+            NotificationAlertSettings(env)
             ToggleSetting(
                 label = stringResource(R.string.ac_hide_system),
                 checked = env.settings.hideSystemNotifications,

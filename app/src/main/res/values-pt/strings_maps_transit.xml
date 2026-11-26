@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the filters of public transport in Maps: more kinds of vehicle, and the company of the trips. -->
+<resources>
+    <string name="mp5_m_ferry">Balsa</string>
+    <string name="mp5_m_coach">Ônibus de linha</string>
+    <string name="mp5_m_cable">Teleférico</string>
+    <string name="mp_company_all">Todas as empresas</string>
+    <string name="mp_company_none">Nenhuma viagem com esta empresa foi encontrada. Tente outro horário ou outra empresa.</string>
+    <string name="mp14_opt_stops">Paragens no mapa</string>
+    <string name="mp14_stops_toggle">Mostrar ou ocultar as paragens</string>
+    <string name="mp14_stops_search">Procurar paragens próximas</string>
+    <string name="mp14_stops_zoom">Aproxime o mapa para ver as paragens.</string>
+    <string name="mp14_stops_failed">Não foi possível carregar as paragens.</string>
+    <string name="mp14_opt_sheet">Cartão "Paragem aqui" em Explorar</string>
+</resources>

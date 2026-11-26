@@ -1,5 +1,6 @@
 package com.metrowin.launcher.systemsettings
 
+import com.metrowin.launcher.ui.components.Mark
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
@@ -97,11 +98,11 @@ internal fun SystemSettingsScreen(reduced: Boolean = false, onRetry: () -> Unit 
                 }
             }
             val items = buildList {
-                if (reduced) add(AppBarItem("↻", stringResource(R.string.messages_refresh)) { onRetry() })
-                else if (pages.getOrNull(pager.currentPage) == Page.Wifi) add(AppBarItem("↻", stringResource(R.string.messages_refresh)) { refresh++ })
-                add(AppBarItem("⚙", stringResource(R.string.ss_android)) { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } })
+                if (reduced) add(AppBarItem(Mark.Refresh, stringResource(R.string.messages_refresh)) { onRetry() })
+                else if (pages.getOrNull(pager.currentPage) == Page.Wifi) add(AppBarItem(Mark.Refresh, stringResource(R.string.messages_refresh)) { refresh++ })
+                add(AppBarItem(Mark.Gear, stringResource(R.string.ss_android)) { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } })
             }
-            AppBar(items, menu = listOf(AppBarItem("☰", stringResource(R.string.ssx_options)) { options = true }))
+            AppBar(items, menu = listOf(AppBarItem(Mark.Menu, stringResource(R.string.ssx_options)) { options = true }))
         }
         if (options) OptionsDialog(opts) { options = false }
         dialogs.content?.invoke()

@@ -1,5 +1,6 @@
 package com.metrowin.launcher.files
 
+import com.metrowin.launcher.ui.components.Mark
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -204,6 +205,6 @@ fun ImageViewer(file: File, onClose: () -> Unit) {
                 contentScale = ContentScale.Fit,
             )
         }
-        com.metrowin.launcher.ui.components.AppBar(listOf(com.metrowin.launcher.ui.components.AppBarItem("←", stringResource(R.string.fm_back)) { onClose() }))
+        com.metrowin.launcher.ui.components.AppBar(listOf(com.metrowin.launcher.ui.components.AppBarItem(Mark.Back, stringResource(R.string.fm_back)) { onClose() }))
     }
 }

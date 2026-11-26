@@ -13,4 +13,7 @@ interface IShellService {
 
     /** A JPEG of the picture Android keeps of task [taskId], no wider than [maxWidth] pixels; empty when there is none (an app that hides its screen, a task that never drew). */
     byte[] snapshot(int taskId, int maxWidth) = 2;
+
+    /** Removes task [taskId] from Android's recent apps and ends its screens (what the cross of its card in Android's own recent apps does); false when Android refuses or the hidden API is not as expected. */
+    boolean removeTask(int taskId) = 3;
 }

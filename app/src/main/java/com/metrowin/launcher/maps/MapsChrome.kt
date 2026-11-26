@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -161,6 +164,8 @@ internal fun ExploreTop(
     style: MapStyle = MapStyle.Standard,
     /** The search box is reduced to the lens while the map is dragged (MG21, with the option). */
     shrunk: Boolean = false,
+    /** The stops of public transport: the button that shows or hides them (lit while they show) and the one that looks for the stops near you; no buttons when [onStops] is null. */
+    stopsOn: Boolean = false, onStops: (() -> Unit)? = null, onStopSearch: (() -> Unit)? = null,
 ) {
     val layers = stringResource(R.string.mp_layers)
     val edit = stringResource(R.string.mp9_chips_title)
@@ -190,7 +195,24 @@ internal fun ExploreTop(
                 contentAlignment = Alignment.Center,
             ) { MarkIcon(Mark.Add, 20.dp) }
         }
-        if (!shrunk) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        if (!shrunk) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
+            if (onStops != null) {
+                val toggle = stringResource(R.string.mp14_stops_toggle)
+                val ink = if (stopsOn) onAccent() else colors.foreground
+                Box(
+                    Modifier.size(48.dp).then(if (stopsOn) Modifier.background(accent) else Modifier.onMap()).metroPress(onClick = onStops).testTag("maps:stops")
+                        .semantics(mergeDescendants = true) { contentDescription = toggle; role = Role.Switch; selected = stopsOn },
+                    contentAlignment = Alignment.Center,
+                ) { Glyph("transit", 26.dp, ink) }
+            }
+            if (onStopSearch != null) {
+                val find = stringResource(R.string.mp14_stops_search)
+                Box(
+                    Modifier.size(48.dp).onMap().metroPress(onClick = onStopSearch).testTag("maps:stops:search")
+                        .semantics(mergeDescendants = true) { contentDescription = find; role = Role.Button },
+                    contentAlignment = Alignment.Center,
+                ) { MarkIcon(Mark.Search, 22.dp) }
+            }
             Box(
                 Modifier.size(48.dp).onMap().metroPress(onClick = onLayers).testTag("maps:layers")
                     .semantics(mergeDescendants = true) { contentDescription = layers; role = Role.Button },
@@ -311,16 +333,45 @@ internal fun MapsBar(items: List<AppBarItem>, modifier: Modifier = Modifier) {
     }
 }
 
-/** The menu of "More", in groups with a title: it opens over the page, above the bar; a touch outside closes it. */
+/** One tile of the menu More: its words, the sign drawn on it ([Glyph]; none draws the first letter), and what a touch does. */
+internal class MoreItem(val label: String, val glyph: String?, val action: () -> Unit)
+
+/**
+ * The menu of "More" as tiles, two to a row under the title of each group (Windows Phone, with the order of the tiles of Google Maps and Waze: what you do on the road first):
+ * it opens over the page, above the bar; a touch outside closes it.
+ */
 @Composable
-internal fun BoxScope.MoreMenu(groups: List<Pair<String, List<Pair<String, () -> Unit>>>>, onDismiss: () -> Unit) {
+internal fun BoxScope.MoreMenu(groups: List<Pair<String, List<MoreItem>>>, onDismiss: () -> Unit) {
+    val colors = LocalMetroColors.current
+    val accent = LocalAccent.current
     Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { onDismiss() } })
     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }) {
         MenuPanel(tag = "maps:menu") {
-            var n = 0
-            groups.forEach { (title, items) ->
-                MetroText(title.uppercase(Locale.getDefault()), size = 13.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp))
-                items.forEach { (text, action) -> val i = n++; MenuItem(text, { onDismiss(); action() }, Modifier.testTag("maps:menu:$i")) }
+            val high = (LocalConfiguration.current.screenHeightDp * 0.72f).dp
+            Column(Modifier.heightIn(max = high).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                var n = 0
+                groups.forEachIndexed { g, (title, items) ->
+                    MetroText(title.uppercase(Locale.getDefault()), size = 13.sp, color = colors.subtle, modifier = Modifier.padding(start = 4.dp, top = if (g == 0) 0.dp else 8.dp))
+                    items.chunked(2).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            row.forEach { item ->
+                                val i = n++
+                                val first = g == 0 && i == 0
+                                val fill = if (first) accent else colors.subtle.copy(alpha = 0.22f)
+                                val ink = if (first) Color(MapsStyle.ink(accent.toArgb())) else colors.foreground
+                                Column(
+                                    Modifier.weight(1f).heightIn(min = 72.dp).background(fill).metroPress(onClick = { onDismiss(); item.action() }).padding(10.dp).testTag("maps:menu:$i"),
+                                    verticalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    if (item.glyph != null && hasGlyph(item.glyph)) Glyph(item.glyph, 28.dp, ink)
+                                    else MetroText(item.label.take(1).uppercase(Locale.getDefault()), size = MapsStyle.T24.sp, color = ink, maxLines = 1)
+                                    MetroText(item.label, size = 15.sp, color = ink, maxLines = 2, weight = FontWeight.Normal)
+                                }
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
             }
         }
     }

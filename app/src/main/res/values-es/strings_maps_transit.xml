@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the filters of public transport in Maps: more kinds of vehicle, and the company of the trips. -->
+<resources>
+    <string name="mp5_m_ferry">Ferri</string>
+    <string name="mp5_m_coach">Autocar</string>
+    <string name="mp5_m_cable">Teleférico</string>
+    <string name="mp_company_all">Todas las empresas</string>
+    <string name="mp_company_none">No se encontró ningún viaje con esta empresa. Prueba otra hora u otra empresa.</string>
+    <string name="mp14_opt_stops">Paradas en el mapa</string>
+    <string name="mp14_stops_toggle">Mostrar u ocultar las paradas</string>
+    <string name="mp14_stops_search">Buscar paradas cercanas</string>
+    <string name="mp14_stops_zoom">Acerca el mapa para ver las paradas.</string>
+    <string name="mp14_stops_failed">No se pudieron cargar las paradas.</string>
+    <string name="mp14_opt_sheet">Tarjeta "Parada aquí" en Explorar</string>
+</resources>

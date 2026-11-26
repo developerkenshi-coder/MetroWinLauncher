@@ -8,7 +8,7 @@
     <string name="fd_opt_search_history">Lembrar as minhas pesquisas</string>
     <string name="fd_opt_simple_mode">Modo simples: linhas grandes, uma coluna</string>
     <string name="fd_opt_catalog_only">Só o catálogo: sem transferências nem instalações</string>
-    <string name="fd_opt_pause_screen_off">Pôr as transferências em pausa com o ecrã desligado</string>
+    <string name="fd_opt_pause_screen_off">Pôr as transferências em pausa com a tela desligada</string>
     <string name="fd_o_start">Abrir em</string>
     <string name="fd_o_last">A última página usada</string>
     <string name="fd_o_hide_anti">Anti-funcionalidades a excluir</string>
@@ -20,9 +20,9 @@
     <string name="fd_i_gone">Já não está no catálogo</string>
     <string name="fd_i_gone_note">Apps que tem do F-Droid e que o catálogo já não lista. O F-Droid não diz porquê: normalmente o app foi retirado ou mudou de nome.</string>
     <string name="fd_i_gone_open">Informações do app</string>
-    <string name="fd_csv_export">Guardar a lista como CSV</string>
+    <string name="fd_csv_export">Salvar a lista como CSV</string>
     <string name="fd_csv_done">Guardado: %1$d apps</string>
-    <string name="fd_csv_fail">Não foi possível guardar o ficheiro.</string>
+    <string name="fd_csv_fail">Não foi possível guardar o arquivo.</string>
     <string name="fd_blog_menu">Novidades do F-Droid (blogue)</string>
     <string name="fd_blog_body">As Notícias vão receber o blogue do F-Droid (https://f-droid.org/feed.xml, cerca de 2 MB) como mais uma fonte e abrir-se-ão. Só é lido quando abrir essa fonte nas Notícias. Agora não se transfere nada.</string>
     <string name="fd_blog_go">Adicionar e abrir Notícias</string>
@@ -32,7 +32,7 @@
     <string name="fd_diag_license">O catálogo é o do F-Droid: cada app tem a sua própria licença, indicada na sua página. Este mini app faz parte do MetroWin Launcher, software livre com licença GNU GPL v3 ou posterior.</string>
     <string name="fd_diag_net">Rede</string>
     <string name="fd_diag_last_none">Ainda nada.</string>
-    <string name="fd_diag_saved">O índice chegou comprimido: %1$s na rede para %2$s de ficheiro, poupados %3$d%%.</string>
+    <string name="fd_diag_saved">O índice chegou comprimido: %1$s na rede para %2$s de arquivo, poupados %3$d%%.</string>
     <string name="fd_diag_no_error">Nenhum erro de rede guardado.</string>
     <string name="fd_diag_error">Último erro, %1$s: %2$s</string>
     <string name="fd_diag_times">Tempos</string>
@@ -46,9 +46,9 @@
     <string name="fd_diag_compare">Comparar com o servidor</string>
     <string name="fd_diag_compare_busy">A perguntar…</string>
     <string name="fd_diag_cmp_none">Nenhum repositório está ativo.</string>
-    <string name="fd_diag_cmp_same">O catálogo no telemóvel é o do servidor: %1$d apps, índice de %2$s.</string>
-    <string name="fd_diag_cmp_old">O servidor tem um índice mais recente (%1$s, %2$d apps) do que o telemóvel (%3$s, %4$d apps). Atualize o catálogo.</string>
-    <string name="fd_diag_cmp_ahead">O índice do telemóvel (%2$s) é mais recente do que o que o servidor mostra agora (%1$s): um espelho atrasado. Nada a fazer.</string>
+    <string name="fd_diag_cmp_same">O catálogo no telefone é o do servidor: %1$d apps, índice de %2$s.</string>
+    <string name="fd_diag_cmp_old">O servidor tem um índice mais recente (%1$s, %2$d apps) do que o telefone (%3$s, %4$d apps). Atualize o catálogo.</string>
+    <string name="fd_diag_cmp_ahead">O índice do telefone (%2$s) é mais recente do que o que o servidor mostra agora (%1$s): um espelho atrasado. Nada a fazer.</string>
     <string name="fd_diag_cmp_fail">O servidor não respondeu: %1$s</string>
     <string name="fd_diag_gone">Verificar os apps instalados com o catálogo</string>
     <string name="fd_diag_gone_none">Todos os apps que tem do F-Droid continuam no catálogo.</string>

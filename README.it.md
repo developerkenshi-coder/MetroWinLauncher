@@ -41,7 +41,7 @@
 
 <p align="center"><a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases/latest"><img src="docs/readme/it/download.svg" width="480" alt="scarica l’ultima versione"></a></p>
 
-`MetroWinLauncher-26.10.5S.apk`, per Android 8.0 (API 26) o successivo.
+`MetroWinLauncher-26.10.6S.apk`, per Android 8.0 (API 26) o successivo.
 
 1. Scarica l'APK sul telefono.
 2. Aprilo. Quando Android lo chiede, consenti al browser o al gestore di file di installare app sconosciute.
@@ -60,7 +60,7 @@ Ogni versione ha anche un file `SHA256SUMS`. Per controllare tutti e due:
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-apksigner verify --print-certs MetroWinLauncher-26.10.5S.apk
+apksigner verify --print-certs MetroWinLauncher-26.10.6S.apk
 ```
 
 Android permette di aggiornare l'app solo con la stessa chiave di firma, quindi installa gli aggiornamenti da questa pagina. Una versione
@@ -113,6 +113,7 @@ Ognuno è facoltativo e legge i dati solo finché è fissato su Start.
 - **Volume, suoneria, luminosità**, intensità della torcia, silenzioso a tempo e ore silenziose.
 - **Notifiche** che si scartano, a cui **si risponde** dal pannello, **raggruppate per app**, da posticipare, da silenziare per app o per parola chiave, con una breve cronologia. Aprendo un'app le sue notifiche e il numero sul riquadro spariscono.
 - Un **banner Metro** e un **Action Center sopra le altre app**, facoltativi (usano un servizio di accessibilità che non legge nulla dallo schermo).
+- **App recenti** come carte del launcher: le mini app aperte (Note, Mappe, File e le altre) sono carte come le altre app, da riaprire o da chiudere con la croce; le altre app vengono dall'accesso all'uso, e Shizuku (facoltativo) aggiunge anteprime vere e un arresto vero. Un interruttore facoltativo le apre al posto di quelle di Android (servizio di accessibilità, spento di default).
 
 ### blocco schermo, voce e gesti
 - Un **blocco schermo Metro** con foto, ora grande, prossima sveglia, notifiche per app, meteo e musica. Android non lascia a un launcher sostituire la sua schermata di blocco: funziona come salvaschermo e ha un'anteprima nel launcher.

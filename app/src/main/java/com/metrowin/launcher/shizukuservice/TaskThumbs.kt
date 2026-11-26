@@ -35,6 +35,7 @@ object TaskThumbs {
     private const val FILE = "metrowin_recents_options"
     private const val KEY = "previews"
     private const val WIDTH = 360
+    private const val MAX_TASKS = 40
 
     private val memory = LruCache<String, Bitmap>(12)
 
@@ -78,6 +79,12 @@ object TaskThumbs {
         }
     }
 
+    /** Blocking, off the main thread: the packages of the recent tasks, newest first, from Shizuku (whatever the previews switch says); empty without Shizuku or when Android does not answer. */
+    fun packages(context: Context, max: Int = 12): List<String> {
+        val remote = connect(context) ?: return emptyList()
+        return runCatching { remote.recentTasks(max).mapNotNull(TaskRef::parse).map { it.packageName }.distinct() }.logged("thumbs.packages", withMessage = false).getOrDefault(emptyList())
+    }
+
     /**
      * Blocking, off the main thread. The pictures of the recent tasks by package (the newest task of a package wins), or nothing when the
      * preview is off, Shizuku is not ready or Android's hidden API does not answer.
@@ -99,6 +106,32 @@ object TaskThumbs {
             }
             out
         }.logged("thumbs.load", withMessage = false).getOrDefault(emptyMap())
+    }
+
+    /**
+     * Blocking, off the main thread. The pictures of the open mini apps ([tasks]: id to Android task, see `OpenMiniApps.tasks`) by the key of their card (`mini:<id>`):
+     * the same rules as [load] (preview on, Shizuku ready, only in memory); a screen that hides itself gives none.
+     */
+    fun loadMini(context: Context, tasks: Map<String, Int>): Map<String, Bitmap> {
+        if (!enabled(context) || tasks.isEmpty()) return emptyMap()
+        val remote = connect(context) ?: return emptyMap()
+        return runCatching {
+            val out = LinkedHashMap<String, Bitmap>()
+            tasks.forEach { (id, task) ->
+                val bytes = remote.snapshot(task, WIDTH)
+                if (bytes.isEmpty()) return@forEach
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { out["mini:$id"] = it }
+            }
+            out
+        }.logged("thumbs.mini", withMessage = false).getOrDefault(emptyMap())
+    }
+
+    /** Blocking, off the main thread: every task of [packageName] is taken out of Android's recent apps and its screens end. True when at least one went. */
+    fun removeTasks(context: Context, packageName: String): Boolean {
+        val remote = connect(context) ?: return false
+        return runCatching {
+            remote.recentTasks(MAX_TASKS).mapNotNull(TaskRef::parse).filter { it.packageName == packageName }.map { remote.removeTask(it.id) }.any { it }
+        }.logged("thumbs.remove", withMessage = false).getOrDefault(false)
     }
 
     /** What is kept is thrown away (the screen of the recents closes), and the service is let go. */

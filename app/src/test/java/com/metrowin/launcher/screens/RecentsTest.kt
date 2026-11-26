@@ -50,10 +50,10 @@ class RecentsTest : ScreenshotBase() {
     }
 
     @Test
-    fun withoutTheServiceTheRecentAppsDoNotOpenAndSaySo() {
-        // The launcher then asks the user to turn the service on; here there is no service to turn on.
-        assertFalse(LockAccessibilityService.recents())
-        assertFalse(LockAccessibilityService.recentsFromPanel())
+    fun withoutTheServiceAndroidsOwnRecentAppsAndTheLockDoNotOpenAndSaySo() {
+        // The cards of the launcher need no service (the usage access, or Shizuku, or a mini app open, is enough: see RecentTasks.open), so they may open here;
+        // what only the service can do answers false, and the launcher then asks the user to turn the service on.
+        assertFalse(LockAccessibilityService.systemRecents())
         assertFalse(LockAccessibilityService.lock())
     }
 

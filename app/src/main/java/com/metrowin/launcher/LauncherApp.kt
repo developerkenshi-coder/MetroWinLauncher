@@ -179,7 +179,6 @@ import com.metrowin.launcher.gestures.LockAccessibilityService
 import com.metrowin.launcher.ui.gesture.pullDownConnection
 import com.metrowin.launcher.ui.gesture.twoFingerSwipe
 import com.metrowin.launcher.ui.gesture.pullDownFromTop
-import com.metrowin.launcher.calls.callBarHeight
 import com.metrowin.launcher.ui.gesture.rememberPullPanel
 import com.metrowin.launcher.ui.gesture.returnToStart
 import com.metrowin.launcher.ui.kids.KidsHeader
@@ -198,7 +197,6 @@ import com.metrowin.launcher.ui.pages.Panel
 import com.metrowin.launcher.ui.pages.PanelContent
 import com.metrowin.launcher.ui.pages.PanelState
 import com.metrowin.launcher.ui.pages.rememberNotificationPermission
-import com.metrowin.launcher.calls.CallBar
 import com.metrowin.launcher.ui.components.topBarsPadding
 import com.metrowin.launcher.ui.actioncenter.ToastBanner
 import com.metrowin.launcher.ui.components.ChargeBanner
@@ -503,7 +501,8 @@ fun LauncherApp(vm: LauncherViewModel) {
     val settingsRequest by vm.settingsRequests.collectAsStateWithLifecycle()
     LaunchedEffect(settingsRequest) {
         if (settingsRequest == 0) return@LaunchedEffect
-        settingsSection = null
+        settingsSection = vm.settingsPageAsked?.let { name -> SettingsSection.entries.firstOrNull { it.name == name } }
+        vm.settingsPageAsked = null
         settingsOpen = true
         // Met: a turned screen makes the activity again, and it must not open them once more.
         vm.settingsRequestMet()
@@ -523,7 +522,7 @@ fun LauncherApp(vm: LauncherViewModel) {
         snapshotFlow { panel.isShown }.drop(1).collect { if (panelSounds) metroSound(if (it) MetroSound.Open else MetroSound.Close) }
     }
     // A chat posts again with the same key at each message: the post time tells the messages apart.
-    LaunchedEffect(banner?.key, banner?.postTime) { if (banner != null) metroSound(MetroSound.Notify) }
+    LaunchedEffect(banner?.key, banner?.postTime) { banner?.let { com.metrowin.launcher.notifications.NotifAlert.alert(appContext, it.key, it.postTime, it.packageName, settings) } }
     // The status bar of Android out of the way on Start; a swipe from the top edge brings it back for a moment.
     val hostView = LocalView.current
     DisposableEffect(settings.hideStatusBar || settings.metroStatusBar) {
@@ -1242,6 +1241,13 @@ fun LauncherApp(vm: LauncherViewModel) {
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) voice.open() else voice.problem(VoiceError.Permission.message)
+    }
+    // The navigation bar asks for the voice search by the intent that brings the launcher to the front.
+    val voiceAsked by vm.voiceRequests.collectAsStateWithLifecycle()
+    LaunchedEffect(voiceAsked) {
+        if (voiceAsked == 0) return@LaunchedEffect
+        voiceRequest++
+        vm.voiceRequestMet()
     }
     // Voice is asked for by a gesture, the microphone in the search box, or the "try again" of its screen.
     LaunchedEffect(voiceRequest) {
@@ -2060,6 +2066,13 @@ fun LauncherApp(vm: LauncherViewModel) {
                         place = settings.weatherCity,
                         others = settings.weatherCities.map { it to cityWeather[it.key] },
                         blocks = settings.weatherBlocks,
+                        fahrenheit = settings.weatherFahrenheit,
+                        onFahrenheit = { value -> vm.updateSettings { it.copy(weatherFahrenheit = value) } },
+                        onSearch = vm::searchPlaces,
+                        onChoosePlace = vm::choosePlace,
+                        onFollow = vm::followPlace,
+                        onUnfollow = vm::unfollowCity,
+                        onUseLocation = vm::useMyLocation,
                         onRefresh = { vm.refreshWeather(force = true) },
                         onChooseCity = {
                             weatherOpen = false
@@ -2189,9 +2202,6 @@ fun LauncherApp(vm: LauncherViewModel) {
                     ) }
                 }
 
-                // A call that is on: the way back to its screen, whatever was closed since.
-                if (!tutorialVisible && !lockPreviewOpen) CallBar(Modifier.align(Alignment.TopCenter).topBarsPadding())
-
                 // The banner of a new notification, while the launcher is on screen and nothing covers the top of it.
                 banner?.let { entry ->
                     if (!panel.isShown && !lockPreviewOpen && !tutorialVisible && !voice.isOpen) {
@@ -2202,7 +2212,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                                 vm.openNotification(entry)
                             },
                             onDismiss = { if (banner?.key == entry.key) banner = null },
-                            modifier = Modifier.align(Alignment.TopCenter).padding(top = callBarHeight()),
+                            modifier = Modifier.align(Alignment.TopCenter),
                             onReply = if (settings.inlineReply) { text -> vm.replyToNotification(entry, text) } else null,
                         ) }
                     }
@@ -2217,7 +2227,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                 }
 
                 // The toasts of the launcher itself (see MetroToast): the same banner, with the app's icon.
-                if (!tutorialVisible) AccentScope(settings.accentPanel) { MetroToastHost(Modifier.align(Alignment.TopCenter).padding(top = callBarHeight())) }
+                if (!tutorialVisible) AccentScope(settings.accentPanel) { MetroToastHost(Modifier.align(Alignment.TopCenter)) }
 
                 // The volume panel: over everything but the tutorial, while the launcher is on screen.
                 val volumeHud by vm.volumeHud.collectAsStateWithLifecycle()
@@ -2278,6 +2288,23 @@ fun LauncherApp(vm: LauncherViewModel) {
 
                 var safeNotice by rememberSaveable { mutableStateOf(com.metrowin.launcher.data.SafeStart.on) }
                 if (safeNotice) SafeStartDialog { safeNotice = false }
+                val askMini by vm.askMini.collectAsStateWithLifecycle()
+                askMini?.let { id ->
+                    val appContext = androidx.compose.ui.platform.LocalContext.current
+                    val name = com.metrowin.launcher.data.MetroCatalog.apps.firstOrNull { it.id == id }?.let { stringResource(it.label) }.orEmpty()
+                    com.metrowin.launcher.ui.mini.MiniLeaveDialog(
+                        name,
+                        onClose = { remember ->
+                            vm.askMini.value = null
+                            if (remember) com.metrowin.launcher.recents.RecentsOptions.rememberLeave(appContext, true)
+                            com.metrowin.launcher.recents.OpenMiniApps.close(id, context = appContext)
+                        },
+                        onKeep = { remember ->
+                            vm.askMini.value = null
+                            if (remember) com.metrowin.launcher.recents.RecentsOptions.rememberLeave(appContext, false)
+                        },
+                    )
+                }
                 val newsOnScreen = whatsNew && !safeNotice && !tutorialVisible && !lookOpen
                 if (lookOpen && !safeNotice) com.metrowin.launcher.ui.FirstLookDialog { look -> vm.chooseLook(look); lookOpen = false }
                 if (newsOnScreen) com.metrowin.launcher.ui.WhatsNewDialog(about.versionName) {

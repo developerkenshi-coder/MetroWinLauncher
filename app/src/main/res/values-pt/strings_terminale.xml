@@ -3,12 +3,12 @@
     <!-- Shizuku Terminal: options, safety, history, charts, apps tools -->
     <string name="tm_o_readonly">Modo somente leitura</string>
     <string name="tm_o_readonly_h">O Terminal só executa comandos que leem; Apps e Sistema não alteram nada.</string>
-    <string name="tm_o_lock">Pedir o bloqueio de ecrã</string>
-    <string name="tm_o_lock_h">Terminal e Apps ficam fechados até confirmares o PIN, padrão, palavra-passe ou impressão digital do telemóvel.</string>
+    <string name="tm_o_lock">Pedir o bloqueio de tela</string>
+    <string name="tm_o_lock_h">Terminal e Apps ficam fechados até confirmares o PIN, padrão, palavra-passe ou impressão digital do telefone.</string>
     <string name="tm_o_long">Comandos longos</string>
     <string name="tm_o_long_h">O Terminal espera um comando até 5 minutos (caso contrário, 20 segundos).</string>
     <string name="tm_o_keep_history">Lembrar o histórico de comandos</string>
-    <string name="tm_o_keep_history_h">Guarda no telemóvel os comandos executados, para os recuperar. Um comando pode conter um segredo.</string>
+    <string name="tm_o_keep_history_h">Guarda no telefone os comandos executados, para os recuperar. Um comando pode conter um segredo.</string>
     <string name="tm_o_processes">Processos mais ativos no Monitor</string>
     <string name="tm_o_processes_h">Acrescenta os processos que mais usam o processador. Gasta alguma bateria com o Monitor aberto.</string>
     <string name="tm_o_advanced">Permissões e cópia do APK em Apps</string>
@@ -44,10 +44,10 @@
     <string name="tm_default">Predefinido</string>
     <string name="tm_failed">falhou</string>
     <string name="tm_font_sample">Texto de teste 123</string>
-    <string name="tm_font_confirm">Um tipo de letra muito grande ou muito pequeno pode dificultar a leitura do ecrã. Aplicar?</string>
+    <string name="tm_font_confirm">Um tipo de letra muito grande ou muito pequeno pode dificultar a leitura da tela. Aplicar?</string>
     <string name="tm_end_noshizuku">O Shizuku não está disponível: inicia-o e permite o launcher.</string>
     <string name="tm_end_timeout">Interrompido: demorou mais de %1$d s.</string>
-    <string name="tm_end_stopped">Parado por ti.</string>
+    <string name="tm_end_stopped">Parado por você.</string>
     <string name="tm_blocked_readonly">Bloqueado: o modo somente leitura só executa comandos que leem.</string>
     <string name="tm_readonly_on">Modo somente leitura ativo: daqui não se pode alterar nada.</string>
     <string name="tm_empty">Ainda sem saída. Escreve um comando abaixo.</string>
@@ -75,7 +75,7 @@
     <string name="tm_apk_done">copiado para</string>
     <string name="tm_apk_failed">não foi possível copiar o APK</string>
     <string name="tm_lock_title">Terminal Shizuku</string>
-    <string name="tm_locked">Esta página está bloqueada. Confirma o bloqueio de ecrã para abrir Terminal e Apps.</string>
+    <string name="tm_locked">Esta página está bloqueada. Confirma o bloqueio de tela para abrir Terminal e Apps.</string>
     <string name="tm_unlock">Desbloquear</string>
     <string name="tm_light_ready">Shizuku pronto</string>
     <string name="tm_light_not_allowed">Shizuku ativo, launcher não permitido</string>

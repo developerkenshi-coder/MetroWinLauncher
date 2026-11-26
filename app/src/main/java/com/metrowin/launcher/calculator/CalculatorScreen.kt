@@ -1,5 +1,6 @@
 package com.metrowin.launcher.calculator
 
+import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.actioncenter.MetroToast
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -159,10 +160,10 @@ private fun ColumnScope.CalculatorBody(session: CalcSession, options: CalcOption
     val copied = stringResource(R.string.calc_copied)
     val nothing = stringResource(R.string.calc_paste_none)
     val menu = buildList {
-        add(AppBarItem("⚙", stringResource(R.string.calc_menu_options)) { showOptions = true })
+        add(AppBarItem(Mark.Gear, stringResource(R.string.calc_menu_options)) { showOptions = true })
         if (clipboard) {
             add(AppBarItem("⧉", stringResource(R.string.calc_menu_copy)) { copyText(context, currentValueText(view), copied) })
-            add(AppBarItem("⎘", stringResource(R.string.calc_menu_paste)) {
+            add(AppBarItem(Mark.Copy, stringResource(R.string.calc_menu_paste)) {
                 val text = readClipboard(context)
                 if (CalcSession.pasteable(text) == null) MetroToast.show(context, nothing) else act { paste(text) }
             })
@@ -505,7 +506,7 @@ private fun HistoryPage(view: CalcSession.View, options: CalcOptions, act: (Calc
                 }
             }
         }
-        AppBar(listOf(AppBarItem("✕", stringResource(R.string.calc_history_clear)) { if (view.history.isNotEmpty()) confirmClear = true }), menu = menu)
+        AppBar(listOf(AppBarItem(Mark.Close, stringResource(R.string.calc_history_clear)) { if (view.history.isNotEmpty()) confirmClear = true }), menu = menu)
     }
     if (confirmClear) {
         DialogFrame(onCancel = { confirmClear = false }, title = stringResource(R.string.calc_clear_confirm)) {

@@ -1,5 +1,6 @@
 package com.metrowin.launcher.mail
 
+import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.isWide
 import androidx.compose.foundation.layout.PaddingValues
 import com.metrowin.launcher.ui.mini.MiniFrame
@@ -485,27 +486,27 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
             val ids = picked
             AppBar(
                 listOf(
-                    AppBarItem("✕", stringResource(R.string.mail_delete)) { picked = emptySet(); deleteIds(ids.toList()) },
-                    AppBarItem("⚑", stringResource(R.string.mail_flag)) { picked = emptySet(); setFlagged(ids.toList(), true) },
-                    AppBarItem("✉", stringResource(R.string.mail_mark_unread)) { picked = emptySet(); setUnreadIds(ids.toList()) },
-                    AppBarItem("✓", stringResource(R.string.rec_clear)) { picked = emptySet() },
+                    AppBarItem(Mark.Close, stringResource(R.string.mail_delete)) { picked = emptySet(); deleteIds(ids.toList()) },
+                    AppBarItem(Mark.FlagFill, stringResource(R.string.mail_flag)) { picked = emptySet(); setFlagged(ids.toList(), true) },
+                    AppBarItem(Mark.Mail, stringResource(R.string.mail_mark_unread)) { picked = emptySet(); setUnreadIds(ids.toList()) },
+                    AppBarItem(Mark.Close, stringResource(R.string.rec_clear)) { picked = emptySet() },
                 ),
                 menu = listOfNotNull(
-                    AppBarItem("☰", stringResource(R.string.mail_select_all)) { picked = lists[filter].orEmpty().map { it.id }.toSet() },
-                    if (look.move && hasArchive) AppBarItem("▤", stringResource(R.string.mail_archive)) { picked = emptySet(); moveIds(ids.toList(), null, "\\Archive") } else null,
+                    AppBarItem(Mark.Menu, stringResource(R.string.mail_select_all)) { picked = lists[filter].orEmpty().map { it.id }.toSet() },
+                    if (look.move && hasArchive) AppBarItem(Mark.Archive, stringResource(R.string.mail_archive)) { picked = emptySet(); moveIds(ids.toList(), null, "\\Archive") } else null,
                     if (look.move && hasSpam) AppBarItem("⊘", stringResource(R.string.mail_spam)) { picked = emptySet(); moveIds(ids.toList(), null, "\\Junk") } else null,
-                    if (look.move) AppBarItem("➜", stringResource(R.string.mail_move)) { picked = emptySet(); moving = ids.toList() } else null,
+                    if (look.move) AppBarItem(Mark.Arrow, stringResource(R.string.mail_move)) { picked = emptySet(); moving = ids.toList() } else null,
                 ),
             )
         } else {
             AppBar(
                 listOf(
-                    AppBarItem("＋", stringResource(R.string.mail_bar_new)) { openNew() },
-                    AppBarItem("↻", stringResource(R.string.mail_bar_sync)) { reload++ },
-                    AppBarItem("⌕", stringResource(R.string.mail_bar_search)) { searching = !searching; if (!searching) query = "" }.marked(searching && query.isNotBlank()),
-                    AppBarItem("☰", stringResource(R.string.mail_bar_threads)) { threads = !threads }.marked(threads),
+                    AppBarItem(Mark.Add, stringResource(R.string.mail_bar_new)) { openNew() },
+                    AppBarItem(Mark.Refresh, stringResource(R.string.mail_bar_sync)) { reload++ },
+                    AppBarItem(Mark.Search, stringResource(R.string.mail_bar_search)) { searching = !searching; if (!searching) query = "" }.marked(searching && query.isNotBlank()),
+                    AppBarItem(Mark.Menu, stringResource(R.string.mail_bar_threads)) { threads = !threads }.marked(threads),
                 ),
-                menu = listOf(AppBarItem("⚙", stringResource(R.string.mail_opt_title)) { showOptions = true }),
+                menu = listOf(AppBarItem(Mark.Gear, stringResource(R.string.mail_opt_title)) { showOptions = true }),
             )
         }
     }

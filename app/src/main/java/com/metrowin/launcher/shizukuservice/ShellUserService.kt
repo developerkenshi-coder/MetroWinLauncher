@@ -31,6 +31,12 @@ class ShellUserService : IShellService.Stub() {
         }
     }.getOrDefault(emptyList())
 
+    override fun removeTask(taskId: Int): Boolean = runCatching {
+        val service = tasks() ?: return false
+        val method = service.javaClass.methods.firstOrNull { it.name == "removeTask" && it.parameterTypes.size == 1 && it.parameterTypes[0] == Int::class.javaPrimitiveType } ?: return false
+        method.invoke(service, taskId) as? Boolean ?: false
+    }.getOrDefault(false)
+
     override fun snapshot(taskId: Int, maxWidth: Int): ByteArray = runCatching {
         val shot = takeSnapshot(taskId) ?: return ByteArray(0)
         // A placeholder that Android draws when it has no real picture (and the one for a hidden window) is not a picture of the app.

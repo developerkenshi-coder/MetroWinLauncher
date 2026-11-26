@@ -1,5 +1,15 @@
 package com.metrowin.launcher.ui.components
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
+import com.metrowin.launcher.ui.theme.onAccent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -60,66 +70,90 @@ internal const val RETRO_BUTTONS = 4
 /**
  * The application bar of Windows Phone, as the guidelines draw it: a row of round icon buttons without names and a "…" at the
  * right end. The "…" opens the bar: the names appear under the buttons and the text items (all lowercase) slide up from under
- * them. Touching it again closes it. With the minimized look ([ActionBarStyle.RetroMin]) the bar rests as a thin strip with only the "…". No gestures.
+ * them. Touching it again, or scrolling the bar up and down with a finger, opens and closes it; Back and a touch on the page close it.
+ * With the minimized look ([ActionBarStyle.RetroMin]) the bar rests as a thin strip with only the "…".
  */
 @Composable
-internal fun RetroBar(buttons: List<AppBarItem>, items: List<AppBarItem>, modifier: Modifier = Modifier) {
+internal fun RetroBar(buttons: List<AppBarItem>, items: List<AppBarItem>, modifier: Modifier = Modifier, status: String? = null, overlay: Boolean = false) {
     if (buttons.isEmpty() && items.isEmpty()) return
+    val choices = AppBarOptions.current()
+    val accentBar = choices.retroAccent && !overlay
+    val base = LocalMetroColors.current
+    val ink = if (accentBar) onAccent() else base.foreground
+    // On the accent the page's colours would not read: the bar and its menu have their own ink.
+    CompositionLocalProvider(LocalMetroColors provides if (accentBar) base.copy(foreground = ink, subtle = ink.copy(alpha = 0.7f)) else base) {
+        RetroBarBody(buttons, items, modifier, status, overlay, accentBar, ink, choices)
+    }
+}
+
+@Composable
+private fun RetroBarBody(buttons: List<AppBarItem>, items: List<AppBarItem>, modifier: Modifier, status: String?, overlay: Boolean, accentBar: Boolean, ink: Color, choices: AppBarChoices) {
     val colors = LocalMetroColors.current
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(choices.namesAlways) }
     val reduced = LocalReduceMotion.current
+    val host = LocalBarHost.current
+    BarOpen(open && !choices.namesAlways, host) { open = false }
     // Minimized: at rest only a thin strip with the "…"; open, the bar is the full one.
     val minimized = LocalActionBar.current == ActionBarStyle.RetroMin
     val collapsed = minimized && !open
-    Column(modifier.fillMaxWidth().background(retroBackground()).animateContentSize()) {
+    val scale = choices.scale / 100f
+    val stroke = (choices.stroke / 10f).dp
+    val barColor = if (accentBar) LocalAccent.current else if (overlay) colors.background.copy(alpha = OVERLAY_ALPHA) else retroBackground()
+    // A finger dragged up opens the bar, down closes it.
+    var drag by remember { mutableFloatStateOf(0f) }
+    Column(
+        modifier.fillMaxWidth().background(barColor).animateContentSize()
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { drag = 0f },
+                    onDragEnd = { if (drag < -SWIPE_PX) open = true else if (drag > SWIPE_PX && !choices.namesAlways) open = false },
+                    onVerticalDrag = { _, amount -> drag += amount },
+                )
+            },
+    ) {
         AnimatedVisibility(open && items.isNotEmpty(), enter = metroExpand, exit = metroCollapse) {
             // Five items fit without scrolling, as the guidelines ask; more of them scroll inside this height.
-            Column(Modifier.heightIn(max = MENU_ITEM * 5).verticalScroll(rememberScrollState()).testTag("retro:menu")) {
-                items.forEachIndexed { index, item ->
-                    // The entry of the common menu panel, lowercase as the bar of Windows Phone has it.
-                    MenuItem(
-                        item.label.lowercase(Locale.getDefault()), { open = false; item.onClick() }, Modifier.testTag("retro:item:$index"),
-                        color = if (item.marked) LocalAccent.current else null,
-                    )
-                }
+            Column(Modifier.heightIn(max = minOf(MENU_ITEM * 5, menuMaxHeight())).verticalScroll(rememberScrollState()).testTag("retro:menu")) {
+                // The entry of the common menu panel, lowercase as the bar of Windows Phone has it.
+                BarMenuEntries(items, retro = true) { if (!choices.namesAlways) open = false }
             }
         }
+        // The line of status (offline, 3 selected) is above the buttons, where it has the whole width.
+        status?.let { MetroText(it, size = MetroType.Caption, color = colors.subtle, maxLines = 1, modifier = Modifier.padding(start = Spacing.Large, top = Spacing.Medium).testTag("appbar:status")) }
         Row(Modifier.fillMaxWidth().padding(start = Spacing.Medium), verticalAlignment = Alignment.Top) {
-            if (!collapsed) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly) {
+            if (!collapsed) Row(Modifier.weight(1f).widthIn(max = PageMaxWidth), horizontalArrangement = Arrangement.SpaceEvenly) {
                 buttons.forEachIndexed { index, item ->
+                    val state = remember { BarPress() }.also { it.item = item }
                     // Pressed, the circle fills with the colour of the text and the sign takes the colour of the bar, as on Windows Phone.
-                    var pressed by remember { mutableStateOf(false) }
-                    val sign = if (pressed) retroBackground() else colors.foreground
                     Column(
-                        Modifier.testTag("retro:button:$index").metroPress(onClick = { if (minimized) open = false; item.onClick() }, onPressedChange = { pressed = it }).padding(horizontal = Spacing.Medium).semantics { contentDescription = item.label },
+                        Modifier.weight(1f).testTag("retro:button:$index").barEntrance(index)
+                            .barPress(state, labelHidden = !open, after = { if (minimized && !choices.namesAlways) open = false })
+                            .padding(horizontal = Spacing.Small).barSemantics(item),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Box(
-                            Modifier.padding(top = (BAR_HEIGHT - BUTTON) / 2).size(BUTTON).border(2.dp, colors.foreground, CircleShape).clip(CircleShape).background(if (pressed) colors.foreground else Color.Transparent),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            item.icon?.let { MarkIcon(it, 18.dp, color = sign) } ?: MetroText(item.symbol, size = MetroType.Lead, weight = FontWeight.Normal, color = sign)
-                        }
+                        BarCircle(state, BUTTON * scale, 18.dp * scale, stroke, signOn = barColor, ink = ink, modifier = Modifier.padding(top = (BAR_HEIGHT - BUTTON * scale) / 2))
                         // The names are under the buttons only while the bar is open.
                         // They slide down from under the buttons as the bar rises.
                         AnimatedVisibility(
                             open,
                             enter = if (reduced) EnterTransition.None else slideInVertically(metroTween(260)) { -it } + expandVertically(metroTween(260)) + fadeIn(metroTween(260)),
                             exit = if (reduced) ExitTransition.None else slideOutVertically(metroTween(180, easing = Motion.Accelerate)) { -it } + shrinkVertically(metroTween(180, easing = Motion.Accelerate)) + fadeOut(metroTween(180)),
-                        ) { FontScaleAtMost(TextScaleCap.BAR) { MetroText(item.label.sentenceCase(), size = MetroType.Micro, weight = FontWeight.Normal, maxLines = 1, color = colors.foreground, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)) } }
-                        Box(Modifier.padding(bottom = if (open) 0.dp else (BAR_HEIGHT - BUTTON) / 2))
+                        ) { FontScaleAtMost(TextScaleCap.BAR) { MetroText(item.label.sentenceCase(), size = MetroType.Micro, weight = FontWeight.Normal, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = ink, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)) } }
+                        Box(Modifier.padding(bottom = if (open) 0.dp else (BAR_HEIGHT - BUTTON * scale) / 2))
                     }
                 }
             }
             val description = stringResource(if (open) R.string.edit_more_hide else R.string.edit_more_show)
+            val state = stringResource(if (open) R.string.bar_opened else R.string.bar_closed)
             Box(
                 // Collapsed, the whole strip is the touch target, the dots at its end.
                 (if (collapsed) Modifier.weight(1f).height(MIN_HEIGHT) else Modifier.size(width = 48.dp, height = BAR_HEIGHT))
-                    .testTag("retro:more").semantics { contentDescription = description }.metroPress(onClick = { open = !open }),
+                    .testTag("retro:more").semantics { contentDescription = description; stateDescription = state; liveRegion = LiveRegionMode.Polite }
+                    .metroPress(onClick = { open = !open }, onLongClick = rememberStyleCycle()),
                 contentAlignment = if (collapsed) Alignment.CenterEnd else Alignment.Center,
             ) {
                 // Three dots drawn, not typed: they do not depend on the font.
-                val dots = colors.foreground
+                val dots = ink
                 Canvas(Modifier.padding(end = if (collapsed) 12.dp else 0.dp).size(width = 24.dp, height = 6.dp)) {
                     val radius = 2.dp.toPx()
                     repeat(3) { i -> drawCircle(dots, radius, Offset(radius + i * (size.width - 2 * radius) / 2f, size.height / 2f)) }
@@ -138,3 +172,5 @@ private val BAR_HEIGHT = 56.dp
 private val MIN_HEIGHT = 32.dp
 private val BUTTON = 38.dp
 private val MENU_ITEM = 48.dp
+private const val SWIPE_PX = 40f
+private const val OVERLAY_ALPHA = 0.55f

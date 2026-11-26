@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mini_leave_ask">¿Cerrarla o dejarla abierta en segundo plano?</string>
+    <string name="mini_leave_close">Cerrar</string>
+    <string name="mini_leave_keep">Dejar abierta</string>
+    <string name="mini_leave_remember">No volver a preguntar</string>
+    <string name="rc_drive_on">Trayecto en curso</string>
+    <string name="gest_mini_ask">Preguntar antes de cerrar una mini app</string>
+    <string name="gest_mini_ask_hint">Al salir de una mini app con Atrás o Inicio, pregunta si cerrarla o dejarla abierta en segundo plano. Desactivado: hace lo que elegiste con \"No volver a preguntar\" (queda abierta si no elegiste).</string>
+    <string name="info_mini_ask">Una mini app sigue abierta en segundo plano al salir, hasta que la cierres desde las recientes. Por defecto el launcher pregunta si cerrarla o dejarla abierta, cuando las recientes del launcher no sustituyen a las de Android. \"No volver a preguntar\" guarda tu respuesta, y este interruptor vuelve a preguntar. Una app abierta por otra app, o que abre otra, sigue abierta sin preguntar, y Mapas nunca se cierra durante un trayecto.</string>
+</resources>

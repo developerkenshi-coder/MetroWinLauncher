@@ -24,15 +24,28 @@ object BackupPrefs {
     private const val MAPS = "metrowin_maps"
     private const val MAPS_SWITCH = "opt_backup_maps"
 
+    private val NAV_BOOLS = listOf(
+        "pressFill", "holdRing", "swipeApps", "swipeUp", "doubleEmpty", "twoFingers", "deadZones", "debounce", "accentGlyphs", "imeChevron", "dim", "accentLine", "batteryDot",
+        "notifDot", "callGreen", "recentsStrip", "sideBar", "gestureStrip", "kidsTwo", "holdEmpty", "carBig", "animate",
+    )
+    private val NAV_INTS = listOf("glyphScale", "stroke", "spacingLandscape", "veil", "blur", "nightFrom", "nightTo", "align")
+    private val NAV_TEXTS = listOf("holdAction", "backHold", "searchHold", "doubleStart", "perApp")
+
     private val choices = listOf(
         Key(Prefs.SHIZUKU, "buttons", Kind.Set),
         Key(Prefs.SHIZUKU, "watch", Kind.Bool),
         Key(Prefs.SHIZUKU, "history", Kind.Bool),
+        // The navigation bar over the apps: its colour, its order and every choice of it; the bar of the actions; the recent apps. Not the state of a first-run card or of a pause.
+        Key(Prefs.MAIN, "nav_bar_style", Kind.Text), Key(Prefs.MAIN, "nav_bar_tint", Kind.Bool), Key(Prefs.MAIN, "nav_order", Kind.Text),
         Key(Prefs.DATA_SENSE, "limit_mb", Kind.Long),
         Key(Prefs.DATA_SENSE, "bill_day", Kind.Int),
         // The routes kept in the map, their labels and the names of the tracks (the GPX files of the tracks are too big for the file).
         Key(MAPS, "routes", Kind.Text), Key(MAPS, "labels", Kind.Text), Key(MAPS, "track_names", Kind.Text),
-    ) + com.metrowin.launcher.fdroid.FdOption.entries.map { Key(com.metrowin.launcher.fdroid.FdStore.PREFS, "opt_" + it.key, Kind.Bool) } +
+    ) + NAV_BOOLS.map { Key(NavBarOptions.FILE, it, Kind.Bool) } + NAV_INTS.map { Key(NavBarOptions.FILE, it, Kind.Int) } + NAV_TEXTS.map { Key(NavBarOptions.FILE, it, Kind.Text) } +
+        listOf("namesAlways", "compact", "retroAccent", "hideOnScroll").map { Key("metrowin_appbar", it, Kind.Bool) } + listOf("scale", "stroke").map { Key("metrowin_appbar", it, Kind.Int) } +
+        listOf("replace", "previews").map { Key("metrowin_recents_options", it, Kind.Bool) } +
+        listOf(Key("metrowin_notif_alert", "vib", Kind.Bool)) + listOf("vibStrength", "vibLength").map { Key("metrowin_notif_alert", it, Kind.Int) } + listOf("sound", "apps").map { Key("metrowin_notif_alert", it, Kind.Text) } +
+        com.metrowin.launcher.fdroid.FdOption.entries.map { Key(com.metrowin.launcher.fdroid.FdStore.PREFS, "opt_" + it.key, Kind.Bool) } +
         // What the user keeps in F-Droid: lists, favourites, labels, notes, saved filters (F340, F380). Not the searches, the viewed apps or the log of downloads.
         listOf("lists", "favorites", "to_try", "ignored", "ratings", "labels", "label_colors", "saved", "important", "beta").map { Key(com.metrowin.launcher.fdroid.FdStore.PREFS, it, Kind.Text) }
 

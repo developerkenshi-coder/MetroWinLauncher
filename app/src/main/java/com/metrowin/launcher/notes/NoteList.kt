@@ -179,23 +179,23 @@ internal fun NoteList(
             val anyUnpinned = shown.any { it.id in picked && !it.pinned }
             AppBar(
                 listOf(
-                    AppBarItem("✕", stringResource(R.string.notes_delete_selected)) {
+                    AppBarItem(Mark.Close, stringResource(R.string.notes_delete_selected)) {
                         if (prefs.on(NotePrefs.BIN)) onBin(picked, true) else onForever(picked)
                         picked = emptySet()
                     },
                     AppBarItem(if (anyUnpinned) "★" else "☆", stringResource(if (anyUnpinned) R.string.notes_pin else R.string.notes_unpin)) { onPin(picked, anyUnpinned); picked = emptySet() },
-                    AppBarItem("↩", stringResource(R.string.notes_select_cancel)) { picked = emptySet() },
+                    AppBarItem(Mark.Undo, stringResource(R.string.notes_select_cancel)) { picked = emptySet() },
                 ),
             )
         } else {
             AppBar(
                 listOf(
-                    AppBarItem("＋", stringResource(R.string.notes_new), onNew),
-                    AppBarItem("✎", stringResource(R.string.notes_sketch), onNewSketch),
+                    AppBarItem(Mark.Add, stringResource(R.string.notes_new), onNew),
+                    AppBarItem(Mark.Edit, stringResource(R.string.notes_sketch), onNewSketch),
                 ),
                 menu = listOf(
-                    AppBarItem("⇪", stringResource(R.string.notes_backup), onBackup),
-                    AppBarItem("⇩", stringResource(R.string.notes_restore), onRestore),
+                    AppBarItem(Mark.Upload, stringResource(R.string.notes_backup), onBackup),
+                    AppBarItem(Mark.Download, stringResource(R.string.notes_restore), onRestore),
                     AppBarItem("⋯", stringResource(R.string.notes_options)) { options = true },
                 ),
             )

@@ -162,8 +162,11 @@ fun MessagesScreen(address: String?, body: String, onAddress: (String?) -> Unit,
     val conversations by produceState<List<Conversation>?>(null, allowed, refresh) {
         value = if (allowed) withContext(Dispatchers.IO) { repository.conversations() } else emptyList()
     }
-    // The names of the contacts are looked up again when the app comes back (a contact may have been added or renamed meanwhile).
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { repository.forgetNames(); refresh++ }
+    // The first resume is the start: the list is already being read. Later ones read it again; the names of the contacts are asked again
+    // only after a while or when the contacts change (a contact may have been added or renamed meanwhile).
+    var started by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (started) { repository.forgetOldNames(); refresh++ }; started = true }
+    LaunchedEffect(allowed) { if (allowed) DataChanges.flow(context, DataChanges.Source.Contacts).collect { repository.forgetNames(); refresh++ } }
     // The list follows the messages of the phone as they change, a moment after the last change.
     val live = options.on(MessagesOptions.Key.Live)
     LaunchedEffect(allowed, live) { if (allowed && live) DataChanges.flow(context, DataChanges.Source.Messages).collect { refresh++ } }
@@ -318,8 +321,8 @@ private fun ListPage(
             val deleteAsk = stringResource(R.string.messages_delete_confirm, selected.size)
             AppBar(
                 buildList {
-                    if (isDefault) add(AppBarItem("✕", delete) { askText = deleteAsk; askYes = delete; asking = { scope.launch { withContext(Dispatchers.IO) { chosen.forEach { repository.delete(it.threadId) } }; selected.clear(); onRefresh() } } })
-                    add(AppBarItem("✓", stringResource(R.string.messages_read)) { scope.launch { withContext(Dispatchers.IO) { chosen.forEach { repository.markRead(it.threadId) } }; selected.clear(); onRefresh() } })
+                    if (isDefault) add(AppBarItem(Mark.Close, delete) { askText = deleteAsk; askYes = delete; asking = { scope.launch { withContext(Dispatchers.IO) { chosen.forEach { repository.delete(it.threadId) } }; selected.clear(); onRefresh() } } })
+                    add(AppBarItem(Mark.Check, stringResource(R.string.messages_read)) { scope.launch { withContext(Dispatchers.IO) { chosen.forEach { repository.markRead(it.threadId) } }; selected.clear(); onRefresh() } })
                     if (options.on(MessagesOptions.Key.Block)) {
                         val allBlocked = chosen.all { options.isBlocked(it.address) }
                         add(AppBarItem("⊘", stringResource(if (allBlocked) R.string.messages_unblock else R.string.messages_block)) { chosen.filter { ',' !in it.address }.forEach { options.block(it.address, !allBlocked) }; selected.clear() })
@@ -329,9 +332,9 @@ private fun ListPage(
         } else {
             AppBar(
                 listOf(
-                    AppBarItem("＋", stringResource(R.string.messages_new)) { composing = !composing },
-                    AppBarItem("⌕", stringResource(R.string.messages_search)) { searching = !searching; if (!searching) query = "" },
-                    AppBarItem("↻", stringResource(R.string.messages_refresh), onRefresh),
+                    AppBarItem(Mark.Add, stringResource(R.string.messages_new)) { composing = !composing },
+                    AppBarItem(Mark.Search, stringResource(R.string.messages_search)) { searching = !searching; if (!searching) query = "" },
+                    AppBarItem(Mark.Refresh, stringResource(R.string.messages_refresh), onRefresh),
                 ),
                 menu = menuItems,
             )
@@ -553,7 +556,7 @@ private fun ThreadPage(
                 if (!classic) MetroButton(stringResource(R.string.messages_send), Modifier.padding(start = 8.dp).testTag("messages:send"), onClick = ::send)
             }
             // In Windows Phone sending is a button of the application bar, an arrow.
-            if (classic) AppBar(listOf(AppBarItem("→", stringResource(R.string.messages_send), ::send).icon(Mark.Arrow)), menu = menuItems)
+            if (classic) AppBar(listOf(AppBarItem(Mark.Arrow, stringResource(R.string.messages_send), ::send).icon(Mark.Arrow)), menu = menuItems)
         }
     }
     viewing?.let { PictureViewer(it, repository) { viewing = null } }

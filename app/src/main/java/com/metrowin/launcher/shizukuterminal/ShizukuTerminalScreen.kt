@@ -1,5 +1,6 @@
 package com.metrowin.launcher.shizukuterminal
 
+import com.metrowin.launcher.ui.components.Mark
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.ClipData
@@ -137,15 +138,15 @@ fun ShizukuTerminalScreen(startPage: Int = 0) {
         val onTerminal = pager.currentPage == 4 && !closed
         AppBar(
             buildList {
-                add(AppBarItem("↻", stringResource(R.string.messages_refresh)) { state = ShizukuState.read(context); refresh++ })
+                add(AppBarItem(Mark.Refresh, stringResource(R.string.messages_refresh)) { state = ShizukuState.read(context); refresh++ })
                 if (pager.currentPage == 1) add(AppBarItem("⧉", stringResource(R.string.st_copy)) { copyText(context, copy()) })
                 if (onTerminal) add(AppBarItem("⧉", stringResource(R.string.st_copy)) { copyText(context, session.tab.text()) })
             },
             menu = buildList {
-                add(AppBarItem("☰", stringResource(R.string.tm_options)) { optionsOpen = true })
+                add(AppBarItem(Mark.Menu, stringResource(R.string.tm_options)) { optionsOpen = true })
                 if (onTerminal) {
-                    add(AppBarItem("↺", stringResource(R.string.tm_history)) { session.historyOpen = true })
-                    add(AppBarItem("↗", stringResource(R.string.tm_export)) { shareText(context, session.tab.text() + "\n" + session.history.joinToString("\n") { "# $it" }) })
+                    add(AppBarItem(Mark.Refresh, stringResource(R.string.tm_history)) { session.historyOpen = true })
+                    add(AppBarItem(Mark.Open, stringResource(R.string.tm_export)) { shareText(context, session.tab.text() + "\n" + session.history.joinToString("\n") { "# $it" }) })
                 }
             },
         )

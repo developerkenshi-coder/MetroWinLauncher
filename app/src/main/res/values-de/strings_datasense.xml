@@ -28,7 +28,7 @@
     <string name="dsx_saver_off">aus</string>
     <string name="dsx_saver_exempt">an, diese App ist ausgenommen</string>
     <string name="dsx_day_invalid">Der Tag muss eine Zahl von 1 bis 28 sein.</string>
-    <string name="dsx_limit_invalid">Schreiben Sie eine Zahl, z. B. 5, 500 MB oder 2 GiB.</string>
+    <string name="dsx_limit_invalid">Schreibe eine Zahl, z. B. 5, 500 MB oder 2 GiB.</string>
     <string name="dsx_limit_hint">Limit: 5, 500 MB oder 2 GiB (GB ohne Einheit, 0 für keins)</string>
     <string name="dsx_alert_pct_hint">Warnen bei (% des Limits, 50–99)</string>
     <string name="dsx_alert_pct_invalid">Der Anteil muss eine Zahl von 50 bis 99 sein.</string>
@@ -40,8 +40,8 @@
     <string name="dsx_no_mobile_old">Mobile Daten pro App brauchen Android 10 oder neuer: davor wird nur WLAN gezählt.</string>
     <string name="dsx_hotspot_included">Die mobilen Daten enthalten %1$s vom Hotspot.</string>
     <string name="dsx_need_why">Android führt Buch über Datenverbrauch, Bildschirmzeit und App-Größen. Der Launcher liest sie nur auf diesem Telefon: nichts verlässt es.</string>
-    <string name="dsx_step1">1  Tippen Sie auf die Taste: ein Android-Bildschirm öffnet sich</string>
-    <string name="dsx_step2">2  Wählen Sie MetroWin</string>
+    <string name="dsx_step1">1 Tippe auf die Taste: ein Android-Bildschirm öffnet sich</string>
+    <string name="dsx_step2">2 Wähle MetroWin</string>
     <string name="dsx_step3">3  Schalter einschalten und zurückkehren</string>
     <string name="dsx_sizes_need">Die Größe jeder App braucht den Nutzungszugriff.</string>
     <string name="dsx_share_desc">WLAN %1$d %%, mobil %2$d %%</string>
@@ -57,7 +57,7 @@
     <string name="dsx_trend_same">wie im Zeitraum davor</string>
     <string name="dsx_projection">In diesem Tempo: %1$s am Ende des Zyklus</string>
     <string name="dsx_projection_over">Das wäre über dem Limit.</string>
-    <string name="dsx_unusual">Ungewöhnlich: heute %1$s mobile Daten, das %2$d-Fache Ihres Tagesdurchschnitts.</string>
+    <string name="dsx_unusual">Ungewöhnlich: heute %1$s mobile Daten, das %2$d-Fache deines Tagesdurchschnitts.</string>
     <string name="dsx_compare">im Vergleich zum Zeitraum davor</string>
     <string name="dsx_compare_now">dieser Zeitraum: %1$s</string>
     <string name="dsx_compare_before">der Zeitraum davor: %1$s</string>
@@ -66,10 +66,10 @@
     <string name="dsx_hours_desc">Wärmekarte der letzten 7 Tage pro Stunde. Die aktivste Stunde ist %1$d:00 Uhr.</string>
     <string name="dsx_flow">wer was nutzt</string>
     <string name="dsx_flow_desc">Datenfluss von den Apps zu WLAN und mobil. Die größte App ist %1$s.</string>
-    <string name="dsx_time_note">Die Bildschirmzeit kann von Digital Wellbeing abweichen; der Launcher selbst ist ausgenommen, außer Sie ändern das in den Optionen.</string>
+    <string name="dsx_time_note">Die Bildschirmzeit kann von Digital Wellbeing abweichen; der Launcher selbst ist ausgenommen, außer du änderst das in den Optionen.</string>
     <string name="dsx_donut_desc">Speicher belegt: %1$d %%</string>
     <string name="dsx_free_up">Speicher freigeben</string>
-    <string name="dsx_app_info_hint">Tippen Sie auf eine App, um ihre Android-Seite zu öffnen und den Cache zu leeren.</string>
+    <string name="dsx_app_info_hint">Tippe auf eine App, um ihre Android-Seite zu öffnen und den Cache zu leeren.</string>
     <string name="dsx_treemap">wohin der Platz geht</string>
     <string name="dsx_free_trend">freier Speicher im Zeitverlauf</string>
     <string name="dsx_free_trend_wait">Der freie Speicher wird einmal täglich notiert: die Linie erscheint nach zwei Tagen.</string>
@@ -91,7 +91,7 @@
     <string name="dsx_opt_wide">Zwei Spalten auf breitem Bildschirm</string>
     <string name="dsx_opt_trends">Trends, Prognose und ungewöhnliche Nutzung</string>
     <string name="dsx_opt_tools">Suche und Netzfilter für Apps</string>
-    <string name="dsx_opt_cleanup">Verknüpfungen zum Speicherfreigeben</string>
+    <string name="dsx_opt_cleanup">Verknüpfungen zum Speicher freigeben</string>
     <string name="dsx_opt_hide">Launcher aus der Bildschirmzeit ausnehmen</string>
     <string name="dsx_opt_live">Live-Messung von Akku und Netz (braucht etwas Akku)</string>
     <string name="dsx_opt_history">Eigenen Verlauf von Nutzung, Speicher und Akku führen, nur auf diesem Telefon</string>

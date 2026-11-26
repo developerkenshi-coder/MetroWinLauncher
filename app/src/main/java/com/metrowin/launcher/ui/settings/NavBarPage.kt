@@ -18,8 +18,11 @@ fun NavBarPage(env: SettingsEnv) {
     val store = androidx.compose.runtime.remember { com.metrowin.launcher.data.SettingsStore.of(context) }
     var style by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(store.navBarStyle()) }
     var tint by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(store.navBarTintOn()) }
+    var askLeave by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.metrowin.launcher.recents.RecentsOptions.askOnLeave(context)) }
+    var replaceRecents by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.metrowin.launcher.recents.RecentsOptions.replaceSystem(context)) }
     SettingsPage {
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            NavFirstRun(settings.metroNavBar && env.lockServiceEnabled)
             ToggleSetting(
                 label = stringResource(R.string.gest_navbar),
                 checked = settings.metroNavBar && env.lockServiceEnabled,
@@ -75,6 +78,23 @@ fun NavBarPage(env: SettingsEnv) {
                 canIncrement = settings.navHoldMs < com.metrowin.launcher.data.LauncherSettings.NAV_HOLD_MAX_MS,
                 hint = stringResource(R.string.gest_navbar_hold_hint), tag = "gestures:navbarhold", id = "gest.navbarhold",
             )
+            ToggleSetting(
+                label = stringResource(R.string.gest_recents_replace),
+                checked = replaceRecents && env.lockServiceEnabled,
+                onChange = { value ->
+                    replaceRecents = value
+                    com.metrowin.launcher.recents.RecentsOptions.setReplaceSystem(context, value)
+                    if (value && !env.lockServiceEnabled) env.onOpenAccessibilitySettings()
+                },
+                hint = stringResource(R.string.gest_recents_replace_hint), tag = "gestures:recentsreplace", id = "gest.recentsreplace",
+            )
+            ToggleSetting(
+                label = stringResource(R.string.gest_mini_ask),
+                checked = askLeave,
+                onChange = { value -> askLeave = value; com.metrowin.launcher.recents.RecentsOptions.setAskOnLeave(context, value) },
+                hint = stringResource(R.string.gest_mini_ask_hint), tag = "gestures:miniask", id = "gest.miniask",
+            )
+            NavBarMoreSettings(env)
         }
     }
 }

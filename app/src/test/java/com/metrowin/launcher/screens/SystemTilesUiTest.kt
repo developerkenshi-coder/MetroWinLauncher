@@ -126,9 +126,11 @@ class SystemTilesUiTest : ScreenshotBase() {
         advance(300)
         capture("weather_details")
         compose.onNodeWithTag("weather:details").assertExists()
-        compose.onAllNodesWithText("feels like").assertCountEquals(1)
+        compose.onAllNodesWithText("feels like 10° · high 14° · low 7°").assertCountEquals(1)
         compose.onAllNodesWithText("14 km/h").assertCountEquals(1)
         compose.onAllNodesWithText("71%").assertCountEquals(1)
+        compose.onAllNodesWithText("3 · Moderate").assertCountEquals(1)
+        openTab("days")
         compose.onAllNodesWithText("Rain · rain 85%").assertCountEquals(1)
     }
 

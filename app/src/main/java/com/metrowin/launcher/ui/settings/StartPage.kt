@@ -257,6 +257,7 @@ fun StartBarsPage(env: SettingsEnv) {
             tag = "start:actionbar",
             id = "start.actionbar",
         )
+        BarOptionsSettings(settings.actionBar)
     }
 }
 

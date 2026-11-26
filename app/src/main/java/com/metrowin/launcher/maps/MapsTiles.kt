@@ -53,11 +53,14 @@ enum class MapStyle(val id: String, @param:StringRes val label: Int, val credit:
         get() = when (this) {
             Standard, Metro, Dark -> TileSourceFactory.MAPNIK
             Cycle -> XYTileSource("CyclOSM", 0, 20, 256, ".png", arrayOf("https://a.tile-cyclosm.openstreetmap.fr/cyclosm/", "https://b.tile-cyclosm.openstreetmap.fr/cyclosm/", "https://c.tile-cyclosm.openstreetmap.fr/cyclosm/"))
-            Transport -> TileSourceFactory.PUBLIC_TRANSPORT
+            Transport -> TRANSPORT
             Topo -> TileSourceFactory.OpenTopo
         }
 
     companion object {
+        /** The ÖPNVKarte of MeMoMaps: the address osmdroid ships (openptmap.org) no longer answers. */
+        private val TRANSPORT = XYTileSource("OePNVKarte", 0, 18, 256, ".png", arrayOf("https://tileserver.memomaps.de/tilegen/"))
+
         fun of(id: String) = entries.firstOrNull { it.id == id } ?: Standard
     }
 }

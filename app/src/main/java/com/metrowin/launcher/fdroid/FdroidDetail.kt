@@ -1,5 +1,6 @@
 package com.metrowin.launcher.fdroid
 
+import com.metrowin.launcher.ui.components.Mark
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -402,7 +403,7 @@ fun FdAppPage(
         // "Open in F-Droid" only when the official client is on the phone (F185).
         val official = remember(id) { listOf("org.fdroid.fdroid", "org.fdroid.basic").firstOrNull { FdInstall.installed(context, it) != null } }
         AppBar(
-            listOf(AppBarItem(if (id in ui.favorites) "♥" else "♡", stringResource(if (id in ui.favorites) R.string.fd_fav_del else R.string.fd_fav_add)) { onFavorite() }, AppBarItem("←", stringResource(R.string.fd_close)) { onBack() }),
+            listOf(AppBarItem(if (id in ui.favorites) "♥" else "♡", stringResource(if (id in ui.favorites) R.string.fd_fav_del else R.string.fd_fav_add)) { onFavorite() }, AppBarItem(Mark.Back, stringResource(R.string.fd_close)) { onBack() }),
             menu = listOfNotNull(
                 official?.let { pkg -> AppBarItem("", stringResource(R.string.fd_open_official)) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://f-droid.org/packages/$id/")).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } },
                 AppBarItem("", stringResource(R.string.fd_copy_id)) { copyText(context, id) },

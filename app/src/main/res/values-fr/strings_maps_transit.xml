@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the filters of public transport in Maps: more kinds of vehicle, and the company of the trips. -->
+<resources>
+    <string name="mp5_m_ferry">Ferry</string>
+    <string name="mp5_m_coach">Autocar</string>
+    <string name="mp5_m_cable">Téléphérique</string>
+    <string name="mp_company_all">Toutes les compagnies</string>
+    <string name="mp_company_none">Aucun trajet avec cette compagnie. Essayez une autre heure ou une autre compagnie.</string>
+    <string name="mp14_opt_stops">Arrêts sur la carte</string>
+    <string name="mp14_stops_toggle">Afficher ou masquer les arrêts</string>
+    <string name="mp14_stops_search">Chercher les arrêts proches</string>
+    <string name="mp14_stops_zoom">Zoomez pour voir les arrêts.</string>
+    <string name="mp14_stops_failed">Impossible de charger les arrêts.</string>
+    <string name="mp14_opt_sheet">Carte "Arrêt ici" dans Explorer</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.metrowin.launcher.news
 
+import com.metrowin.launcher.ui.components.Mark
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import android.content.Intent
@@ -224,21 +225,21 @@ fun NewsScreen() {
         val current = pages.getOrNull(pager.currentPage)
         AppBar(
             listOf(
-                AppBarItem("↻", stringResource(R.string.messages_refresh)) { refresh++ },
-                AppBarItem("★", stringResource(R.string.nws_tile)) {
+                AppBarItem(Mark.Refresh, stringResource(R.string.messages_refresh)) { refresh++ },
+                AppBarItem(Mark.StarFill, stringResource(R.string.nws_tile)) {
                     list.firstOrNull { it.id == current?.id }?.let {
                         hub.tileSource = it.id
                         tile = it.id
                         MetroToast.show(context, context.getString(R.string.nws_tile_set, it.name))
                     }
                 }.marked(current != null && current.id == tile),
-                AppBarItem("⚙", stringResource(R.string.nws_sources)) { dialog = NewsDialog.Sources },
+                AppBarItem(Mark.Gear, stringResource(R.string.nws_sources)) { dialog = NewsDialog.Sources },
             ),
             menu = listOf(
                 AppBarItem("≡", stringResource(R.string.nws_options)) { dialog = NewsDialog.Options },
-                AppBarItem("⌕", stringResource(R.string.nws_search)) { query = if (query == null) "" else null },
-                AppBarItem("⇧", stringResource(R.string.nws_export)) { exporter.launch("metrowin-news.opml") },
-                AppBarItem("⇩", stringResource(R.string.nws_import)) { importer.launch(arrayOf("*/*")) },
+                AppBarItem(Mark.Search, stringResource(R.string.nws_search)) { query = if (query == null) "" else null },
+                AppBarItem(Mark.Upload, stringResource(R.string.nws_export)) { exporter.launch("metrowin-news.opml") },
+                AppBarItem(Mark.Download, stringResource(R.string.nws_import)) { importer.launch(arrayOf("*/*")) },
             ),
         )
     }

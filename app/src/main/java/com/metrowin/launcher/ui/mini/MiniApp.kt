@@ -40,6 +40,7 @@ import com.metrowin.launcher.ui.components.LocalAppTitle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import com.metrowin.launcher.data.LauncherSettings
@@ -55,6 +56,24 @@ import com.metrowin.launcher.ui.theme.pageIsLight
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.testTag
+import com.metrowin.launcher.ui.components.AppBarOptions
+import com.metrowin.launcher.ui.components.BarHost
+import com.metrowin.launcher.ui.components.LocalBarHost
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.metrowin.launcher.ui.anim.rememberMetroHaptics
 import androidx.compose.ui.unit.dp
@@ -83,6 +102,17 @@ abstract class MiniActivity : ComponentActivity() {
 
     private val turn by lazy { PageTurn(intent.getBooleanExtra(PageTurn.EXTRA, false)) }
 
+    /** The question "close it or keep it open" is on screen (see [MiniLeave]). */
+    private var askLeave by mutableStateOf(false)
+
+    /** This app started another one (or an app of the phone) and stays open under it: leaving is no "leave". */
+    private var handover = false
+
+    /** The page was turned away to leave it open in the background: it faces the screen again when it comes back. */
+    private var parked = false
+
+    private val fromLauncher get() = intent.hasExtra(PageTurn.EXTRA)
+
     /** The settings in use; read again at each start, and whenever they are saved while this app is on screen (the launcher is in this process). */
     private var settings by mutableStateOf(LauncherSettings())
     private val settingsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> settings = SettingsStore.of(this).load() }
@@ -105,7 +135,11 @@ abstract class MiniActivity : ComponentActivity() {
         setContent {
             // An app the user gave its own accent (Settings, Theme) opens in it; the others follow the theme.
             val own = MiniApps.activities.entries.firstOrNull { it.value == javaClass }?.key?.let { settings.miniAccents[it] }?.let { MetroAccents[it] }
-            OverlayTheme(settings, remember { IconLoader(applicationContext) }, own) {
+            // The look of the bar this app chose for itself (a long press on its "…"), if any, over the one of the launcher.
+            val miniId = remember { com.metrowin.launcher.recents.OpenMiniApps.idOf(javaClass) }
+            val styleTick = AppBarOptions.styleTick
+            val effective = remember(settings, miniId, styleTick) { AppBarOptions.styleFor(this@MiniActivity, miniId)?.let { settings.copy(actionBar = it) } ?: settings }
+            OverlayTheme(effective, remember { IconLoader(applicationContext) }, own) {
                 // Light page: dark icons in the bars. The page knows its real color up there (look, accent, wallpaper), so this follows it.
                 val light = pageIsLight(LocalStyle.current.kind, LocalMetroColors.current, LocalAccent.current, LocalOled.current)
                 val accent = LocalAccent.current.toArgb() or 0xFF000000.toInt()
@@ -130,18 +164,28 @@ abstract class MiniActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalMetroStatusBar provides if (ownBar) metroStatusBarHeight() else 0.dp,
                     LocalAppTitle provides title.toString(),
+                    com.metrowin.launcher.ui.components.LocalAppBarId provides miniId,
                     LocalHapticFeedback provides rememberMetroHaptics(settings.tapHaptics, settings.vibrationStrength),
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        TurnPage(turn, onBack = ::finish) {
+                        TurnPage(turn, onBack = ::leave) {
+                            BackHandler(onBack = ::leave)
                             // Two fingers up or down close the app and go back to Start (the gesture of Start's own two-finger actions; off by default).
-                            Box(Modifier.twoFingerSwipe(settings.miniHomeSwipe, swipe, onDown = ::finish, onUp = ::finish).rotateOnTurn()) { Content() }
+                            Box(Modifier.twoFingerSwipe(settings.miniHomeSwipe, swipe, onDown = ::leave, onUp = ::leave).rotateOnTurn()) { Content() }
                         }
                         if (ownBar) MiniStatusBar(settings, Modifier.align(Alignment.TopStart))
+                        if (askLeave) MiniLeaveDialog(title.toString(), onClose = { answered(true, it) }, onKeep = { answered(false, it) })
                     }
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        handover = false
+        if (parked) { parked = false; turn.face(lifecycleScope, animated = false) }
+        com.metrowin.launcher.recents.OpenMiniApps.resumed(this)
     }
 
     override fun onStart() {
@@ -151,6 +195,7 @@ abstract class MiniActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing) com.metrowin.launcher.recents.OpenMiniApps.gone(this)
         // The close sound is short but is played as the window goes: give it the time before the pool is let go.
         sounds?.let { player -> android.os.Handler(mainLooper).postDelayed({ player.release() }, SOUND_TAIL_MS) }
         super.onDestroy()
@@ -159,6 +204,49 @@ abstract class MiniActivity : ComponentActivity() {
     override fun onStop() {
         Prefs.main(this).unregisterOnSharedPreferenceChangeListener(settingsListener)
         super.onStop()
+    }
+
+    /**
+     * Back, or the two-finger swipe: the app is not closed. It stays open in the background unless the user is asked (see [MiniLeave]); only a
+     * screen that is not a mini app of [MiniApps] (the recent apps, the power menu) simply ends.
+     */
+    internal fun leave() {
+        val id = com.metrowin.launcher.recents.OpenMiniApps.idOf(javaClass) ?: return finish()
+        when (MiniLeave.decide(this, id, fromLauncher)) {
+            MiniLeave.Action.Ask -> { askLeave = true; turn.face(lifecycleScope, animated = true) }
+            MiniLeave.Action.Close -> finish()
+            MiniLeave.Action.Keep -> keepOpen()
+        }
+    }
+
+    private fun answered(close: Boolean, remember: Boolean) {
+        askLeave = false
+        if (remember) com.metrowin.launcher.recents.RecentsOptions.rememberLeave(this, close)
+        if (close) finish() else keepOpen()
+    }
+
+    /** To Start (or to the app that opened this one) with this app left open; its card in the recent apps closes it. */
+    private fun keepOpen() {
+        parked = true
+        if (fromLauncher && isTaskRoot) returnToLauncher(true) else moveTaskToBack(true)
+    }
+
+    // The user went to Start or to another app by himself: Start asks about it (see MainActivity). Not when this app started the other one.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!handover && fromLauncher && !isFinishing) com.metrowin.launcher.recents.OpenMiniApps.idOf(javaClass)?.let { com.metrowin.launcher.recents.OpenMiniApps.leftNow(it) }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        handover = true
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    /** The cross of the recent apps: the app ends without the page turn, the sound or a trip back to Start (the recent apps are in front, not this app). */
+    fun endQuietly() {
+        closeSounded = true
+        super.finish()
     }
 
     /** With the original animation the page turns away first, and the window closes without its own animation. */
@@ -187,12 +275,36 @@ fun MiniFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // shortcut: this frame adds only what "wide" says, because the screens have their own 24 dp inside; they move to miniPageSide(24.dp) one by one.
-    Column(
-        modifier.fillMaxSize().backdrop().topBarsPadding().then(if (LocalBottomBarsPadded.current) Modifier.navigationSidesPadding() else Modifier.navigationBarsPaddingWithButtons()).then(if (ime) Modifier.imePadding() else Modifier)
-            .cutoutSidesPadding().centeredContent(if (panes) PageMaxWidthPanes else PageMaxWidth).padding(horizontal = pageSide(0.dp)).padding(contentPadding),
-        verticalArrangement = verticalArrangement,
-        content = content,
-    )
+    // The bar of the screen (if it has one) tells the frame when it is open, so that a touch on the page closes it, and a list scrolled down takes it away.
+    val host = remember { BarHost() }
+    val choices = AppBarOptions.current()
+    var top by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    Box(
+        Modifier.then(modifier).fillMaxSize().backdrop().onGloballyPositioned { top = it.positionInWindow().y }
+            .then(if (choices.hideOnScroll) Modifier.nestedScroll(host.connection) else Modifier)
+            .onPreviewKeyEvent { event ->
+                val letter = event.key.nativeKeyCode.let { android.view.KeyEvent.keyCodeToString(it).removePrefix("KEYCODE_") }.singleOrNull()
+                val action = if ((event.isCtrlPressed || event.isMetaPressed) && event.type == KeyEventType.KeyDown && letter != null) host.shortcuts[letter] else null
+                action?.invoke() != null
+            },
+    ) {
+        CompositionLocalProvider(LocalBarHost provides host) {
+            Column(
+                Modifier.fillMaxSize().topBarsPadding().then(if (LocalBottomBarsPadded.current) Modifier.navigationSidesPadding() else Modifier.navigationBarsPaddingWithButtons()).then(if (ime) Modifier.imePadding() else Modifier)
+                    .cutoutSidesPadding().centeredContent(if (panes) PageMaxWidthPanes else PageMaxWidth).padding(horizontal = pageSide(0.dp)).padding(contentPadding),
+                verticalArrangement = verticalArrangement,
+                content = content,
+            )
+        }
+        if (host.open) {
+            // A touch above the bar closes it and does nothing else (the bar itself is below this and stays touchable).
+            Box(
+                Modifier.fillMaxWidth().height(with(density) { (host.barTop - top).coerceAtLeast(0f).toDp() }).testTag("appbar:scrim")
+                    .pointerInput(Unit) { detectTapGestures { host.close?.invoke() } },
+            )
+        }
+    }
 }
 
 /** The status bar of Windows Phone over the top of a mini app (the pages start under it, see `LocalMetroStatusBar`). */

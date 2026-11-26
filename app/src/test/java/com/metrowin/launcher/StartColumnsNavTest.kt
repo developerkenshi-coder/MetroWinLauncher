@@ -65,7 +65,7 @@ class StartColumnsNavTest {
     fun theOrderOfTheButtonsIsKeptAndABadOneGoesBackToTheDefault() {
         assertEquals("012", NavButtons.DEFAULT)
         assertEquals("120", NavButtons.orDefault("120"))
-        for (bad in listOf("", "00x", "0123", "011", "12", null)) assertEquals(bad, "012", NavButtons.orDefault(bad))
+        for (bad in listOf("", "00x", "01234", "011", "1", null)) assertEquals(bad, "012", NavButtons.orDefault(bad))
         assertTrue(NavButtons.valid("210"))
         assertFalse(NavButtons.valid(null))
     }

@@ -87,6 +87,9 @@ object ShizukuButtons {
         ShizukuWatch.attach(context)
     }
 
+    /** The context the buttons were set up with (the launcher's), for what has no service to ask; null before the launcher started. */
+    fun context(): Context? = appContext
+
     /** Presses [action] through Shizuku if the user chose that; true when it was sent (the gesture of the recent apps and the screenshot use this). */
     fun pressIfChosen(action: QuickAction): Boolean {
         val context = appContext ?: return false

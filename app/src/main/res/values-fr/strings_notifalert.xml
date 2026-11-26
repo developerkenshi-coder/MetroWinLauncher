@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_vib">Vibration des notifications</string>
+    <string name="ac_vib_hint">Metro vibre à l\'arrivée d\'une notification, à la place de la vibration d\'Android. Nécessite les sons Metro.</string>
+    <string name="ac_vib_strength">Intensité de la vibration</string>
+    <string name="ac_vib_length">Durée de la vibration</string>
+    <string name="ac_level_low">Faible</string>
+    <string name="ac_level_medium">Moyenne</string>
+    <string name="ac_level_high">Forte</string>
+    <string name="ac_length_short">Courte</string>
+    <string name="ac_length_long">Longue</string>
+    <string name="ac_sound_pick">Son des notifications : %1$s</string>
+    <string name="ac_sound_metro">Tonalité Metro</string>
+    <string name="ac_sound_none">Aucun</string>
+    <string name="ac_sound_hint">Le son que Metro joue à l\'arrivée d\'une notification : la tonalité Metro ou un son de notification du téléphone. Nécessite les sons Metro.</string>
+    <string name="ac_sound_reset">Utiliser la tonalité Metro</string>
+    <string name="ac_sound_title">Son des notifications</string>
+    <string name="ac_sound_all">comme toutes les applis</string>
+    <string name="ac_app_sound_pick">Son dans Metro : %1$s</string>
+    <string name="ac_app_sound_reset">Utiliser le son de toutes les applis</string>
+    <string name="info_ac_vib">Active ou désactive la vibration des notifications et règle son intensité et sa durée. Metro la joue à la place de celle d\'Android, qui s\'arrête quand le launcher retire la notification.</string>
+    <string name="info_ac_vibstrength">La force de la vibration d\'une notification : faible, moyenne ou forte. Les téléphones qui ne peuvent pas la faire varier utilisent la leur.</string>
+    <string name="info_ac_viblength">La durée de la vibration d\'une notification : courte, moyenne ou longue.</string>
+    <string name="info_ac_sound">Le son que Metro joue pour une notification : la tonalité Metro ou un son de notification du téléphone. Chaque appli peut avoir le sien dans la liste ci-dessous ; « Aucun » rend une appli muette.</string>
+</resources>

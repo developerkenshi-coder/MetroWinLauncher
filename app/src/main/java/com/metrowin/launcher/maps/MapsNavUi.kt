@@ -153,17 +153,22 @@ internal fun NavBar(s: NavBarState, a: NavBarActions, modifier: Modifier = Modif
                 }
             }
         }
+        // What you reach for while driving stays in view (Waze keeps few buttons on the road); the rest waits under "more".
+        var more by remember { mutableStateOf(false) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PageChip(stringResource(if (s.paused) R.string.mp_track_resume else R.string.mp_track_pause), s.paused, "maps:nav:pause") { a.onPause() }
             PageChip(stringResource(R.string.mp4_nav_overview), false, "maps:nav:overview") { a.onOverview() }
             PageChip(stringResource(listOf(R.string.mp4_voice_0, R.string.mp4_voice_1, R.string.mp4_voice_2, R.string.mp4_voice_3)[s.level.coerceIn(0, 3)]), false, "maps:nav:voice") { a.onVoice() }
+            if (s.simulating) PageChip(s.simSpeed, true, "maps:nav:simspeed") { a.onSimSpeed() }
+            PageChip(stringResource(R.string.mail_more) + if (more) " \u25B2" else " \u25BC", more, "maps:nav:more") { more = !more }
+            PageChip(stringResource(R.string.mp4_nav_end), true, "maps:nav:end") { a.onEnd() }
+        }
+        if (more) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PageChip(stringResource(if (s.recording) R.string.mp4_nav_record_stop else R.string.mp4_nav_record), s.recording, "maps:nav:record") { a.onRecord() }
             PageChip(stringResource(R.string.mp4_nav_share), false, "maps:nav:share") { a.onShare() }
             if (!s.simulating) PageChip(stringResource(R.string.mt3_closed_chip), false, "maps:nav:closed") { a.onClosed() }
             if (s.canSkip) PageChip(stringResource(R.string.mp4_nav_skip), false, "maps:nav:skip") { a.onSkip() }
-            if (s.simulating) PageChip(s.simSpeed, true, "maps:nav:simspeed") { a.onSimSpeed() }
             PageChip(stringResource(R.string.mp4_nav_prefs), false, "maps:nav:prefs") { a.onPrefs() }
-            PageChip(stringResource(R.string.mp4_nav_end), true, "maps:nav:end") { a.onEnd() }
         }
     }
 }

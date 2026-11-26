@@ -206,11 +206,11 @@ fun EventForm(event: CalEvent, repository: CalendarRepository, onSave: (Saved) -
         }
         AppBar(
             listOf(
-                AppBarItem("✓", stringResource(R.string.todo_save)) { save() },
-                AppBarItem("✕", stringResource(R.string.cal_cancel)) { onCancel() },
+                AppBarItem(Mark.Check, stringResource(R.string.todo_save)) { save() },
+                AppBarItem(Mark.Close, stringResource(R.string.cal_cancel)) { onCancel() },
             ),
             menu = if (event.id != 0L) listOf(
-                AppBarItem("☑", stringResource(R.string.cal_to_todo)) { toTodo(context, event) },
+                AppBarItem(Mark.Checked, stringResource(R.string.cal_to_todo)) { toTodo(context, event) },
                 AppBarItem("−", stringResource(if (confirm) R.string.notes_delete_confirm else R.string.todo_delete)) { if (confirm) onDelete(all) else confirm = true },
             ) else emptyList(),
         )
@@ -319,7 +319,7 @@ fun EventView(event: CalEvent, repository: CalendarRepository, onCancel: () -> U
             if (event.calendarName.isNotBlank()) PageNote(event.calendarName)
             if (!event.birthday && env.options[Option.Attendees]) Attendees(event, repository, account)
         }
-        AppBar(listOf(AppBarItem("✕", stringResource(R.string.cal_close)) { onCancel() }), menu = listOf(AppBarItem("☑", stringResource(R.string.cal_to_todo)) { toTodo(context, event) }))
+        AppBar(listOf(AppBarItem(Mark.Close, stringResource(R.string.cal_close)) { onCancel() }), menu = listOf(AppBarItem(Mark.Checked, stringResource(R.string.cal_to_todo)) { toTodo(context, event) }))
     }
 }
 

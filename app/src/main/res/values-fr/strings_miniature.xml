@@ -5,4 +5,14 @@
     <string name="rc_previews_hint">Les vrais écrans des apps, via Shizuku. Gardés en mémoire seulement et effacés quand vous quittez ; une app qui cache son écran (une banque) montre son icône.</string>
     <string name="rc_previews_no_shizuku">Les aperçus demandent Shizuku lancé et autorisé.</string>
     <string name="rc_previews_allow">Autorisez le launcher dans la fenêtre de Shizuku, puis touchez Aperçus de nouveau.</string>
+    <string name="rc_close">Fermer</string>
+    <string name="rc_no_usage">Seules les mini-apps ouvertes sont listées. Autorise l\'accès à l\'utilisation pour lister aussi les autres applications.</string>
+    <string name="rc_no_shizuku_note">Sans Shizuku, la croix retire l\'application de la liste et n\'arrête que ce qu\'Android laisse arrêter à un launcher ; pas d\'aperçus.</string>
+    <string name="rc_usage_allow">Accès à l\'utilisation</string>
+    <string name="gest_recents_replace">Apps récentes de Metro à la place de celles d\'Android</string>
+    <string name="gest_recents_replace_hint">Quand le téléphone ouvre ses propres applications récentes (le bouton carré, le geste ou le logo Windows), ce sont les cartes du launcher qui s\'ouvrent à la place, avec les mini-apps parmi elles. Nécessite le service d\'accessibilité. La fenêtre du système est reconnue par son nom, donc cela peut ne pas marcher sur tous les téléphones : le bouton Android des cartes ouvre les originales.</string>
+    <!-- s_rc_main:begin -->
+    <string name="rc_close_failed">Android n\'a pas laissé arrêter l\'app. Vérifiez dans Shizuku que le launcher est autorisé.</string>
+    <string name="rc_close_no_shizuku">Sans Shizuku, Android ne laisse un launcher arrêter que ce qui tourne en arrière-plan : une app à l\'écran reste ouverte.</string>
+    <!-- s_rc_main:end -->
 </resources>

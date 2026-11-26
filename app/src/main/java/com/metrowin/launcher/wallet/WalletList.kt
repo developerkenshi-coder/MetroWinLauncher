@@ -144,13 +144,13 @@ internal fun CardList(
         }
         AppBar(
             listOf(
-                AppBarItem("＋", stringResource(R.string.notes_new), onNew),
-                AppBarItem("⇪", stringResource(R.string.notes_backup), onExport).icon(Mark.Up),
-                AppBarItem("⇩", stringResource(R.string.notes_restore), onImport).icon(Mark.Down),
+                AppBarItem(Mark.Add, stringResource(R.string.notes_new), onNew),
+                AppBarItem(Mark.Upload, stringResource(R.string.notes_backup), onExport).icon(Mark.Up),
+                AppBarItem(Mark.Download, stringResource(R.string.notes_restore), onImport).icon(Mark.Down),
             ),
             menu = listOf(
-                AppBarItem("↕", sortLabel) { prefs.nextSort() },
-                AppBarItem("⚙", stringResource(R.string.wal_menu_options), onOptions),
+                AppBarItem(Mark.Sort, sortLabel) { prefs.nextSort() },
+                AppBarItem(Mark.Gear, stringResource(R.string.wal_menu_options), onOptions),
             ),
         )
     }

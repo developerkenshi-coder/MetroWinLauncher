@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_vib">Vibração das notificações</string>
+    <string name="ac_vib_hint">O Metro vibra quando chega uma notificação, no lugar da vibração do Android. Precisa dos sons Metro.</string>
+    <string name="ac_vib_strength">Intensidade da vibração</string>
+    <string name="ac_vib_length">Duração da vibração</string>
+    <string name="ac_level_low">Baixa</string>
+    <string name="ac_level_medium">Média</string>
+    <string name="ac_level_high">Alta</string>
+    <string name="ac_length_short">Curta</string>
+    <string name="ac_length_long">Longa</string>
+    <string name="ac_sound_pick">Som das notificações: %1$s</string>
+    <string name="ac_sound_metro">Tom Metro</string>
+    <string name="ac_sound_none">Nenhum</string>
+    <string name="ac_sound_hint">O som que o Metro toca quando chega uma notificação: o tom Metro ou um dos sons de notificação do telefone. Precisa dos sons Metro.</string>
+    <string name="ac_sound_reset">Usar o tom Metro</string>
+    <string name="ac_sound_title">Som das notificações</string>
+    <string name="ac_sound_all">como todos os apps</string>
+    <string name="ac_app_sound_pick">Som no Metro: %1$s</string>
+    <string name="ac_app_sound_reset">Usar o som de todos os apps</string>
+    <string name="info_ac_vib">Liga ou desliga a vibração das notificações e define a intensidade e a duração. O Metro a toca no lugar da do Android, que é cortada quando o launcher retira a notificação.</string>
+    <string name="info_ac_vibstrength">Quão forte é a vibração de uma notificação: baixa, média ou alta. Telefones que não conseguem variá-la usam a própria.</string>
+    <string name="info_ac_viblength">Quanto dura a vibração de uma notificação: curta, média ou longa.</string>
+    <string name="info_ac_sound">O som que o Metro toca para uma notificação: o tom Metro ou um som de notificação do telefone. Cada app pode ter o seu na lista abaixo; “Nenhum” deixa um app mudo.</string>
+</resources>

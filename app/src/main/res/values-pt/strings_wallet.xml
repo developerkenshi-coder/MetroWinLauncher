@@ -7,9 +7,9 @@
     <string name="wal_favourite">Favorito</string>
     <string name="wal_export_card">Exportar</string>
     <string name="wal_opt_title">Opções da carteira</string>
-    <string name="wal_opt_secure">Ocultar os cartões em capturas de ecrã e na lista de apps recentes</string>
+    <string name="wal_opt_secure">Ocultar os cartões em capturas de tela e na lista de apps recentes</string>
     <string name="wal_opt_enc_export">Proteger as cópias com uma frase secreta</string>
-    <string name="wal_opt_lock">Pedir o bloqueio do telemóvel para abrir um cartão</string>
+    <string name="wal_opt_lock">Pedir o bloqueio do telefone para abrir um cartão</string>
     <string name="wal_opt_history">Lembrar quando um cartão é usado</string>
     <string name="wal_opt_motion">Animações</string>
     <string name="wal_opt_expiry">Destacar os cartões que expiram em breve ou já expirados</string>
@@ -20,15 +20,15 @@
     <string name="wal_opt_scan">Extras da câmara: lanterna, tocar para focar, pinça para ampliar, vibração</string>
     <string name="wal_export_ok">Cópia guardada</string>
     <string name="wal_export_failed">Não foi possível guardar a cópia. Liberte espaço no telefone e tente de novo.</string>
-    <string name="wal_import_too_big">Este ficheiro é grande demais para ser uma cópia da carteira</string>
-    <string name="wal_import_unreadable">Não foi possível ler este ficheiro. Verifique se o ficheiro é válido e tente de novo.</string>
-    <string name="wal_import_wrong_pass">Frase secreta errada, ou o ficheiro foi alterado</string>
+    <string name="wal_import_too_big">Este arquivo é grande demais para ser uma cópia da carteira</string>
+    <string name="wal_import_unreadable">Não foi possível ler este arquivo. Verifique se o arquivo é válido e tente de novo.</string>
+    <string name="wal_import_wrong_pass">Frase secreta errada, ou o arquivo foi alterado</string>
     <string name="wal_pass_title">Frase secreta</string>
     <string name="wal_pass_hint">Frase secreta</string>
     <string name="wal_pass_again">Repita a frase secreta</string>
     <string name="wal_pass_mismatch">As duas frases não são iguais</string>
     <string name="wal_pass_warning">Sem esta frase a cópia não pode ser aberta. Não é guardada em lado nenhum.</string>
-    <string name="wal_unreadable">Não foi possível ler os cartões guardados (a chave do telemóvel perdeu-se). O ficheiro antigo foi posto de lado; restaure uma cópia para recuperar os cartões.</string>
+    <string name="wal_unreadable">Não foi possível ler os cartões guardados (a chave do telefone perdeu-se). O arquivo antigo foi posto de lado; restaure uma cópia para recuperar os cartões.</string>
     <string name="wal_deleted">Cartão eliminado</string>
     <string name="wal_undo">DESFAZER</string>
     <string name="wal_empty_add">Adicionar um cartão</string>
@@ -44,7 +44,7 @@
         <item quantity="many">Usado %1$d vezes, a última em %2$s</item>
         <item quantity="other">Usado %1$d vezes, a última em %2$s</item>
     </plurals>
-    <string name="wal_color_phone">Cor do telemóvel</string>
+    <string name="wal_color_phone">Cor do telefone</string>
     <string name="wal_color_n">Cor %1$d</string>
     <string name="wal_expiry_clear">Remover a data de validade</string>
     <string name="wal_code_desc">%1$s, %2$s</string>

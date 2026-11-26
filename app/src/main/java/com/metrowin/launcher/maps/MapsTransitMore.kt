@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.metrowin.launcher.ui.components.Mark
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -169,6 +170,12 @@ internal object TransitLogic {
         return if (ok.isEmpty() && itins.isNotEmpty()) itins to -1 else ok to itins.size - ok.size
     }
 
+    /** The companies of the lines of [itins], each once, in the order they come (the first trip first). */
+    fun companies(itins: List<TItin>): List<String> = itins.flatMap { t -> t.legs.filter { it.onLine }.map { it.agency } }.filter { it.isNotBlank() }.distinct()
+
+    /** The trips that ride a line of [company]. */
+    fun withCompany(itins: List<TItin>, company: String): List<TItin> = itins.filter { t -> t.legs.any { it.onLine && it.agency == company } }
+
     /** True when the trip has a line on which the feed does not say whether a wheelchair can ride. */
     fun accessUnknown(t: TItin) = t.legs.any { it.onLine && it.access == 0 }
 }
@@ -283,9 +290,13 @@ internal class TransitMore(private val store: MapsStore) {
 /** The box "Stop here" in the sheet of Explore (public transport on): the nearest stop (within 150 m, or the nearest with its distance) and what leaves it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ColumnScope.HereContent(more: TransitMore, miles: Boolean, onFind: () -> Unit, onStop: (TStop) -> Unit) {
+internal fun ColumnScope.HereContent(more: TransitMore, miles: Boolean, onFind: () -> Unit, onStop: (TStop) -> Unit, onClose: (() -> Unit)? = null) {
     val context = LocalContext.current
-    MetroText(stringResource(R.string.mp11_here), size = 26.sp, maxLines = 2, modifier = Modifier.testTag("maps:here:title"))
+    // The cross takes the card away at once (the swipe down does too); it comes back from the options of public transport or the layers.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        MetroText(stringResource(R.string.mp11_here), size = 26.sp, maxLines = 2, modifier = Modifier.weight(1f).testTag("maps:here:title"))
+        if (onClose != null) SquareButton(Mark.Close, stringResource(R.string.mp_close), "maps:here:close", onClick = onClose)
+    }
     val h = more.here
     when {
         h == null -> {

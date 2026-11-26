@@ -145,7 +145,7 @@
     <string name="gest_mini_home">due dita in una mini app: torna a Start</string>
     <string name="gest_mini_home_hint">Due dita che scorrono insieme su o giù chiudono la mini app e tornano a Start. Spento all\'inizio: un pizzico su una foto può scivolarci dentro.</string>
     <string name="gest_sleep_all">doppio tocco ovunque: schermo spento</string>
-    <string name="gest_sleep_all_hint">Un doppio tocco su un punto vuoto dell’elenco delle app spegne lo schermo, e anche su Start se il doppio tocco qui sopra non fa nulla. Spento all’inizio. Serve il servizio di accessibilità.</string>
+    <string name="gest_sleep_all_hint">Un doppio tocco su un punto vuoto dell\'elenco delle app spegne lo schermo, e anche su Start se il doppio tocco qui sopra non fa nulla. Spento all\'inizio. Serve il servizio di accessibilità.</string>
     <string name="gest_edge_back_pan">gira pagina dal bordo dello schermo</string>
     <string name="gest_edge_back_pan_hint">Su Start, lo swipe dal bordo che Android usa per Indietro porta alla pagina successiva o precedente.</string>
     <string name="gest_tap_sound">suono al tocco</string>
@@ -181,12 +181,12 @@
     <string name="bug_field">descrivi qui il problema</string>
     <string name="bug_send">prepara la mail</string>
     <string name="bug_send_hint">Apre la tua app di posta con indirizzo, oggetto e log dell\'app già allegato. L\'invio lo fai tu.</string>
-    <string name="bug_privacy">Il log contiene solo ciò che ha scritto questa app, le ultime 8000 righe. Può mostrare i nomi delle app che usi. Se il launcher è andato in crash, si aggiunge l’ultimo crash (l’errore e dove è successo). Rileggi la mail prima di inviarla.</string>
+    <string name="bug_privacy">Il log contiene solo ciò che ha scritto questa app, le ultime 8000 righe. Può mostrare i nomi delle app che usi. Se il launcher è andato in crash, si aggiunge l\'ultimo crash (l\'errore e dove è successo). Rileggi la mail prima di inviarla.</string>
     <string name="bug_log_failed">Non è stato possibile leggere il log, la mail è senza allegato</string>
     <string name="gest_navbar">Pulsanti di navigazione Windows Phone</string>
     <string name="gest_navbar_hint">Disegna indietro, il logo Windows e cerca sopra i pulsanti di Android. Una pressione lunga sul logo apre le app recenti. Serve il servizio di accessibilità.</string>
     <string name="gest_game_bars">Nascondi le barre nei giochi</string>
-    <string name="gest_game_bars_hint">Mentre un gioco è in primo piano, la barra di stato e i pulsanti di navigazione Windows Phone scivolano via per non coprire il gioco. Scorri verso l’alto dal bordo basso per i pulsanti, verso il basso dal bordo alto per la barra di stato. Serve il servizio di accessibilità.</string>
+    <string name="gest_game_bars_hint">Mentre un gioco è in primo piano, la barra di stato e i pulsanti di navigazione Windows Phone scivolano via per non coprire il gioco. Scorri verso l\'alto dal bordo basso per i pulsanti, verso il basso dal bordo alto per la barra di stato. Serve il servizio di accessibilità.</string>
     <string name="gest_navbar_needs_buttons">Il telefono usa la navigazione a gesti: scegli i tre pulsanti nelle impostazioni di sistema, in Sistema, Gesti, Navigazione del sistema.</string>
     <string name="dialer_app_name">Telefono MetroWin</string>
     <string name="dialer_tab_keypad">tastierino</string>
@@ -388,8 +388,8 @@
     <string name="gact_recents">apri le app recenti</string>
     <string name="gest_recents_title">app recenti</string>
     <string name="gest_recents_why">Lo swipe «su e tieni» della navigazione a gesti di Android è gestito dal sistema, non dal launcher. Con un launcher che non è quello del telefono molti telefoni ti fanno tenere lo swipe per un secondo o più, o aprono le app recenti con lentezza, e il launcher non può cambiarlo.</string>
-    <string name="gest_recents_options">Cosa le apre subito: il gesto «apri le app recenti» qui sopra, il pulsante App recenti tra i toggle dell\'Action Center, il tile delle Impostazioni rapide (tiri giù il pannello da qualsiasi app), oppure la navigazione a 3 pulsanti di Android, dove il pulsante Recenti non ha attesa. Tutti tranne l\'ultimo richiedono il servizio del blocco schermo qui sotto.</string>
-    <string name="gest_recents_tile">aggiungi il tile alle Impostazioni rapide</string>
+    <string name="gest_recents_options">Cosa le apre subito: il gesto «apri le app recenti» qui sopra, il pulsante App recenti tra i toggle dell\'Action Center, il riquadro delle Impostazioni rapide (tiri giù il pannello da qualsiasi app), oppure la navigazione a 3 pulsanti di Android, dove il pulsante Recenti non ha attesa. Tutti tranne l\'ultimo richiedono il servizio del blocco schermo qui sotto.</string>
+    <string name="gest_recents_tile">aggiungi il riquadro alle Impostazioni rapide</string>
     <string name="gest_lock_service">servizio per bloccare lo schermo</string>
     <string name="gest_lock_service_on">Attivo: il launcher può bloccare lo schermo e aprire le app recenti</string>
     <string name="gest_lock_service_off">Spento: per bloccare lo schermo e per il pulsante delle app recenti serve attivarlo</string>
@@ -483,7 +483,7 @@
     <string name="screen_orient_portrait">solo verticale</string>
     <string name="screen_orient_auto">segui la rotazione del telefono</string>
     <string name="screen_orient_landscape">solo orizzontale</string>
-    <string name="screen_orient_hint">In orizzontale la schermata Start ha più colonne di tile. “Segui il telefono” rispetta il blocco della rotazione di Android.</string>
+    <string name="screen_orient_hint">In orizzontale la schermata Start ha più colonne di riquadri. “Segui il telefono” rispetta il blocco della rotazione di Android.</string>
     <string name="screen_high_refresh">massima frequenza di aggiornamento</string>
     <string name="screen_high_refresh_hint">Chiede allo schermo la modalità più veloce (120 Hz e oltre) alla risoluzione attuale, ma solo mentre lo usi: tre secondi dopo l\'ultimo tocco chiede 60 Hz, la frequenza più bassa che ancora si vede fluida. Disattiva per lasciar sempre decidere ad Android.</string>
 
@@ -494,7 +494,7 @@
     <string name="icons_pack_hint">Un pack sostituisce le icone delle app per cui ha un\'icona. Le app Metro del telefono mantengono i loro glifi.</string>
     <string name="theme_heading">file tema</string>
     <string name="theme_export">esporta il tema</string>
-    <string name="theme_export_hint">Salva colori, modo scuro o chiaro, orologio, dimensione dei tile e icon pack in un piccolo file da condividere.</string>
+    <string name="theme_export_hint">Salva colori, modo scuro o chiaro, orologio, dimensione dei riquadri e icon pack in un piccolo file da condividere.</string>
     <string name="theme_import">importa un tema</string>
     <string name="theme_import_hint">Applica un file tema. I tuoi tile e le altre impostazioni restano come sono.</string>
     <string name="theme_exported">Tema salvato</string>
@@ -517,22 +517,22 @@
     <string name="lock_apply">usa la foto nel blocco schermo del telefono</string>
     <string name="lock_apply_hint">Foto (o nero) come sfondo del blocco schermo di Android.</string>
     <string name="lock_applied">Foto del blocco schermo impostata</string>
-    <string name="lock_apply_failed">Impossibile impostare la foto del blocco schermo. Scegli un’altra foto.</string>
+    <string name="lock_apply_failed">Impossibile impostare la foto del blocco schermo. Scegli un\'altra foto.</string>
     <string name="lock_dream">salvaschermo</string>
     <string name="lock_dream_button">apri le impostazioni del salvaschermo</string>
     <string name="lock_dream_hint">Android non permette a un launcher di sostituire il suo blocco schermo. Il blocco schermo Metro funziona invece come salvaschermo: scegli “Blocco schermo Metro” lì, e compare mentre il telefono si ricarica o sta su un dock. Scorri verso l\'alto per uscire.</string>
 
     <!-- launch animation -->
     <string name="screen_launch">apertura di un\'app</string>
-    <string name="launch_turnstile">tornello moderno: i tile si girano</string>
-    <string name="launch_expand">espansione: il tile diventa l\'app</string>
-    <string name="launch_original">Windows Phone originale: i tile si girano a file, l\'app entra ruotando</string>
+    <string name="launch_turnstile">tornello moderno: i riquadri si girano</string>
+    <string name="launch_expand">espansione: il riquadro diventa l\'app</string>
+    <string name="launch_original">Windows Phone originale: i riquadri si girano a file, l\'app entra ruotando</string>
     <string name="screen_padding">margini delle pagine</string>
-    <string name="screen_padding_hint">Quanto spazio lasciano ai lati dello schermo Start, l\'elenco delle app e le pagine. Stretti dà ai tile e al testo un po\' più di larghezza, ampi un po\' meno. Non si arriva mai a rendere le pagine difficili da usare.</string>
+    <string name="screen_padding_hint">Quanto spazio lasciano ai lati dello schermo Start, l\'elenco delle app e le pagine. Stretti dà ai riquadri e al testo un po\' più di larghezza, ampi un po\' meno. Non si arriva mai a rendere le pagine difficili da usare.</string>
     <string name="padding_compact">stretti</string>
     <string name="padding_normal">normali</string>
     <string name="padding_wide">ampi</string>
-    <string name="screen_launch_hint">Il tornello originale di Windows Phone gira i tile dall\'alto, quello toccato per ultimo, e fa entrare e uscire l\'app ruotando con Indietro; quello moderno è più rapido e morbido. L\'espansione tiene ferma Start e fa crescere l\'app dal tile toccato (dalla lista, dal centro). “Riduci movimento” in Accessibilità li disattiva tutti.</string>
+    <string name="screen_launch_hint">Il tornello originale di Windows Phone gira i riquadri dall\'alto, quello toccato per ultimo, e fa entrare e uscire l\'app ruotando con Indietro; quello moderno è più rapido e morbido. L\'espansione tiene ferma Start e fa crescere l\'app dal riquadro toccato (dalla lista, dal centro). “Riduci movimento” in Accessibilità li disattiva tutti.</string>
 
     <!-- sync -->
     <string name="sync_heading">sincronizza tra telefoni</string>
@@ -561,7 +561,7 @@
     <string name="notif_reply">rispondi</string>
     <string name="notif_reply_hint">la tua risposta</string>
     <string name="notif_send">invia</string>
-    <string name="notif_reply_failed">Impossibile inviare la risposta. Apri l’app e rispondi da lì.</string>
+    <string name="notif_reply_failed">Impossibile inviare la risposta. Apri l\'app e rispondi da lì.</string>
     <string name="notif_inline_reply">rispondi dall\'Action Center</string>
     <string name="notif_inline_reply_hint">Mostra un link “rispondi” sui messaggi a cui si può rispondere, e manda la risposta all\'app che l\'ha pubblicato.</string>
     <string name="notif_group">raggruppa le notifiche per app</string>
@@ -571,7 +571,7 @@
     <string name="tp_heading">tile pubblicati dalle app</string>
     <string name="tp_toggle">lascia che le app pubblichino il testo del loro tile</string>
     <string name="tp_hint">Un\'app che chiede il permesso può mettere un titolo, una riga di testo e un numero sul proprio tile, come un live tile di Windows Phone. Solo sul proprio tile: il launcher sa chi sta chiedendo.</string>
-    <string name="tp_none">Nessuna app ha ancora pubblicato un tile.</string>
+    <string name="tp_none">Nessuna app ha ancora pubblicato un riquadro.</string>
     <string name="tp_clear">cancella</string>
     <string name="permission_publish_tile_label">mettere contenuti dal vivo sul proprio tile in MetroWin Launcher</string>
     <string name="permission_publish_tile_description">Permette all\'app di mostrare un titolo, una riga di testo e un numero sul proprio tile nella schermata Start.</string>
@@ -580,11 +580,11 @@
     <string name="sec_access">accessibilità</string>
     <string name="sec_access_desc">Dimensione e peso del testo, meno movimento, contrasto più forte, TalkBack</string>
     <string name="access_reduce_motion">riduci il movimento</string>
-    <string name="access_reduce_motion_hint">Le schermate sfumano invece di girare, i tile smettono di ruotare e inclinarsi, e le app si aprono senza animazione. È attivo anche quando le animazioni di Android sono rimosse.</string>
+    <string name="access_reduce_motion_hint">Le schermate sfumano invece di girare, i riquadri smettono di ruotare e inclinarsi, e le app si aprono senza animazione. È attivo anche quando le animazioni di Android sono rimosse.</string>
     <string name="access_high_contrast">contrasto elevato</string>
-    <string name="access_high_contrast_hint">I tile hanno una cornice bianca e restano pieni sopra una foto di Start, e il testo grigio diventa del colore pieno.</string>
+    <string name="access_high_contrast_hint">I riquadri hanno una cornice bianca e restano pieni sopra una foto di Start, e il testo grigio diventa del colore pieno.</string>
     <string name="access_talkback">TalkBack</string>
-    <string name="access_talkback_hint">Ogni tile dice cos\'è, e le sue notifiche. Nel menu azioni di TalkBack un tile offre: stacca, cambia dimensione, sposta prima, sposta dopo (cartelle: rinomina, scomponi). La lista app legge ogni app e offre il suo menu.</string>
+    <string name="access_talkback_hint">Ogni tile dice cos\'è, e le sue notifiche. Nel menu azioni di TalkBack un riquadro offre: stacca, cambia dimensione, sposta prima, sposta dopo (cartelle: rinomina, scomponi). La lista app legge ogni app e offre il suo menu.</string>
     <string name="access_open_settings">apri le impostazioni di accessibilità di Android</string>
     <string name="a11y_unpin">Stacca da Start</string>
     <string name="a11y_resize">Cambia dimensione</string>
@@ -621,7 +621,7 @@
     <string name="need_mic">microfono</string>
     <string name="need_mic_why">Ti permette di parlare al launcher. Ascolta solo mentre la schermata di ascolto è aperta.</string>
     <string name="need_notifications">accesso alle notifiche</string>
-    <string name="need_notifications_why">Mostra le notifiche nell\'Action Center e i contatori sui tile. Android ha una pagina di impostazioni apposta.</string>
+    <string name="need_notifications_why">Mostra le notifiche nell\'Action Center e i contatori sui riquadri. Android ha una pagina di impostazioni apposta.</string>
     <string name="need_lock">servizio di blocco</string>
     <string name="need_lock_why">Permette a un gesto di bloccare lo schermo. Non legge nulla dello schermo. Si attiva nelle impostazioni di accessibilità.</string>
     <string name="need_battery">resta attivo</string>
@@ -646,22 +646,22 @@
     <string name="tut_home_tip2">Se Android chiede quale launcher usare, scegli MetroWin Launcher e “sempre”.</string>
     <string name="tut_start_label">START</string>
     <string name="tut_start_title">la tua schermata start</string>
-    <string name="tut_start_intro">I tile sono le tue app e le informazioni dal vivo, disposti come preferisci.</string>
-    <string name="tut_start_tip1">Tocca un tile per aprirlo. Tieni premuto per modificare: toglierlo, cambiarne la dimensione o trascinarlo altrove.</string>
-    <string name="tut_start_tip2">Lascia un tile sul centro di un altro per fare una cartella, oppure tieni premuto un tile, tocca il pulsante cartella e scegli più tile insieme. Una cartella si apre sul posto.</string>
+    <string name="tut_start_intro">I riquadri sono le tue app e le informazioni dal vivo, disposti come preferisci.</string>
+    <string name="tut_start_tip1">Tocca un riquadro per aprirlo. Tieni premuto per modificare: toglierlo, cambiarne la dimensione o trascinarlo altrove.</string>
+    <string name="tut_start_tip2">Lascia un riquadro sul centro di un altro per fare una cartella, oppure tieni premuto un riquadro, tocca il pulsante cartella e scegli più tile insieme. Una cartella si apre sul posto.</string>
     <string name="tut_start_tip3">La freccia dopo l\'ultimo tile porta alla schermata Start successiva (puoi averne tre), poi alla lista app.</string>
     <string name="tut_start_tip4">In modalità modifica, “+” aggiunge a Start un contatto, un sito o un widget.</string>
-    <string name="tut_start_tip5">Rendi piccolo un tile e trascina altri tile piccoli nei quadrati vuoti accanto: è un gruppo, senza cartella.</string>
+    <string name="tut_start_tip5">Rendi piccolo un riquadro e trascina altri tile piccoli nei quadrati vuoti accanto: è un gruppo, senza cartella.</string>
     <string name="tut_live_label">LIVE TILE</string>
     <string name="tut_live_title">live tile</string>
     <string name="tut_live_intro">Alcuni tile mostrano cosa succede: le ultime foto, il prossimo appuntamento, i volti dei contatti, le chiamate perse. Le informazioni non escono dal telefono.</string>
-    <string name="tut_live_tip1">I tile girano da soli, ciascuno nel suo momento.</string>
-    <string name="tut_live_tip2">In modalità modifica scegli lo stile di un tile: standard, Iconic (un grande numero) o Cycle (foto).</string>
+    <string name="tut_live_tip1">I riquadri girano da soli, ciascuno nel suo momento.</string>
+    <string name="tut_live_tip2">In modalità modifica scegli lo stile di un riquadro: standard, Iconic (un grande numero) o Cycle (foto).</string>
     <string name="tut_weather_label">METEO</string>
     <string name="tut_weather_title">meteo</string>
-    <string name="tut_weather_intro">Il tile Meteo mostra le previsioni di una città. Le chiede a Open-Meteo, un servizio aperto, via internet. Nient\'altro esce dal telefono.</string>
+    <string name="tut_weather_intro">Il riquadro Meteo mostra le previsioni di una città. Le chiede a Open-Meteo, un servizio aperto, via internet. Nient\'altro esce dal telefono.</string>
     <string name="tut_weather_tip1">Scegli la città in impostazioni → start e tile → live tile: per nome, o con la tua posizione.</string>
-    <string name="tut_weather_tip2">Tocca il tile per le previsioni dei prossimi giorni.</string>
+    <string name="tut_weather_tip2">Tocca il riquadro per le previsioni dei prossimi giorni.</string>
     <string name="tut_apps_label">LISTA APP</string>
     <string name="tut_apps_title">tutte le tue app</string>
     <string name="tut_apps_intro">Scorri verso sinistra da Start, o usa la freccia, per vedere tutte le app in ordine alfabetico.</string>
@@ -688,10 +688,10 @@
     <string name="tut_alive_tip2">Alcuni telefoni (Xiaomi, Huawei, Oppo, Samsung…) hanno anche un proprio elenco “avvio automatico” o “app protette” nelle impostazioni: aggiungi lì anche MetroWin Launcher.</string>
     <string name="tut_settings_label">IMPOSTAZIONI</string>
     <string name="tut_settings_title">rendilo tuo</string>
-    <string name="tut_settings_intro">Apri Impostazioni Launcher nella lista app, o tocca il pulsante Launcher dell’Action Center. La home elenca tredici categorie, ognuna con un’icona e una riga su cosa contiene; una categoria si apre come un pivot delle sue pagine. Niente sta più in profondità di così.</string>
-    <string name="tut_settings_tip1">Tocca la “i” accanto a una categoria o a un’impostazione: un riquadro dice cosa fa, quando serve e quanto costa in batteria, privacy o permessi.</string>
-    <string name="tut_settings_tip2">La casella in alto trova qualsiasi impostazione dal nome o da ciò a cui serve, e ti dice dov’è (categoria › pagina) prima di portarti lì. La ricerca della lista app le trova anch’essa.</string>
-    <string name="tut_settings_tip3">Scorri una categoria di lato, o tocca i titoli in alto, per passare da una pagina all’altra. Indietro torna sempre da dove vieni.</string>
+    <string name="tut_settings_intro">Apri Impostazioni Launcher nella lista app, o tocca il pulsante Launcher dell\'Action Center. La home elenca tredici categorie, ognuna con un\'icona e una riga su cosa contiene; una categoria si apre come un pivot delle sue pagine. Niente sta più in profondità di così.</string>
+    <string name="tut_settings_tip1">Tocca la “i” accanto a una categoria o a un\'impostazione: un riquadro dice cosa fa, quando serve e quanto costa in batteria, privacy o permessi.</string>
+    <string name="tut_settings_tip2">La casella in alto trova qualsiasi impostazione dal nome o da ciò a cui serve, e ti dice dov\'è (categoria › pagina) prima di portarti lì. La ricerca della lista app le trova anch\'essa.</string>
+    <string name="tut_settings_tip3">Scorri una categoria di lato, o tocca i titoli in alto, per passare da una pagina all\'altra. Indietro torna sempre da dove vieni.</string>
     <string name="tut_settings_tip4">Le impostazioni che servono a pochi stanno sotto “avanzate”, chiuse finché non le tocchi. In fondo a una pagina, “ripristina questa pagina” rimette solo le impostazioni di quella pagina.</string>
     <string name="tut_settings_tip5">Perso? Ogni pagina di questo giro ha un pulsante che apre direttamente la sua impostazione: puoi tornare al giro da impostazioni → informazioni.</string>
     <string name="qa_launcher_settings">MetroWin</string>
@@ -702,7 +702,7 @@
     <string name="edit_folder">Crea una cartella con più tile</string>
     <string name="folder_pick_create">crea cartella</string>
     <string name="folder_pick_cancel">annulla</string>
-    <string name="folder_pick_hint">Tocca i tile da mettere nella cartella</string>
+    <string name="folder_pick_hint">Tocca i riquadri da mettere nella cartella</string>
     <string name="folder_pick_hint_folder">Tocca altri tile per aggiungerli alla cartella</string>
     <string name="menu_select">seleziona più app</string>
     <string name="apps_pick_hint">Tocca le app da aggiungere a Start</string>
@@ -734,7 +734,7 @@
     <!-- themes and colors -->
     <string name="style_title">tema</string>
     <string name="style_classic">Classic</string>
-    <string name="style_classic_desc">I tile piatti di Windows Phone, come sempre.</string>
+    <string name="style_classic_desc">I riquadri piatti di Windows Phone, come sempre.</string>
     <string name="style_glass">Modern Glass</string>
     <string name="style_glass_desc">Vetro smerigliato e arrotondato su uno sfondo luminoso.</string>
     <string name="style_droid">Modern Droid</string>
@@ -762,11 +762,11 @@
     <string name="saving_always">sempre</string>
     <string name="saving_always_desc">Risparmia sempre, qualunque sia la carica.</string>
     <string name="saving_never">mai</string>
-    <string name="saving_never_desc">Non risparmia mai: i tile continuano a girare e allo schermo si chiede la frequenza più alta.</string>
+    <string name="saving_never_desc">Non risparmia mai: i riquadri continuano a girare e allo schermo si chiede la frequenza più alta.</string>
     <string name="saving_now_on">Risparmio batteria attivo ora.</string>
     <string name="saving_now_off">Risparmio non attivo ora.</string>
     <string name="saving_while_title">quando risparmia</string>
-    <string name="saving_while_1">I tile smettono di girare da soli e le foto di scorrere.</string>
+    <string name="saving_while_1">I riquadri smettono di girare da soli e le foto di scorrere.</string>
     <string name="saving_while_2">La richiesta dei 120 Hz viene tolta: il telefono sceglie la sua frequenza.</string>
     <string name="saving_while_3">Meteo, contatti, calendario e foto vengono letti meno spesso, e la sync aspetta di più.</string>
     <string name="battery_rest_title">a riposo</string>
@@ -781,16 +781,16 @@
 
     <!-- live tiles of other apps -->
     <string name="live_heading">live tile delle altre app</string>
-    <string name="live_intro">Con l\'accesso alle notifiche e l\'interruttore «contenuti dal vivo delle altre app» nella pagina notifiche, il tile di WhatsApp, Telegram, Instagram, Reddit o di qualsiasi altra app si gira per mostrare cosa succede: chi ha scritto e cosa, un\'immagine, la canzone che suona, un download. Tutto viene dalle notifiche; nulla esce dal telefono.</string>
+    <string name="live_intro">Con l\'accesso alle notifiche e l\'interruttore «contenuti dal vivo delle altre app» nella pagina notifiche, il riquadro di WhatsApp, Telegram, Instagram, Reddit o di qualsiasi altra app si gira per mostrare cosa succede: chi ha scritto e cosa, un\'immagine, la canzone che suona, un download. Tutto viene dalle notifiche; nulla esce dal telefono.</string>
     <string name="live_off">Spento ora: attiva l\'accesso alle notifiche e l\'interruttore «contenuti dal vivo delle altre app» nella pagina notifiche.</string>
     <string name="live_messages">conversazioni e notifiche</string>
     <string name="live_messages_hint">Una faccia per ogni chat, con chi ha scritto, l\'ultima riga e la foto di chi scrive; le altre notifiche (un mi piace, una risposta) come titolo e riga. Il contatore somma i messaggi, uno per uno.</string>
     <string name="live_hide_text">nascondi cosa c\'è scritto</string>
-    <string name="live_hide_text_hint">Solo chi ha scritto o da quale app arriva: il testo dei messaggi e delle notifiche resta fuori dai tile, per chiunque veda il tuo schermo.</string>
+    <string name="live_hide_text_hint">Solo chi ha scritto o da quale app arriva: il testo dei messaggi e delle notifiche resta fuori dai riquadri, per chiunque veda il tuo schermo.</string>
     <string name="live_pictures">immagini</string>
-    <string name="live_pictures_hint">Una notifica con un\'immagine la mostra sul tile.</string>
+    <string name="live_pictures_hint">Una notifica con un\'immagine la mostra sul riquadro.</string>
     <string name="live_playing">la musica che suona</string>
-    <string name="live_playing_hint">La canzone, l\'artista e la copertina, sul tile dell\'app che suona e sul tile Musica.</string>
+    <string name="live_playing_hint">La canzone, l\'artista e la copertina, sul riquadro dell\'app che suona e sul riquadro Musica.</string>
     <string name="live_progress">download e avanzamento</string>
     <string name="live_progress_hint">Cosa un\'app sta scaricando, caricando o sincronizzando, con a che punto è.</string>
     <string name="live_apps">app</string>
@@ -802,7 +802,7 @@
     <string name="live_access_hint">Lo chiede Android nella sua schermata: il launcher legge solo le notifiche che sono già in lista.</string>
     <string name="live_report">cosa legge ora il launcher</string>
     <string name="live_report_none">Ancora niente. Con l\'interruttore e l\'accesso alle notifiche accesi, qui compaiono le app che hanno notifiche, con quello che c\'è dentro.</string>
-    <string name="live_report_hint">Se un\'app non mostra niente sul suo tile, guarda qui: se c\'è, il tile può mostrarla; se non c\'è, l\'app non ha scritto niente che il launcher possa leggere.</string>
+    <string name="live_report_hint">Se un\'app non mostra niente sul suo tile, guarda qui: se c\'è, il riquadro può mostrarla; se non c\'è, l\'app non ha scritto niente che il launcher possa leggere.</string>
     <string name="live_report_chats">chat %1$d · messaggi %2$d</string>
     <string name="live_report_others">altre notifiche %1$d</string>
     <string name="live_report_pictures">immagini %1$d</string>
@@ -1055,7 +1055,7 @@
 
     <!-- Second round: more voice commands -->
     <string name="voice_brightness_denied">Per cambiare la luminosità consenti al launcher “modificare le impostazioni di sistema” nella schermata appena aperta.</string>
-    <string name="voice_silent_denied">La modalità silenziosa richiede l’accesso a “non disturbare”: consentilo al launcher nella schermata appena aperta.</string>
+    <string name="voice_silent_denied">La modalità silenziosa richiede l\'accesso a “non disturbare”: consentilo al launcher nella schermata appena aperta.</string>
     <string name="voice_ex_levels">“alza il volume”, “volume al 50 per cento”, “luminosità al massimo”</string>
     <string name="voice_ex_ringer">“modalità silenziosa”, “vibrazione”, “attiva la suoneria”</string>
     <string name="voice_ex_navigate">“portami a Roma”, “indicazioni per la stazione”</string>
@@ -1070,11 +1070,11 @@
     <string name="snooze_hour">1 ora</string>
     <string name="snooze_3h">3 ore</string>
     <string name="snooze_morning">8:00</string>
-    <string name="notif_app_settings">impostazioni notifiche dell’app</string>
+    <string name="notif_app_settings">impostazioni notifiche dell\'app</string>
 
     <!-- Second round: look and system -->
-    <string name="theme_auto_sun">scuro dal tramonto all’alba</string>
-    <string name="theme_sun_hint">Segue l’alba e il tramonto della città del meteo (il meteo deve essersi caricato almeno una volta). Finché non li conosce usa le ore qui sotto.</string>
+    <string name="theme_auto_sun">scuro dal tramonto all\'alba</string>
+    <string name="theme_sun_hint">Segue l\'alba e il tramonto della città del meteo (il meteo deve essersi caricato almeno una volta). Finché non li conosce usa le ore qui sotto.</string>
     <string name="theme_bold">testo marcato</string>
     <string name="theme_bold_hint">Rende più pesante tutto il testo del launcher. Si attiva anche con il testo in grassetto di Android.</string>
     <string name="theme_system_font">carattere del telefono</string>
@@ -1090,7 +1090,7 @@
     <string name="language_de">Deutsch</string>
     <string name="language_pt">Português</string>
     <string name="lock_show_weather">mostra il meteo</string>
-    <string name="lock_show_weather_hint">Il meteo preso per ultimo dal tile del meteo. La schermata di blocco non scarica nulla.</string>
+    <string name="lock_show_weather_hint">Il meteo preso per ultimo dal riquadro del meteo. La schermata di blocco non scarica nulla.</string>
     <string name="lock_show_event">mostra il prossimo evento</string>
     <string name="lock_show_event_hint">Il prossimo evento del calendario nelle prossime 24 ore. Serve il permesso del calendario. Chiunque veda lo schermo può leggerlo.</string>
     <string name="lock_recording">registrazione in corso</string>
@@ -1127,9 +1127,9 @@
     <string name="settings_search_none">Nessuna impostazione corrisponde a “%1$s”.</string>
     <string name="settings_search_in">in %1$s</string>
     <!-- Tile transition -->
-    <string name="transition_flip">rotazione: il tile si gira</string>
+    <string name="transition_flip">rotazione: il riquadro si gira</string>
     <string name="transition_slide">scorrimento: la nuova faccia scivola dentro</string>
-    <string name="transition_mixed">misto: ogni tile a modo suo</string>
+    <string name="transition_mixed">misto: ogni riquadro a modo suo</string>
     <!-- Answers of the search box: the assistant -->
     <string name="answer_reminder">Promemoria: %1$s</string>
     <string name="answer_reminder_choose">Scegli quando…</string>
@@ -1324,7 +1324,7 @@
     </plurals>
     <!-- Settings of the new features -->
     <string name="tiles_more_heading">Notizie, finanza e movimento</string>
-    <string name="transition_title">Come cambia faccia un tile</string>
+    <string name="transition_title">Come cambia faccia un riquadro</string>
     <string name="transition_hint">Scorrimento porta la nuova faccia da sotto; misto usa un modo su alcuni tile e l\'altro sugli altri. Niente si muove da solo col risparmio energetico o con meno movimento.</string>
     <string name="news_topic_WORLD">Google News: mondo</string>
     <string name="news_topic_NATION">Google News: il tuo paese</string>
@@ -1345,7 +1345,7 @@
     <string name="theme_hub_headings">Intestazioni dei hub grandi</string>
     <string name="theme_hub_headings_hint">Le intestazioni delle sezioni dei hub (Foto, Persone, Notizie) grandi come in Windows Phone: 49,5 dp invece di 27. Solo nel look Classico.</string>
     <string name="theme_app_bar">Barra con …</string>
-    <string name="theme_app_bar_hint">In basso mentre modifichi i tile: il pulsante … mostra i nomi dei pulsanti.</string>
+    <string name="theme_app_bar_hint">In basso mentre modifichi i riquadri: il pulsante … mostra i nomi dei pulsanti.</string>
     <string name="action_bar_title">Barra delle azioni</string>
     <string name="action_bar_super">Super Action bar</string>
     <string name="action_bar_retro">Retro Action bar</string>
@@ -1823,28 +1823,28 @@
     <string name="gallery_chosen_none">Nessuna foto scelta: il riquadro mostra la sua icona.</string>
     <string name="gallery_chosen_count">Foto scelte: %1$d. Una cancellata viene saltata.</string>
     <string name="ac_panel_sounds">Suono del pannello</string>
-    <string name="ac_panel_sounds_hint">Lo scorrimento che si sente quando l’Action Center scende e risale. Richiede i suoni Metro.</string>
+    <string name="ac_panel_sounds_hint">Lo scorrimento che si sente quando l\'Action Center scende e risale. Richiede i suoni Metro.</string>
     <string name="voice_set_icon">Icona assistente su Start</string>
-    <string name="voice_set_icon_hint">Un microfono in cima a Start avvia l’assistente vocale con un tocco, come il gesto.</string>
+    <string name="voice_set_icon_hint">Un microfono in cima a Start avvia l\'assistente vocale con un tocco, come il gesto.</string>
     <string name="assistant_icon">Assistente vocale</string>
     <string name="icons_pack_find">Cerca icon pack sul Play Store</string>
     <string name="icons_pack_find_hint">I pack installati dal Play Store (Nova, ADW, Apex, Smart, Lawnicons e simili) compaiono nella lista qui sopra.</string>
     <string name="update_title">Aggiornamenti</string>
     <string name="update_idle">Non ancora controllato.</string>
     <string name="update_checking">Controllo su GitHub…</string>
-    <string name="update_up_to_date">Questa è l’ultima versione.</string>
+    <string name="update_up_to_date">Questa è l\'ultima versione.</string>
     <string name="update_available">È uscita la versione %1$s.</string>
     <string name="update_downloading">Scarico… %1$d%%</string>
     <string name="update_needs_permission">Consenti a MetroWin di installare app nella schermata di Android che si è aperta, torna indietro e tocca di nuovo il pulsante.</string>
     <string name="update_failed">Non ha funzionato: manca la connessione, GitHub non ha risposto o il file non corrispondeva alla sua somma di controllo.</string>
     <string name="update_check">Cerca aggiornamenti adesso</string>
     <string name="update_install">Scarica e installa la %1$s</string>
-    <string name="update_install_hint">Il file arriva dalle release della pagina GitHub di MetroWin ed è controllato con la sua somma di controllo. L’installazione parte da sola alla fine del download; Android chiede di confermare.</string>
+    <string name="update_install_hint">Il file arriva dalle release della pagina GitHub di MetroWin ed è controllato con la sua somma di controllo. L\'installazione parte da sola alla fine del download; Android chiede di confermare.</string>
     <string name="update_auto">Cerca aggiornamenti ogni 12 ore</string>
-    <string name="update_auto_hint">Chiede a GitHub l’ultima release quando c’è connessione e te lo dice con una notifica. Non si installa niente senza il tuo tocco.</string>
+    <string name="update_auto_hint">Chiede a GitHub l\'ultima release quando c\'è connessione e te lo dice con una notifica. Non si installa niente senza il tuo tocco.</string>
     <string name="update_notification_title">Aggiornamento di MetroWin</string>
     <string name="update_notification_text">È uscita la versione %1$s. Apri le impostazioni, informazioni, per installarla.</string>
-    <string name="update_install_failed">Non è stato possibile installare l’aggiornamento. Riprova; se continua a fallire, scarica l’APK dalla pagina delle release.</string>
+    <string name="update_install_failed">Non è stato possibile installare l\'aggiornamento. Riprova; se continua a fallire, scarica l\'APK dalla pagina delle release.</string>
     <string name="channel_update">Aggiornamenti</string>
     <string name="channel_mail">Posta</string>
     <string name="update_notes_title">Cosa cambia nella %1$s</string>
@@ -1852,7 +1852,7 @@
     <string name="ac_arrange">ordina</string>
     <string name="ac_arrange_done">fatto</string>
     <string name="ac_arrange_hint">Tocca un pulsante, poi tocca il posto dove deve andare. I primi quattro sono quelli in alto.</string>
-    <string name="ac_torch_hint">Sposta l’intensità della torcia; viene ricordata per la prossima volta che la accendi.</string>
+    <string name="ac_torch_hint">Sposta l\'intensità della torcia; viene ricordata per la prossima volta che la accendi.</string>
     <string name="messages_app_name">Messaggi MetroWin</string>
     <string name="messages_title">messaggi</string>
     <string name="messages_new">nuovo</string>
@@ -1875,7 +1875,7 @@
     <string name="messages_forward">Inoltra</string>
     <string name="messages_retry">Riprova</string>
     <string name="mail_signing_in">Accesso in corso…</string>
-    <string name="mail_login_failed">Accesso non riuscito: %1$s. Controlla l’indirizzo e la password.</string>
+    <string name="mail_login_failed">Accesso non riuscito: %1$s. Controlla l\'indirizzo e la password.</string>
     <string name="mail_loading">Caricamento…</string>
     <string name="mail_error">Server non raggiungibile: %1$s. Controlla la connessione e riprova.</string>
     <string name="mail_send_failed">Messaggio non inviato: %1$s</string>
@@ -1955,7 +1955,7 @@
     <string name="statusbar_main_sim">SIM principale della barra</string>
     <string name="statusbar_main_sim_auto">la sceglie il telefono</string>
     <string name="statusbar_main_sim_slot">SIM %1$d</string>
-    <string name="statusbar_main_sim_hint">Con due SIM, quella il cui segnale sono le tacche grandi della barra; l’altra sta sotto, più piccola.</string>
+    <string name="statusbar_main_sim_hint">Con due SIM, quella il cui segnale sono le tacche grandi della barra; l\'altra sta sotto, più piccola.</string>
     <string name="statusbar_roaming">roaming (una R piccola)</string>
     <string name="statusbar_data_sim">SIM che usa i dati mobili (un puntino)</string>
     <string name="statusbar_network_hint">Android dice il tipo di rete solo alle app che possono leggere lo stato del telefono: ora ti chiede il permesso.</string>
@@ -2021,7 +2021,7 @@
     <string name="notes_folder_hint">Nome della cartella</string>
     <string name="notes_share">Condividi come testo</string>
     <string name="notes_export_text">Salva come file (.md)</string>
-    <string name="notes_lost">Le note non si possono leggere: la chiave di questo telefono che le proteggeva non c’è più. Il vecchio file è conservato. Ripristina un backup con la freccia in basso o elimina il file.</string>
+    <string name="notes_lost">Le note non si possono leggere: la chiave di questo telefono che le proteggeva non c\'è più. Il vecchio file è conservato. Ripristina un backup con la freccia in basso o elimina il file.</string>
     <string name="notes_lost_discard">Elimina il file illeggibile</string>
     <string name="notes_attach_photo">Allega una foto</string>
     <string name="notes_attach_audio">Allega un suono</string>
@@ -2039,7 +2039,7 @@
     <string name="sketch_redo">ripeti</string>
     <string name="sketch_clear">cancella</string>
     <string name="sketch_done">fatto</string>
-    <string name="sketch_label_hint">Testo dell’etichetta</string>
+    <string name="sketch_label_hint">Testo dell\'etichetta</string>
     <string name="sketch_add">Aggiungi</string>
 
     <!-- To do -->
@@ -2106,7 +2106,7 @@
     <string name="cal_only_this">solo questo evento</string>
     <string name="cal_all_events">tutti gli eventi</string>
     <string name="cal_need_permission">Il calendario ha bisogno del permesso di leggere e scrivere gli eventi del telefono.</string>
-    <string name="cal_save_failed">Non è stato possibile salvare l’evento. C’è un calendario che accetta eventi?</string>
+    <string name="cal_save_failed">Non è stato possibile salvare l\'evento. C\'è un calendario che accetta eventi?</string>
 
     <!-- Data Sense and Storage Sense -->
     <string name="ds_data">dati</string>
@@ -2114,7 +2114,7 @@
     <string name="ds_time">tempo</string>
     <string name="ds_battery">batteria</string>
     <string name="ds_network">rete</string>
-    <string name="ds_need_access">Per mostrare come viene usato il telefono, Android chiede di attivare l’accesso ai dati di utilizzo per il launcher.</string>
+    <string name="ds_need_access">Per mostrare come viene usato il telefono, Android chiede di attivare l\'accesso ai dati di utilizzo per il launcher.</string>
     <string name="ds_today">oggi</string>
     <string name="ds_7days">7 giorni</string>
     <string name="ds_30days">30 giorni</string>
@@ -2179,9 +2179,9 @@ in primo piano %3$s · in background %4$s
     <string name="wal_kind_other">altro</string>
     <string name="wal_new">Nuova carta</string>
     <string name="wal_code">Codice (numeri o testo)</string>
-    <string name="wal_from_picture">Leggi il codice da un’immagine</string>
-    <string name="wal_picture_failed">Non è stato possibile leggere nessun codice in quell’immagine.</string>
-    <string name="wal_format_invalid">Questo codice non si può scrivere in quel formato (l’EAN-13 vuole 12 o 13 cifre).</string>
+    <string name="wal_from_picture">Leggi il codice da un\'immagine</string>
+    <string name="wal_picture_failed">Non è stato possibile leggere nessun codice in quell\'immagine.</string>
+    <string name="wal_format_invalid">Questo codice non si può scrivere in quel formato (l\'EAN-13 vuole 12 o 13 cifre).</string>
     <string name="wal_no_expiry">nessuna scadenza</string>
     <string name="wal_expires">valida fino al %1$s</string>
     <string name="wal_expired">scaduta</string>
@@ -2206,7 +2206,7 @@ in primo piano %3$s · in background %4$s
     <string name="fm_music">Musica</string>
     <string name="fm_movies">Film</string>
     <string name="fm_documents">Documenti</string>
-    <string name="fm_need_access">Per mostrare e modificare i tuoi file, il launcher ha bisogno dell’accesso a tutti i file del telefono. Android chiede di consentirlo in una schermata apposita.</string>
+    <string name="fm_need_access">Per mostrare e modificare i tuoi file, il launcher ha bisogno dell\'accesso a tutti i file del telefono. Android chiede di consentirlo in una schermata apposita.</string>
     <string name="fm_folder_empty">Questa cartella è vuota.</string>
     <string name="fm_unreadable">Questa cartella non si può leggere.</string>
     <string name="fm_search_hint">Cerca in questa cartella</string>
@@ -2227,8 +2227,8 @@ in primo piano %3$s · in background %4$s
     <string name="fm_properties">Proprietà e checksum</string>
     <string name="fm_select_all">Seleziona tutto</string>
     <string name="fm_invert">Inverti la selezione</string>
-    <string name="fm_copy_to_other">Copia nell’altro pannello</string>
-    <string name="fm_move_to_other">Sposta nell’altro pannello</string>
+    <string name="fm_copy_to_other">Copia nell\'altro pannello</string>
+    <string name="fm_move_to_other">Sposta nell\'altro pannello</string>
     <string name="fm_copy_path">Copia il percorso</string>
     <string name="fm_bookmark">Aggiungi ai luoghi</string>
     <string name="fm_unbookmark">Togli dai luoghi</string>
@@ -2265,27 +2265,27 @@ in primo piano %3$s · in background %4$s
     <string name="fm_too_big">Questo file è troppo grande per essere modificato qui.</string>
     <string name="fm_save">Salva</string>
     <string name="fm_back">indietro</string>
-    <string name="fm_zip_name">Nome dell’archivio</string>
+    <string name="fm_zip_name">Nome dell\'archivio</string>
     <string name="fm_extract_bad">Non è stato possibile estrarre questo archivio (è danneggiato o non sicuro).</string>
     <string name="fm_path_copied">Percorso copiato</string>
 
     <!-- File manager (more) -->
-    <string name="fm_open_with">Apri con un’altra app</string>
+    <string name="fm_open_with">Apri con un\'altra app</string>
 
     <!-- Start arrow -->
     <string name="theme_apps_arrow">Indicatore sotto i riquadri</string>
-    <string name="theme_apps_arrow_hint">Ciò che porta all’elenco delle app dopo l’ultimo riquadro: la freccia rotonda, tre semplici puntini, o niente per uno schermo più pulito. Scorrere verso la pagina successiva o l’elenco delle app funziona come prima.</string>
+    <string name="theme_apps_arrow_hint">Ciò che porta all\'elenco delle app dopo l\'ultimo riquadro: la freccia rotonda, tre semplici puntini, o niente per uno schermo più pulito. Scorrere verso la pagina successiva o l\'elenco delle app funziona come prima.</string>
     <string name="theme_apps_hint_arrow">Freccia</string>
     <string name="theme_apps_hint_dots">Puntini</string>
     <string name="theme_apps_hint_none">Nessuno</string>
 
     <!-- Action Center switch -->
-    <string name="ac_enabled">Usa l’Action Center</string>
+    <string name="ac_enabled">Usa l\'Action Center</string>
     <string name="ac_enabled_hint">Spento, il pannello che scende con le notifiche e i pulsanti rapidi sparisce (nel launcher e sopra le altre app), i gesti che lo aprivano non fanno nulla e le notifiche restano nella tendina di Android, con i loro suoni. Quelle già spostate dal launcher non tornano. I riquadri e la schermata di blocco continuano a leggere le notifiche per i contatori e gli elenchi.</string>
 
     <!-- Wallpaper of Android -->
     <string name="theme_system_wallpaper">Stesso sfondo per Android</string>
-    <string name="theme_system_wallpaper_hint">Finché MetroWin è la tua app Home, lo sfondo di Android è la foto di Start (o il suo colore, se non c’è la foto). È quello che la schermata delle app recenti mostra dietro le schede, così lo sfondo del launcher originale del telefono sparisce. Spento, Android torna al suo sfondo predefinito. La schermata di blocco ha un pulsante a parte.</string>
+    <string name="theme_system_wallpaper_hint">Finché MetroWin è la tua app Home, lo sfondo di Android è la foto di Start (o il suo colore, se non c\'è la foto). È quello che la schermata delle app recenti mostra dietro le schede, così lo sfondo del launcher originale del telefono sparisce. Spento, Android torna al suo sfondo predefinito. La schermata di blocco ha un pulsante a parte.</string>
 
     <!-- Action Center: mobile data -->
     <string name="qa_mobile_data">Dati mobili</string>
@@ -2391,15 +2391,15 @@ in primo piano %3$s · in background %4$s
     <string name="fm_compress">comprimi</string>
     <string name="fm_rename_short">rinomina</string>
     <string name="fm_format">Formato</string>
-    <string name="fm_rar_note">Gli archivi RAR non si possono creare (il formato è chiuso) e qui non si estraggono, perché la loro libreria non è software libero. Scegli .zip o .7z, oppure apri un RAR con un’altra app.</string>
+    <string name="fm_rar_note">Gli archivi RAR non si possono creare (il formato è chiuso) e qui non si estraggono, perché la loro libreria non è software libero. Scegli .zip o .7z, oppure apri un RAR con un\'altra app.</string>
     <string name="fm_extract_password">Questo archivio è protetto da password: qui non si può aprire.</string>
     <string name="rec_import">importa</string>
     <string name="rec_clear">annulla</string>
     <string name="rec_cut_unsupported">Questo formato qui non si può tagliare: solo le registrazioni in AAC (.m4a) si possono. Questa si può comunque ascoltare e inviare.</string>
-    <string name="rec_play_failed">Questo telefono non riesce a riprodurre il file: il formato non è supportato. Puoi comunque inviarlo a un’altra app.</string>
+    <string name="rec_play_failed">Questo telefono non riesce a riprodurre il file: il formato non è supportato. Puoi comunque inviarlo a un\'altra app.</string>
     <string name="rec_share_text">Invia il testo</string>
     <string name="rec_transcribe_offline">Viene trascritto sul telefono stesso, senza internet.</string>
-    <string name="rec_transcribe_online">Questo telefono non ha un riconoscimento vocale suo: il servizio vocale potrebbe inviare l’audio a un server e richiedere internet.</string>
+    <string name="rec_transcribe_online">Questo telefono non ha un riconoscimento vocale suo: il servizio vocale potrebbe inviare l\'audio a un server e richiedere internet.</string>
     <string name="rec_lang_missing">Il pacchetto lingua per %1$s non è sul telefono, quindi non può trascrivere offline. Scaricalo e riprova.</string>
     <string name="rec_lang_download">Scarica il pacchetto lingua</string>
     <string name="rec_lang_downloading">Ho chiesto al telefono di scaricarlo. Quando ha finito, riprova. Se non succede nulla, cerca il riconoscimento vocale offline nelle impostazioni del servizio vocale.</string>
@@ -2716,7 +2716,7 @@ in primo piano %3$s · in background %4$s
 
     <!-- Recent apps cards and power screen -->
     <string name="rc_title">app recenti</string>
-    <string name="rc_empty">Nessuna app recente. Apri un’app e compare qui.</string>
+    <string name="rc_empty">Nessuna app recente. Apri un\'app e compare qui.</string>
     <string name="rc_close_all">Chiudi tutte</string>
     <string name="rc_android">Android</string>
     <string name="pw_swipe">scorri in basso per spegnere</string>
@@ -2880,19 +2880,19 @@ in primo piano %3$s · in background %4$s
     <string name="prj_github">GitHub</string>
     <string name="prj_play">Google Play</string>
     <string name="wp_look">Look Windows Phone</string>
-    <string name="wp_look_hint">Imposta in un colpo l’aspetto Classico, la barra delle azioni Retro, il tornello originale e i margini stretti. Dopo puoi cambiare ogni voce.</string>
+    <string name="wp_look_hint">Imposta in un colpo l\'aspetto Classico, la barra delle azioni Retro, il tornello originale e i margini stretti. Dopo puoi cambiare ogni voce.</string>
     <string name="voice_set_preview">Mostra prima ciò che ha capito</string>
     <string name="voice_set_preview_hint">Ciò che il microfono ha capito resta un attimo sullo schermo, con Vai e Modifica, prima di essere eseguito.</string>
     <string name="voice_go">vai</string>
     <string name="voice_edit">modifica</string>
     <string name="apps_hidden_lock">Chiedi lo sblocco per vederle</string>
-    <string name="apps_hidden_lock_hint">La riga in fondo alla lista che mostra le app nascoste chiede prima l’impronta o lo sblocco dello schermo.</string>
+    <string name="apps_hidden_lock_hint">La riga in fondo alla lista che mostra le app nascoste chiede prima l\'impronta o lo sblocco dello schermo.</string>
     <string name="apps_hidden_lock_title">Sblocca per vedere le app nascoste</string>
     <string name="apps_hidden_show">App nascoste (%1$d)</string>
     <string name="apps_hidden_put_away">Nascondi di nuovo le app (%1$d)</string>
     <string name="restore_preview_settings">%1$d impostazioni sono diverse da quelle di ora</string>
     <string name="profiles_heading">profili rapidi</string>
-    <string name="profiles_hint">Salva tutte le impostazioni come sono ora come Casa, Lavoro o Notte. Ogni profilo salvato compare come pulsante nell’Action Center: un tocco e quelle impostazioni sono attive.</string>
+    <string name="profiles_hint">Salva tutte le impostazioni come sono ora come Casa, Lavoro o Notte. Ogni profilo salvato compare come pulsante nell\'Action Center: un tocco e quelle impostazioni sono attive.</string>
     <string name="profile_home">Casa</string>
     <string name="profile_work_quick">Lavoro</string>
     <string name="profile_night">Notte</string>
@@ -3066,7 +3066,7 @@ in primo piano %3$s · in background %4$s
     <string name="mp_server_tiles">Tessere: https://host/{z}/{x}/{y}.png</string>
     <string name="mp_server_search">Ricerca: https://host</string>
     <string name="mp_server_route">Percorsi: https://host</string>
-    <string name="mp_privacy_text">La mappa parla con dei server solo quando la usi. Tessere: tile.openstreetmap.org (o il server dello stile scelto: CyclOSM, OpenTopoMap, memomaps.de, Waymarked Trails, o il tuo) riceve la zona e lo zoom che guardi. Ricerca: nominatim.openstreetmap.org riceve le tue parole e la zona sullo schermo quando premi cerca; un tocco lungo gli chiede l\'indirizzo del punto (c\'è un interruttore). Percorsi: routing.openstreetmap.de riceve partenza, tappe e arrivo. Vicino a me: nominatim.openstreetmap.org riceve la tua posizione, solo se tocchi una categoria. Altimetria: api.open-meteo.com riceve i punti del percorso (spenta di base). La tua posizione non viene mai inviata da sola. Nulla va a Google. Le ricerche partono al massimo una al secondo e le risposte restano un\'ora. La dettatura nella ricerca (spenta di base) chiede al servizio vocale del telefono di ascoltare; quel servizio può inviare l\'audio al suo produttore, la mappa no. I tempi accanto a ogni modo di viaggio (spenti di base) chiedono tre percorsi invece di uno. Mezzi pubblici (spenti di base): api.transitous.org, o il server MOTIS che hai scelto, riceve partenza e arrivo del viaggio, l’ora e ciò che hai chiesto alle linee quando cerchi, e la fermata che tocchi per le partenze; i promemoria e gli avvisi sono sveglie del telefono e non inviano nulla. Un tocco su un luogo, con lo zoom avanti (lo stesso interruttore dell\'indirizzo): nominatim.openstreetmap.org riceve il punto toccato. Cerca in quest\'area invia la parte di mappa in vista, e Nei dintorni la posizione del luogo, solo quando li tocchi. Le foto e le note vocali dei luoghi salvati restano sul telefono; la nota vocale (spenta di base) usa il microfono solo mentre registri. Parcheggi, stazioni e soste vicino al percorso (spenti di base): l\'arrivo del percorso, o fino a cinque punti lungo di esso, vanno a nominatim.openstreetmap.org, solo quando tocchi il pulsante. Mezzi in movimento sulla mappa (mezzi pubblici e il loro strato, spento di base): api.transitous.org riceve la zona sullo schermo, l\'ora e lo zoom una volta al minuto da zoom 14, con lo strato acceso e la mappa in primo piano. La fermata vicina, le fermate preferite, le corse passate e l\'ultimo mezzo mandano al solito servizio la tua posizione o la fermata solo quando tocchi il pulsante. Notizie della tua città (mezzi accesi): quando apri la pagina Notizie, il centro della città scelta va a api.transitous.org, da una a tre richieste, al massimo 60 al giorno; l\'interruttore Avvisi della mia città (spento di base) chiede anche una volta all\'apertura della mappa. Le risposte di ricerca, percorsi e luoghi vicini restano anche sul telefono (cache, al massimo 6 MB) con la cronologia accesa, senza andare altrove; un interruttore ferma ogni richiesta su rete a consumo e un contatore nelle opzioni dice quante richieste ha avuto ogni servizio. Casa e Lavoro si possono cifrare con una chiave del telefono (spento di base).</string>
+    <string name="mp_privacy_text">La mappa parla con dei server solo quando la usi. Tessere: tile.openstreetmap.org (o il server dello stile scelto: CyclOSM, OpenTopoMap, memomaps.de, Waymarked Trails, o il tuo) riceve la zona e lo zoom che guardi. Ricerca: nominatim.openstreetmap.org riceve le tue parole e la zona sullo schermo quando premi cerca; un tocco lungo gli chiede l\'indirizzo del punto (c\'è un interruttore). Percorsi: routing.openstreetmap.de riceve partenza, tappe e arrivo. Vicino a me: nominatim.openstreetmap.org riceve la tua posizione, solo se tocchi una categoria. Altimetria: api.open-meteo.com riceve i punti del percorso (spenta di base). La tua posizione non viene mai inviata da sola. Nulla va a Google. Le ricerche partono al massimo una al secondo e le risposte restano un\'ora. La dettatura nella ricerca (spenta di base) chiede al servizio vocale del telefono di ascoltare; quel servizio può inviare l\'audio al suo produttore, la mappa no. I tempi accanto a ogni modo di viaggio (spenti di base) chiedono tre percorsi invece di uno. Mezzi pubblici (spenti di base): api.transitous.org, o il server MOTIS che hai scelto, riceve partenza e arrivo del viaggio, l\'ora e ciò che hai chiesto alle linee quando cerchi, e la fermata che tocchi per le partenze; i promemoria e gli avvisi sono sveglie del telefono e non inviano nulla. Un tocco su un luogo, con lo zoom avanti (lo stesso interruttore dell\'indirizzo): nominatim.openstreetmap.org riceve il punto toccato. Cerca in quest\'area invia la parte di mappa in vista, e Nei dintorni la posizione del luogo, solo quando li tocchi. Le foto e le note vocali dei luoghi salvati restano sul telefono; la nota vocale (spenta di base) usa il microfono solo mentre registri. Parcheggi, stazioni e soste vicino al percorso (spenti di base): l\'arrivo del percorso, o fino a cinque punti lungo di esso, vanno a nominatim.openstreetmap.org, solo quando tocchi il pulsante. Mezzi in movimento sulla mappa (mezzi pubblici e il loro strato, spento di base): api.transitous.org riceve la zona sullo schermo, l\'ora e lo zoom una volta al minuto da zoom 14, con lo strato acceso e la mappa in primo piano. La fermata vicina, le fermate preferite, le corse passate e l\'ultimo mezzo mandano al solito servizio la tua posizione o la fermata solo quando tocchi il pulsante. Notizie della tua città (mezzi accesi): quando apri la pagina Notizie, il centro della città scelta va a api.transitous.org, da una a tre richieste, al massimo 60 al giorno; l\'interruttore Avvisi della mia città (spento di base) chiede anche una volta all\'apertura della mappa. Le risposte di ricerca, percorsi e luoghi vicini restano anche sul telefono (cache, al massimo 6 MB) con la cronologia accesa, senza andare altrove; un interruttore ferma ogni richiesta su rete a consumo e un contatore nelle opzioni dice quante richieste ha avuto ogni servizio. Casa e Lavoro si possono cifrare con una chiave del telefono (spento di base).</string>
     <string name="mp_location_off">La posizione è spenta sul telefono. Accendila per vedere dove sei.</string>
     <string name="mp_location_settings">Apri le impostazioni della posizione</string>
     <string name="mp_opt_miles">Miglia e piedi invece dei chilometri</string>
@@ -3889,11 +3889,11 @@ in primo piano %3$s · in background %4$s
     <string name="mp4_imported_tracks">%1$d tracce importate.</string>
     <string name="mt_file_too_big">File troppo grande: al massimo 30 MB o 200.000 punti.</string>
     <string name="mt3_gps_weak">Segnale GPS debole</string>
-    <string name="mt3_gps_off">GPS spento. Posizione: l’ultima nota.</string>
+    <string name="mt3_gps_off">GPS spento. Posizione: l\'ultima nota.</string>
     <string name="mt3_gps_approx">Solo posizione approssimata. Tocca per quella precisa.</string>
     <string name="mt3_gps_estimated">Nessun segnale. Posizione stimata sul percorso.</string>
-    <string name="mt3_need_precise">Serve la posizione precisa. Permettila nei permessi dell’app.</string>
-    <string name="mt3_track_denied">La registrazione non è partita. Permetti la posizione mentre usi l’app.</string>
+    <string name="mt3_need_precise">Serve la posizione precisa. Permettila nei permessi dell\'app.</string>
+    <string name="mt3_track_denied">La registrazione non è partita. Permetti la posizione mentre usi l\'app.</string>
     <string name="mt3_tts_missing">La voce per questa lingua non è installata. Apri le impostazioni del telefono, Sintesi vocale, e installa i dati vocali. La guida continua senza voce.</string>
     <string name="mt3_tts_none">Il telefono non ha un motore di sintesi vocale. Installane uno dalle impostazioni del telefono per sentire le istruzioni. La guida continua senza voce.</string>
     <string name="mt3_closed_chip">Strada chiusa</string>
@@ -3923,26 +3923,26 @@ in primo piano %3$s · in background %4$s
     <string name="mp4_stat_height_graph">Quota</string>
     <string name="mp4_merge_do">Unisci %1$d tracce</string>
     <string name="mp4_merged">Traccia unita salvata.</string>
-    <string name="mp4_trim_start">Taglia dall’inizio: %1$s</string>
+    <string name="mp4_trim_start">Taglia dall\'inizio: %1$s</string>
     <string name="mp4_trim_end">Taglia dalla fine: %1$s</string>
     <string name="mp4_trim_save">Salva la copia tagliata</string>
     <string name="mp4_trimmed">Copia tagliata salvata.</string>
     <string name="mp4_simplify_points">%1$d → %2$d punti</string>
     <string name="mp4_simplify_save">Salva la copia semplificata</string>
     <string name="mp4_simplified">Copia semplificata salvata.</string>
-    <string name="mp4_simplify_replace">Sostituisci l’originale</string>
-    <string name="mp4_simplify_ask">L’originale va perso: %1$d punti diventano %2$d. Finché non confermi non cambia nulla.</string>
-    <string name="mp4_simplify_yes">Sì, sostituisci l’originale</string>
+    <string name="mp4_simplify_replace">Sostituisci l\'originale</string>
+    <string name="mp4_simplify_ask">L\'originale va perso: %1$d punti diventano %2$d. Finché non confermi non cambia nulla.</string>
+    <string name="mp4_simplify_yes">Sì, sostituisci l\'originale</string>
     <string name="mp4_simplified_replaced">Traccia sostituita da quella semplificata.</string>
     <string name="mp4_layer_tracks">Le mie tracce</string>
-    <string name="mp4_layer_tracks_note">Colori per data: rosso questa settimana, arancio questo mese, blu quest’anno, grigio più vecchie.</string>
-    <string name="mp4_opt_notice">Prossima svolta in una notifica con l’app in secondo piano</string>
+    <string name="mp4_layer_tracks_note">Colori per data: rosso questa settimana, arancio questo mese, blu quest\'anno, grigio più vecchie.</string>
+    <string name="mp4_opt_notice">Prossima svolta in una notifica con l\'app in secondo piano</string>
     <string name="mp4_opt_lock">Mostra la navigazione sulla schermata di blocco</string>
     <string name="mp4_opt_night">Mappa scura di sera durante la navigazione</string>
-    <string name="mp4_opt_keys">I tasti del volume ripetono l’ultima istruzione</string>
+    <string name="mp4_opt_keys">I tasti del volume ripetono l\'ultima istruzione</string>
     <string name="mp4_opt_backup">Includi i percorsi salvati nel backup di MetroWin</string>
     <string name="mp5_opt_transit">Mezzi pubblici (invia partenza e arrivo del viaggio a Transitous)</string>
-    <string name="mp5_ask">I mezzi pubblici chiedono a transitous.org, un servizio aperto della comunità senza account, bus, treni, metro e tram. Quando cerchi, partenza e arrivo del viaggio vanno al suo server, con nome e versione del launcher, e nient’altro. Resta spento finché non lo accendi.</string>
+    <string name="mp5_ask">I mezzi pubblici chiedono a transitous.org, un servizio aperto della comunità senza account, bus, treni, metro e tram. Quando cerchi, partenza e arrivo del viaggio vanno al suo server, con nome e versione del launcher, e nient\'altro. Resta spento finché non lo accendi.</string>
     <string name="mp5_turn_on">Accendi</string>
     <string name="mp5_credit">Dati: Transitous e le aziende di trasporto (transitous.org/sources)</string>
     <string name="mp5_failed">Impossibile raggiungere i mezzi pubblici.</string>

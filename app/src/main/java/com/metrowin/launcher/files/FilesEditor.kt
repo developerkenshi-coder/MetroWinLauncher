@@ -1,5 +1,6 @@
 package com.metrowin.launcher.files
 
+import com.metrowin.launcher.ui.components.Mark
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -100,15 +101,15 @@ fun TextEditor(file: File, onClose: () -> Unit) {
         }
         AppBar(
             listOf(
-                AppBarItem("←", stringResource(R.string.fm_back)) { leave() },
-                AppBarItem("✓", stringResource(R.string.fm_save)) { save() },
+                AppBarItem(Mark.Back, stringResource(R.string.fm_back)) { leave() },
+                AppBarItem(Mark.Check, stringResource(R.string.fm_save)) { save() },
             ),
             menu = if (!readable) emptyList() else listOf(
-                AppBarItem("↩", stringResource(R.string.fmx_editor_wrap)) { wrap = !wrap; prefs.editorWrap = wrap }.marked(wrap),
+                AppBarItem(Mark.Undo, stringResource(R.string.fmx_editor_wrap)) { wrap = !wrap; prefs.editorWrap = wrap }.marked(wrap),
                 AppBarItem("#", stringResource(R.string.fmx_editor_numbers)) { numbers = !numbers; prefs.editorNumbers = numbers }.marked(numbers),
                 AppBarItem("A+", stringResource(R.string.fmx_editor_bigger)) { fontSize = (fontSize + 2).coerceAtMost(28); prefs.editorSize = fontSize },
                 AppBarItem("A-", stringResource(R.string.fmx_editor_smaller)) { fontSize = (fontSize - 2).coerceAtLeast(10); prefs.editorSize = fontSize },
-                AppBarItem("⇄", stringResource(R.string.fmx_editor_charset, charset.displayName())) {
+                AppBarItem(Mark.Swap, stringResource(R.string.fmx_editor_charset, charset.displayName())) {
                     if (dirty) MetroToast.show(context, R.string.fmx_editor_save_first)
                     else {
                         val next = TextFiles.CHARSETS[(TextFiles.CHARSETS.indexOf(charset) + 1) % TextFiles.CHARSETS.size]

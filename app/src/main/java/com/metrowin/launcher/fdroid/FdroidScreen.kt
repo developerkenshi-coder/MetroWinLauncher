@@ -1,5 +1,6 @@
 package com.metrowin.launcher.fdroid
 
+import com.metrowin.launcher.ui.components.Mark
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -538,10 +539,10 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
     val bar: @Composable () -> Unit = {
         AppBar(
             listOf(
-                AppBarItem("⌕", stringResource(R.string.fd_search)) { query = if (query == null) "" else null }.marked(query != null),
-                AppBarItem("↻", stringResource(R.string.fd_refresh)) { refresh(false) },
-                AppBarItem("↕", stringResource(R.string.fd_sort)) { sheet = Sheet.Sort },
-                AppBarItem("☰", stringResource(R.string.fd_filter)) { sheet = Sheet.Filters }.marked(filter.active),
+                AppBarItem(Mark.Search, stringResource(R.string.fd_search)) { query = if (query == null) "" else null }.marked(query != null),
+                AppBarItem(Mark.Refresh, stringResource(R.string.fd_refresh)) { refresh(false) },
+                AppBarItem(Mark.Sort, stringResource(R.string.fd_sort)) { sheet = Sheet.Sort },
+                AppBarItem(Mark.Menu, stringResource(R.string.fd_filter)) { sheet = Sheet.Filters }.marked(filter.active),
             ),
             menu = listOf(
                 AppBarItem("", stringResource(R.string.fd_status)) { sheet = Sheet.Status },

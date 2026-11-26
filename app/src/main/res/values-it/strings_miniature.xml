@@ -5,4 +5,14 @@
     <string name="rc_previews_hint">Le schermate vere delle app, da Shizuku. Restano solo in memoria e si cancellano quando esci; un\'app che nasconde la sua schermata (una banca) mostra la sua icona.</string>
     <string name="rc_previews_no_shizuku">Le anteprime richiedono Shizuku avviato e autorizzato.</string>
     <string name="rc_previews_allow">Consenti il launcher nella finestra di Shizuku, poi tocca di nuovo Anteprime.</string>
+    <string name="rc_close">Chiudi</string>
+    <string name="rc_no_usage">Sono elencate solo le mini app aperte. Consenti l\'accesso all\'uso per elencare anche le altre app.</string>
+    <string name="rc_no_shizuku_note">Senza Shizuku la croce toglie l\'app dall\'elenco e ferma solo ciò che Android lascia fermare a un launcher; niente anteprime.</string>
+    <string name="rc_usage_allow">Accesso all\'uso</string>
+    <string name="gest_recents_replace">App recenti di Metro al posto di quelle di Android</string>
+    <string name="gest_recents_replace_hint">Quando il telefono apre le sue app recenti (il tasto quadrato, il gesto o il logo Windows), si aprono invece le carte del launcher, con le mini app tra le altre. Serve il servizio di accessibilità. La finestra di sistema si riconosce dal nome, quindi può non funzionare su ogni telefono: il tasto Android delle carte apre quelle originali.</string>
+    <!-- s_rc_main:begin -->
+    <string name="rc_close_failed">Android non ha lasciato fermare l\'app. Controlla in Shizuku che il launcher sia autorizzato.</string>
+    <string name="rc_close_no_shizuku">Senza Shizuku Android lascia fermare a un launcher solo ciò che gira in background: un\'app aperta resta aperta.</string>
+    <!-- s_rc_main:end -->
 </resources>

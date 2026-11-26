@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the filters of public transport in Maps: more kinds of vehicle, and the company of the trips. -->
+<resources>
+    <string name="mp5_m_ferry">Traghetto</string>
+    <string name="mp5_m_coach">Pullman</string>
+    <string name="mp5_m_cable">Funivia</string>
+    <string name="mp_company_all">Tutte le aziende</string>
+    <string name="mp_company_none">Nessun viaggio con questa azienda. Prova un altro orario o un\'altra azienda.</string>
+    <string name="mp14_opt_stops">Fermate sulla mappa</string>
+    <string name="mp14_stops_toggle">Mostra o nascondi le fermate</string>
+    <string name="mp14_stops_search">Cerca fermate vicine</string>
+    <string name="mp14_stops_zoom">Ingrandisci per vedere le fermate.</string>
+    <string name="mp14_stops_failed">Impossibile caricare le fermate.</string>
+    <string name="mp14_opt_sheet">Scheda "Fermata qui" in Esplora</string>
+</resources>

@@ -52,6 +52,9 @@ enum class QuickAction(val id: String, @param:StringRes val label: Int, val glyp
     /** Opens the recent apps at once, through the accessibility service (the same one that locks the screen). */
     Recents("recents", R.string.qa_recents, Glyph.Recents),
 
+    /** Puts the navigation buttons of Windows Phone away, or brings them back, without changing the setting that turns them on. */
+    NavBar("navbar", R.string.nav_tile, Glyph.Launcher),
+
     /** Takes a screenshot once the panel is out of the way, through the accessibility service. */
     Screenshot("screenshot", R.string.qa_screenshot, Glyph.Photos),
 
@@ -113,6 +116,7 @@ enum class QuickAction(val id: String, @param:StringRes val label: Int, val glyp
             Camera -> MediaStore.INTENT_ACTION_VIDEO_CAMERA
             LauncherSettings -> Settings.ACTION_HOME_SETTINGS
             Recents -> Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS
+            NavBar -> Settings.ACTION_ACCESSIBILITY_SETTINGS
             Screenshot -> Settings.ACTION_ACCESSIBILITY_SETTINGS
             DeviceSettings -> Settings.ACTION_DEVICE_INFO_SETTINGS
         }
@@ -237,6 +241,7 @@ class QuickActionsController(private val context: Context) {
                 asked(action) ?: (Settings.System.getInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 1) == 0)
             QuickAction.Location ->
                 asked(action) ?: LocationManagerCompat.isLocationEnabled(context.getSystemService(android.location.LocationManager::class.java))
+            QuickAction.NavBar -> com.metrowin.launcher.gestures.LockAccessibilityService.barShown(context)
             QuickAction.AutoBrightness ->
                 asked(action) ?: (Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) ==
                     Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
@@ -280,13 +285,23 @@ class QuickActionsController(private val context: Context) {
         // The buttons the user chose in the Shizuku Terminal do their work for real; the others (and all of them without Shizuku) fall through to the panels below, as they always did.
         val shizuku = ShizukuRadio.route(useShizuku, ShizukuRadio.running(), ShizukuRadio.granted())
         val quiet = action == QuickAction.QuietHours || action == QuickAction.QuietTimed
-        if (shizuku && !quiet) {
+        // The recent apps are the launcher's own cards: Shizuku's key press would open the stock ones.
+        if (shizuku && !quiet && action != QuickAction.Recents) {
             val plan = ShizukuButtons.plan(action, isOn(action), screenTimeout(), brightness())
             if (plan != null) {
                 plan.becomes?.let { pending[action] = it to System.currentTimeMillis() }
                 ShizukuShell.async(plan.commands) { ok -> if (!ok) pending.remove(action) }
                 return true
             }
+        }
+        if (action == QuickAction.NavBar) {
+            // Put away or back; with the buttons not wanted or the service off, the screen that turns them on.
+            if (SettingsStore.of(context).metroNavBarOn() && com.metrowin.launcher.gestures.LockAccessibilityService.isRunning()) {
+                com.metrowin.launcher.gestures.LockAccessibilityService.togglePaused(context)
+                return true
+            }
+            start(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            return false
         }
         QuickAction.miniApp(action)?.let { id ->
             // A mini app of the launcher: it opens with the page turn, as from a tile.
@@ -386,7 +401,7 @@ class QuickActionsController(private val context: Context) {
             QuickAction.Cast -> Settings.ACTION_CAST_SETTINGS
             QuickAction.Camera -> MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA
             // Not screens of Android: the launcher opens its own settings and the recent apps itself (see LauncherApp).
-            QuickAction.LauncherSettings, QuickAction.Recents, QuickAction.Screenshot -> return false
+            QuickAction.LauncherSettings, QuickAction.Recents, QuickAction.Screenshot, QuickAction.NavBar -> return false
             QuickAction.DeviceSettings -> Settings.ACTION_SETTINGS
             QuickAction.ScreenTimeout, QuickAction.AutoBrightness, QuickAction.Rotation -> return false
             QuickAction.Recorder, QuickAction.Notes, QuickAction.Calculator -> return false

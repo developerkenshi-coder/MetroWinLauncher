@@ -60,6 +60,17 @@ class BackgroundWorkTest {
     }
 
     @Test
+    fun aNewPostWaitsAtMostTheNewsGapAndOtherChangesTheWholeGap() {
+        val pacer = NotificationPacer(minGapMs = 600)
+        pacer.read(1_000)
+        assertEquals("a new post does not wait for the whole gap", Step.After(NotificationPacer.NEWS_GAP_MS), pacer.changed(now = 1_100, watched = true, news = true))
+        pacer.read(1_200)
+        assertEquals("a removal still does", Step.After(600), pacer.changed(now = 1_200, watched = true))
+        pacer.read(5_000)
+        assertEquals("after the gap a post is read at once", Step.Now, pacer.changed(now = 6_000, watched = true, news = true))
+    }
+
+    @Test
     fun aReadThatWasWaitingIsDroppedWhenTheScreenGoesOff() {
         val pacer = NotificationPacer(minGapMs = 600)
         pacer.read(1_000)

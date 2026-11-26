@@ -66,6 +66,14 @@ class PageTurn(val on: Boolean) {
         return true
     }
 
+    /** Brings the page back to face the screen (a back gesture turned it away and the app stays: a question, or the background). */
+    fun face(scope: CoroutineScope, animated: Boolean) {
+        if (!on) return
+        scope.launch(choreographerClock) {
+            if (animated) away.animateTo(0f, metroTween(durationMillis = 200, easing = Motion.Decelerate)) else away.snapTo(0f)
+        }
+    }
+
     companion object {
         const val EXTRA = "metrowin.pageTurn"
     }

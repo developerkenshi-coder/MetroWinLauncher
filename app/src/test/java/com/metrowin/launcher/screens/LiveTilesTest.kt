@@ -176,11 +176,13 @@ class LiveTilesTest : ScreenshotBase() {
         capture("weather_page")
         compose.onNodeWithTag("weather:place").assertExists()
         compose.onNodeWithTag("weather:temperature").assertExists()
-        compose.onNodeWithTag("weather:day:0").assertExists()
-        compose.onNodeWithTag("weather:day:3").assertExists()
         compose.onNodeWithTag("weather:refresh").performClick()
         assertEquals(1, refreshed)
-        compose.onNodeWithTag("weather:choose").performClick()
+        openTab("days")
+        compose.onNodeWithTag("weather:day:0").assertExists()
+        compose.onNodeWithTag("weather:day:3").assertExists()
+        openTab("places")
+        compose.onNodeWithTag("weather:settings").performClick()
         assertEquals(1, chose)
     }
 
@@ -190,7 +192,8 @@ class LiveTilesTest : ScreenshotBase() {
         advance(300)
         capture("weather_page_empty")
         compose.onAllNodesWithTag("weather:refresh").assertCountEquals(0)
-        compose.onNodeWithTag("weather:choose").assertExists()
+        compose.onNodeWithTag("weather:settings").assertExists()
+        compose.onNodeWithTag("weather:query").assertExists()
         compose.onNodeWithText("Choose a city to see the weather here and on the tile.").assertExists()
     }
 

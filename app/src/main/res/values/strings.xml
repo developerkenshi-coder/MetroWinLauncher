@@ -454,7 +454,7 @@
     <string name="voice_not_found">I could not find “%1$s” on this phone</string>
     <string name="voice_no_contact">No contact called “%1$s”</string>
     <string name="voice_many_contacts">Several contacts fit: %1$s. Say the full name.</string>
-    <string name="voice_gave_up">I still can’t understand. Check the microphone and the speech language in Android, then try again later.</string>
+    <string name="voice_gave_up">I still can\'t understand. Check the microphone and the speech language in Android, then try again later.</string>
     <string name="voice_nothing">I did not catch that</string>
     <string name="voice_try_again">try again</string>
     <string name="voice_search_web">search the web</string>
@@ -1055,7 +1055,7 @@
     <string name="voice_ex_levels">“turn up the volume”, “volume at 50 percent”, “brightness to the maximum”</string>
     <string name="voice_ex_ringer">“silent mode”, “vibrate”, “turn on the ringer”</string>
     <string name="voice_ex_navigate">“navigate to Rome”, “take me to the station”</string>
-    <string name="voice_ex_message">“text Anna I’m late” (it opens the message for you to send), “send a message to Marco saying hello”</string>
+    <string name="voice_ex_message">“text Anna I\'m late” (it opens the message for you to send), “send a message to Marco saying hello”</string>
     <string name="voice_ex_system">“screenshot”, “power menu”, “recent apps”, “split screen”</string>
 
     <!-- Second round: Action Center and notifications -->
@@ -1070,7 +1070,7 @@
 
     <!-- Second round: look and system -->
     <string name="theme_auto_sun">dark from sunset to sunrise</string>
-    <string name="theme_sun_hint">Follows the sunrise and sunset of the weather’s city (the weather has to have loaded once). Until then, and when it cannot know them, the hours below are used.</string>
+    <string name="theme_sun_hint">Follows the sunrise and sunset of the weather\'s city (the weather has to have loaded once). Until then, and when it cannot know them, the hours below are used.</string>
     <string name="theme_bold">bold text</string>
     <string name="theme_bold_hint">Makes all the text of the launcher heavier. The bold text of Android turns it on too.</string>
     <string name="theme_system_font">font of the phone</string>
@@ -1919,7 +1919,7 @@
     <string name="theme_metro_status_bar_apps">Windows Phone status bar in other apps</string>
     <string name="theme_metro_status_bar_apps_hint">Draws the bar over the status bar of Android in the apps outside the launcher. It covers the top of the app and takes no touch. Needs the screen lock service in the accessibility settings.</string>
     <string name="theme_metro_status_bar_mini">Windows Phone status bar in the mini apps</string>
-    <string name="theme_metro_status_bar_mini_hint">Draws the bar at the top of the mini apps and takes Android’s out of the way. It needs the Windows Phone status bar above to be on; with the bar over the apps on, that one is used instead.</string>
+    <string name="theme_metro_status_bar_mini_hint">Draws the bar at the top of the mini apps and takes Android\'s out of the way. It needs the Windows Phone status bar above to be on; with the bar over the apps on, that one is used instead.</string>
     <string name="sec_statusbar">Status bar</string>
     <string name="sec_statusbar_desc">The Windows Phone bar: in the launcher and in other apps, hidden on Start, and which icons it shows</string>
     <string name="statusbar_items">what it shows</string>
@@ -2271,7 +2271,7 @@ in front %3$s · in the background %4$s
 
     <!-- Action Center switch -->
     <string name="ac_enabled">Use the Action Center</string>
-    <string name="ac_enabled_hint">Turned off, the panel that comes down with the notifications and the quick buttons is gone (in the launcher and over other apps), the gestures that opened it do nothing, and the notifications stay in Android’s own shade, with their own sounds. The ones the launcher already moved do not come back. Tiles and the lock screen still read the notifications for their badges and lists.</string>
+    <string name="ac_enabled_hint">Turned off, the panel that comes down with the notifications and the quick buttons is gone (in the launcher and over other apps), the gestures that opened it do nothing, and the notifications stay in Android\'s own shade, with their own sounds. The ones the launcher already moved do not come back. Tiles and the lock screen still read the notifications for their badges and lists.</string>
 
     <!-- Wallpaper of Android -->
     <string name="theme_system_wallpaper">Same wallpaper for Android</string>

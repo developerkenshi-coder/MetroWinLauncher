@@ -1,5 +1,6 @@
 package com.metrowin.launcher.calendar
 
+import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.PageSwitch
 import com.metrowin.launcher.ui.components.isWide
 import android.Manifest
@@ -262,14 +263,14 @@ fun CalendarScreen(initialDay: LocalDate? = null, draft: Pair<String, String>? =
                         }
                         AppBar(
                             listOf(
-                                AppBarItem("＋", stringResource(R.string.cal_new)) { startNew(newEvent(selected)) },
-                                AppBarItem("⌂", stringResource(R.string.cal_today)) { selected = today; month = YearMonth.from(today); searching = false },
+                                AppBarItem(Mark.Add, stringResource(R.string.cal_new)) { startNew(newEvent(selected)) },
+                                AppBarItem(Mark.Home, stringResource(R.string.cal_today)) { selected = today; month = YearMonth.from(today); searching = false },
                             ),
                             menu = listOf(
-                                AppBarItem("⌕", stringResource(R.string.cal_search)) { searching = !searching },
-                                AppBarItem("▦", stringResource(R.string.cal_calendars)) { dialog = "calendars" },
-                                AppBarItem("⇄", stringResource(R.string.cal_tools)) { dialog = "tools" },
-                                AppBarItem("⚙", stringResource(R.string.cal_options)) { dialog = "options" },
+                                AppBarItem(Mark.Search, stringResource(R.string.cal_search)) { searching = !searching },
+                                AppBarItem(Mark.Calendar, stringResource(R.string.cal_calendars)) { dialog = "calendars" },
+                                AppBarItem(Mark.Swap, stringResource(R.string.cal_tools)) { dialog = "tools" },
+                                AppBarItem(Mark.Gear, stringResource(R.string.cal_options)) { dialog = "options" },
                             ),
                         )
                     }

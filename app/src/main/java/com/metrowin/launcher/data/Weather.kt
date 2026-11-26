@@ -206,7 +206,7 @@ data class PlaceMatch(val name: String, val region: String, val country: String,
  * answers. Kept apart from the network code so that it can be unit tested.
  */
 object OpenMeteo {
-    const val FORECAST_DAYS = 5
+    const val FORECAST_DAYS = 7
     const val FORECAST_HOURS = 24
 
     fun forecastUrl(latitude: Double, longitude: Double, fahrenheit: Boolean): String =
@@ -284,6 +284,21 @@ object OpenMeteo {
         grains < 50 -> 1
         grains < 200 -> 2
         else -> 3
+    }
+
+    /** 0 low (to 2), 1 moderate (3-5), 2 high (6-7), 3 very high (8-10), 4 extreme (11 and over): the bands of the WHO UV index. */
+    fun uvLevel(uv: Int): Int = when {
+        uv <= 2 -> 0
+        uv <= 5 -> 1
+        uv <= 7 -> 2
+        uv <= 10 -> 3
+        else -> 4
+    }
+
+    /** Where the sun is on its way between [sunrise] and [sunset]: 0 to 1 while it is up, null at night (or with times that make no day). */
+    fun sunFraction(sunrise: LocalTime, sunset: LocalTime, now: LocalTime): Float? {
+        if (!sunset.isAfter(sunrise) || now.isBefore(sunrise) || now.isAfter(sunset)) return null
+        return (java.time.Duration.between(sunrise, now).seconds.toFloat() / java.time.Duration.between(sunrise, sunset).seconds)
     }
 
     /** 0 is north, 1 north-east, 2 east ... 7 north-west. */

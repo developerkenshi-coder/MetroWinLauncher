@@ -29,11 +29,14 @@ class NotificationPacer(private val minGapMs: Long = MIN_GAP_MS) {
     var stale = true
         private set
 
-    /** A notification came, changed or went away. [watched]: a screen of the launcher is on. */
-    fun changed(now: Long, watched: Boolean): Step {
+    /**
+     * A notification came, changed or went away. [watched]: a screen of the launcher is on. [news]: a new post, which the banner and the
+     * counters are waiting for: it waits at most [NEWS_GAP_MS] instead of the whole gap (a removal or a progress can wait).
+     */
+    fun changed(now: Long, watched: Boolean, news: Boolean = false): Step {
         stale = true
         if (!watched || scheduled) return Step.Idle
-        val wait = lastReadAt + minGapMs - now
+        val wait = (lastReadAt + minGapMs - now).let { if (news) minOf(it, NEWS_GAP_MS) else it }
         if (lastReadAt == NEVER || wait <= 0) return Step.Now
         scheduled = true
         return Step.After(wait)
@@ -57,6 +60,9 @@ class NotificationPacer(private val minGapMs: Long = MIN_GAP_MS) {
     companion object {
         /** Reads closer than this are one read. */
         const val MIN_GAP_MS = 600L
+
+        /** The longest a new post waits for the read that shows it. */
+        const val NEWS_GAP_MS = 100L
 
         /** A media notification is read again after this long even if it was not posted again: the picture can come late. */
         const val MEDIA_FRESH_MS = 5_000L

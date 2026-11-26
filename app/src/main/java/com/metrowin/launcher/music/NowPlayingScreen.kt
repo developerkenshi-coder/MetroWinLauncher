@@ -279,13 +279,13 @@ fun NowPlayingScreen() {
                     detail = { Options(opts, ::change, look) },
                 )
                 AppBar(
-                    buildList { if (media != null) add(AppBarItem("↗", stringResource(R.string.np_open_source)) { openSource(context, media) }) },
+                    buildList { if (media != null) add(AppBarItem(Mark.Open, stringResource(R.string.np_open_source)) { openSource(context, media) }) },
                     Modifier.background(colors.background),
                     menu = buildList {
-                        add(AppBarItem("⚙", stringResource(R.string.np_options)) { showOptions = !showOptions })
-                        add(AppBarItem("☾", sleepText) { sleepMin = following(SLEEP_MINUTES, sleepMin) })
+                        add(AppBarItem(Mark.Gear, stringResource(R.string.np_options)) { showOptions = !showOptions })
+                        add(AppBarItem(Mark.Moon, sleepText) { sleepMin = following(SLEEP_MINUTES, sleepMin) })
                         add(AppBarItem("≡", stringResource(R.string.np_queue_size, opts.queueLimit)) { change(opts.copy(queueLimit = following(QUEUE_LIMITS, opts.queueLimit))) })
-                        if (opts.history) add(AppBarItem("✕", stringResource(R.string.np_history_clear)) { store.forgetListened(); listened = emptyList() })
+                        if (opts.history) add(AppBarItem(Mark.Close, stringResource(R.string.np_history_clear)) { store.forgetListened(); listened = emptyList() })
                     },
                 )
             }

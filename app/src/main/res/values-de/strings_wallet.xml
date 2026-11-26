@@ -28,7 +28,7 @@
     <string name="wal_pass_again">Passphrase wiederholen</string>
     <string name="wal_pass_mismatch">Die beiden Passphrasen sind nicht gleich</string>
     <string name="wal_pass_warning">Ohne diese Passphrase lässt sich die Sicherung nicht öffnen. Sie wird nirgends gespeichert.</string>
-    <string name="wal_unreadable">Die gespeicherten Karten konnten nicht gelesen werden (der Schlüssel des Telefons ist weg). Die alte Datei wurde beiseitegelegt; stellen Sie eine Sicherung wieder her, um die Karten zurückzubekommen.</string>
+    <string name="wal_unreadable">Die gespeicherten Karten konnten nicht gelesen werden (der Schlüssel des Telefons ist weg). Die alte Datei wurde beiseitegelegt; stelle eine Sicherung wieder her, um die Karten zurückzubekommen.</string>
     <string name="wal_deleted">Karte gelöscht</string>
     <string name="wal_undo">RÜCKGÄNGIG</string>
     <string name="wal_empty_add">Karte hinzufügen</string>

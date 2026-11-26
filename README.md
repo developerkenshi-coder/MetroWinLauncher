@@ -41,7 +41,7 @@
 
 <p align="center"><a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases/latest"><img src="docs/readme/en/download.svg" width="480" alt="download the latest release"></a></p>
 
-`MetroWinLauncher-26.10.5S.apk`, for Android 8.0 (API 26) or newer.
+`MetroWinLauncher-26.10.6S.apk`, for Android 8.0 (API 26) or newer.
 
 1. Download the APK on your phone.
 2. Open it. When Android asks, allow your browser or file manager to install unknown apps.
@@ -60,7 +60,7 @@ Each release also has a `SHA256SUMS` file. To check both:
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-apksigner verify --print-certs MetroWinLauncher-26.10.5S.apk
+apksigner verify --print-certs MetroWinLauncher-26.10.6S.apk
 ```
 
 Android keeps the app updatable only with the same signing key, so install updates from this page. An F-Droid release is planned
@@ -112,6 +112,7 @@ Every one is optional and reads data only while it is pinned to Start.
 - **Volume, ringer, brightness**, flashlight strength, a timed silent mode and quiet hours.
 - **Notifications** you swipe away, **reply to** from the panel, **group by app**, snooze, silence per app or by keyword, with a short history. Opening an app clears its notifications and the number on its tile.
 - An optional **Metro banner** and an optional **Action Center over other apps** (they use an accessibility service that reads nothing from the screen).
+- **Recent apps** as cards of the launcher: the open mini apps (Notes, Maps, Files and the others) are cards like any app, to open again or to close with the cross; the other apps come from the usage access, and Shizuku (optional) adds real previews and a real stop. An optional switch opens them in place of Android's own (accessibility service, off by default).
 
 ### lock screen, voice and gestures
 - A **Metro lock screen** with photo, big clock, next alarm, notification counts per app, weather and music. Android does not let a launcher replace its lock screen, so it works as the screensaver and has a preview in the launcher.

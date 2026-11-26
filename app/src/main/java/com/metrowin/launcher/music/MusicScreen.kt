@@ -1,5 +1,6 @@
 package com.metrowin.launcher.music
 
+import com.metrowin.launcher.ui.components.Mark
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -127,7 +128,7 @@ internal fun MusicScreen(
             }
             if (!needsPermission && tracks != null) AppBar(
                 listOf(
-                    AppBarItem("⌕", stringResource(R.string.music_search)) { searching = !searching; if (!searching) query = "" }.marked(searching),
+                    AppBarItem(Mark.Search, stringResource(R.string.music_search)) { searching = !searching; if (!searching) query = "" }.marked(searching),
                 ),
             )
         }

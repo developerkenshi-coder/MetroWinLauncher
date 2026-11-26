@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_vib">Vibration bei Benachrichtigungen</string>
+    <string name="ac_vib_hint">Metro vibriert bei einer neuen Benachrichtigung anstelle der Vibration von Android. Benötigt die Metro-Töne.</string>
+    <string name="ac_vib_strength">Stärke der Vibration</string>
+    <string name="ac_vib_length">Dauer der Vibration</string>
+    <string name="ac_level_low">Niedrig</string>
+    <string name="ac_level_medium">Mittel</string>
+    <string name="ac_level_high">Hoch</string>
+    <string name="ac_length_short">Kurz</string>
+    <string name="ac_length_long">Lang</string>
+    <string name="ac_sound_pick">Benachrichtigungston: %1$s</string>
+    <string name="ac_sound_metro">Metro-Ton</string>
+    <string name="ac_sound_none">Kein Ton</string>
+    <string name="ac_sound_hint">Der Ton, den Metro bei einer neuen Benachrichtigung abspielt: der Metro-Ton oder ein Benachrichtigungston des Telefons. Benötigt die Metro-Töne.</string>
+    <string name="ac_sound_reset">Metro-Ton verwenden</string>
+    <string name="ac_sound_title">Benachrichtigungston</string>
+    <string name="ac_sound_all">wie bei allen Apps</string>
+    <string name="ac_app_sound_pick">Ton in Metro: %1$s</string>
+    <string name="ac_app_sound_reset">Ton für alle Apps verwenden</string>
+    <string name="info_ac_vib">Schaltet die Vibration bei Benachrichtigungen ein oder aus und legt Stärke und Dauer fest. Metro spielt sie anstelle der von Android ab, die abbricht, wenn der Launcher die Benachrichtigung wegnimmt.</string>
+    <string name="info_ac_vibstrength">Wie stark die Vibration einer Benachrichtigung ist: niedrig, mittel oder hoch. Telefone ohne Stufen nutzen ihre eigene.</string>
+    <string name="info_ac_viblength">Wie lange die Vibration einer Benachrichtigung dauert: kurz, mittel oder lang.</string>
+    <string name="info_ac_sound">Der Ton, den Metro für eine Benachrichtigung abspielt: der Metro-Ton oder ein Benachrichtigungston des Telefons. Jede App kann in der Liste unten einen eigenen haben; „Kein Ton“ macht eine App stumm.</string>
+</resources>

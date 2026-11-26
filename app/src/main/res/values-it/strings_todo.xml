@@ -50,7 +50,7 @@
     <string name="todo_move_down">Sposta giù</string>
     <string name="todo_move_up">Sposta su</string>
     <string name="todo_no_list">senza lista</string>
-    <string name="todo_no_match">Non c’è nulla.</string>
+    <string name="todo_no_match">Non c\'è nulla.</string>
     <string name="todo_note_hint">Nota (facoltativa)</string>
     <string name="todo_opt_burst">Quadratini quando una voce è fatta</string>
     <string name="todo_opt_contrast">Alto contrasto</string>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon of the navigation buttons tile in the Quick Settings: the four panes of the Windows logo, white as Android asks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,3h8v8H3z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M13,3h8v8h-8z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,13h8v8H3z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M13,13h8v8h-8z" />
+</vector>

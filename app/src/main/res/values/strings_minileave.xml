@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mini_leave_ask">Close it or keep it open in the background?</string>
+    <string name="mini_leave_close">Close</string>
+    <string name="mini_leave_keep">Keep open</string>
+    <string name="mini_leave_remember">Do not ask again</string>
+    <string name="rc_drive_on">Drive going on</string>
+    <string name="gest_mini_ask">Ask before closing a mini app</string>
+    <string name="gest_mini_ask_hint">When you leave a mini app by Back or Home, ask whether to close it or keep it open in the background. Off: it does what you chose with \"Do not ask again\" (it stays open if you chose nothing).</string>
+    <string name="info_mini_ask">A mini app stays open in the background after you leave it, until you close it from the recent apps. By default the launcher asks whether to close it or keep it open, when the recent apps of the launcher do not replace those of Android. \"Do not ask again\" in the question saves your answer, and this switch asks again. An app opened by another app, or one that opens another app, stays open without asking, and Maps never closes while a drive is going on.</string>
+</resources>

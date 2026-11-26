@@ -86,10 +86,7 @@ class SixthRoundUiTest : ScreenshotBase() {
         advance(500)
         capture("weather_all_blocks")
         compose.onNodeWithTag("weather:rain").assertExists()
-        compose.onNodeWithTag("weather:chart").assertExists()
-        compose.onNodeWithTag("weather:hourly").assertExists()
-        compose.onNodeWithTag("weather:air").assertExists()
-        compose.onNodeWithTag("weather:pollen").assertExists()
+        compose.onNodeWithTag("weather:sun").assertExists()
         compose.onAllNodesWithText("1013 hPa").assertCountEquals(1)
         compose.onAllNodesWithText("NW · 315°").assertCountEquals(1)
         compose.onAllNodesWithText("31 km/h").assertCountEquals(1)
@@ -97,16 +94,25 @@ class SixthRoundUiTest : ScreenshotBase() {
         compose.onAllNodesWithText("2.4 mm").assertCountEquals(1)
         compose.onAllNodesWithText("10 h 36 min").assertCountEquals(1)
         compose.onAllNodesWithText("Rain expected in 3 h").assertCountEquals(1)
+        openTab("hours")
+        compose.onNodeWithTag("weather:chart").assertExists()
+        compose.onNodeWithTag("weather:hourly").assertExists()
+        openTab("air")
+        compose.onNodeWithTag("weather:air").assertExists()
+        compose.onNodeWithTag("weather:pollen").assertExists()
     }
 
     @Test
     fun theForecastPageHidesWhatIsSwitchedOff() {
         show { WeatherScreen(weather(air = air), "Torino", blocks = emptySet(), onRefresh = {}, onChooseCity = {}) }
         advance(500)
-        listOf("weather:rain", "weather:chart", "weather:hourly", "weather:air", "weather:pollen", "weather:details").forEach {
+        listOf("weather:rain", "weather:chart", "weather:hourly", "weather:air", "weather:pollen", "weather:details", "weather:sun").forEach {
             compose.onAllNodesWithTag(it).assertCountEquals(0)
         }
-        // The days stay: they are the page.
+        // The hours and the air are not on the pivot; the days stay: they are the page.
+        compose.onAllNodesWithText("hours").assertCountEquals(0)
+        compose.onAllNodesWithText("air").assertCountEquals(0)
+        openTab("days")
         compose.onNodeWithTag("weather:day:0").assertExists()
     }
 
@@ -114,6 +120,7 @@ class SixthRoundUiTest : ScreenshotBase() {
     fun theAirAndThePollenAskForTheirOwnSwitches() {
         show { WeatherScreen(weather(air = air), "Torino", blocks = setOf(WeatherBlock.Air.code), onRefresh = {}, onChooseCity = {}) }
         advance(500)
+        openTab("air")
         compose.onNodeWithTag("weather:air").assertExists()
         compose.onAllNodesWithTag("weather:pollen").assertCountEquals(0)
         compose.onAllNodesWithText("Good").assertCountEquals(0)
@@ -124,6 +131,7 @@ class SixthRoundUiTest : ScreenshotBase() {
     fun theDaysCanTellTheRainAndTheWind() {
         show { WeatherScreen(weather(), "Torino", blocks = setOf(WeatherBlock.DailyExtras.code), onRefresh = {}, onChooseCity = {}) }
         advance(500)
+        openTab("days")
         compose.onAllNodesWithText("Rain · rain 85% · 6.4 mm · 35 km/h").assertCountEquals(1)
     }
 

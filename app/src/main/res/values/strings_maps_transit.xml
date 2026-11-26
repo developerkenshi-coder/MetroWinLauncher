@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the filters of public transport in Maps: more kinds of vehicle, and the company of the trips. -->
+<resources>
+    <string name="mp5_m_ferry">Ferry</string>
+    <string name="mp5_m_coach">Coach</string>
+    <string name="mp5_m_cable">Cable car</string>
+    <string name="mp_company_all">All companies</string>
+    <string name="mp_company_none">No trip with this company was found. Try another time or another company.</string>
+    <string name="mp14_opt_stops">Stops on the map</string>
+    <string name="mp14_stops_toggle">Show or hide the stops</string>
+    <string name="mp14_stops_search">Search stops near me</string>
+    <string name="mp14_stops_zoom">Zoom in to see the stops.</string>
+    <string name="mp14_stops_failed">The stops could not be loaded.</string>
+    <string name="mp14_opt_sheet">Stop here card in Explore</string>
+</resources>

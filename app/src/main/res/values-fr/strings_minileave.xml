@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mini_leave_ask">La fermer ou la laisser ouverte en arrière-plan ?</string>
+    <string name="mini_leave_close">Fermer</string>
+    <string name="mini_leave_keep">Laisser ouverte</string>
+    <string name="mini_leave_remember">Ne plus demander</string>
+    <string name="rc_drive_on">Trajet en cours</string>
+    <string name="gest_mini_ask">Demander avant de fermer une mini-app</string>
+    <string name="gest_mini_ask_hint">En quittant une mini-app avec Retour ou Accueil, demande s\'il faut la fermer ou la laisser ouverte en arrière-plan. Désactivé : elle fait ce que vous avez choisi avec \"Ne plus demander\" (elle reste ouverte sans choix).</string>
+    <string name="info_mini_ask">Une mini-app reste ouverte en arrière-plan après l\'avoir quittée, jusqu\'à ce que vous la fermiez depuis les récentes. Par défaut le launcher demande s\'il faut la fermer ou la laisser ouverte, quand les récentes du launcher ne remplacent pas celles d\'Android. \"Ne plus demander\" enregistre votre réponse, et ce commutateur redemande. Une app ouverte par une autre app, ou qui en ouvre une, reste ouverte sans demander, et Cartes ne se ferme jamais pendant un trajet.</string>
+</resources>

@@ -28,8 +28,6 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.metrowin.launcher.data.IconLoader
 import com.metrowin.launcher.data.LauncherSettings
-import com.metrowin.launcher.data.MetroSound
-import com.metrowin.launcher.ui.anim.MetroSoundPlayer
 import com.metrowin.launcher.data.ThemeStyle
 import com.metrowin.launcher.model.AppItem
 import com.metrowin.launcher.model.Launch
@@ -73,8 +71,6 @@ internal class OverlayBanner(context: Context, private val host: () -> Context? 
     private val handler = Handler(Looper.getMainLooper())
     private val icons by lazy { IconLoader(app) }
 
-    /** Made ready at the first banner that wants its chime, off the main thread, so the banner is not held back. */
-    private val sounds by lazy { MetroSoundPlayer(app).also { Thread { it.prepare() }.start() } }
     private var shown: Shown? = null
     private val hideLater = Runnable { hide() }
 
@@ -115,7 +111,7 @@ internal class OverlayBanner(context: Context, private val host: () -> Context? 
             owner.destroy()
             return false
         }
-        if (settings.metroSounds) sounds.play(MetroSound.Notify)
+        NotifAlert.alert(app, entry.key, entry.postTime, entry.packageName, settings)
         shown = Shown(view, owner, windows)
         handler.postDelayed(hideLater, BANNER_MS + SAFETY_MS)
         return true

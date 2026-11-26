@@ -77,6 +77,9 @@ internal class NearBoard(val rows: List<TNear>?, val failed: Boolean)
  * What the map holds of public transport: whether the place of the selector is in use, what is asked of the lines, the time, the trips found and the one looked at, the
  * tables of departures. A search is one request, made when the user asks for it.
  */
+private const val MORE_FOR_COMPANY = 12
+private const val COMPANY_CHIPS = 8
+
 internal class TransitSession(private val store: MapsStore) {
     var selected by mutableStateOf(store.transitMode)
         private set
@@ -101,6 +104,13 @@ internal class TransitSession(private val store: MapsStore) {
     /** The stop where you are, the favorites, the runs gone, the last vehicle and the last trip. */
     val more = TransitMore(store)
 
+    /** The company the trips are asked to use ("" any): chosen from [companies], the ones the last search found. More trips are asked for, so that the company is likely to be among them. */
+    var company by mutableStateOf("")
+    var companies by mutableStateOf(emptyList<String>())
+
+    /** Asks the same search again (set by the screen that knows the plan): the company was chosen. */
+    var research: (() -> Unit)? = null
+
     /** The trip drawn on the map and read in the sheet. */
     val shown: TItin? get() = plan?.itins?.getOrNull(index)
 
@@ -108,7 +118,7 @@ internal class TransitSession(private val store: MapsStore) {
 
     fun filter(f: TransitFilters) { filters = f; store.transitFilters = f }
 
-    fun clear() { plan = null; detail = false; index = 0; more.forgetTrip() }
+    fun clear() { plan = null; detail = false; index = 0; company = ""; companies = emptyList(); more.forgetTrip() }
 
     private var preloaded = ""
 
@@ -129,14 +139,18 @@ internal class TransitSession(private val store: MapsStore) {
 
     /** Blocking inside; call from a coroutine. The text to tell the user when it did not work, or null. */
     suspend fun search(context: Context, servers: MapsServers, start: Place, end: Place, walkKmh: Int, cursor: String? = null): Int? {
-        val url = Transit.planUrl(servers.transit, start, end, time, arriveBy, filters, walkKmh, cursor)
+        // Another place to go: no company chosen for it yet.
+        if (cursor == null && (start != from || end != to)) { company = ""; companies = emptyList() }
+        val url = Transit.planUrl(servers.transit, start, end, time, arriveBy, filters, walkKmh, cursor, if (company.isEmpty()) 5 else MORE_FOR_COMPANY)
         busy = true
-        val answer = netIo { Transit.plan(url, servers.transit, Transit.userAgent(context)) }
-        busy = false
+        val answer = try { netIo { Transit.plan(url, servers.transit, Transit.userAgent(context)) } } finally { busy = false }
         if (answer == null) return R.string.mp5_failed
         if (answer.itins.isEmpty()) return if (cursor == null) { clear(); R.string.mp5_no_data } else R.string.mp5_no_more
         // With the wheelchair filter the trips with a line the feed says is closed to it are left out (all are shown, and it is said, when none is left).
-        val (kept, hidden) = if (filters.access == 1) TransitLogic.accessibleOnly(answer.itins) else answer.itins to 0
+        if (cursor == null && company.isEmpty()) companies = TransitLogic.companies(answer.itins)
+        val (accessible, hidden) = if (filters.access == 1) TransitLogic.accessibleOnly(answer.itins) else answer.itins to 0
+        val kept = if (company.isEmpty()) accessible else TransitLogic.withCompany(accessible, company)
+        if (kept.isEmpty() && company.isNotEmpty()) return R.string.mp_company_none
         more.forgetTrip(); more.accessNote = hidden
         from = start; to = end; plan = TPlan(kept, answer.next, answer.prev); index = 0; detail = false
         return null
@@ -278,7 +292,7 @@ internal fun TransitCredit() {
 
 /** The words for a vehicle kind chosen in the filters. */
 @Composable
-private fun modeLabel(i: Int) = stringResource(listOf(R.string.mp5_m_all, R.string.mp5_m_train, R.string.mp5_m_bus, R.string.mp5_m_subway, R.string.mp5_m_tram)[i])
+private fun modeLabel(i: Int) = stringResource(listOf(R.string.mp5_m_all, R.string.mp5_m_train, R.string.mp5_m_bus, R.string.mp5_m_subway, R.string.mp5_m_tram, R.string.mp5_m_ferry, R.string.mp5_m_coach, R.string.mp5_m_cable)[i])
 
 @Composable
 private fun legLabel(mode: String) = stringResource(when (mode) { "BIKE" -> R.string.mp_bike; "CAR" -> R.string.mp_car; else -> R.string.mp_foot })
@@ -362,6 +376,13 @@ internal fun ColumnScope.TransitSheetContent(tr: TransitSession, a: TransitActio
     val sub = listOfNotNull(tr.from?.name?.ifBlank { null }, tr.to?.name?.ifBlank { null }).joinToString(" → ")
     SheetHeader(stringResource(R.string.mp3_transit), sub, stringResource(R.string.mp_clear_route), a.onClose)
     lead()
+    // The companies the search found: a touch asks for more trips and keeps the ones that use that company (the stretches of a company that is not in the data do not show).
+    if (!tr.detail && tr.companies.size > 1) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PageChip(stringResource(R.string.mp_company_all), tr.company.isEmpty(), "maps:transit:company:all") { if (tr.company.isNotEmpty()) { tr.company = ""; tr.research?.invoke() } }
+            tr.companies.take(COMPANY_CHIPS).forEachIndexed { i, name -> PageChip(name, tr.company == name, "maps:transit:company:$i") { tr.company = name; tr.research?.invoke() } }
+        }
+    }
     val itin = tr.shown
     if (tr.detail && itin != null) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -528,7 +549,7 @@ internal fun DepartureRow(d: TDeparture) {
 
 /** The next departures of a stop; with [tr] it also has the favorites, the delays of the runs gone, the last vehicle and the timetables of the companies. */
 @Composable
-internal fun BoardDialog(board: Board, onClose: () -> Unit, tr: TransitSession? = null, servers: MapsServers = MapsServers(), onNotices: () -> Unit = {}) {
+internal fun BoardDialog(board: Board, onClose: () -> Unit, tr: TransitSession? = null, servers: MapsServers = MapsServers(), onNotices: () -> Unit = {}, onGo: ((TStop) -> Unit)? = null) {
     Panel(onClose, board.stop.name) {
         when {
             board.failed -> PageNote(stringResource(R.string.mp5_failed))
@@ -536,6 +557,7 @@ internal fun BoardDialog(board: Board, onClose: () -> Unit, tr: TransitSession? 
             board.rows.isEmpty() -> PageNote(stringResource(R.string.mp5_no_departures))
             else -> { LiveMark(board.rows.any { it.realTime }); board.rows.take(12).forEach { DepartureRow(it) } }
         }
+        if (onGo != null) Wide(stringResource(R.string.mp2_directions), tag = "maps:board:go") { onGo(board.stop) }
         if (tr != null) BoardTools(board, tr, servers, onNotices)
         TransitCredit()
     }

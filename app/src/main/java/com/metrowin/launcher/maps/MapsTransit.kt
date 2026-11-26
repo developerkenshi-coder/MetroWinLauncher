@@ -41,6 +41,9 @@ internal class TDeparture(
 }
 
 /** A stop near a point with the lines that call there. */
+/** A stop on the map: its name, the id to ask the table of departures with, and where it is. */
+internal class MapStop(val name: String, val id: String, val lat: Double, val lon: Double, val kind: Int = 0)
+
 internal class TNear(val stop: TStop, val meters: Double, val lines: List<Pair<String, Int>>)
 
 /** What is asked of the lines: the changes at most (-1 any), the minutes to walk (or ride) at the ends at most (0 the server's), the kind of vehicle, the first and last stretch, and the wheelchair (0 any, 1 only what the feed does not say is closed to it). */
@@ -50,7 +53,10 @@ data class TransitFilters(val transfers: Int = -1, val walkMin: Int = 0, val mod
     companion object {
         val TRANSFERS = listOf(-1, 0, 1, 2)
         val WALK = listOf(0, 5, 10, 15, 30)
-        val MODES = listOf("", "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_FAST_RAIL,REGIONAL_RAIL", "BUS", "SUBWAY", "TRAM")
+        // Train takes every rail kind (the suburban lines of a city are SUBURBAN); the last three are the ferry, the long-distance coach and the cable lines.
+        val MODES = listOf(
+            "", "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN,RAIL", "BUS", "SUBWAY", "TRAM", "FERRY", "COACH", "FUNICULAR,CABLE_CAR,GONDOLA,AERIAL_LIFT",
+        )
         val FIRST = listOf("WALK", "BIKE", "CAR")
         val LAST = listOf("WALK", "BIKE")
 
@@ -92,12 +98,12 @@ internal object Transit {
      * The trips from one point to another. [time] is the moment (ms) to leave, or to arrive with [arriveBy]; null is now (no time in the address, so the same search
      * is the same address and the answer kept is used). [cursor] is the one an answer gave to go to the trips after or before. [walkKmh] is the pace on foot.
      */
-    fun planUrl(server: String, from: Place, to: Place, time: Long?, arriveBy: Boolean, f: TransitFilters, walkKmh: Int, cursor: String? = null): String {
+    fun planUrl(server: String, from: Place, to: Place, time: Long?, arriveBy: Boolean, f: TransitFilters, walkKmh: Int, cursor: String? = null, count: Int = 5): String {
         val first = TransitFilters.FIRST[f.first]
         val parts = listOfNotNull(
             "fromPlace=" + at(from.lat, from.lon), "toPlace=" + at(to.lat, to.lon),
             time?.let { "time=" + enc(Instant.ofEpochMilli(it - it % 60_000).toString()) }, "arriveBy=true".takeIf { arriveBy && time != null },
-            "numItineraries=5", "pedestrianSpeed=" + String.format(Locale.ROOT, "%.2f", walkKmh / 3.6),
+            "numItineraries=$count", "pedestrianSpeed=" + String.format(Locale.ROOT, "%.2f", walkKmh / 3.6),
             "maxTransfers=${f.transfers}".takeIf { f.transfers >= 0 }, TransitFilters.MODES[f.modes].takeIf { it.isNotEmpty() }?.let { "transitModes=$it" },
             "preTransitModes=$first".takeIf { f.first != 0 }, "postTransitModes=${TransitFilters.LAST[f.last]}".takeIf { f.last != 0 },
             "maxPreTransitTime=${f.walkMin * 60}".takeIf { f.walkMin > 0 }, "maxPostTransitTime=${f.walkMin * 60}".takeIf { f.walkMin > 0 },
@@ -122,6 +128,31 @@ internal object Transit {
         "$server/api/v5/map/trips?min=${at(south, west)}&max=${at(north, east)}&startTime=${enc(Instant.ofEpochMilli(start - start % 1000).toString())}" +
             "&endTime=${enc(Instant.ofEpochMilli(end - end % 1000).toString())}&zoom=$zoom"
 
+    /** The stops inside a box (south, west, north, east): what the button of the stops draws on the map. */
+    fun stopsUrl(server: String, south: Double, west: Double, north: Double, east: Double) = "$server/api/v1/map/stops?min=${at(south, west)}&max=${at(north, east)}"
+
+    /** The stops of an answer of [stopsUrl]: the most important first, at most [MAX_STOPS] (a box of a city holds thousands). */
+    fun parseStops(json: String): List<MapStop>? = runCatching {
+        val a = org.json.JSONArray(json)
+        (0 until a.length()).map { a.getJSONObject(it) }
+            .filter { it.optString("stopId").isNotEmpty() && it.has("lat") && it.has("lon") }
+            .sortedByDescending { it.optDouble("importance", 0.0) }.take(MAX_STOPS)
+            .map { MapStop(it.optString("name").take(60), it.getString("stopId"), it.getDouble("lat"), it.getDouble("lon"), kindOf(it.optJSONArray("modes"))) }
+    }.getOrNull()
+
+    const val MAX_STOPS = 150
+
+    /** The kind of a stop by its modes: 1 train, 2 metro, 3 tram, 0 the rest (bus and others); the train wins over the metro, the metro over the tram. */
+    internal fun kindOf(modes: org.json.JSONArray?): Int {
+        val m = (0 until (modes?.length() ?: 0)).map { modes!!.optString(it) }
+        return when {
+            m.any { it.contains("RAIL") || it == "LONG_DISTANCE" } -> 1
+            m.any { it == "SUBWAY" } -> 2
+            m.any { it == "TRAM" } -> 3
+            else -> 0
+        }
+    }
+
     /** Whether the answer to [url] is kept (a request now costs nothing: the news page counts only what it asks of the server). */
     fun cached(url: String) = cache.get(url) != null
 
@@ -129,6 +160,8 @@ internal object Transit {
     fun fetch(url: String, server: String, agent: String): String? = get(url, server, agent)
 
     /** Blocking. The text of the answer, or null when the server cannot be reached. */
+    fun getRaw(url: String, server: String, agent: String): String? = get(url, server, agent)
+
     private fun get(url: String, server: String, agent: String): String? {
         cache.get(url)?.let { return it }
         val host = runCatching { java.net.URL(server).host }.getOrDefault("")

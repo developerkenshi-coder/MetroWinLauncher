@@ -24,7 +24,7 @@
     <string name="fd_csv_done">Gespeichert: %1$d Apps</string>
     <string name="fd_csv_fail">Die Datei konnte nicht gespeichert werden.</string>
     <string name="fd_blog_menu">Neues von F-Droid (Blog)</string>
-    <string name="fd_blog_body">Neuigkeiten erhält den Blog von F-Droid (https://f-droid.org/feed.xml, etwa 2 MB) als weitere Quelle und wird geöffnet. Gelesen wird er nur, wenn Sie diese Quelle in Neuigkeiten öffnen. Jetzt wird nichts geladen.</string>
+    <string name="fd_blog_body">Neuigkeiten erhält den Blog von F-Droid (https://f-droid.org/feed.xml, etwa 2 MB) als weitere Quelle und wird geöffnet. Gelesen wird er nur, wenn du diese Quelle in Neuigkeiten öffnest. Jetzt wird nichts geladen.</string>
     <string name="fd_blog_go">Hinzufügen und Neuigkeiten öffnen</string>
     <string name="fd_blog_name">F-Droid-Blog</string>
     <string name="fd_diag_title">Info und Diagnose</string>
@@ -81,8 +81,8 @@
     <string name="fd_antif_nonfreedep_d">Die App benötigt weitere unfreie Software, zum Beispiel die Google-Play-Dienste.</string>
     <string name="fd_antif_nonfreenet">Hängt von unfreien Netzwerkdiensten ab</string>
     <string name="fd_antif_nonfreenet_d">Die App hängt von einem Netzwerkdienst ab, dessen Software nicht frei ist.</string>
-    <string name="fd_antif_tracking">Verfolgt und meldet Ihre Aktivität</string>
-    <string name="fd_antif_tracking_d">Die App verfolgt, was Sie tun, und sendet es an andere.</string>
+    <string name="fd_antif_tracking">Verfolgt und meldet deine Aktivität</string>
+    <string name="fd_antif_tracking_d">Die App verfolgt, was du tust, und sendet es an andere.</string>
     <string name="fd_antif_tetherednet">An einen Dienst gebunden</string>
     <string name="fd_antif_tetherednet_d">Die App funktioniert nur mit dem Netzwerkdienst eines Anbieters.</string>
     <string name="fd_antif_upstreamnonfree">Ursprüngliches Programm nicht frei</string>

@@ -234,23 +234,23 @@ fun DialerScreen(
             AppBar(
                 if (shown == PAGE_KEYPAD && !wide) {
                     listOf(
-                        AppBarItem("◷", titles[PAGE_HISTORY]) { scope.launch { pager.animateScrollToPage(PAGE_HISTORY) } },
-                        AppBarItem("⌕", titles[PAGE_CONTACTS]) { scope.launch { pager.animateScrollToPage(PAGE_CONTACTS) } },
+                        AppBarItem(Mark.Clock, titles[PAGE_HISTORY]) { scope.launch { pager.animateScrollToPage(PAGE_HISTORY) } },
+                        AppBarItem(Mark.Search, titles[PAGE_CONTACTS]) { scope.launch { pager.animateScrollToPage(PAGE_CONTACTS) } },
                     )
                 } else if (wide) {
-                    listOf(AppBarItem("⌕", titles[PAGE_CONTACTS]) { scope.launch { pager.animateScrollToPage(PAGE_CONTACTS) } })
+                    listOf(AppBarItem(Mark.Search, titles[PAGE_CONTACTS]) { scope.launch { pager.animateScrollToPage(PAGE_CONTACTS) } })
                 } else {
                     listOf(
                         AppBarItem("#", titles[PAGE_KEYPAD]) { scope.launch { pager.animateScrollToPage(PAGE_KEYPAD) } },
-                        AppBarItem("⌕", titles[PAGE_CONTACTS]) { scope.launch { pager.animateScrollToPage(PAGE_CONTACTS) } },
+                        AppBarItem(Mark.Search, titles[PAGE_CONTACTS]) { scope.launch { pager.animateScrollToPage(PAGE_CONTACTS) } },
                     )
                 },
                 Modifier.testTag("dialer:bar"),
                 menu = listOf(
-                    AppBarItem("⚙", stringResource(R.string.dialer_options)) { dialogs = Dialogs.Options },
-                    AppBarItem("☰", stringResource(R.string.dialer_stats_title)) { dialogs = Dialogs.Stats },
+                    AppBarItem(Mark.Gear, stringResource(R.string.dialer_options)) { dialogs = Dialogs.Options },
+                    AppBarItem(Mark.Menu, stringResource(R.string.dialer_stats_title)) { dialogs = Dialogs.Stats },
                     AppBarItem("⊘", stringResource(R.string.dialer_blocked_title)) { dialogs = Dialogs.Blocked },
-                    AppBarItem("⇧", stringResource(R.string.dialer_export)) { export.launch("calls-" + LocalDate.now() + ".csv") },
+                    AppBarItem(Mark.Upload, stringResource(R.string.dialer_export)) { export.launch("calls-" + LocalDate.now() + ".csv") },
                 ),
             )
         }

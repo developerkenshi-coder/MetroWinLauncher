@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_tab_today">heute</string>
+    <string name="weather_tab_hours">stunden</string>
+    <string name="weather_tab_days">tage</string>
+    <string name="weather_tab_air">luft</string>
+    <string name="weather_tab_places">orte</string>
+    <string name="weather_group_rain">Regen</string>
+    <string name="weather_group_wind">Wind</string>
+    <string name="weather_group_atmosphere">Atmosphäre</string>
+    <string name="weather_group_sun">Sonne und Mond</string>
+    <string name="weather_high_low">max. %1$d° · min. %2$d°</string>
+    <string name="weather_units">Einheiten</string>
+    <string name="weather_unit_metric">°C · km/h</string>
+    <string name="weather_unit_imperial">°F · mph</string>
+    <string name="weather_settings_link">Wettereinstellungen</string>
+    <string name="weather_main_city">Hauptstadt</string>
+    <string name="weather_make_main_hint">Tippe auf eine Stadt, um sie zur Hauptstadt zu machen.</string>
+    <string name="weather_searching">Suche…</string>
+    <string-array name="uv_levels">
+        <item>Niedrig</item><item>Mäßig</item><item>Hoch</item><item>Sehr hoch</item><item>Extrem</item>
+    </string-array>
+</resources>

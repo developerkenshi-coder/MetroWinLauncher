@@ -17,6 +17,20 @@ internal object NavBarColor {
     @Volatile
     var onOwnChanged: (() -> Unit)? = null
 
+    /** The colour of the action bar on screen, 0 for none: the bar of Android under it takes this one, so no band of another colour shows between them. */
+    @Volatile
+    var actionBar = 0
+        private set
+
+    /** What the navigation bar takes: the action bar when there is one, else the page. */
+    val effective get() = if (actionBar != 0) actionBar else own
+
+    fun publishActionBar(color: Int) {
+        if (actionBar == color) return
+        actionBar = color
+        onOwnChanged?.invoke()
+    }
+
     private var stamp = 0
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 

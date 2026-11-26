@@ -22,14 +22,14 @@
     <string name="ph_opt_keep_ratio">les photos gardent leur forme dans les grilles</string>
     <string name="ph_opt_date_scrubber">en-têtes fixes en haut, poignée pour sauter entre les dates</string>
     <string name="ph_opt_mosaic">les albums montrent quatre photos</string>
-    <string name="ph_opt_camera_first">album de l’appareil photo en premier</string>
+    <string name="ph_opt_camera_first">album de l\'appareil photo en premier</string>
     <string name="ph_opt_memories">page souvenirs (ce jour des années passées)</string>
-    <string name="ph_opt_viewer_fx">visionneuse : barre qui s’estompe, photo qui se fond, compteur, souplesse du zoom</string>
+    <string name="ph_opt_viewer_fx">visionneuse : barre qui s\'estompe, photo qui se fond, compteur, souplesse du zoom</string>
     <string name="ph_opt_immersive">masquer les barres du système avec la barre de la visionneuse</string>
     <string name="ph_opt_swipe_close">glisser vers le bas ferme la visionneuse</string>
     <string name="ph_opt_filmstrip">bande de miniatures dans la visionneuse</string>
     <string name="ph_opt_adaptive_background">la visionneuse prend la teinte de la photo</string>
-    <string name="ph_opt_extras">diaporama et fond d’écran dans les infos</string>
+    <string name="ph_opt_extras">diaporama et fond d\'écran dans les infos</string>
     <string name="ph_opt_strip_metadata">partager sans métadonnées (lieu, appareil, date)</string>
     <string name="ph_opt_duplicates">page des photos identiques</string>
     <string name="ph_opt_hints">conseil sur les gestes, la première fois</string>
@@ -38,7 +38,7 @@
     <string name="ph_memories">souvenirs</string>
     <string name="ph_duplicates">doublons</string>
     <string name="ph_partial">Seules certaines photos sont partagées avec le hub.</string>
-    <string name="ph_partial_more">en sélectionner d’autres</string>
+    <string name="ph_partial_more">en sélectionner d\'autres</string>
     <string name="ph_more_note">Les %d dernières photos sont affichées.</string>
     <string name="ph_more">charger plus</string>
     <string name="ph_search_hint">album, mois, année, jour</string>
@@ -48,15 +48,15 @@
     <string name="ph_fav_add">ajouter aux favoris</string>
     <string name="ph_fav_remove">retirer des favoris</string>
     <string name="ph_compare">comparer</string>
-    <string name="ph_today">Aujourd’hui</string>
+    <string name="ph_today">Aujourd\'hui</string>
     <string name="ph_yesterday">Hier</string>
     <string name="ph_dup_group">%1$d identiques · %2$s chacune</string>
     <string name="ph_hint">Pincez ou touchez deux fois pour zoomer, glissez vers le bas pour fermer.</string>
     <string name="ph_slideshow">diaporama</string>
-    <string name="ph_wallpaper">définir comme fond d’écran</string>
+    <string name="ph_wallpaper">définir comme fond d\'écran</string>
     <string name="ph_zoom_in">agrandir</string>
     <string name="ph_zoom_out">réduire</string>
-    <string name="ph_strip_failed">Impossible de préparer les copies sans métadonnées. Rien n’a été partagé.</string>
+    <string name="ph_strip_failed">Impossible de préparer les copies sans métadonnées. Rien n\'a été partagé.</string>
     <string name="ph_delete_failed">Suppression impossible. Autorisez la modification quand Android la demande, puis réessayez.</string>
     <string name="ph_undo">annuler</string>
     <plurals name="ph_count">
@@ -72,8 +72,8 @@
         <item quantity="other">il y a %d ans</item>
     </plurals>
     <plurals name="ph_confirm_delete">
-        <item quantity="one">Supprimer %d photo définitivement ? C’est irréversible.</item>
-        <item quantity="other">Supprimer %d photos définitivement ? C’est irréversible.</item>
+        <item quantity="one">Supprimer %d photo définitivement ? C\'est irréversible.</item>
+        <item quantity="other">Supprimer %d photos définitivement ? C\'est irréversible.</item>
     </plurals>
     <plurals name="ph_trashed">
         <item quantity="one">%d photo placée dans la corbeille</item>
