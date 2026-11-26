@@ -391,7 +391,7 @@ internal fun ColumnScope.TransitSheetContent(tr: TransitSession, a: TransitActio
             PageChip(stringResource(if (itin.start.toString() in tr.alerts) R.string.mp5_remind_on else R.string.mp5_remind), itin.start.toString() in tr.alerts, "maps:transit:remind") { a.onRemind(itin) }
         }
         FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            MetroText(durationText(context, itin.seconds.toDouble()), size = 34.sp, maxLines = 1)
+            MetroText(durationText(context, itin.seconds.toDouble()), size = 34.sp, maxLines = 1, tabular = true)
             TimeText(itin.start, itin.delayMin, 18, tz = itin.legs.first().from.tz)
             MetroText("→", size = 18.sp)
             TimeText(itin.end, 0, 18, tz = itin.legs.last().to.tz)
@@ -417,7 +417,7 @@ internal fun ColumnScope.TransitSheetContent(tr: TransitSession, a: TransitActio
                         }
                     }
                     Column {
-                        MetroText(durationText(context, t.seconds.toDouble()), size = MapsStyle.T20.sp, maxLines = 2)
+                        MetroText(durationText(context, t.seconds.toDouble()), size = MapsStyle.T20.sp, maxLines = 2, tabular = true)
                         MetroText(stringResource(R.string.mp5_f_transfers, t.transfers.toString()), size = 14.sp, color = LocalMetroColors.current.subtle, maxLines = 1)
                     }
                 }

@@ -136,6 +136,8 @@ internal object NavSession {
     private var lastReal = 0L
     /** The clock of the GPS at the last real fix: the follower keeps the times of the GPS, so the tunnel guess must be made on that clock, not on the one of the phone. */
     private var lastGpsTime = 0L
+    /** Since when the phone has not moved (speed under 0.5 m/s), or 0: at a red light the next turn is not announced again and again. */
+    private var stillSince = 0L
     private var ticker: Job? = null
     private var listening = false
     private var lastSave = 0L
@@ -177,7 +179,7 @@ internal object NavSession {
         speeds = NavMath.Speeds()
         rerouteFails = 0
         paused = false; rerouting = false; offTrack = false; overLimit = false; arrived = false; stopReached = null; fix = null; snapped = null
-        filter.reset(); lastReal = 0L; lastGpsTime = 0L; GpsHealth.estimated = false
+        filter.reset(); lastReal = 0L; lastGpsTime = 0L; stillSince = 0L; GpsHealth.estimated = false
         useRoute(r)
         index = at
         active = true
@@ -280,6 +282,7 @@ internal object NavSession {
         val now = clock()
         val speed = if (f.hasSpeed()) f.speed.toDouble() else 0.0
         speeds.add(now, speed)
+        if (speed < 0.5) { if (stillSince == 0L) stillSince = now } else stillSince = 0L
         // On the road: the position is put on the line (by the guess of [Follower]), and what remains is measured along it.
         val result = follow.update(f, travel)
         val snap = result.snap
@@ -324,7 +327,8 @@ internal object NavSession {
 
         // The words and the buzz: the far call, the near call (once for each step).
         val next = NavMath.upcoming(r.steps, n.index, 0)
-        if (next != null && !rerouting && follow.off == 0) when (NavMath.due(n, n.index + 1, toNext, speed)) {
+        val waiting = stillSince != 0L && now - stillSince > 20_000L
+        if (next != null && !rerouting && follow.off == 0 && !waiting) when (NavMath.due(n, n.index + 1, toNext, speed)) {
             1 -> say(Speech.instruction(app, toNext, next, cfg.miles), NavMath.important(next))
             2 -> { say(stepText(app, next), NavMath.important(next)); NavMath.vibration(next)?.let { buzz(it) } }
         }

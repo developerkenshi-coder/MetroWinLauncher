@@ -77,6 +77,8 @@ class TrackService : Service(), LocationListener {
     private var current: File? = null
     private var last: Location? = null
     private var written = 0
+    /** The time of the fix from which the phone has not moved (speed under 0.5 m/s), or 0. */
+    private var stillSince = 0L
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -106,6 +108,7 @@ class TrackService : Service(), LocationListener {
         val file = File(Tracks.dir(this).also { it.mkdirs() }, "$name.gpx")
         current = file
         written = 0
+        stillSince = 0L
         Tracks.currentFile = file
         out = file.bufferedWriter().also { it.write(Tracks.header(name)); it.flush() }
         Tracks.recording = true
@@ -128,6 +131,9 @@ class TrackService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         if (Tracks.paused || location.hasAccuracy() && location.accuracy > 60f) return
+        // Standing still for more than 30 s: no points (they would be a cloud of noise on one spot) until the phone moves again; the clock of the track shows the stop.
+        if (!location.hasSpeed() || location.speed >= 0.5f) stillSince = 0L
+        else { if (stillSince == 0L) stillSince = location.time; if (location.time - stillSince > 30_000L) return }
         last?.let { Tracks.meters += it.distanceTo(location) }
         last = location
         out?.let { it.write(MapsFiles.trackPoint(location.latitude, location.longitude, location.time, Gps.altitude(location))); it.flush(); written++ }

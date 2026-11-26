@@ -110,7 +110,7 @@ object MapsTiles {
         private fun caps() = manager?.getNetworkCapabilities(manager.activeNetwork)
 
         override fun getNetworkAvailable() = caps()?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true && (!wifiOnly || !cellular()) &&
-            !(manager?.isActiveNetworkMetered == true && store.on(MapsOption.MeteredStop))
+            !(manager?.isActiveNetworkMetered == true && store.on(MapsOption.MeteredStop)) && !store.on(MapsOption.LocalOnly)
         override fun getWiFiNetworkAvailable() = caps()?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
         override fun getCellularDataNetworkAvailable() = cellular()
         override fun getRouteToPathExists(hostType: Int) = true

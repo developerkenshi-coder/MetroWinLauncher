@@ -412,7 +412,10 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         val listener = object : MapListener {
             override fun onScroll(event: ScrollEvent?): Boolean { checkAreaMoved(); return false }
             override fun onZoom(event: ZoomEvent?): Boolean {
-                zoomStep = map.zoomLevelDouble.toInt()
+                val step = map.zoomLevelDouble.toInt()
+                // A light tick each time a pinch crosses a whole level, as a ruler (the zoom by the buttons or by a double touch is an animation and stays quiet).
+                if (step != zoomStep && gestures.pinching) map.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                zoomStep = step
                 if (gestures.pinching) zoomShown.value = Math.round(map.zoomLevelDouble * 10) / 10.0
                 checkAreaMoved()
                 // A zoom that the drive did not make is the user's: the drive leaves the zoom alone for twenty seconds.
@@ -867,6 +870,10 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         val moved = dotLayer.moveTo(onRoad ?: here, speed = if (trusted) f.speed else 0f, bearing = f.bearing)
         dotLayer.declination = android.hardware.GeomagneticField(f.latitude.toFloat(), f.longitude.toFloat(), f.altitude.toFloat(), f.time.takeIf { it > 0 } ?: System.currentTimeMillis()).declination
         circle.points = Polygon.pointsAsCircle(here, f.accuracy.toDouble().coerceAtLeast(5.0))
+        // A weak position (a circle of more than 50 m) turns the circle orange: the dot is "about here", and the colour says so before the number does.
+        val tone = if (f.hasAccuracy() && f.accuracy > 50f) MapsStyle.Orange else accent
+        circle.fillPaint.color = Color.argb(26, Color.red(tone), Color.green(tone), Color.blue(tone))
+        circle.outlinePaint.color = Color.argb(150, Color.red(tone), Color.green(tone), Color.blue(tone))
         if (follow > 0) {
             if (follow == 2 && trusted) map.mapOrientation = -f.bearing
             if (follow == 2 && NavSession.active) {

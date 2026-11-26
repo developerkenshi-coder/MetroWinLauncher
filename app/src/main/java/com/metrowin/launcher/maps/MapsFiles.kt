@@ -96,7 +96,10 @@ object MapsFiles {
                 if (g.optString("type") != "Point") return@runCatching null
                 val c = g.getJSONArray("coordinates")
                 val p = f.optJSONObject("properties")
-                Place(text(p, "name").ifBlank { "·" }.take(80), c.getDouble(1), c.getDouble(0), note = text(p, "description").take(300))
+                // The saved places of Google Takeout are GeoJSON with "Title" and, for a business, "Location" with its name and address.
+                val place = p?.optJSONObject("Location")
+                val name = text(p, "name").ifBlank { text(p, "Title") }.ifBlank { text(place, "Business Name") }
+                Place(name.ifBlank { "·" }.take(80), c.getDouble(1), c.getDouble(0), note = text(p, "description").ifBlank { text(place, "Address") }.take(300))
             }.getOrNull()
         }
     }

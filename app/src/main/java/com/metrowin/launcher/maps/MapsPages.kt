@@ -410,7 +410,7 @@ private fun HomeWorkTiles(home: Place?, work: Place?, here: Pair<Double, Double>
             Glyph(kind, 36.dp, ink)
             Column {
                 MetroText(stringResource(label), size = MapsStyle.T24.sp, color = ink, maxLines = 1)
-                if (time != null) MetroText((if (real == null) "≈ " else "") + durationText(context, time), size = MapsStyle.T16.sp, color = ink, maxLines = 1, weight = FontWeight.Normal)
+                if (time != null) MetroText((if (real == null) "≈ " else "") + durationText(context, time), size = MapsStyle.T16.sp, color = ink, maxLines = 1, weight = FontWeight.Normal, tabular = true)
                 else MetroText(place.name, size = MapsStyle.T14.sp, color = ink, maxLines = 2, weight = FontWeight.Normal)
             }
         }

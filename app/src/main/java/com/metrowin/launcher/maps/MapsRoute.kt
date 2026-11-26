@@ -88,7 +88,7 @@ internal fun AlternativeRow(route: Route, index: Int, isSelected: Boolean, climb
     ) {
         Box(Modifier.size(width = 6.dp, height = 44.dp).background(color))
         Column(Modifier.weight(1f)) {
-            MetroText(durationText(context, route.seconds), size = 22.sp, weight = if (isSelected) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
+            MetroText(durationText(context, route.seconds), size = 22.sp, weight = if (isSelected) FontWeight.SemiBold else FontWeight.Light, maxLines = 1, tabular = true)
             PageNote(details)
         }
     }

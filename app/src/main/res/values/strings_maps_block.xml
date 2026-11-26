@@ -2,4 +2,6 @@
 <!-- Strings of the alarms of Maps. -->
 <resources>
     <string name="mt5_alarm_no_notif">Alarm set, but notifications are off for this app: it will only vibrate. Turn them on in the settings of the app.</string>
+    <string name="mt5_opt_local_only">Use no network at all (only what is on the phone)</string>
+    <string name="mt5_net_local">Maps is set to use no network.</string>
 </resources>

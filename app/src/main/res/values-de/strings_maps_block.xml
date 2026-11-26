@@ -2,4 +2,6 @@
 <!-- Strings of the alarms of Maps. -->
 <resources>
     <string name="mt5_alarm_no_notif">Wecker gestellt, aber die Benachrichtigungen dieser App sind aus: es wird nur vibriert. Schalte sie in den Einstellungen der App ein.</string>
+    <string name="mt5_opt_local_only">Gar kein Netz verwenden (nur, was auf dem Telefon ist)</string>
+    <string name="mt5_net_local">Karten ist so eingestellt, dass kein Netz verwendet wird.</string>
 </resources>

@@ -396,6 +396,8 @@ enum class MapsOption(val key: String, @param:StringRes val label: Int, val defa
     WifiOnly("wifi_only", R.string.mp_opt_wifi_only, false, MapsGroup.Data),
     /** No request of any kind (search, routes, public transport, heights, tiles) on a network the phone calls metered: what is already kept still shows. Off at the start (it would stop the map on a hotspot of the phone). */
     MeteredStop("metered_stop", R.string.mp13_opt_metered, false, MapsGroup.Data),
+    /** No request of any kind from the map, on any network: only what is on the phone shows (maps imported, tiles and answers kept). Off at the start. */
+    LocalOnly("local_only", R.string.mt5_opt_local_only, false, MapsGroup.Data),
     /** The log of requests (service, page without its address, code, time) kept in a file, so that it survives the closing of the map: a history of when the map was used, so it starts off. */
     RequestLog("request_log", R.string.mt4_opt_log, false, MapsGroup.Data),
     Fallback("offline_fallback", R.string.mp_opt_fallback, false, MapsGroup.Data),

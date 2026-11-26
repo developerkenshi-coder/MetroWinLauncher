@@ -144,6 +144,9 @@ internal fun BoxScope.MapSheet(
             Box(Modifier.weight(1f)) {
                 Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 12.dp), content = content)
                 if (stickyTitle != null) StickyTitle(scroll, stickyTitle, with(density) { 64.dp.toPx() })
+                // A soft edge at the bottom while there is more below: the content goes on, the sheet is not cut off.
+                val more by remember { androidx.compose.runtime.derivedStateOf { scroll.canScrollForward } }
+                if (more) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(16.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, colors.background))))
             }
         }
     }
@@ -176,7 +179,7 @@ internal fun SheetHeader(title: String, sub: String?, closeDescription: String, 
         Column(Modifier.weight(1f)) {
             // The time of a route is the largest thing there (MG62) with the arrival in light type beside it.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.Bottom) {
-                MetroText(title, size = titleSize.sp, maxLines = 2, modifier = Modifier.testTag("maps:sheet:title"))
+                MetroText(title, size = titleSize.sp, maxLines = 2, tabular = true, modifier = Modifier.testTag("maps:sheet:title"))
                 if (aside != null) MetroText(aside, size = MapsStyle.T20.sp, maxLines = 2, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(bottom = 6.dp).testTag("maps:sheet:aside"))
             }
             if (!sub.isNullOrBlank()) PageNote(sub)

@@ -26,7 +26,7 @@ enum class NetService(val key: String, val label: String) {
 
 /** Why a request was not made or did not give an answer worth reading, when the user should be told (a toast of the map says it). */
 enum class NetProblem(@StringRes val message: Int) {
-    Busy(R.string.mp13_net_busy), Portal(R.string.mp13_net_portal), Metered(R.string.mp13_net_metered), Format(R.string.mp13_net_format),
+    Busy(R.string.mp13_net_busy), Portal(R.string.mp13_net_portal), Metered(R.string.mp13_net_metered), Format(R.string.mp13_net_format), Local(R.string.mt5_net_local),
 }
 
 /** The wait between tries (MT21): exponential with a jitter, the `Retry-After` of the server when it is longer. */
@@ -237,6 +237,7 @@ internal object NetCore {
         if (pauses.left(service, host) > 0) { say(NetProblem.Busy); return null }
         val s = state
         if (s != null && !s.online()) return null
+        if (store?.on(MapsOption.LocalOnly) == true) { say(NetProblem.Local); return null }
         if (s?.metered() == true && store?.on(MapsOption.MeteredStop) == true) { say(NetProblem.Metered); return null }
         val timeout = s?.timeoutMs() ?: SafeHttp.TIMEOUT_MS
         val token = SafeHttp.current.get()
