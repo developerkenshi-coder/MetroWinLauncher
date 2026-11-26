@@ -16,7 +16,7 @@
     <string name="first_look_later">Depois vem o tour do launcher.</string>
     <string name="first_look_keep">Deixar como está</string>
     <string name="whatsnew_title">Novidades da versão %1$s</string>
-    <string name="whatsnew_body">• Mapas: a posição já não congela quando o sinal GPS enfraquece. O mapa, a navegação e a gravação de trajetos usam agora todas as fontes do telemóvel (satélites de cada constelação, o provedor combinado e a rede) e escolhem a melhor a cada momento.\n• Mapas: também funciona em telemóveis e tablets sem chip GPS e volta a pedir os provedores sozinho se adormecerem depois de uma pausa longa.\n• Mapas: a página Saúde mostra as fontes em uso e os satélites por constelação (GPS, Galileo, GLONASS, BeiDou).</string>
+    <string name="whatsnew_body">• Barra de navegação: agora se mede de novo em relação à barra do Android quando muda o app em primeiro plano, o tamanho ou a densidade do ecrã e quando a barra volta, e já não sobe sobre a barra inferior de outros apps (os separadores do Reddit, por exemplo).\n• Barra de navegação: num telefone que mantém a janela dentro do ecrã, abdica da margem escondida em vez de tapar o app.\n• Mapas: botões em fila num telefone de lado, o aviso sem rede voltou, e funciona do Android 8 ao 13.</string>
     <string name="whatsnew_close">Fechar</string>
     <string name="whatsnew_open">Novidades desta versão</string>
     <string name="whatsnew_open_hint">As mudanças desta versão, na sua língua.</string>

@@ -16,7 +16,7 @@
     <string name="first_look_later">Dopo c\'è il tour del launcher.</string>
     <string name="first_look_keep">Lascia così</string>
     <string name="whatsnew_title">Novità della versione %1$s</string>
-    <string name="whatsnew_body">• Mappe: la posizione non si blocca più quando il segnale GPS si indebolisce. La mappa, la guida e la registrazione delle tracce usano ora tutte le fonti del telefono (satelliti di ogni costellazione, provider fuso e rete) e a ogni momento scelgono la migliore.\n• Mappe: funziona anche su telefoni e tablet senza chip GPS e richiede da sola i provider se si addormentano dopo una lunga pausa.\n• Mappe: la pagina Salute mostra le fonti in uso e i satelliti per costellazione (GPS, Galileo, GLONASS, BeiDou).</string>
+    <string name="whatsnew_body">• Barra di navigazione: si rimisura da sola rispetto alla barra di Android quando cambia l\'app in primo piano, la dimensione o la densità dello schermo e quando la barra ritorna, così non sale più sopra la barra in basso delle altre app (le schede di Reddit, per esempio).\n• Barra di navigazione: su un telefono che tiene la finestra dentro lo schermo rinuncia al bordo nascosto invece di coprire l\'app.\n• Mappe: pulsanti in fila sul telefono di lato, torna il banner offline, e funziona da Android 8 a 13.</string>
     <string name="whatsnew_close">Chiudi</string>
     <string name="whatsnew_open">Novità di questa versione</string>
     <string name="whatsnew_open_hint">Le novità di questa versione, nella tua lingua.</string>

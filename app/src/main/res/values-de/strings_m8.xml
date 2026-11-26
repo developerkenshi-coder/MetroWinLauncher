@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Karten: Die Position friert nicht mehr ein, wenn das GPS-Signal schwächer wird. Karte, Fahrt und Streckenaufzeichnung nutzen jetzt alle Quellen des Telefons (Satelliten jeder Konstellation, den Fused-Provider und das Netz) und nehmen in jedem Moment die beste.\n• Karten: Funktioniert auch auf Telefonen und Tablets ohne GPS-Chip und fragt die Provider selbst neu an, wenn sie nach einer langen Pause einschlafen.\n• Karten: Die Seite Gesundheit zeigt die genutzten Quellen und die Satelliten je Konstellation (GPS, Galileo, GLONASS, BeiDou).</string>
+    <string name="whatsnew_body">• Navigationsleiste: Sie misst sich jetzt neu an der Leiste von Android, wenn sich die vordere App, die Größe oder Dichte des Displays ändert und wenn die Leiste zurückkehrt. So liegt sie nicht mehr über der unteren Leiste anderer Apps (z. B. den Tabs von Reddit).\n• Navigationsleiste: Auf einem Telefon, das das Fenster im Bildschirm hält, verzichtet sie auf den versteckten Rand, statt die App zu verdecken.\n• Karten: Tasten in einer Reihe auf einem Telefon im Querformat, das Offline-Banner ist zurück, und es läuft auf Android 8 bis 13.</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>

@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• Maps: the position no longer freezes when the GPS signal weakens. The map, the drive and the track recording now use every source the phone has (satellites of every constellation, the fused provider and the network) and take the best one at each moment.\n• Maps: it also works on phones and tablets with no GPS chip, and it asks the providers again by itself if they fall asleep after a long gap.\n• Maps: the Health page shows the sources in use and the satellites by constellation (GPS, Galileo, GLONASS, BeiDou).</string>
+    <string name="whatsnew_body">• Navigation bar: it now measures itself against the bar of Android again when the app in front changes, when the display size or density changes and when the bar comes back, so it no longer rises over the bottom bar of other apps (Reddit\'s tabs, for one).\n• Navigation bar: on a phone that keeps the window inside the screen it gives up its hidden edge instead of covering the app.\n• Maps: buttons in a row on a phone on its side, the offline banner is back, and it works on Android 8 to 13.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>
