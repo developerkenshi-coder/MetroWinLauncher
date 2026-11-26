@@ -26,6 +26,10 @@
     <!-- The wallet reads the code of a card with the camera (live, nothing is kept or sent). -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- The fine location permission would make the GPS a requirement: Maps also works from the network and the fused provider on a tablet or a phone with no GPS chip. -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
     <!-- A recording goes on, with a notification, when the launcher is left. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />

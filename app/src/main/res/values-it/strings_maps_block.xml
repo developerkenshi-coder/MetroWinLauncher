@@ -5,4 +5,6 @@
     <string name="mt5_opt_local_only">Non usare mai la rete (solo ciò che è sul telefono)</string>
     <string name="mt5_net_local">Mappe è impostata per non usare la rete.</string>
     <string name="infom_maps_local_only">Ferma ogni richiesta della mappa, su qualsiasi rete: ricerca, percorsi, mezzi pubblici, quote, notizie e tessere. Si vede solo ciò che è sul telefono: mappe importate, tessere e risposte già conservate. Utile all\'estero, o quando vuoi che la mappa non chieda nulla a nessuno. Spenta all\'inizio.</string>
+    <string name="mt6_health_sources">Fonti della posizione: %1$s</string>
+    <string name="mt6_health_sats">Satelliti in uso: %1$s</string>
 </resources>

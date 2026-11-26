@@ -24,11 +24,21 @@ import org.robolectric.annotation.Config
 class MapsBlock3Test {
     private fun fix(lat: Double, t: Int, acc: Float) = Location("gps").apply { latitude = lat; longitude = 9.0; time = 1_700_000_000_000L + t * 1000L; accuracy = acc; speed = 10f }
 
-    @Test fun poorFixesAreNeverBelievedHoweverManyComeInARow() {
+    @Test fun aTerribleFixIsThrownAwayWhileTheLastGoodOneIsFreshAndTakenWhenTheSignalIsGone() {
         val filter = FixFilter()
         assertNotNull(filter.accept(fix(45.0, 0, 5f)))
-        // A tunnel: fixes of 150 m (too poor for 10 m/s) one after the other: all thrown away, none taken as the true place.
-        repeat(10) { assertNull(filter.accept(fix(45.0005, it + 1, 150f))) }
+        // 150 m at 10 m/s is more than three times what is believed (40 m): refused second after second, taken only when nothing better came for 10 s.
+        repeat(9) { assertNull("second ${it + 1}", filter.accept(fix(45.0005, it + 1, 150f))) }
+        assertNotNull("10 s of nothing better: the dot goes on", filter.accept(fix(45.0005, 10, 150f)))
+    }
+
+    @Test fun aPoorButNotTerribleFixIsTakenAfterThreeSeconds() {
+        val filter = FixFilter()
+        assertNotNull(filter.accept(fix(45.0, 0, 5f)))
+        // 80 m at 10 m/s (the limit is 40): refused at once, taken after 3 s when the signal does not come back.
+        assertNull(filter.accept(fix(45.0003, 1, 80f)))
+        assertNull(filter.accept(fix(45.0004, 2, 80f)))
+        assertNotNull(filter.accept(fix(45.0005, 3, 80f)))
     }
 
     @Test fun aRealJumpIsStillTakenAfterFourInARow() {

@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Mapas: una nueva opción impide cualquier uso de la red, los mapas importados se comprueban antes de usarlos y se pueden importar los lugares guardados de Google Takeout.\n• Mapas: la voz calla mientras estás parado, la grabación del track se pausa sola cuando no te mueves y la brújula del punto es más estable.\n• Mapas: las búsquedas se ordenan por frecuencia de uso, el círculo se vuelve naranja con GPS débil y el zoom da un leve toque.</string>
+    <string name="whatsnew_body">• Mapas: la posición ya no se congela cuando la señal GPS se debilita. El mapa, la guía y la grabación de tracks usan ahora todas las fuentes del teléfono (satélites de cada constelación, el proveedor fusionado y la red) y eligen la mejor en cada momento.\n• Mapas: también funciona en teléfonos y tabletas sin chip GPS y vuelve a pedir los proveedores solo si se duermen tras una pausa larga.\n• Mapas: la página Salud muestra las fuentes en uso y los satélites por constelación (GPS, Galileo, GLONASS, BeiDou).</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>

@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Karten: Eine neue Option sperrt jede Netznutzung, importierte Karten werden vor der Nutzung geprüft, und gespeicherte Orte aus Google Takeout lassen sich importieren.\n• Karten: Die Stimme schweigt, solange du stehst, die Aufzeichnung pausiert von selbst, wenn du stillstehst, und der Kompass des Punktes ist ruhiger.\n• Karten: Suchen sind nach Häufigkeit sortiert, der Kreis wird bei schwachem GPS orange, und das Zoomen gibt ein leichtes Tippen.</string>
+    <string name="whatsnew_body">• Karten: Die Position friert nicht mehr ein, wenn das GPS-Signal schwächer wird. Karte, Fahrt und Streckenaufzeichnung nutzen jetzt alle Quellen des Telefons (Satelliten jeder Konstellation, den Fused-Provider und das Netz) und nehmen in jedem Moment die beste.\n• Karten: Funktioniert auch auf Telefonen und Tablets ohne GPS-Chip und fragt die Provider selbst neu an, wenn sie nach einer langen Pause einschlafen.\n• Karten: Die Seite Gesundheit zeigt die genutzten Quellen und die Satelliten je Konstellation (GPS, Galileo, GLONASS, BeiDou).</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>

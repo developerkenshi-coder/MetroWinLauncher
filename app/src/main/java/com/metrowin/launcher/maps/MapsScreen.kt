@@ -704,6 +704,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                 compass = map.mapOrientation
                 recording = Tracks.recording
                 gpsNote = GpsHealth.note(context)
+                gpsProvider.nudge()
                 loading = MapsTiles.loading()
                 delay(250)
             }

@@ -134,6 +134,8 @@ internal object NavSession {
     private var follow = Follower(emptyList(), DoubleArray(0))
     private val filter = FixFilter()
     private var lastReal = 0L
+    private val arbiter = FixArbiter()
+    private var lastWake = 0L
     /** The clock of the GPS at the last real fix: the follower keeps the times of the GPS, so the tunnel guess must be made on that clock, not on the one of the phone. */
     private var lastGpsTime = 0L
     /** Since when the phone has not moved (speed under 0.5 m/s), or 0: at a red light the next turn is not announced again and again. */
@@ -150,11 +152,15 @@ internal object NavSession {
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            if (location.provider == LocationManager.GPS_PROVIDER) GpsHealth.fix()
+            // The satellites' fix goes through the filter, and only one that passed counts as "the signal is there" (a fix thrown away must not stop the guess through a tunnel); then the
+            // arbiter lets the network in when the satellites are silent.
+            val good = (if (location.provider == LocationManager.GPS_PROVIDER) filter.accept(location) else location) ?: return
+            if (!arbiter.allow(good, android.os.SystemClock.elapsedRealtime())) return
+            GpsHealth.fix(FixArbiter.isSatellite(good.provider))
             lastReal = clock()
-            lastGpsTime = location.time
+            lastGpsTime = good.time
             GpsHealth.estimated = false
-            onFix(filter.accept(location) ?: return)
+            onFix(good)
         }
         // The phone's GPS switched off and on during a drive (MT54): the state of the drive stays, the GPS is asked again when it is back.
         override fun onProviderEnabled(provider: String) { GpsHealth.providerChanged(); if (active && !simulating) listen() }
@@ -179,7 +185,7 @@ internal object NavSession {
         speeds = NavMath.Speeds()
         rerouteFails = 0
         paused = false; rerouting = false; offTrack = false; overLimit = false; arrived = false; stopReached = null; fix = null; snapped = null
-        filter.reset(); lastReal = 0L; lastGpsTime = 0L; stillSince = 0L; GpsHealth.estimated = false
+        filter.reset(); arbiter.reset(); lastReal = 0L; lastGpsTime = 0L; stillSince = 0L; GpsHealth.estimated = false
         useRoute(r)
         index = at
         active = true
@@ -199,7 +205,10 @@ internal object NavSession {
 
     /** The signal is gone (a tunnel, MT61): after three seconds the position goes on along the route at the speed it had, for at most two minutes. */
     private fun estimate() {
-        if (paused || simulating || clock() - lastReal < 3000) return
+        if (paused || simulating) return
+        // No fix of any kind for 20 s: some phones let a provider fall asleep after a long gap (a tunnel, a car park); asking again wakes it. At most once in 20 s.
+        if (lastReal != 0L && clock() - lastReal > 20_000L && clock() - lastWake > 20_000L) { lastWake = clock(); listen() }
+        if (clock() - lastReal < 3000) return
         val f = follow.blind(lastGpsTime + (clock() - lastReal), lastGpsTime) ?: return
         GpsHealth.estimated = true
         onFix(f)
@@ -256,12 +265,17 @@ internal object NavSession {
     @SuppressLint("MissingPermission")
     private fun listen() {
         val lm = app.getSystemService(LocationManager::class.java)
-        runCatching {
-            lm.removeUpdates(listener)
-            // With only the approximate position allowed (MT63) the network gives what it can; the drive asks for the precise one before it begins.
-            lm.requestLocationUpdates(if (Gps.precise(app)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER, gps.minTimeMs, gps.minMeters, listener, Looper.getMainLooper())
-            listening = true
-        }.onFailure { tell = R.string.mt3_need_precise } // a revoked permission or a missing provider: the drive would look alive and never get a fix
+        runCatching { lm.removeUpdates(listener) }
+        // Every source the phone has, the satellites first (all the constellations behind "gps"), the fused provider and the network as the way on when the sky cannot be seen:
+        // asking only the satellites left the drive without a position in a street between tall buildings, in a car park, or on a phone with no GPS chip.
+        val sources = Gps.sources(lm, Gps.precise(app))
+        val asked = sources.count { p ->
+            val slow = p == LocationManager.NETWORK_PROVIDER
+            runCatching { lm.requestLocationUpdates(p, if (slow) maxOf(3000L, gps.minTimeMs) else gps.minTimeMs, if (slow) 0f else gps.minMeters, listener, Looper.getMainLooper()) }.isSuccess
+        }
+        listening = asked > 0
+        // No source at all: the permission is gone, or the location is switched off (the screen already says it): the drive would look alive and never get a fix.
+        if (asked == 0) tell = R.string.mt3_need_precise
     }
 
     private fun stopListening() {
@@ -281,8 +295,11 @@ internal object NavSession {
         if (!active || paused) return
         val now = clock()
         val speed = if (f.hasSpeed()) f.speed.toDouble() else 0.0
-        speeds.add(now, speed)
-        if (speed < 0.5) { if (stillSince == 0L) stillSince = now } else stillSince = 0L
+        // A fix of the network has no speed: it is not a reading of 0 m/s (that would pull the average, the ETA and the "waiting" down).
+        if (f.hasSpeed()) {
+            speeds.add(now, speed)
+            if (speed < 0.5) { if (stillSince == 0L) stillSince = now } else stillSince = 0L
+        }
         // On the road: the position is put on the line (by the guess of [Follower]), and what remains is measured along it.
         val result = follow.update(f, travel)
         val snap = result.snap

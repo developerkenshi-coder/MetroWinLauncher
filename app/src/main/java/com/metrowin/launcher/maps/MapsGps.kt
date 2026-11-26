@@ -45,6 +45,19 @@ internal object Gps {
     /** True when the phone may give the precise position (the user may allow only the approximate one since Android 12). */
     fun precise(context: Context) = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * The providers to ask for the position, the best first, among those the phone has switched on: the satellites ("gps": every constellation the chip hears, with the precise
+     * permission), the fused provider of Android 12 and later, and the network. A phone with no GPS chip, or with only the approximate position allowed, is left with the last ones.
+     */
+    fun sources(manager: LocationManager?, precise: Boolean): List<String> {
+        val on = runCatching { manager?.getProviders(true) }.getOrNull().orEmpty()
+        return buildList {
+            if (precise && LocationManager.GPS_PROVIDER in on) add(LocationManager.GPS_PROVIDER)
+            if (Build.VERSION.SDK_INT >= 31 && LocationManager.FUSED_PROVIDER in on) add(LocationManager.FUSED_PROVIDER)
+            if (LocationManager.NETWORK_PROVIDER in on) add(LocationManager.NETWORK_PROVIDER)
+        }
+    }
+
     fun angle(a: Double, b: Double): Double {
         val d = abs(a - b) % 360.0
         return if (d > 180.0) 360.0 - d else d
@@ -71,10 +84,15 @@ internal class FixFilter {
         if (f.provider != LocationManager.GPS_PROVIDER) return f
         val prev = last
         if (prev != null) {
-            // A fix too poor for the speed is thrown away and never counted: only jumps are, so a long tunnel of bad fixes does not end with one of 100 m taken as the true place.
-            if (poor(prev, f)) return null
-            if (jump(prev, f) && ++rejects <= MAX_REJECTS) return null
-            if (rejects > MAX_REJECTS || jump(prev, f)) variance = -1.0
+            val age = f.time - prev.time
+            if (poor(prev, f)) {
+                // Too poor for the speed: thrown away while the last good fix is still fresh. When the signal fades (a street between tall buildings, a car park) the poor fix is the
+                // best the phone has, and a dot that stops is worse than a dot that is a bit wide: it is taken after 3 s if it is not terrible, after 10 s whatever it is.
+                val taken = (age >= POOR_AFTER_MS && f.hasAccuracy() && f.accuracy <= 3 * maxAccuracy(speedOf(prev, f))) || age >= GIVE_UP_MS
+                if (!taken) return null
+                variance = -1.0
+            } else if (jump(prev, f) && ++rejects <= MAX_REJECTS) return null
+            else if (rejects > MAX_REJECTS || jump(prev, f)) variance = -1.0
         }
         rejects = 0
         last = f
@@ -105,6 +123,9 @@ internal class FixFilter {
 
     companion object {
         const val MAX_REJECTS = 4
+        /** How long a poor fix is refused while the last good one is fresh, and when a fix is taken however poor it is. */
+        const val POOR_AFTER_MS = 3_000L
+        const val GIVE_UP_MS = 10_000L
         const val LOW_SPEED = 3f
         /** What no car, train or phone on a plane near the ground does in a second: more than this, in meters a second, and the fix is a jump of the GPS. */
         const val MAX_SPEED = 70.0
@@ -115,15 +136,50 @@ internal class FixFilter {
 
         fun implausible(prev: Location, f: Location): Boolean = poor(prev, f) || jump(prev, f)
 
-        fun poor(prev: Location, f: Location): Boolean {
-            val speed = if (f.hasSpeed()) f.speed else if (prev.hasSpeed()) prev.speed else 0f
-            return f.hasAccuracy() && f.accuracy > maxAccuracy(speed)
-        }
+        private fun speedOf(prev: Location, f: Location) = if (f.hasSpeed()) f.speed else if (prev.hasSpeed()) prev.speed else 0f
+
+        fun poor(prev: Location, f: Location): Boolean = f.hasAccuracy() && f.accuracy > maxAccuracy(speedOf(prev, f))
 
         fun jump(prev: Location, f: Location): Boolean {
             val dt = ((f.time - prev.time) / 1000.0).coerceAtLeast(0.2)
             return Geo.distance(prev.latitude, prev.longitude, f.latitude, f.longitude) > prev.accuracy + f.accuracy + MAX_SPEED * dt
         }
+    }
+}
+
+/**
+ * Which source the position comes from, whatever the phone has: the satellites (the GPS and every constellation with it, Galileo, GLONASS, BeiDou, are all behind the provider "gps"),
+ * the fused provider of Android 12 and later (satellites, Wi-Fi, cell and sensors together), and the network (Wi-Fi and cell, with no satellite at all, on a phone with no GPS or
+ * where the sky cannot be seen). A fix of the satellites or the fused provider is always good to use; a fix of the network only when they are silent for [staleMs], or when it is much
+ * better than what the satellites gave a moment ago (Wi-Fi indoors: some meters, against a satellite circle of sixty). Pure: the clock is given.
+ */
+internal class FixArbiter(private val staleMs: Long = STALE_MS) {
+    private var goodAt = Long.MIN_VALUE
+    private var goodAccuracy = 0f
+    private var goodSpeed = 0f
+
+    fun reset() { goodAt = Long.MIN_VALUE }
+
+    /** True when the fix is to be used; [nowMs] is a monotonic clock in milliseconds. */
+    fun allow(f: Location, nowMs: Long): Boolean {
+        if (isSatellite(f.provider)) {
+            goodAt = nowMs
+            goodAccuracy = if (f.hasAccuracy()) f.accuracy else 20f
+            goodSpeed = if (f.hasSpeed()) f.speed else 0f
+            return true
+        }
+        if (goodAt == Long.MIN_VALUE || nowMs - goodAt > staleMs) return true
+        // The satellite circle grows with the time since it was drawn: the phone may have moved by the speed it had.
+        val aged = goodAccuracy + goodSpeed * (nowMs - goodAt) / 1000f
+        return f.hasAccuracy() && f.accuracy + MARGIN < aged
+    }
+
+    companion object {
+        const val STALE_MS = 6_000L
+        private const val MARGIN = 15f
+
+        /** The providers whose fixes are the first choice. */
+        fun isSatellite(provider: String?) = provider == LocationManager.GPS_PROVIDER || (Build.VERSION.SDK_INT >= 31 && provider == LocationManager.FUSED_PROVIDER)
     }
 }
 
@@ -180,7 +236,10 @@ internal enum class GpsNote(@param:StringRes val text: Int) {
  */
 internal object GpsHealth {
     @Volatile private var lastFixAt = 0L
+    /** The last fix of the satellites (or of the fused provider): the network may go on giving fixes when the sky is hidden, and that is a weak signal, not a good one. */
+    @Volatile private var lastSatelliteAt = 0L
     @Volatile private var used = -1
+    @Volatile private var constellations = ""
     @Volatile var estimated = false
     private var off = false
     private var checkedAt = 0L
@@ -188,7 +247,14 @@ internal object GpsHealth {
     private val owners = HashSet<String>()
     private var callback: GnssStatus.Callback? = null
 
-    fun fix() { lastFixAt = SystemClock.elapsedRealtime() }
+    fun fix(satellite: Boolean = true) {
+        val now = SystemClock.elapsedRealtime()
+        lastFixAt = now
+        if (satellite) lastSatelliteAt = now
+    }
+
+    /** The satellites in use by constellation, e.g. "GPS 9 · Galileo 6 · BeiDou 4", or empty when the phone has not said. */
+    fun satellites(): String = constellations
 
     /** A provider was switched on or off: the next [note] asks again. */
     fun providerChanged() { checkedAt = 0L }
@@ -198,9 +264,14 @@ internal object GpsHealth {
         owners += owner
         if (callback != null || !Gps.precise(context)) return
         val manager = context.getSystemService(LocationManager::class.java) ?: return
-        lastFixAt = SystemClock.elapsedRealtime()
+        lastFixAt = SystemClock.elapsedRealtime(); lastSatelliteAt = lastFixAt
         val cb = object : GnssStatus.Callback() {
-            override fun onSatelliteStatusChanged(status: GnssStatus) { used = (0 until status.satelliteCount).count { status.usedInFix(it) } }
+            override fun onSatelliteStatusChanged(status: GnssStatus) {
+                val count = HashMap<Int, Int>()
+                for (i in 0 until status.satelliteCount) if (status.usedInFix(i)) count.merge(status.getConstellationType(i), 1, Int::plus)
+                used = count.values.sum()
+                constellations = count.entries.sortedByDescending { it.value }.joinToString(" · ") { constellationName(it.key) + " " + it.value }
+            }
         }
         val ok = runCatching {
             if (Build.VERSION.SDK_INT >= 30) manager.registerGnssStatusCallback(ContextCompat.getMainExecutor(context), cb)
@@ -218,10 +289,24 @@ internal object GpsHealth {
         used = -1
     }
 
-    /** The line to say now. Bad signal is: one to three satellites in use, or no fix for ten seconds. */
+    /** The names of the constellations (proper names, not translated). */
+    fun constellationName(type: Int): String = when (type) {
+        GnssStatus.CONSTELLATION_GPS -> "GPS"
+        GnssStatus.CONSTELLATION_GLONASS -> "GLONASS"
+        GnssStatus.CONSTELLATION_GALILEO -> "Galileo"
+        GnssStatus.CONSTELLATION_BEIDOU -> "BeiDou"
+        GnssStatus.CONSTELLATION_QZSS -> "QZSS"
+        GnssStatus.CONSTELLATION_SBAS -> "SBAS"
+        GnssStatus.CONSTELLATION_IRNSS -> "NavIC"
+        else -> "?"
+    }
+
+    /** The line to say now. Bad signal is: one to three satellites in use, or no fix of the satellites for ten seconds (fixes of the network do not make the signal good). */
     fun note(context: Context, nowReal: Long = SystemClock.elapsedRealtime()): GpsNote {
         if (!hasLocationPermission(context)) return GpsNote.None
         if (estimated) return GpsNote.Estimated
+        // A phone or tablet with no GPS chip has only the network: its position is approximate by nature, and "GPS off" would be a wrong thing to say.
+        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS)) return GpsNote.Approx
         if (nowReal - checkedAt > 2000) {
             checkedAt = nowReal
             off = runCatching { context.getSystemService(LocationManager::class.java)?.isProviderEnabled(LocationManager.GPS_PROVIDER) == false }.getOrDefault(false)
@@ -229,7 +314,7 @@ internal object GpsHealth {
         if (off) return GpsNote.Off
         if (!Gps.precise(context)) return GpsNote.Approx
         // 0 satellites with a fix arriving is no reading yet (some phones and the emulator say so): it is not counted.
-        val bad = (used in 1..3) || (lastFixAt != 0L && nowReal - lastFixAt > 10_000)
+        val bad = (used in 1..3) || (lastSatelliteAt != 0L && nowReal - lastSatelliteAt > 10_000)
         return if (watch.update(nowReal, bad)) GpsNote.Weak else GpsNote.None
     }
 }

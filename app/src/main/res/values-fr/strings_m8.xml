@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Cartes : une nouvelle option bloque tout usage du réseau, les cartes importées sont vérifiées avant usage et les lieux enregistrés de Google Takeout peuvent être importés.\n• Cartes : la voix se tait à l\'arrêt, l\'enregistrement de la trace se met en pause tout seul quand vous ne bougez pas et la boussole du point est plus stable.\n• Cartes : les recherches sont classées par fréquence d\'usage, le cercle devient orange quand le GPS est faible et le zoom donne un léger tic.</string>
+    <string name="whatsnew_body">• Cartes : la position ne se fige plus quand le signal GPS faiblit. La carte, le guidage et l\'enregistrement des traces utilisent maintenant toutes les sources du téléphone (satellites de chaque constellation, fournisseur fusionné et réseau) et prennent la meilleure à chaque instant.\n• Cartes : cela fonctionne aussi sur les téléphones et tablettes sans puce GPS, et les fournisseurs sont redemandés d\'eux-mêmes s\'ils s\'endorment après une longue pause.\n• Cartes : la page Santé montre les sources utilisées et les satellites par constellation (GPS, Galileo, GLONASS, BeiDou).</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>

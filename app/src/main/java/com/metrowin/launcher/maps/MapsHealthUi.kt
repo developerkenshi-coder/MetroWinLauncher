@@ -42,6 +42,11 @@ internal fun HealthDialog(store: MapsStore, onClose: () -> Unit) {
     val time = remember { java.text.DateFormat.getTimeInstance(DateFormat.MEDIUM) }
     Panel(onClose, stringResource(R.string.mt4_health_title)) {
         PageNote(stringResource(R.string.mt4_health_note))
+        // What gives the position now: the sources the phone has switched on (satellites, fused, network) and the satellites in use by constellation.
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val sources = remember { Gps.sources(context.getSystemService(android.location.LocationManager::class.java), Gps.precise(context)).joinToString(", ").ifEmpty { "—" } }
+        PageNote(stringResource(R.string.mt6_health_sources, sources))
+        PageNote(stringResource(R.string.mt6_health_sats, GpsHealth.satellites().ifEmpty { "—" }))
         PageNote(stringResource(R.string.mp13_counts, store.requestCounts().joinToString(" · ") { (s, today, all) -> "${s.label} $today ($all)" }))
         if (services.isEmpty()) PageNote(stringResource(R.string.mt4_health_none), Modifier.fillMaxWidth())
         services.forEach { PageNote(stringResource(R.string.mt4_health_line, it.service.label, it.requests, it.failed, it.avgMs, it.maxMs)) }

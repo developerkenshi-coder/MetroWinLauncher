@@ -16,7 +16,7 @@
     <string name="first_look_later">Depois vem o tour do launcher.</string>
     <string name="first_look_keep">Deixar como está</string>
     <string name="whatsnew_title">Novidades da versão %1$s</string>
-    <string name="whatsnew_body">• Mapas: uma nova opção bloqueia todo o uso da rede, os mapas importados são verificados antes de usar e os locais guardados do Google Takeout podem ser importados.\n• Mapas: a voz fica calada enquanto está parado, a gravação do trajeto pausa sozinha quando fica parado e a bússola do ponto está mais estável.\n• Mapas: as pesquisas são ordenadas pela frequência de uso, o círculo fica laranja com GPS fraco e o zoom dá um leve toque.</string>
+    <string name="whatsnew_body">• Mapas: a posição já não congela quando o sinal GPS enfraquece. O mapa, a navegação e a gravação de trajetos usam agora todas as fontes do telemóvel (satélites de cada constelação, o provedor combinado e a rede) e escolhem a melhor a cada momento.\n• Mapas: também funciona em telemóveis e tablets sem chip GPS e volta a pedir os provedores sozinho se adormecerem depois de uma pausa longa.\n• Mapas: a página Saúde mostra as fontes em uso e os satélites por constelação (GPS, Galileo, GLONASS, BeiDou).</string>
     <string name="whatsnew_close">Fechar</string>
     <string name="whatsnew_open">Novidades desta versão</string>
     <string name="whatsnew_open_hint">As mudanças desta versão, na sua língua.</string>

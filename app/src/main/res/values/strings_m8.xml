@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• Maps: a new option stops all network use, imported maps are checked before use, and Google Takeout saved places can be imported.\n• Maps: the voice stays quiet while you are stopped, the track recording pauses by itself when you stand still, and the compass of the dot is steadier.\n• Maps: searches are listed by how often you use them, the circle turns orange when the GPS is weak, and zooming gives a light tick.</string>
+    <string name="whatsnew_body">• Maps: the position no longer freezes when the GPS signal weakens. The map, the drive and the track recording now use every source the phone has (satellites of every constellation, the fused provider and the network) and take the best one at each moment.\n• Maps: it also works on phones and tablets with no GPS chip, and it asks the providers again by itself if they fall asleep after a long gap.\n• Maps: the Health page shows the sources in use and the satellites by constellation (GPS, Galileo, GLONASS, BeiDou).</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>

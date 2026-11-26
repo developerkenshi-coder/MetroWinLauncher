@@ -673,8 +673,12 @@ internal fun hasNetwork(context: Context): Boolean {
  * known as [resting] and the GPS is asked every 5 s instead of every second until the phone moves again (MT53). A provider that is switched on again during the use is asked again
  * (MT54); the last position stays meanwhile.
  */
-internal class GpsFirstProvider(private val context: android.content.Context) : org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider(context) {
-    private var gpsAt = 0L
+internal class GpsFirstProvider(
+    private val context: android.content.Context,
+    /** A monotonic clock in milliseconds: the one of the phone, or one a test moves. */
+    private val clock: () -> Long = android.os.SystemClock::elapsedRealtime,
+) : org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider(context) {
+    private val arbiter = FixArbiter()
     private val filter = FixFilter()
     private val rest = RestWatch()
     private var consumer: org.osmdroid.views.overlay.mylocation.IMyLocationConsumer? = null
@@ -683,9 +687,14 @@ internal class GpsFirstProvider(private val context: android.content.Context) : 
     @Volatile var resting = false
         private set
 
+    init {
+        // Every source the phone has: osmdroid knows the satellites ("gps") and the network; the fused provider of Android 12 and later (satellites, Wi-Fi, cell and sensors in one) is added.
+        if (android.os.Build.VERSION.SDK_INT >= 31) addLocationSource(android.location.LocationManager.FUSED_PROVIDER)
+    }
+
     override fun startLocationProvider(myLocationConsumer: org.osmdroid.views.overlay.mylocation.IMyLocationConsumer?): Boolean {
         consumer = myLocationConsumer
-        filter.reset(); rest.reset(); resting = false
+        filter.reset(); arbiter.reset(); rest.reset(); resting = false
         return super.startLocationProvider(myLocationConsumer)
     }
 
@@ -695,11 +704,16 @@ internal class GpsFirstProvider(private val context: android.content.Context) : 
     }
 
     override fun onLocationChanged(location: android.location.Location) {
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (location.provider == android.location.LocationManager.GPS_PROVIDER) { gpsAt = now; GpsHealth.fix() } else if (gpsAt != 0L && now - gpsAt < 15_000L) return
-        val good = filter.accept(location) ?: return
+        // The satellites' fix goes through the filter first; only a fix that passed counts as "the satellites spoke" (a fix thrown away used to silence the network too, and the dot froze
+        // with fixes still arriving). Then the arbiter: the network is heard when the satellites are silent, or when it is much better.
+        val good = (if (location.provider == android.location.LocationManager.GPS_PROVIDER) filter.accept(location) else location) ?: return
+        if (!arbiter.allow(good, clock())) return
+        GpsHealth.fix(FixArbiter.isSatellite(good.provider))
+        lastFixMs = clock()
         if (rest.update(good)) { resting = rest.resting; request(true) }
-        super.onLocationChanged(good)
+        // Not through the parent: it has a rule of its own (a fix that is not "gps" is ignored for 15 s after a satellite fix, by the wall clock), which also silenced the fused provider
+        // and overruled the arbiter above. The consumer is told here.
+        consumer?.onLocationChanged(good, this)
     }
 
     override fun onProviderEnabled(provider: String) {
@@ -722,6 +736,17 @@ internal class GpsFirstProvider(private val context: android.content.Context) : 
             if (renew) manager.removeUpdates(this)
             for (p in manager.getProviders(true)) if (p in locationSources && (only == null || p == only)) manager.requestLocationUpdates(p, time, locationUpdateMinDistance, this)
         }
+    }
+
+    private var lastFixMs = 0L
+    private var lastNudgeMs = 0L
+
+    /** Called now and then by the screen: with no fix for 20 s the providers are asked again (some phones let one sleep after a long gap), at most once in 20 s. */
+    fun nudge() {
+        val now = clock()
+        if (consumer == null || lastFixMs == 0L || now - lastFixMs < 20_000L || now - lastNudgeMs < 20_000L) return
+        lastNudgeMs = now
+        request(true)
     }
 
     private companion object { const val REST_MS = 5_000L }

@@ -77,6 +77,8 @@ class TrackService : Service(), LocationListener {
     private var current: File? = null
     private var last: Location? = null
     private var written = 0
+    private val filter = FixFilter()
+    private val arbiter = FixArbiter()
     /** The time of the fix from which the phone has not moved (speed under 0.5 m/s), or 0. */
     private var stillSince = 0L
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -115,7 +117,11 @@ class TrackService : Service(), LocationListener {
         Tracks.paused = false
         Tracks.meters = 0.0
         // The permission can be taken back while the service starts (MT64): then there is no recording, and the file just made is not left empty.
-        if (runCatching { getSystemService(LocationManager::class.java).requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 5f, this) }.isFailure) {
+        filter.reset(); arbiter.reset()
+        // The satellites and, where the phone has it, the fused provider: a recording is made of positions that are good, so the network (cell and Wi-Fi, hundreds of meters off) is left out.
+        val manager = getSystemService(LocationManager::class.java)
+        val sources = Gps.sources(manager, true).filter { it != LocationManager.NETWORK_PROVIDER }
+        if (sources.count { runCatching { manager.requestLocationUpdates(it, 2000L, 5f, this) }.isSuccess } == 0) {
             Tracks.recording = false
             runCatching { out?.close() }
             out = null
@@ -125,12 +131,24 @@ class TrackService : Service(), LocationListener {
         }
     }
 
-    override fun onProviderEnabled(provider: String) = Unit
+    @SuppressLint("MissingPermission")
+    override fun onProviderEnabled(provider: String) {
+        // The satellites switched on while recording: they are asked for now (the recording began with what there was).
+        if (Tracks.recording && provider != LocationManager.NETWORK_PROVIDER) runCatching { getSystemService(LocationManager::class.java).requestLocationUpdates(provider, 2000L, 5f, this) }
+    }
     override fun onProviderDisabled(provider: String) = Unit
     @Deprecated("Deprecated in Java") override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
 
     override fun onLocationChanged(location: Location) {
-        if (Tracks.paused || location.hasAccuracy() && location.accuracy > 60f) return
+        // The same care as the map: jumps and poor fixes by the filter (a poor one is taken when the signal fades, so the track does not stop), the two sources not written twice.
+        val good = (if (location.provider == LocationManager.GPS_PROVIDER) filter.accept(location) else location) ?: return
+        if (!arbiter.allow(good, android.os.SystemClock.elapsedRealtime())) return
+        if (last != null && good.time - last!!.time < 800L) return
+        record(good)
+    }
+
+    private fun record(location: Location) {
+        if (Tracks.paused || location.hasAccuracy() && location.accuracy > 80f) return
         // Standing still for more than 30 s: no points (they would be a cloud of noise on one spot) until the phone moves again; the clock of the track shows the stop.
         if (!location.hasSpeed() || location.speed >= 0.5f) stillSince = 0L
         else { if (stillSince == 0L) stillSince = location.time; if (location.time - stillSince > 30_000L) return }

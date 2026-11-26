@@ -5,4 +5,6 @@
     <string name="mt5_opt_local_only">Use no network at all (only what is on the phone)</string>
     <string name="mt5_net_local">Maps is set to use no network.</string>
     <string name="infom_maps_local_only">Stops every request of the map, on any network: search, routes, public transport, heights, the news and the tiles. Only what is on the phone shows: imported maps, the tiles and the answers already kept. Use it abroad, or when you want the map to ask nothing of anyone. Off at the start.</string>
+    <string name="mt6_health_sources">Sources of the position: %1$s</string>
+    <string name="mt6_health_sats">Satellites in use: %1$s</string>
 </resources>
