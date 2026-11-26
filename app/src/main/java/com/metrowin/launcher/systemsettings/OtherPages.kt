@@ -1,5 +1,7 @@
 package com.metrowin.launcher.systemsettings
 
+import android.annotation.SuppressLint
+
 import com.metrowin.launcher.ui.components.isWide
 import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
@@ -76,6 +78,7 @@ private fun Header(text: String) {
 private fun hint(res: Int): String? = if (LocalOpts.current[Option.Looks]) stringResource(res) else null
 
 @Composable
+@SuppressLint("MissingPermission")
 internal fun CellularPage() {
     val context = LocalContext.current
     val data = watched(uris = listOf(globalUri("mobile_data"))) { mobileDataOn(context) }
@@ -86,7 +89,7 @@ internal fun CellularPage() {
     }
     // Android 15+ refuses the key to apps targeting 33+ (raw stays MIN_VALUE): the phone itself is asked then.
     val roaming = watched(uris = listOf(globalUri(key))) {
-        SettingsLogic.roamingOn(context.global(key, Int.MIN_VALUE)) { context.getSystemService(TelephonyManager::class.java)?.isDataRoamingEnabled == true }
+        SettingsLogic.roamingOn(context.global(key, Int.MIN_VALUE)) { android.os.Build.VERSION.SDK_INT >= 29 && context.getSystemService(TelephonyManager::class.java)?.isDataRoamingEnabled == true }
     }
     ToggleSetting(label = stringResource(R.string.qa_mobile_data), checked = data, onChange = { exec(context, "svc", "data", word(it)) }, hint = hint(R.string.ssx_data_hint), tag = "ss:data")
     ToggleSetting(
@@ -219,7 +222,7 @@ internal fun DisplayPage() {
     val adaptive = watched(uris = listOf(systemUri("screen_brightness_mode"))) { context.system("screen_brightness_mode", 0) == 1 }
     val timeout = watched(uris = listOf(systemUri("screen_off_timeout"))) { context.system("screen_off_timeout", 30_000) }
     val rotate = watched(uris = listOf(systemUri("accelerometer_rotation"))) { context.system("accelerometer_rotation", 1) == 1 }
-    val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val dark = (androidx.compose.ui.platform.LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     var level by remember { mutableIntStateOf(brightness) }
     var touched by remember { mutableLongStateOf(0L) }
     var request by remember { mutableIntStateOf(-1) }
@@ -250,7 +253,7 @@ internal fun SystemPage() {
     val airplane = watched(uris = listOf(globalUri("airplane_mode_on"))) { context.global("airplane_mode_on", 0) == 1 }
     val nfc = remember { NfcAdapter.getDefaultAdapter(context) }
     val nfcOn = watched(actions = listOf(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED)) { nfc?.isEnabled == true }
-    val location = watched(actions = listOf(android.location.LocationManager.MODE_CHANGED_ACTION)) { context.getSystemService(android.location.LocationManager::class.java).isLocationEnabled }
+    val location = watched(actions = listOf(android.location.LocationManager.MODE_CHANGED_ACTION)) { androidx.core.location.LocationManagerCompat.isLocationEnabled(context.getSystemService(android.location.LocationManager::class.java)) }
     val saver = watched(actions = listOf(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)) { context.getSystemService(PowerManager::class.java).isPowerSaveMode }
     ToggleSetting(
         label = stringResource(R.string.ss_airplane), checked = airplane, onChange = { exec(context, "cmd", "connectivity", "airplane-mode", word(it)) },

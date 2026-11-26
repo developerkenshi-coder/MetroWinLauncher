@@ -1,5 +1,7 @@
 package com.metrowin.launcher.fdroid
 
+import androidx.core.content.pm.PackageInfoCompat
+
 import android.content.Context
 
 /** Why an update is not shown with the others: the user put it away (F237 to F239). */
@@ -144,5 +146,5 @@ object FdUpdates {
     }
 
     /** What is on the phone: the version code of every package, and the ones that come with the system. */
-    fun installedMap(context: Context): Map<String, Long> = context.packageManager.getInstalledPackages(0).associate { it.packageName to it.longVersionCode }
+    fun installedMap(context: Context): Map<String, Long> = context.packageManager.getInstalledPackages(0).associate { it.packageName to PackageInfoCompat.getLongVersionCode(it) }
 }

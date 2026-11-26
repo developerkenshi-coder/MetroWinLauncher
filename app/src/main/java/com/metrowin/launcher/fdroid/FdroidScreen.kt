@@ -1,5 +1,7 @@
 package com.metrowin.launcher.fdroid
 
+import androidx.core.content.pm.PackageInfoCompat
+
 import com.metrowin.launcher.ui.components.Mark
 import android.app.Activity
 import android.content.BroadcastReceiver
@@ -646,7 +648,7 @@ private fun dayTime(ms: Long): String = java.text.DateFormat.getDateTimeInstance
 private fun installedVersions(context: Context): Pair<Map<String, Long>, Set<String>> {
     val all = context.packageManager.getInstalledPackages(0)
     // An app that comes with the phone is shown but is not installed from here (F179).
-    return all.associate { it.packageName to it.longVersionCode } to all.filter { it.applicationInfo?.let { a -> a.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0 && a.flags and android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP == 0 } == true }.map { it.packageName }.toSet()
+    return all.associate { it.packageName to PackageInfoCompat.getLongVersionCode(it) } to all.filter { it.applicationInfo?.let { a -> a.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0 && a.flags and android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP == 0 } == true }.map { it.packageName }.toSet()
 }
 
 /** The page of the categories: the list of them with how many apps each holds (and "all"), or one category, with the best apps first (F77, F78). */

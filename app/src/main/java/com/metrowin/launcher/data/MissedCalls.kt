@@ -1,5 +1,7 @@
 package com.metrowin.launcher.data
 
+import android.annotation.SuppressLint
+
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
@@ -22,6 +24,7 @@ object MissedCalls {
     fun seenAt(context: Context): Long = prefs(context).getLong(SEEN_AT, 0L)
 
     /** The history was shown: what is in the log now is seen. Also clears the flag in the log when Android lets the launcher write it. Blocking: off the main thread. */
+    @SuppressLint("MissingPermission")
     fun markSeen(context: Context, now: Long = System.currentTimeMillis()) {
         prefs(context).edit { putLong(SEEN_AT, now) }
         if (LivePermissions.isGranted(context, Manifest.permission.WRITE_CALL_LOG)) {

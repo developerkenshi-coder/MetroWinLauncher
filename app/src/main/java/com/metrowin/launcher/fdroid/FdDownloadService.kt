@@ -41,7 +41,7 @@ class FdDownloadService : Service() {
         }
         getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.fd_notif_channel), NotificationManager.IMPORTANCE_LOW))
         val live = FdTransfers.jobs.values.filter { it.active }
-        startForeground(ID, build(live), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        androidx.core.app.ServiceCompat.startForeground(this, ID, build(live), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         handler.removeCallbacks(tick)
         handler.post(tick)
         return START_NOT_STICKY

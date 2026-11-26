@@ -424,10 +424,10 @@ private fun Controls(media: MediaInfo, snap: Snap, look: Look, players: List<Med
         }
     }
     val title = media.title.ifBlank { media.artist }
-    Crossfade(title to media.artist, animationSpec = if (reduced) snap() else tween(300), label = "np:song") { _ ->
+    Crossfade(Triple(title, media.title, media.artist), animationSpec = if (reduced) snap() else tween(300), label = "np:song") { (shownTitle, shownRaw, shownArtist) ->
         Column {
-            MetroText(title, size = if (opts.car) 44.sp else 34.sp, weight = if (opts.contrast) FontWeight.SemiBold else FontWeight.Light, color = look.ink, maxLines = 2, lineHeight = if (opts.car) 50.sp else 40.sp, modifier = Modifier.padding(top = 16.dp).testTag("np:title"))
-            if (media.title.isNotBlank() && media.artist.isNotBlank()) MetroText(media.artist, size = if (opts.car) 28.sp else 22.sp, color = look.faint, maxLines = 1, modifier = Modifier.testTag("np:artist"))
+            MetroText(shownTitle, size = if (opts.car) 44.sp else 34.sp, weight = if (opts.contrast) FontWeight.SemiBold else FontWeight.Light, color = look.ink, maxLines = 2, lineHeight = if (opts.car) 50.sp else 40.sp, modifier = Modifier.padding(top = 16.dp).testTag("np:title"))
+            if (shownRaw.isNotBlank() && shownArtist.isNotBlank()) MetroText(shownArtist, size = if (opts.car) 28.sp else 22.sp, color = look.faint, maxLines = 1, modifier = Modifier.testTag("np:artist"))
         }
     }
     Progress(media, snap, look)

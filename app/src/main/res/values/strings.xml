@@ -3207,8 +3207,8 @@ in front %3$s · in the background %4$s
     <string name="fd_f_anti">Without these anti-features</string>
     <string name="fd_f_categories">Categories</string>
     <string name="fd_f_clear">Clear</string>
-    <string name="fd_f_free">Only 100% free apps (no anti-features)</string>
-    <string name="fd_f_free_short">100% free</string>
+    <string name="fd_f_free" formatted="false">Only 100% free apps (no anti-features)</string>
+    <string name="fd_f_free_short" formatted="false">100% free</string>
     <string name="fd_f_license">Licence</string>
     <string name="fd_f_local">Translated into the language of the phone</string>
     <string name="fd_f_local_short">in your language</string>
@@ -3457,7 +3457,7 @@ in front %3$s · in the background %4$s
     <string name="fd_opt_bg_updates">Look for updates in the background and tell me (one notification a day)</string>
     <string name="fd_opt_bg_wifi">Background look only on a network that does not cost</string>
     <string name="fd_opt_bg_charge">Background look only while charging</string>
-    <string name="fd_opt_battery_guard">No background work under 20% battery or in battery saver</string>
+    <string name="fd_opt_battery_guard" formatted="false">No background work under 20% battery or in battery saver</string>
     <string name="fd_opt_predownload">Fetch updates ahead of time on Wi-Fi, install when I want</string>
     <string name="fd_opt_night">Update only in the night window (silent with Shizuku, else confirm in the morning)</string>
     <string name="fd_opt_travel">Travel mode: no look and no download in the background</string>

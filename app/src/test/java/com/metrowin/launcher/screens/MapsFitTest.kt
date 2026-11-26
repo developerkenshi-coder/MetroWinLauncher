@@ -698,7 +698,7 @@ abstract class MapsFitBase(private val scale: Float, private val widthDp: Int) :
     }
 
     @Test fun theNumberOfTheZoom() = check("zoom number") {
-        com.metrowin.launcher.maps.ZoomBadge(androidx.compose.runtime.mutableStateOf<Double?>(14.5))
+        com.metrowin.launcher.maps.ZoomBadge(androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Double?>(14.5) })
     }
 
     // The whole window of the options (G1 session): every switch of every group, at the four sizes of text in the six languages.

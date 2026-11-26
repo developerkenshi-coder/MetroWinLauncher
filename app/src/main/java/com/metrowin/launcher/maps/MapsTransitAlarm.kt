@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import android.annotation.SuppressLint
+
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -71,6 +73,7 @@ internal object TransitAlarm {
         return future.count { schedule(context, it.key, it.at, it.title, it.text) }
     }
 
+    @SuppressLint("MissingPermission")
     internal fun fire(context: Context, key: String, title: String, text: String) {
         AlarmBook.remove(context, key)
         runCatching {

@@ -3241,8 +3241,8 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="fd_f_anti">Sans ces anti-fonctionnalités</string>
     <string name="fd_f_categories">Catégories</string>
     <string name="fd_f_clear">Effacer</string>
-    <string name="fd_f_free">Seulement les applis 100 % libres (sans anti-fonctionnalités)</string>
-    <string name="fd_f_free_short">100 % libres</string>
+    <string name="fd_f_free" formatted="false">Seulement les applis 100 % libres (sans anti-fonctionnalités)</string>
+    <string name="fd_f_free_short" formatted="false">100 % libres</string>
     <string name="fd_f_license">Licence</string>
     <string name="fd_f_local">Traduites dans la langue du téléphone</string>
     <string name="fd_f_local_short">dans votre langue</string>
@@ -3491,7 +3491,7 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="fd_opt_bg_updates">Chercher les mises à jour en arrière-plan et me prévenir (une notification par jour)</string>
     <string name="fd_opt_bg_wifi">Recherche en arrière-plan seulement sur un réseau sans frais</string>
     <string name="fd_opt_bg_charge">Recherche en arrière-plan seulement en charge</string>
-    <string name="fd_opt_battery_guard">Rien en arrière-plan sous 20 % de batterie ou en économie d\'énergie</string>
+    <string name="fd_opt_battery_guard" formatted="false">Rien en arrière-plan sous 20 % de batterie ou en économie d\'énergie</string>
     <string name="fd_opt_predownload">Télécharger les mises à jour à l\'avance en Wi-Fi, installer quand je veux</string>
     <string name="fd_opt_night">Mettre à jour seulement dans la plage de nuit (en silence avec Shizuku, sinon confirmer le matin)</string>
     <string name="fd_opt_travel">Mode voyage : ni recherche ni téléchargement en arrière-plan</string>

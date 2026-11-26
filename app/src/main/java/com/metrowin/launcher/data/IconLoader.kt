@@ -1,5 +1,7 @@
 package com.metrowin.launcher.data
 
+import androidx.core.content.pm.PackageInfoCompat
+
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -117,7 +119,7 @@ class IconLoader(context: Context) {
 
     /** Where the copies are: one folder for each version of the launcher, so the icons of an older one (drawn another way) are not used. */
     private val diskDir: File by lazy {
-        val version = runCatching { pm.getPackageInfo(appContext.packageName, 0).longVersionCode }.getOrDefault(0L)
+        val version = runCatching { PackageInfoCompat.getLongVersionCode(pm.getPackageInfo(appContext.packageName, 0)) }.getOrDefault(0L)
         File(appContext.cacheDir, "icons-$version").also { dir ->
             appContext.cacheDir.listFiles { f -> f.name.startsWith("icons-") && f != dir }?.forEach { it.deleteRecursively() }
             dir.mkdirs()

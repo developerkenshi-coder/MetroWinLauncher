@@ -27,7 +27,10 @@ class ShellUserService : IShellService.Stub() {
         list.mapNotNull { info ->
             val task = info as? ActivityManager.RecentTaskInfo ?: return@mapNotNull null
             val pkg = (task.baseActivity ?: task.baseIntent?.component)?.packageName ?: return@mapNotNull null
-            "${task.taskId}|$pkg|${if (task.isRunning) 1 else 0}"
+            // TaskInfo (taskId, isRunning) is Android 10 and later; before it the fields are persistentId and id (-1 when the task is not running).
+            val api29 = android.os.Build.VERSION.SDK_INT >= 29
+            @Suppress("DEPRECATION")
+            "${if (api29) task.taskId else task.persistentId}|$pkg|${if (if (api29) task.isRunning else task.id >= 0) 1 else 0}"
         }
     }.getOrDefault(emptyList())
 
@@ -77,6 +80,7 @@ class ShellUserService : IShellService.Stub() {
             ?: runCatching { shot.javaClass.getDeclaredField("mSnapshot").apply { isAccessible = true }.get(shot) as? HardwareBuffer }.getOrNull()
             ?: return null
         val space = runCatching { shot.javaClass.getMethod("getColorSpace").invoke(shot) as? ColorSpace }.getOrNull()
+        if (android.os.Build.VERSION.SDK_INT < 29) return null // the screenshot of a task by hardware buffer is Android 10 and later
         return Bitmap.wrapHardwareBuffer(buffer, space)
     }
 

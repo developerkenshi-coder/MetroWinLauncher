@@ -1,5 +1,7 @@
 package com.metrowin.launcher.messages
 
+import android.annotation.SuppressLint
+
 import com.metrowin.launcher.data.Prefs
 import android.app.PendingIntent
 import android.content.ContentUris
@@ -210,6 +212,7 @@ class SmsRepository(context: Context) {
     }
 
     /** The SIMs of the phone, or none when the permission to read them is not given. */
+    @SuppressLint("MissingPermission")
     fun sims(): List<Pair<Int, String>> = runCatching {
         if (!LivePermissions.isGranted(context, android.Manifest.permission.READ_PHONE_STATE)) return@runCatching emptyList()
         context.getSystemService(SubscriptionManager::class.java).activeSubscriptionInfoList.orEmpty().map { it.subscriptionId to "${it.simSlotIndex + 1} ${it.displayName}" }

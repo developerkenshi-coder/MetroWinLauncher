@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import android.annotation.SuppressLint
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -281,6 +283,7 @@ internal object NewsNotice {
         return digest
     }
 
+    @SuppressLint("MissingPermission")
     private fun show(context: Context, city: Place, fresh: List<NewsItem>) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.mp12_channel), NotificationManager.IMPORTANCE_DEFAULT))

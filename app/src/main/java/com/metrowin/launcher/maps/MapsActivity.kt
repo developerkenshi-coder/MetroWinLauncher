@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import android.annotation.SuppressLint
+
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -51,6 +53,7 @@ class MapsActivity : MiniActivity() {
     }
 
     /** With the option, the volume keys say the last instruction again during a drive (and do not change the volume). */
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val volume = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
         if (volume && NavSession.active && MapsStore(this).on(MapsOption.NavKeys)) {

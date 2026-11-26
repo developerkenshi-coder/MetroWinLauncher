@@ -1,5 +1,7 @@
 package com.metrowin.launcher
 
+import androidx.core.content.pm.PackageInfoCompat
+
 import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.data.Prefs
 import com.metrowin.launcher.data.VolumeProfiles
@@ -789,7 +791,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** The version code of the app, for [StartCache]. */
     private val versionCode: Long by lazy {
-        runCatching { getApplication<Application>().let { it.packageManager.getPackageInfo(it.packageName, 0).longVersionCode } }.getOrDefault(0L)
+        runCatching { getApplication<Application>().let { PackageInfoCompat.getLongVersionCode(it.packageManager.getPackageInfo(it.packageName, 0)) } }.getOrDefault(0L)
     }
 
     /** The real list of apps was read in this run: only then the cache is written, never from what the cache itself gave. */

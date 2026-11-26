@@ -136,7 +136,7 @@ private fun StackedInfo(label: String, value: String) {
 @Composable
 private fun StatusBlock(env: SettingsEnv) {
     val context = LocalContext.current
-    var tick by androidx.compose.runtime.mutableIntStateOf(0)
+    var tick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     // The permissions are given on other screens: they are read again when this one comes back.
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { tick++ }
     val lines = remember(tick) { LauncherStatus.read(context) }

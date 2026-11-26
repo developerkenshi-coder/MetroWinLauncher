@@ -101,7 +101,8 @@ object MapsTiles {
     /** The settings of osmdroid for the launcher: its files in the cache folder (no storage permission), a cache with the limit of the user, the name of the launcher. */
     fun configure(context: Context, cacheMb: Int) {
         val config = Configuration.getInstance()
-        config.userAgentValue = "MetroWinLauncher"
+        // The tiles of OpenStreetMap ask for a name that says what the app is and how to reach it (the policy of the tile servers).
+        config.userAgentValue = Transit.userAgent(context)
         config.osmdroidBasePath = File(context.cacheDir, "osmdroid")
         config.osmdroidTileCache = File(config.osmdroidBasePath, "tiles")
         config.tileFileSystemCacheMaxBytes = cacheMb * 1024L * 1024

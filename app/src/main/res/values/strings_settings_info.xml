@@ -104,10 +104,10 @@
     <string name="info_gest_sleepall">A double tap on an empty spot of the apps list turns the screen off, and on Start too when the double tap above does nothing. Off by default. It needs the accessibility service.</string>
     <string name="info_gest_edgeback">On Start, the swipe from the edge that Android uses for Back goes to the next or previous page instead.</string>
     <string name="info_feel_tap">A click sound or a short buzz when you touch something. Off by default. The buzz follows the strength set below.</string>
-    <string name="info_feel_speed">How fast the animations run: 100% is as designed, 200% twice as fast. Springs (the bounce of a tile) keep their own pace.</string>
-    <string name="info_feel_tilt">How far a tile or a button leans away from the finger when pressed. 0% keeps only the sinking. It is the press of the Classic look.</string>
-    <string name="info_feel_vibration">The strength of the vibration of a tap (when “vibrate on tap” is on): 0% is none, 200% twice the usual.</string>
-    <string name="info_feel_volume">How loud the click of a tap and the little Metro sounds are while the launcher is on screen, as a share of the phone\'s volume: 0% is silent. Sounds heard over other apps keep the phone\'s volume.</string>
+    <string name="info_feel_speed" formatted="false">How fast the animations run: 100% is as designed, 200% twice as fast. Springs (the bounce of a tile) keep their own pace.</string>
+    <string name="info_feel_tilt" formatted="false">How far a tile or a button leans away from the finger when pressed. 0% keeps only the sinking. It is the press of the Classic look.</string>
+    <string name="info_feel_vibration" formatted="false">The strength of the vibration of a tap (when “vibrate on tap” is on): 0% is none, 200% twice the usual.</string>
+    <string name="info_feel_volume" formatted="false">How loud the click of a tap and the little Metro sounds are while the launcher is on screen, as a share of the phone\'s volume: 0% is silent. Sounds heard over other apps keep the phone\'s volume.</string>
     <string name="info_navbar_buttons">Draws back, the Windows logo and search over Android\'s buttons. A long press on the logo opens the recent apps. It needs the accessibility service and Android\'s three-button navigation; with gesture navigation it has nothing to draw over.</string>
     <string name="info_navbar_gamebars">While a game is in front, the Windows Phone status bar and navigation buttons slide away so they do not cover it. Swipe up from the bottom edge for the buttons, down from the top edge for the status bar. It needs the accessibility service.</string>
     <string name="info_navbar_gameapps">The games the phone knows are listed. A game that is not recognized (the bars stay over it): search for it and switch it on. A wrong one: switch it off.</string>
@@ -433,7 +433,7 @@
     <string name="infom_fd_bg_updates">Lets Android wake a small job every few hours (24 by default) that asks the signed entry of the catalog, counts the updates and tells you with one notification a day. It installs nothing by itself unless Shizuku and the night window are on. Off by default; it uses the network and a notification.</string>
     <string name="infom_fd_bg_wifi">The background look runs only on a network that does not cost (Wi-Fi). On by default.</string>
     <string name="infom_fd_bg_charge">The background look runs only while the phone charges. Off by default.</string>
-    <string name="infom_fd_battery_guard">Nothing runs in the background when the battery is under 20% (and not charging) or the battery saver of Android is on. On by default.</string>
+    <string name="infom_fd_battery_guard" formatted="false">Nothing runs in the background when the battery is under 20% (and not charging) or the battery saver of Android is on. On by default.</string>
     <string name="infom_fd_predownload">The background job fetches the updates ahead of time, only on a network that does not cost, and keeps the checked files on the phone until you install them. Off by default; it uses data and space.</string>
     <string name="infom_fd_night">Inside the night window (2 to 6 by default) the job fetches the updates; with Shizuku and its switch it also installs them without a question, else you get a morning notification to install them. Off by default.</string>
     <string name="infom_fd_travel">Pauses every look and download of the background job, for a trip with little data. The screens keep working. Off by default.</string>

@@ -72,7 +72,7 @@ object MapsFiles {
 
     /** The places of a file in any of the three formats (found from what the text looks like), without the ones that are not on Earth. */
     fun importPlaces(text: String): List<Place> {
-        val t = text.trimStart('﻿', ' ', '\n', '\r', '\t')
+        val t = text.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
         val found = runCatching {
             when {
                 t.startsWith("{") -> geoJson(t)

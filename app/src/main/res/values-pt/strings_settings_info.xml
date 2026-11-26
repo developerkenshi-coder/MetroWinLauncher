@@ -104,10 +104,10 @@
     <string name="info_gest_sleepall">Um toque duplo num espaço vazio da lista de apps desliga a tela, e também no Start se o toque duplo acima não fizer nada. Desligado ao início. Precisa do serviço de acessibilidade.</string>
     <string name="info_gest_edgeback">No Start, o deslize pela borda que o Android usa para Voltar leva à página seguinte ou anterior.</string>
     <string name="info_feel_tap">Um som de clique ou uma vibração curta ao tocar em algo. Desligado por defeito. A vibração segue a intensidade definida abaixo.</string>
-    <string name="info_feel_speed">A velocidade das animações: 100 % é como foi desenhado, 200 % o dobro. As molas (o ressalto de um bloco) mantêm o seu ritmo.</string>
-    <string name="info_feel_tilt">Quanto um bloco ou um botão se inclina, afastando-se do dedo, quando pressionado. 0 % mantém só o afundar. É o toque do estilo Clássico.</string>
-    <string name="info_feel_vibration">A intensidade da vibração de um toque (com “vibrar ao tocar” ligado): 0 % é nenhuma, 200 % o dobro do habitual.</string>
-    <string name="info_feel_volume">A altura do clique de um toque e dos pequenos sons Metro enquanto o launcher está na tela, em percentagem do volume do telefone: 0 % é silêncio. Os sons sobre de outras apps mantêm o volume do telefone.</string>
+    <string name="info_feel_speed" formatted="false">A velocidade das animações: 100 % é como foi desenhado, 200 % o dobro. As molas (o ressalto de um bloco) mantêm o seu ritmo.</string>
+    <string name="info_feel_tilt" formatted="false">Quanto um bloco ou um botão se inclina, afastando-se do dedo, quando pressionado. 0 % mantém só o afundar. É o toque do estilo Clássico.</string>
+    <string name="info_feel_vibration" formatted="false">A intensidade da vibração de um toque (com “vibrar ao tocar” ligado): 0 % é nenhuma, 200 % o dobro do habitual.</string>
+    <string name="info_feel_volume" formatted="false">A altura do clique de um toque e dos pequenos sons Metro enquanto o launcher está na tela, em percentagem do volume do telefone: 0 % é silêncio. Os sons sobre de outras apps mantêm o volume do telefone.</string>
     <string name="info_navbar_buttons">Desenha voltar, o logotipo do Windows e pesquisar sobre os botões do Android. Um toque longo no logotipo abre os apps recentes. Precisa do serviço de acessibilidade e da navegação por três botões do Android; com navegação por gestos não há nada sobre que desenhar.</string>
     <string name="info_navbar_gamebars">Enquanto um jogo está à frente, a barra de estado e os botões de navegação do Windows Phone deslizam para fora para não o cobrir. Deslize para cima a partir da borda inferior para os botões, para baixo a partir da superior para a barra de estado. Precisa do serviço de acessibilidade.</string>
     <string name="info_navbar_gameapps">Estão listados os jogos que o telefone conhece. Um jogo não reconhecido (as barras ficam sobre): procure-o e ative-o. Um errado: desative-o.</string>
@@ -433,7 +433,7 @@
     <string name="infom_fd_bg_updates">Faz o Android lançar de poucas em poucas horas (24 por defeito) uma pequena tarefa que consulta a entrada assinada do catálogo, conta as atualizações e avisa com uma notificação por dia. Não instala nada sozinha, salvo com o Shizuku e a janela da noite. Desligado por defeito; usa a rede e uma notificação.</string>
     <string name="infom_fd_bg_wifi">A procura em segundo plano só corre com uma rede sem custo (Wi-Fi). Ligado por defeito.</string>
     <string name="infom_fd_bg_charge">A procura em segundo plano só corre com o telefone a carregar. Desligado por defeito.</string>
-    <string name="infom_fd_battery_guard">Nada corre em segundo plano com a bateria abaixo de 20 % (sem carregar) ou com a economia de energia do Android. Ligado por defeito.</string>
+    <string name="infom_fd_battery_guard" formatted="false">Nada corre em segundo plano com a bateria abaixo de 20 % (sem carregar) ou com a economia de energia do Android. Ligado por defeito.</string>
     <string name="infom_fd_predownload">A tarefa em segundo plano transfere as atualizações antes, só com uma rede sem custo, e guarda os arquivos verificados no telefone até os instalar. Desligado por defeito; usa dados e espaço.</string>
     <string name="infom_fd_night">Na janela da noite (das 2 às 6 por defeito) a tarefa transfere as atualizações; com o Shizuku e o seu interruptor instala-as também sem perguntar, senão chega de manhã uma notificação para as instalar. Desligado por defeito.</string>
     <string name="infom_fd_travel">Põe em pausa cada procura e transferência da tarefa em segundo plano, para uma viagem com poucos dados. As telas continuam a funcionar. Desligado por defeito.</string>

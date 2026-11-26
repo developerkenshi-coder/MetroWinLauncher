@@ -1,5 +1,7 @@
 package com.metrowin.launcher.fdroid
 
+import androidx.core.content.pm.PackageInfoCompat
+
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -32,7 +34,7 @@ object FdInstall {
     /** The file read as Android reads it; null when it is not an APK it can understand. */
     fun archive(context: Context, file: File): FdArchive? = runCatching {
         val info = context.packageManager.getPackageArchiveInfo(file.path, flags()) ?: return null
-        FdArchive(info.packageName, info.longVersionCode, signersOf(info))
+        FdArchive(info.packageName, PackageInfoCompat.getLongVersionCode(info), signersOf(info))
     }.getOrNull()
 
     /** Who put the app on the phone: the package of the installer, or null (a file, `adb`), and when. */

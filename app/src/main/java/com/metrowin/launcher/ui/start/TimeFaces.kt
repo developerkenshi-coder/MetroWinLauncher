@@ -144,7 +144,7 @@ internal fun WorldClockFace(item: AppItem, size: TileSize, width: Dp, height: Dp
             Row(Modifier.align(Alignment.Center).padding(horizontal = FACE_MARGIN), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 timeRow()
                 Column {
-                    MetroText(java.time.LocalDate.ofInstant(now, zoneId).dayOfWeek.getDisplayName(TextStyle.FULL, locale), size = 22.sp, maxLines = 1, modifier = Modifier.testTag("worldclock:weekday"))
+                    MetroText(now.atZone(zoneId).dayOfWeek.getDisplayName(TextStyle.FULL, locale), size = 22.sp, maxLines = 1, modifier = Modifier.testTag("worldclock:weekday"))
                     details()
                 }
             }

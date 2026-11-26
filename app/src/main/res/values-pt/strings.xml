@@ -3241,8 +3241,8 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="fd_f_anti">Sem estas antifuncionalidades</string>
     <string name="fd_f_categories">Categorias</string>
     <string name="fd_f_clear">Limpar</string>
-    <string name="fd_f_free">Só apps 100 % livres (sem antifuncionalidades)</string>
-    <string name="fd_f_free_short">100 % livres</string>
+    <string name="fd_f_free" formatted="false">Só apps 100 % livres (sem antifuncionalidades)</string>
+    <string name="fd_f_free_short" formatted="false">100 % livres</string>
     <string name="fd_f_license">Licença</string>
     <string name="fd_f_local">Traduzidas na língua do telefone</string>
     <string name="fd_f_local_short">no seu idioma</string>
@@ -3491,7 +3491,7 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="fd_opt_bg_updates">Procurar atualizações em segundo plano e avisar-me (uma notificação por dia)</string>
     <string name="fd_opt_bg_wifi">Procura em segundo plano só com uma rede sem custo</string>
     <string name="fd_opt_bg_charge">Procura em segundo plano só a carregar</string>
-    <string name="fd_opt_battery_guard">Nada em segundo plano com menos de 20 % de bateria ou em economia de energia</string>
+    <string name="fd_opt_battery_guard" formatted="false">Nada em segundo plano com menos de 20 % de bateria ou em economia de energia</string>
     <string name="fd_opt_predownload">Transferir as atualizações antes por Wi-Fi, instalar quando eu quiser</string>
     <string name="fd_opt_night">Atualizar só na janela da noite (em silêncio com o Shizuku, senão confirmar de manhã)</string>
     <string name="fd_opt_travel">Modo viagem: sem procuras nem transferências em segundo plano</string>

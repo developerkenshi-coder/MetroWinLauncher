@@ -186,6 +186,14 @@ internal object NetCore {
 
     @Volatile private var cache: DiskCache? = null
 
+    /**
+     * The name sent to the public servers of the map (Nominatim, the routes, the tiles): the app, its version and where to write to, as their rules ask ("MetroWinLauncher/26.11.25B (+https://...)").
+     * The rest of the launcher keeps the plain name of [SafeHttp]; before [setup] (and in a test) that is also the name here.
+     */
+    @Volatile private var agentValue = SafeHttp.USER_AGENT
+
+    fun agent(): String = agentValue
+
     /** The problems to tell: the map shows a toast for each (not the same one twice within five seconds). */
     val problems = MutableSharedFlow<NetProblem>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -199,6 +207,7 @@ internal object NetCore {
         store = MapsStore(app).also { MapsHealth.setup(app, it.on(MapsOption.RequestLog)) }
         state = NetState(app.getSystemService(ConnectivityManager::class.java))
         cache = DiskCache(File(app.cacheDir, "maps_net"), DISK_BYTES)
+        agentValue = Transit.userAgent(app)
     }
 
     /** The answers kept on the disk are only there with the history on: they hold what was searched. */
@@ -221,7 +230,7 @@ internal object NetCore {
 
     /** Blocking. The text of the answer, or null (the reason, when the user should know, is in [problems]). [gate] books the slot of a service that wants one request a second. */
     fun call(
-        service: NetService, url: String, hosts: Set<String>, maxBytes: Int, agent: String = SafeHttp.USER_AGENT, diskTtlMs: Long = 0L, gate: RateGate? = null,
+        service: NetService, url: String, hosts: Set<String>, maxBytes: Int, agent: String = "", diskTtlMs: Long = 0L, gate: RateGate? = null,
     ): String? {
         val disk = if (diskTtlMs > 0) disk() else null
         disk?.get(url, diskTtlMs)?.let { return it }
@@ -248,7 +257,7 @@ internal object NetCore {
                 else {
                     store?.countRequest(service)
                     val t0 = System.nanoTime()
-                    SafeHttp.fetch(url, hosts, maxBytes, timeout, agent, localHttp = true).also { MapsHealth.record(service, url, it.code, (System.nanoTime() - t0) / 1_000_000, it.body?.length ?: 0) }
+                    SafeHttp.fetch(url, hosts, maxBytes, timeout, agent.ifEmpty { agentValue }, localHttp = true).also { MapsHealth.record(service, url, it.code, (System.nanoTime() - t0) / 1_000_000, it.body?.length ?: 0) }
                 }
             },
             sleep = ::pause, stop = { token?.cancelled == true },

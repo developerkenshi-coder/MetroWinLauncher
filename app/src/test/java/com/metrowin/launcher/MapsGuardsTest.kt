@@ -65,4 +65,16 @@ class MapsGuardsTest {
         assertEquals(listOf("Duomo", "Bar Luce"), places.map { it.name })
         assertEquals("Piazza del Duomo", places[0].note)
     }
+
+    @Test fun theNameSentToThePublicServersSaysTheVersionAndWhereToWrite() {
+        com.metrowin.launcher.maps.NetCore.setup(ApplicationProvider.getApplicationContext())
+        val agent = com.metrowin.launcher.maps.NetCore.agent()
+        assertTrue(agent, agent.matches(Regex("MetroWinLauncher/\\S+ \\(\\+https://\\S+\\)")))
+    }
+
+    @Test @Config(sdk = [26]) fun theVersionCodeOfAPackageIsReadOnAndroid8() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        assertTrue(androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info) >= 0L)
+    }
 }

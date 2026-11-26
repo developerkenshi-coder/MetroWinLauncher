@@ -1,5 +1,7 @@
 package com.metrowin.launcher.fdroid
 
+import androidx.core.content.pm.PackageInfoCompat
+
 import android.content.Context
 import android.content.pm.PackageInstaller
 import android.net.ConnectivityManager
@@ -142,7 +144,7 @@ object FdTransfers {
             val store = FdStore(ctx)
             val job = FdJob(app, version, allowDowngrade, open || store.on(FdOption.OpenAfter))
             job.mode = mode; job.user = user; job.local = local; job.saveTo = saveTo; job.batch = batch
-            FdInstall.installed(ctx, app.id)?.let { job.haveCode = it.longVersionCode; job.haveName = it.versionName.orEmpty() }
+            FdInstall.installed(ctx, app.id)?.let { job.haveCode = PackageInfoCompat.getLongVersionCode(it); job.haveName = it.versionName.orEmpty() }
             job.rank = ++rankCounter
             jobs[app.id] = job
             val size = version?.size ?: app.size
@@ -261,7 +263,8 @@ object FdTransfers {
             val audio = ctx.getSystemService(android.media.AudioManager::class.java)
             val motor = ctx.getSystemService(android.os.Vibrator::class.java)
             if (audio?.ringerMode != android.media.AudioManager.RINGER_MODE_SILENT && motor?.hasVibrator() == true) {
-                motor.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK))
+                // The system click on Android 10 and later, a short tick before.
+                motor.vibrate(if (android.os.Build.VERSION.SDK_INT >= 29) android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK) else android.os.VibrationEffect.createOneShot(20, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
             }
             if (audio?.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL) {
                 val player = com.metrowin.launcher.ui.anim.MetroSoundPlayer(ctx)
@@ -325,7 +328,7 @@ object FdTransfers {
             val expectedCode = if (job.local != null) FdInstall.archive(ctx, file)?.versionCode ?: chosen.versionCode else chosen.versionCode
             val expectedSigner = if (job.local != null) FdDb.of(ctx).get(id)?.signer.orEmpty() else chosen.signer
             val verdict = FdInstallCheck.decide(
-                FdInstall.archive(ctx, file), id, expectedCode, expectedSigner, installed?.longVersionCode, FdInstall.signersOf(installed), job.allowDowngrade,
+                FdInstall.archive(ctx, file), id, expectedCode, expectedSigner, installed?.let { PackageInfoCompat.getLongVersionCode(it) }, FdInstall.signersOf(installed), job.allowDowngrade,
             )
             if (verdict != FdVerdict.Ok) { file.delete(); job.reason = FdInstall.verdictRes(verdict); end(ctx, job, "fail:" + verdict.name, FdPhase.Failed); return }
             job.file = file
@@ -408,7 +411,7 @@ object FdTransfers {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> job.confirming = true
             PackageInstaller.STATUS_SUCCESS -> {
                 queueOut(job)
-                val have = FdInstall.installed(ctx, pkg)?.longVersionCode ?: 0L
+                val have = FdInstall.installed(ctx, pkg)?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0L
                 if (have > 0) installDone(ctx, FdStore(ctx), job, job.file) else { job.reason = R.string.fd_install_failed; end(ctx, job, "install", FdPhase.Failed) }
             }
             else -> {
@@ -457,7 +460,7 @@ object FdTransfers {
         val db = FdDb.of(ctx)
         for (p in store.pending()) {
             if (jobs.containsKey(p.id)) continue
-            val have = FdInstall.installed(ctx, p.id)?.longVersionCode ?: 0L
+            val have = FdInstall.installed(ctx, p.id)?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0L
             val app = db.get(p.id)
             val v = db.versions(p.id).firstOrNull { it.code == p.code }
             if (app == null || (have >= p.code && !p.downgrade) || (v == null && app.versionCode != p.code)) { store.removePending(p.id); continue }

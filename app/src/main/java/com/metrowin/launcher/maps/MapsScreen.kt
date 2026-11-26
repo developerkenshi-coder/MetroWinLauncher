@@ -453,7 +453,12 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         // The brightness of the window of the map only (no setting of the system, no permission): lower still at night.
         context.activity()?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = NavMath.brightness(navOn && on(MapsOption.Dim), dark) } }
         // With the option, the drive shows over the lock screen.
-        context.activity()?.setShowWhenLocked(navOn && on(MapsOption.NavLock))
+        context.activity()?.let { a ->
+            val show = navOn && on(MapsOption.NavLock)
+            // Android 8.1 and later have the call; Android 8.0 has the window flag.
+            if (android.os.Build.VERSION.SDK_INT >= 27) a.setShowWhenLocked(show)
+            else @Suppress("DEPRECATION") if (show) a.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED) else a.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        }
     }
 
     // The picture of the chosen place: the dot with its name, and a small bounce when it lands (the same picture, so that a zoom does not repeat it).

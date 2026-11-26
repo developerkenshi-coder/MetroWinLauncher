@@ -345,7 +345,7 @@ private fun FdPermissionsSheet(app: FdApp, user: Int, onClose: () -> Unit, onCha
                 val info = pm.getPackageInfo(app.id, PackageManager.GET_PERMISSIONS)
                 val names = info.requestedPermissions.orEmpty()
                 val flags = info.requestedPermissionsFlags ?: IntArray(0)
-                val dangerous = FdShizukuRules.grantable(names.toList()).filter { n -> runCatching { pm.getPermissionInfo(n, 0).protection == android.content.pm.PermissionInfo.PROTECTION_DANGEROUS }.getOrDefault(false) }
+                val dangerous = FdShizukuRules.grantable(names.toList()).filter { n -> runCatching { (@Suppress("DEPRECATION") pm.getPermissionInfo(n, 0).protectionLevel and android.content.pm.PermissionInfo.PROTECTION_MASK_BASE) == android.content.pm.PermissionInfo.PROTECTION_DANGEROUS }.getOrDefault(false) }
                 dangerous.map { n -> n to ((names.indexOf(n).let { if (it >= 0 && it < flags.size) flags[it] else 0 }) and android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED != 0) }
             }.getOrDefault(emptyList())
         }

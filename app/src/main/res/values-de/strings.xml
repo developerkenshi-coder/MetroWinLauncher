@@ -3207,8 +3207,8 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="fd_f_anti">Ohne diese Anti-Features</string>
     <string name="fd_f_categories">Kategorien</string>
     <string name="fd_f_clear">Zurücksetzen</string>
-    <string name="fd_f_free">Nur zu 100 % freie Apps (ohne Anti-Features)</string>
-    <string name="fd_f_free_short">100 % frei</string>
+    <string name="fd_f_free" formatted="false">Nur zu 100 % freie Apps (ohne Anti-Features)</string>
+    <string name="fd_f_free_short" formatted="false">100 % frei</string>
     <string name="fd_f_license">Lizenz</string>
     <string name="fd_f_local">In der Sprache des Telefons übersetzt</string>
     <string name="fd_f_local_short">in deiner Sprache</string>
@@ -3457,7 +3457,7 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="fd_opt_bg_updates">Im Hintergrund nach Updates suchen und benachrichtigen (eine Meldung pro Tag)</string>
     <string name="fd_opt_bg_wifi">Hintergrundsuche nur in einem Netz ohne Kosten</string>
     <string name="fd_opt_bg_charge">Hintergrundsuche nur beim Laden</string>
-    <string name="fd_opt_battery_guard">Keine Hintergrundarbeit unter 20 % Akku oder im Energiesparmodus</string>
+    <string name="fd_opt_battery_guard" formatted="false">Keine Hintergrundarbeit unter 20 % Akku oder im Energiesparmodus</string>
     <string name="fd_opt_predownload">Updates vorab per WLAN laden, installieren wenn ich will</string>
     <string name="fd_opt_night">Nur im Nachtfenster aktualisieren (still mit Shizuku, sonst morgens bestätigen)</string>
     <string name="fd_opt_travel">Reisemodus: keine Suche und kein Download im Hintergrund</string>
