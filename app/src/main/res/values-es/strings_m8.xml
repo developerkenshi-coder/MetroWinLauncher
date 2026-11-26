@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Barra de navegación: ahora se vuelve a medir con la barra de Android cuando cambia la app en primer plano, el tamaño o la densidad de la pantalla y cuando la barra vuelve, así ya no sube sobre la barra inferior de otras apps (las pestañas de Reddit, por ejemplo).\n• Barra de navegación: en un teléfono que mantiene la ventana dentro de la pantalla renuncia al borde oculto en lugar de tapar la app.\n• Mapas: botones en fila en un teléfono de lado, vuelve el aviso sin conexión, y funciona de Android 8 a 13.</string>
+    <string name="whatsnew_body">• Apps recientes: bloquea una app (la chincheta arriba a la izquierda de su tarjeta, o una pulsación larga) y ni su cruz, ni un deslizamiento, ni «cerrar todo» la cerrarán.\n• Apps recientes: desliza una tarjeta a la izquierda o a la derecha para cerrarla.\n• Apps recientes: «cerrar todo» ahora cierra todas las apps de la lista, no solo las doce tarjetas a la vista, y una mini app cerrada ya no vuelve.\n• Apps recientes: una app cerrada con Shizuku ahora termina de verdad (el proceso se paraba demasiado pronto y a veces seguía).</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>

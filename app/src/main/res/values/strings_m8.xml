@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• Navigation bar: it now measures itself against the bar of Android again when the app in front changes, when the display size or density changes and when the bar comes back, so it no longer rises over the bottom bar of other apps (Reddit\'s tabs, for one).\n• Navigation bar: on a phone that keeps the window inside the screen it gives up its hidden edge instead of covering the app.\n• Maps: buttons in a row on a phone on its side, the offline banner is back, and it works on Android 8 to 13.</string>
+    <string name="whatsnew_body">• Recent apps: lock an app (the pin at the top left of its card, or a long press) and neither its cross, a swipe nor "close all" will close it.\n• Recent apps: swipe a card to the left or to the right to close it.\n• Recent apps: "close all" now closes every app on the list, not only the twelve cards on screen, and a mini app no longer comes back after it was closed.\n• Recent apps: an app closed with Shizuku is now ended for good (the process was asked to stop too early and sometimes stayed).</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>

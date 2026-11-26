@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.core.content.edit
 import com.metrowin.launcher.recents.OpenMiniApps
 import com.metrowin.launcher.recents.RecentsActivity
+import com.metrowin.launcher.recents.RecentsOptions
 
 /**
  * The apps used last, for the cards of the recent apps. Android hands a launcher no list of the tasks it keeps, but the usage access (which the
@@ -19,6 +20,7 @@ object RecentTasks {
     private const val WINDOW_MS = 6L * 3_600_000
     private const val FILE = "metrowin_recents"
     private const val TASK_STEP_MS = 1_000L
+    private const val KILL_AGAIN_MS = 700L
 
     /** One card of the recent apps: an app of the phone ([packageName]) or a mini app of the launcher ([miniId], see [OpenMiniApps]), and when it was last used. */
     class Card(val packageName: String?, val miniId: String?, val last: Long) {
@@ -106,6 +108,8 @@ object RecentTasks {
 
     /** The cross of a card: an app is taken off the list and its process ended like a swipe away does (with Shizuku its tasks are removed too), never force-stopped, so it still gets its notifications; a mini app ends. */
     fun close(context: Context, card: Card, done: (Boolean) -> Unit = {}) {
+        // A locked card is never ended, whoever asks (the cross, a swipe, "close all").
+        if (card.key in RecentsOptions.locked(context)) return done(false)
         if (card.miniId != null) {
             OpenMiniApps.close(card.miniId, context = context)
             return done(true)
@@ -120,12 +124,23 @@ object RecentTasks {
                 runCatching { com.metrowin.launcher.shizukuservice.TaskThumbs.removeTasks(context, packageName) }
                 context.getSystemService(ActivityManager::class.java)?.killBackgroundProcesses(packageName)
                 main.post { done(true) }
+                killAgain(context, packageName)
             }.start()
         } else {
             context.getSystemService(ActivityManager::class.java)?.killBackgroundProcesses(packageName)
+            Thread { killAgain(context, packageName) }.start()
             // Android lets a launcher end only what runs in the background: an app that is on screen or serving something stays.
             done(false)
         }
+    }
+
+    /**
+     * Its screens end a moment after the task is removed, and until then the process still counts as in front: a kill asked at once leaves it
+     * running (the card was gone, the app not). Asked again when they have ended. Blocking: off the main thread.
+     */
+    private fun killAgain(context: Context, packageName: String) {
+        Thread.sleep(KILL_AGAIN_MS)
+        context.applicationContext.getSystemService(ActivityManager::class.java)?.killBackgroundProcesses(packageName)
     }
 
     /**

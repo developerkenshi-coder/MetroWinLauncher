@@ -10,6 +10,7 @@ import com.metrowin.launcher.data.Prefs
 internal object RecentsOptions {
     private const val FILE = "metrowin_recents_options"
     private const val REPLACE = "replace"
+    private const val LOCKED = "locked"
 
     /**
      * Off until the user turns it on: the recent apps of Android are told from their window by name, which was seen on one phone only (see
@@ -29,6 +30,12 @@ internal object RecentsOptions {
     fun closeOnLeave(context: Context): Boolean = Prefs.open(context, FILE).getBoolean("miniClose", false)
 
     fun rememberLeave(context: Context, close: Boolean) = Prefs.open(context, FILE).edit().putBoolean("miniAsk", false).putBoolean("miniClose", close).apply()
+
+    /** The cards the user locked (a package, or `mini:<id>`): neither the cross, a swipe nor "close all" ends them. */
+    fun locked(context: Context): Set<String> = Prefs.open(context, FILE).getStringSet(LOCKED, null).orEmpty().toSet()
+
+    fun setLocked(context: Context, key: String, on: Boolean) =
+        Prefs.open(context, FILE).edit().putStringSet(LOCKED, if (on) locked(context) + key else locked(context) - key).apply()
 
     fun setReplaceSystem(context: Context, on: Boolean) = Prefs.open(context, FILE).edit().putBoolean(REPLACE, on).apply()
 

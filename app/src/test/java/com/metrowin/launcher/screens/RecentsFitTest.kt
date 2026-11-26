@@ -10,6 +10,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -134,6 +137,32 @@ class RecentsCardsTest : ScreenshotBase() {
         compose.onNodeWithTag("recents:close:org.a").performClick()
         assertEquals(listOf("mini:notes"), opened)
         assertEquals(listOf("mini:notes", "org.a"), closed)
+    }
+
+    @Test
+    fun aSwipeEndsACardAndALockedOneStaysAndSaysSo() {
+        val closed = mutableListOf<String>()
+        val locked = mutableListOf<String>()
+        val entries = listOf(
+            RecentEntry(RecentTasks.Card("org.a", null, 3), "Radio"),
+            RecentEntry(RecentTasks.Card("org.b", null, 2), "Notes", locked = true),
+        )
+        show(size = DpSize(360.dp, 900.dp), reduceMotion = true) {
+            Column(Modifier.fillMaxSize()) {
+                RecentsContent(entries, true, emptyMap(), false, true, true, {}, { closed += it.key }, {}, {}, {}, {}, { locked += it.key })
+            }
+        }
+        advance(500)
+        compose.onNodeWithTag("recents:org.a").performTouchInput { swipeLeft() }
+        advance(1_000)
+        compose.onNodeWithTag("recents:org.b").performTouchInput { swipeRight() }
+        advance(1_000)
+        // Both are told; the locked one is still on screen (the screen answers with a note, and does not end it).
+        assertEquals(listOf("org.a", "org.b"), closed)
+        compose.onNodeWithTag("recents:org.b").assertExists()
+        // (org.a slid out of the screen and the test's list does not drop it: the lock button of the one that stayed is touched.)
+        compose.onNodeWithTag("recents:lock:org.b").performClick()
+        assertEquals(listOf("org.b"), locked)
     }
 
     private fun draw(usage: Boolean, shizuku: Boolean) {

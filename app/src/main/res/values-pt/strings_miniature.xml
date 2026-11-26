@@ -12,6 +12,9 @@
     <string name="gest_recents_replace">Apps recentes do Metro em vez das do Android</string>
     <string name="gest_recents_replace_hint">Quando o telefone abre as suas apps recentes (o botão quadrado, o gesto ou o logotipo do Windows), abrem-se em vez disso os cartões do launcher, com as mini apps no meio. Precisa do serviço de acessibilidade. A janela do sistema reconhece-se pelo nome, por isso pode não funcionar em todos os telefones: o botão Android dos cartões abre as originais.</string>
     <!-- s_rc_main:begin -->
+    <string name="rc_lock">Bloquear</string>
+    <string name="rc_unlock">Desbloquear</string>
+    <string name="rc_locked_note">Bloqueada. Desbloqueie-a para a fechar.</string>
     <string name="rc_close_failed">O Android não deixou parar a app. Confirme no Shizuku que o launcher está autorizado.</string>
     <string name="rc_close_no_shizuku">Sem o Shizuku o Android só deixa um launcher parar o que corre em segundo plano: uma app aberta continua aberta.</string>
     <!-- s_rc_main:end -->

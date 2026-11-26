@@ -4,7 +4,20 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,10 +75,11 @@ import com.metrowin.launcher.ui.mini.PageTurn
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** A card as the screen draws it: what it is, its name, and the Metro glyph of a mini app (null for an app of the phone, which has its own icon). */
-internal class RecentEntry(val card: RecentTasks.Card, val label: String, val glyph: Glyph? = null, val note: String? = null) {
+internal class RecentEntry(val card: RecentTasks.Card, val label: String, val glyph: Glyph? = null, val note: String? = null, val locked: Boolean = false) {
     val key get() = card.key
 }
 
@@ -75,10 +89,11 @@ private fun label(context: Context, packageName: String): String = runCatching {
 }.getOrDefault(packageName)
 
 /** The card, named: a mini app by the name and the glyph of its stock app, any other by the label Android gives its package. */
-private fun entry(context: Context, card: RecentTasks.Card): RecentEntry {
+private fun entry(context: Context, card: RecentTasks.Card, locks: Set<String>): RecentEntry {
     val stock = card.miniId?.let { id -> MetroCatalog.apps.firstOrNull { it.id == id } }
     // A drive going on is said on the card: it is the app that stays open whatever happens.
-    return if (stock != null) RecentEntry(card, context.getString(stock.label), stock.glyph, if (MiniLeave.keepsOpen(stock.id)) context.getString(R.string.rc_drive_on) else null) else RecentEntry(card, label(context, card.packageName ?: card.miniId.orEmpty()))
+    val locked = card.key in locks
+    return if (stock != null) RecentEntry(card, context.getString(stock.label), stock.glyph, if (MiniLeave.keepsOpen(stock.id)) context.getString(R.string.rc_drive_on) else null, locked) else RecentEntry(card, label(context, card.packageName ?: card.miniId.orEmpty()), locked = locked)
 }
 
 /** Brings the app of [entry] to the front: a mini app is an activity of the launcher (the open one comes up as it was), any other is launched. */
@@ -86,10 +101,17 @@ private fun open(context: Context, entry: RecentEntry) {
     RecentTasks.launch(context, entry.card)
 }
 
+private const val EVERY_CARD = 200
+private const val SWIPE_FAR = 0.35f
+private const val SWIPE_FLING_MIN = 0.1f
+private const val SWIPE_FLING = 1_500f
+private const val SWIPE_MS = 160
+
 @Composable
 fun RecentsScreen(finish: () -> Unit) {
     val context = LocalContext.current
     val cards = remember { mutableStateListOf<RecentEntry>() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var loaded by remember { mutableStateOf(false) }
     // The usage access can be given while this screen is up (the settings of Android are in front of it): looked at again when it comes back.
     var usage by remember { mutableStateOf(UsageAccess.granted(context)) }
@@ -97,7 +119,7 @@ fun RecentsScreen(finish: () -> Unit) {
     var shizuku by remember { mutableStateOf(ShizukuShell.ready()) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { usage = UsageAccess.granted(context); shizuku = ShizukuShell.ready() }
     LaunchedEffect(usage, shizuku) {
-        val read = withContext(Dispatchers.IO) { RecentTasks.read(context).map { entry(context, it) } }
+        val read = withContext(Dispatchers.IO) { RecentsOptions.locked(context).let { locks -> RecentTasks.read(context).map { entry(context, it, locks) } } }
         cards.clear()
         cards.addAll(read)
         loaded = true
@@ -113,12 +135,24 @@ fun RecentsScreen(finish: () -> Unit) {
         RecentsContent(
             cards, loaded, previews, previewsOn, usage || shizuku, shizuku,
             onOpen = { open(context, it); finish() },
+            onLock = { entry ->
+                RecentsOptions.setLocked(context, entry.key, !entry.locked)
+                cards.indexOf(entry).takeIf { it >= 0 }?.let { cards[it] = RecentEntry(entry.card, entry.label, entry.glyph, entry.note, !entry.locked) }
+            },
             onClose = { entry ->
+                if (entry.locked) return@RecentsContent MetroToast.show(context, R.string.rc_locked_note)
                 cards.remove(entry)
                 RecentTasks.close(context, entry.card) { stopped -> if (!stopped && entry.card.miniId == null) MetroToast.show(context, if (ShizukuShell.ready()) R.string.rc_close_failed else R.string.rc_close_no_shizuku) }
             },
             // A drive going on is not closed by "close all" (the route would be lost): only its own cross closes it.
-            onCloseAll = { cards.filter { it.note == null }.forEach { RecentTasks.close(context, it.card); cards.remove(it) } },
+            // The cards on screen are twelve at most: every app the list has (the locked ones, and a drive going on, excepted) is closed, on the main thread (a mini app ends there).
+            onCloseAll = {
+                cards.removeAll { it.note == null && !it.locked }
+                scope.launch {
+                    val all = withContext(Dispatchers.IO) { RecentsOptions.locked(context).let { locks -> RecentTasks.read(context, EVERY_CARD).map { entry(context, it, locks) } } }
+                    all.filter { it.note == null && !it.locked }.forEach { RecentTasks.close(context, it.card) }
+                }
+            },
             onPreviews = {
                 when {
                     previewsOn -> { TaskThumbs.setEnabled(context, false); previewsOn = false }
@@ -159,9 +193,13 @@ internal fun ColumnScope.RecentsContent(
     onPreviews: () -> Unit,
     onAndroid: () -> Unit,
     onUsage: () -> Unit,
+    onLock: (RecentEntry) -> Unit = {},
 ) {
     val colors = LocalMetroColors.current
     val close = stringResource(R.string.rc_close)
+    val lock = stringResource(R.string.rc_lock)
+    val unlock = stringResource(R.string.rc_unlock)
+    val accent = com.metrowin.launcher.ui.theme.LocalAccent.current
     MetroText(stringResource(R.string.rc_title), size = 44.sp, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp))
     if (loaded && cards.isEmpty()) PageNote(stringResource(R.string.rc_empty), Modifier.padding(horizontal = 24.dp))
     LazyVerticalGrid(
@@ -170,7 +208,28 @@ internal fun ColumnScope.RecentsContent(
     ) {
         items(cards, key = { it.key }) { entry ->
             val tag = entry.key
-            Box(Modifier.fillMaxWidth().aspectRatio(0.8f).testTag("recents:$tag").background(colors.surface).metroPress(onClick = { onOpen(entry) })) {
+            val slide = remember { Animatable(0f) }
+            val scope = rememberCoroutineScope()
+            var width by remember { mutableFloatStateOf(1f) }
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(0.8f).onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+                    .offset { IntOffset(slide.value.roundToInt(), 0) }.graphicsLayer { alpha = 1f - 0.7f * (abs(slide.value) / width).coerceIn(0f, 1f) }
+                    // A swipe to either side ends the card (a locked one springs back and says so).
+                    .draggable(
+                        rememberDraggableState { delta -> scope.launch { slide.snapTo(slide.value + delta) } }, Orientation.Horizontal,
+                        onDragStopped = { velocity ->
+                            val far = abs(slide.value) > width * SWIPE_FAR || (abs(slide.value) > width * SWIPE_FLING_MIN && abs(velocity) > SWIPE_FLING)
+                            if (far && !entry.locked) {
+                                slide.animateTo(if (slide.value < 0) -width else width, tween(SWIPE_MS))
+                                onClose(entry)
+                            } else {
+                                slide.animateTo(0f, tween(SWIPE_MS))
+                                if (far) onClose(entry)
+                            }
+                        },
+                    )
+                    .testTag("recents:$tag").background(colors.surface).metroPress(onClick = { onOpen(entry) }, onLongClick = { onLock(entry) }),
+            ) {
                 val picture = previews[entry.key]
                 if (picture != null) Image(picture.asImageBitmap(), null, Modifier.matchParentSize().testTag("recents:preview:$tag"), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
                 else Box(Modifier.align(Alignment.Center)) {
@@ -187,6 +246,10 @@ internal fun ColumnScope.RecentsContent(
                     Modifier.align(Alignment.TopEnd).padding(4.dp).testTag("recents:close:$tag").semantics { contentDescription = close }
                         .metroPress(onClick = { onClose(entry) }).padding(10.dp),
                 ) { MarkIcon(Mark.Close, 16.dp) }
+                Box(
+                    Modifier.align(Alignment.TopStart).padding(4.dp).testTag("recents:lock:$tag").semantics { contentDescription = if (entry.locked) unlock else lock }
+                        .metroPress(onClick = { onLock(entry) }).padding(10.dp),
+                ) { MarkIcon(Mark.Pin, 16.dp, color = if (entry.locked) accent else colors.foreground.copy(alpha = 0.4f)) }
             }
         }
     }

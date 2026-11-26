@@ -20,6 +20,9 @@ object OpenMiniApps {
     private class Open(val activity: WeakReference<Activity>, var last: Long, var taskId: Int = NO_TASK)
 
     private val open = LinkedHashMap<String, Open>()
+
+    // Closed by the cross and not in front since: [restore] does not bring them back from a task Android has not dropped yet.
+    private val closed = HashSet<String>()
     private const val LEFT_MS = 2_000L
     private const val NO_TASK = -1
 
@@ -35,7 +38,7 @@ object OpenMiniApps {
     /** [activity] is in front: it is the newest of the list. */
     fun resumed(activity: Activity, now: Long = System.currentTimeMillis()) {
         val id = idOf(activity.javaClass) ?: return
-        synchronized(open) { open[id] = Open(WeakReference(activity), now, activity.taskId) }
+        synchronized(open) { closed.remove(id); open[id] = Open(WeakReference(activity), now, activity.taskId) }
     }
 
     /** [activity] has ended for good (not turned or recreated): it leaves the list. A newer screen of the same app stays. */
@@ -62,6 +65,7 @@ object OpenMiniApps {
         // Android lists the tasks newest first and says no time (the field is hidden): the times are made up in that order.
         for ((i, info) in tasks.withIndex()) {
             val id = info.baseIntent?.component?.className?.let(::idOf) ?: continue
+            if (synchronized(open) { id in closed }) continue
             val last = now - i * 1_000L
             synchronized(open) {
                 val known = open[id]
@@ -89,13 +93,14 @@ object OpenMiniApps {
 
     /** The cross of a card: the app ends and leaves the list at once. False when it was not open. */
     fun close(id: String, context: Context? = null, end: (Activity) -> Unit = { (it as? MiniActivity)?.endQuietly() ?: it.finish() }): Boolean {
-        val entry = synchronized(open) { open.remove(id) } ?: return false
+        val entry = synchronized(open) { open.remove(id)?.also { closed += id } } ?: return false
         val live = entry.activity.get()
-        // No live screen (Android ended the process): the task that is left goes with the cross.
-        if (live != null) end(live) else if (context != null && entry.taskId != NO_TASK) endTask(context, entry.taskId)
+        if (live != null) end(live)
+        // The task goes too, with every screen the app opened in it: the one screen that ended left the others (and the task) up, and the card came back.
+        if (context != null && entry.taskId != NO_TASK) endTask(context, entry.taskId)
         return true
     }
 
     /** For a test: nothing is open. */
-    internal fun reset() = synchronized(open) { open.clear(); left = null }
+    internal fun reset() = synchronized(open) { open.clear(); closed.clear(); left = null }
 }

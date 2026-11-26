@@ -12,6 +12,9 @@
     <string name="gest_recents_replace">Apps récentes de Metro à la place de celles d\'Android</string>
     <string name="gest_recents_replace_hint">Quand le téléphone ouvre ses propres applications récentes (le bouton carré, le geste ou le logo Windows), ce sont les cartes du launcher qui s\'ouvrent à la place, avec les mini-apps parmi elles. Nécessite le service d\'accessibilité. La fenêtre du système est reconnue par son nom, donc cela peut ne pas marcher sur tous les téléphones : le bouton Android des cartes ouvre les originales.</string>
     <!-- s_rc_main:begin -->
+    <string name="rc_lock">Verrouiller</string>
+    <string name="rc_unlock">Déverrouiller</string>
+    <string name="rc_locked_note">Verrouillée. Déverrouillez-la pour la fermer.</string>
     <string name="rc_close_failed">Android n\'a pas laissé arrêter l\'app. Vérifiez dans Shizuku que le launcher est autorisé.</string>
     <string name="rc_close_no_shizuku">Sans Shizuku, Android ne laisse un launcher arrêter que ce qui tourne en arrière-plan : une app à l\'écran reste ouverte.</string>
     <!-- s_rc_main:end -->

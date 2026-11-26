@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Navigationsleiste: Sie misst sich jetzt neu an der Leiste von Android, wenn sich die vordere App, die Größe oder Dichte des Displays ändert und wenn die Leiste zurückkehrt. So liegt sie nicht mehr über der unteren Leiste anderer Apps (z. B. den Tabs von Reddit).\n• Navigationsleiste: Auf einem Telefon, das das Fenster im Bildschirm hält, verzichtet sie auf den versteckten Rand, statt die App zu verdecken.\n• Karten: Tasten in einer Reihe auf einem Telefon im Querformat, das Offline-Banner ist zurück, und es läuft auf Android 8 bis 13.</string>
+    <string name="whatsnew_body">• Letzte Apps: Sperre eine App (die Nadel oben links auf der Karte oder langes Drücken), dann beenden weder ihr Kreuz, noch ein Wischen, noch „Alle schließen“ sie.\n• Letzte Apps: Wische eine Karte nach links oder rechts, um sie zu schließen.\n• Letzte Apps: „Alle schließen“ schließt jetzt alle Apps der Liste, nicht nur die zwölf Karten auf dem Bildschirm, und eine geschlossene Mini-App kommt nicht mehr zurück.\n• Letzte Apps: Eine mit Shizuku geschlossene App wird jetzt wirklich beendet (der Prozess wurde zu früh gestoppt und blieb manchmal bestehen).</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>

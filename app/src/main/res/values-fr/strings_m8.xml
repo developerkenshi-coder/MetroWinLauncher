@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Barre de navigation : elle se mesure de nouveau par rapport à la barre d\'Android quand l\'appli au premier plan change, quand la taille ou la densité de l\'écran change et quand la barre revient, et ne passe plus sur la barre du bas des autres applis (les onglets de Reddit, par exemple).\n• Barre de navigation : sur un téléphone qui garde la fenêtre dans l\'écran, elle renonce au bord caché au lieu de couvrir l\'appli.\n• Cartes : boutons en ligne sur un téléphone couché, le bandeau hors ligne est de retour, et cela fonctionne de Android 8 à 13.</string>
+    <string name="whatsnew_body">• Applis récentes : verrouillez une appli (l\'épingle en haut à gauche de sa carte, ou un appui long) et ni sa croix, ni un balayage, ni « tout fermer » ne la fermeront.\n• Applis récentes : balayez une carte vers la gauche ou la droite pour la fermer.\n• Applis récentes : « tout fermer » ferme maintenant toutes les applis de la liste, pas seulement les douze cartes visibles, et une mini-appli fermée ne revient plus.\n• Applis récentes : une appli fermée avec Shizuku s\'arrête maintenant pour de bon (le processus était arrêté trop tôt et restait parfois).</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>

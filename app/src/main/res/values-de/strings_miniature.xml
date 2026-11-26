@@ -12,6 +12,9 @@
     <string name="gest_recents_replace">Metro-Letzte-Apps statt der von Android</string>
     <string name="gest_recents_replace_hint">Wenn das Telefon seine eigenen letzten Apps öffnet (quadratische Taste, Geste oder Windows-Logo), öffnen sich stattdessen die Karten des Launchers, mit den Mini-Apps darunter. Braucht den Bedienungshilfen-Dienst. Das Systemfenster wird am Namen erkannt, deshalb klappt es nicht auf jedem Telefon: Die Android-Taste der Karten öffnet die originalen.</string>
     <!-- s_rc_main:begin -->
+    <string name="rc_lock">Sperren</string>
+    <string name="rc_unlock">Entsperren</string>
+    <string name="rc_locked_note">Gesperrt. Entsperre sie, um sie zu schließen.</string>
     <string name="rc_close_failed">Android hat das Beenden der App nicht erlaubt. Prüfe in Shizuku, dass der Launcher erlaubt ist.</string>
     <string name="rc_close_no_shizuku">Ohne Shizuku erlaubt Android einem Launcher nur, was im Hintergrund läuft, zu beenden: eine sichtbare App bleibt offen.</string>
     <!-- s_rc_main:end -->
