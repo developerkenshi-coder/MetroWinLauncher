@@ -185,7 +185,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     var selectedFile by remember { mutableStateOf(store.fileName) }
     var files by remember { mutableStateOf(mapFiles(context)) }
     var cacheMb by remember { mutableIntStateOf(store.cacheMb) }
-    var cacheBytes by remember { mutableStateOf(0L) }
+    var cacheBytes by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var servers by remember { mutableStateOf(store.servers) }
     val tr = remember { TransitSession(store) }
     val news = remember { NewsSession(store) }
@@ -198,7 +198,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     val jr = remember { JourneyState(store, context) }
     var fix by remember { mutableStateOf<Location?>(null) }
     var follow by remember { mutableIntStateOf(0) }
-    var compass by remember { mutableStateOf(0f) }
+    var compass by remember { mutableFloatStateOf(0f) }
     var zoomStep by remember { mutableIntStateOf(0) }
     // The drive lives in [NavSession] (it goes on without the screen); the screen only shows it.
     val navOn = NavSession.active
@@ -692,8 +692,9 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         val manager = context.getSystemService(android.net.ConnectivityManager::class.java)
         online = hasNetwork(context)
         val callback = object : android.net.ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: android.net.Network) { online = hasNetwork(context) }
-            override fun onLost(network: android.net.Network) { online = hasNetwork(context) }
+            override fun onAvailable(network: android.net.Network) { online = true }
+            // The network that was the default is gone and there is no other (a new one would call onAvailable): asking the system now can still answer with the lost one.
+            override fun onLost(network: android.net.Network) { online = false }
             override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) { online = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) }
         }
         runCatching { manager?.registerDefaultNetworkCallback(callback) }
@@ -952,7 +953,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
             val list = withContext(Dispatchers.IO) { MapsFiles.importPlaces(text) }
             val fresh = list.filter { p -> favorites.none { it.same(p) } }
             if (fresh.isNotEmpty()) { favorites = favorites + fresh; store.setFavorites(favorites) }
-            say(context.getString(R.string.mp_imported_places, fresh.size))
+            say(context.resources.getQuantityString(R.plurals.mp_imported_places, fresh.size, fresh.size))
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1132,7 +1133,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                 }
             }
             tracks = Tracks.list(context)
-            say(context.getString(R.string.mp4_imported_tracks, made))
+            say(context.resources.getQuantityString(R.plurals.mp4_imported_tracks, made, made))
             if (big > 0) toast(R.string.mt_file_too_big)
         }
     }
@@ -1308,6 +1309,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                     onZoomIn = { zoomBlur(map, reduced); zoomShown.value = Math.min(map.maxZoomLevel, Math.round(map.zoomLevelDouble) + 1.0); map.controller.zoomIn() },
                                     onZoomOut = { zoomBlur(map, reduced); zoomShown.value = Math.max(map.minZoomLevel, Math.round(map.zoomLevelDouble) - 1.0); map.controller.zoomOut() },
                                     onZoomHint = { toast(R.string.mg_zoom_hint) },
+                                    // A phone on its side is not tall: the four buttons go in a row, not in a column that reaches the buttons at the top.
+                                    row = config.screenHeightDp < 480,
                                 )
                                 // The credit of the style in use: a touch opens the page of the copyright.
                                 MetroText(
@@ -1714,7 +1717,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                 }
             },
             onCacheLimit = { mb -> cacheMb = mb; store.cacheMb = mb; MapsTiles.configure(context, mb) },
-            onPurgeOld = { scope.launch { val n = withContext(Dispatchers.IO) { MapsTiles.purgeOld() }; cacheBytes = MapsTiles.cacheBytes(); say(context.getString(R.string.mp_cache_old_done, n)) } },
+            onPurgeOld = { scope.launch { val n = withContext(Dispatchers.IO) { MapsTiles.purgeOld() }; cacheBytes = MapsTiles.cacheBytes(); say(context.resources.getQuantityString(R.plurals.mp_cache_old_done, n, n)) } },
             onClearCache = {
                 scope.launch {
                     // The file of the tiles is opened, emptied and closed off the main thread; the word "cleared" is said only when it was.

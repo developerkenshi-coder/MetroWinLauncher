@@ -2901,13 +2901,10 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="fd_install_failed">Die App konnte nicht installiert werden.</string>
     <string name="mp_pin">Stecknadel</string>
     <string name="mp_parked">Geparktes Auto</string>
-    <string name="mp_search">Suchen</string>
     <string name="mp_search_hint">Ort oder Adresse suchen</string>
     <string name="mp_search_failed">Die Suche braucht eine Verbindung. Erneut versuchen.</string>
     <string name="mp_none">Nichts gefunden.</string>
     <string name="mp_me">Ich</string>
-    <string name="mp_places">Orte</string>
-    <string name="mp_no_places">Noch keine gespeicherten Orte. Lange auf die Karte drücken, um eine Stecknadel zu setzen.</string>
     <string name="mp_clear_route">Route löschen</string>
     <string name="mp_offline">Offline-Karten</string>
     <string name="mp_no_location">Deine Position ist noch nicht verfügbar. Standort einschalten und erneut versuchen.</string>
@@ -2919,7 +2916,6 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp_minutes">%1$d Min.</string>
     <string name="mp_hours_minutes">%1$d Std. %2$d Min.</string>
     <string name="mp_save">Als Favorit speichern</string>
-    <string name="mp_unsave">Aus Favoriten entfernen</string>
     <string name="mp_open_other">In einer anderen App öffnen</string>
     <string name="mp_close">Schließen</string>
     <string name="mp_offline_hint">Kacheln, die du ansiehst, bleiben eine Weile auf dem Telefon. Für eine Karte, die ganz ohne Netz funktioniert, eine .mbtiles-Datei importieren.</string>
@@ -2962,15 +2958,12 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp_note">Notiz</string>
     <string name="mp_category">Kategorie</string>
     <string name="mp_save_changes">Speichern</string>
-    <string name="mp_away">%1$s von dir entfernt</string>
     <string name="mp_add_stop">Als Zwischenstopp hinzufügen</string>
     <string name="mp_start_here">Route hier beginnen</string>
     <string name="mp_set_home">Als Zuhause festlegen</string>
     <string name="mp_set_work">Als Arbeit festlegen</string>
     <string name="mp_forget_car">Geparktes Auto vergessen</string>
     <string name="mp_park_here">Hier parken</string>
-    <string name="mp_share">Ort teilen</string>
-    <string name="mp_plan">Routenstopps</string>
     <string name="mp_from">Von:</string>
     <string name="mp_my_position">meine Position</string>
     <string name="mp_plan_empty">Tippe auf „Nach“ und wähle dein Ziel.</string>
@@ -3016,7 +3009,6 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp_file_rename">Umbenennen</string>
     <string name="mp_cache_used">Gespeicherte Kacheln: %1$d MB von erlaubten %2$d MB.</string>
     <string name="mp_cache_old">Nur alte Kacheln entfernen</string>
-    <string name="mp_cache_old_done">%1$d alte Kacheln entfernt.</string>
     <string name="mp_sources">Wo es Raster-.mbtiles-Karten gibt:</string>
     <string name="mp_layers">Kartenstil und Ebenen</string>
     <string name="mp_hiking">Wanderwege (Waymarked Trails)</string>
@@ -3061,12 +3053,9 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp_arrive_at">Ankunft um %1$s</string>
     <string name="mp_exclude_unsupported">Dieser Server kann Autobahnen oder Maut nicht meiden: die normale Route wird gezeigt.</string>
     <string name="mp_nav_no_steps">Diese Route hat keine Anweisungen.</string>
-    <string name="mp_nav_arrived">Ziel erreicht.</string>
     <string name="mp_nav_in">In %1$s: %2$s</string>
-    <string name="mp_nav_recalculating">Abseits der Route: neue Route wird berechnet.</string>
     <string name="mp_export_done">Datei gespeichert.</string>
     <string name="mp_export_failed">Die Datei konnte nicht gespeichert werden.</string>
-    <string name="mp_imported_places">%1$d Orte importiert.</string>
     <string name="mp_parked_saved">Position des Autos gespeichert.</string>
     <string name="mp_pin_center">Stecknadel in der Mitte</string>
     <string name="mp_no_app">Keine App kann dies öffnen.</string>
@@ -3075,12 +3064,10 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp_route_saved">Route gespeichert.</string>
     <string name="mp_home_saved">Zuhause gespeichert.</string>
     <string name="mp_work_saved">Arbeit gespeichert.</string>
-    <string name="mp_busy">Einen Moment…</string>
     <string name="mp2_directions">Route</string>
     <string name="mp2_save">Speichern</string>
     <string name="mp2_saved">Gespeichert</string>
     <string name="mp2_share_short">Teilen</string>
-    <string name="mp2_results">%1$d Orte</string>
     <string name="mp2_to">Nach:</string>
     <string name="mp2_add_stop_field">Halt:</string>
     <string name="mp2_choose_place">Ort wählen</string>
@@ -3112,7 +3099,6 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp2_g_routes">Routen</string>
     <string name="mp2_g_map">Karte</string>
     <string name="mp2_g_places">Orte</string>
-    <string name="mp2_g_tools">Werkzeuge</string>
     <string name="mp2_g_settings">Einstellungen</string>
     <string name="mp2_opt_zoom_buttons">Zoomtasten auf der Karte</string>
     <string name="mp2_opt_accent_tint">Karte mit der Akzentfarbe tönen</string>
@@ -3807,7 +3793,6 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp3_n_motorway">Autobahn</string>
     <string name="mp3_n_toll">Maut</string>
     <string name="mp3_n_ferry">Fähre</string>
-    <string name="mp3_cmp_turns">%1$d Abbiegungen</string>
     <string name="mp3_cmp_up">bergauf %1$s</string>
     <string name="mp3_slope_max">steilste Stelle %1$d%%</string>
     <string name="mp3_kcal">Etwa %1$d kcal in deinem Tempo.</string>
@@ -3859,7 +3844,6 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp4_pref_limit">Warnen über dieser Geschwindigkeit (deine Wahl: die Karte kennt keine Limits)</string>
     <string name="mp4_pref_voice">Was die Stimme sagt</string>
     <string name="mp4_off">Aus</string>
-    <string name="mp4_imported_tracks">%1$d Tracks importiert.</string>
     <string name="mt_file_too_big">Datei zu groß: höchstens 30 MB oder 200.000 Punkte.</string>
     <string name="mt3_gps_weak">GPS-Signal schwach</string>
     <string name="mt3_gps_off">GPS aus. Letzte bekannte Position.</string>
@@ -3894,7 +3878,6 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp4_stat_noele">Dieser Track hat keine Höhen.</string>
     <string name="mp4_stat_speed_graph">Geschwindigkeit</string>
     <string name="mp4_stat_height_graph">Höhe</string>
-    <string name="mp4_merge_do">%1$d Tracks zusammenfügen</string>
     <string name="mp4_merged">Zusammengefügter Track gespeichert.</string>
     <string name="mp4_trim_start">Vom Anfang kürzen: %1$s</string>
     <string name="mp4_trim_end">Vom Ende kürzen: %1$s</string>
@@ -4107,7 +4090,6 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp11_f_wheel">Rollstuhl</string>
     <string name="mp11_wheel_note">Fragt eine Route zu Fuß an, die ein Rollstuhl schafft, und lässt Fahrten mit einer Linie weg, die laut Feed nicht zugänglich ist. Wo der Feed nichts sagt, bleibt die Linie, mit Hinweis.</string>
     <string name="mp11_access_none">Laut Feed ist keine Linie dieser Fahrten für Rollstühle zugänglich: sie werden trotzdem gezeigt</string>
-    <string name="mp11_access_hidden">%1$d Fahrten weggelassen: eine Linie ist für Rollstühle nicht zugänglich</string>
     <string name="mp11_access_unknown">Der Feed sagt nicht, ob jede Linie für Rollstühle zugänglich ist</string>
     <string name="mp11_acc_yes">Für Rollstühle zugänglich</string>
     <string name="mp11_acc_no">Für Rollstühle nicht zugänglich</string>
@@ -4153,7 +4135,6 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp12_line_cancel">%1$d Fahrten ausgefallen</string>
     <string name="mp12_lines_note">Linien, die nahe der Stadtmitte halten. „Planmäßig“ nur dort, wo der Feed Echtzeit liefert.</string>
     <string name="mp12_company_note">Die Unternehmen, die diese Linien betreiben. Auf ihren Seiten stehen die Preise und die vollständigen Nachrichten; Transitous liefert für diese Haltestellen keine Tarifseite.</string>
-    <string name="mp12_company_lines">%1$d Linien</string>
     <string name="search_section_maps">Karten</string>
     <string name="search_maps_for">„%1$s“ in Karten suchen</string>
     <string name="search_maps_open">„%1$s“ in Karten öffnen</string>

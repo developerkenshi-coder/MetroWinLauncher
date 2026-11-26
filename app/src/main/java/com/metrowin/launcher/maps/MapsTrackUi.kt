@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import androidx.compose.ui.res.pluralStringResource
+
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
@@ -242,7 +244,7 @@ internal fun TrackToolDialog(
                     val on = f.name in chosen
                     PageChip(MapsTracks.title(f, names), on, "maps:merge:${f.name}", Modifier.fillMaxWidth()) { if (f.name != tool.first.name) chosen = if (on) chosen - f.name else chosen + f.name }
                 }
-                Wide(stringResource(R.string.mp4_merge_do, chosen.size), ButtonRole.Primary, "maps:merge:go") {
+                Wide(pluralStringResource(R.plurals.mp4_merge_do, chosen.size, chosen.size), ButtonRole.Primary, "maps:merge:go") {
                     if (chosen.size >= 2) scope.launch {
                         val made = withContext(Dispatchers.IO) { MapsTracks.save(context, MapsTracks.merge(tracks.filter { it.name in chosen }.map { MapsTracks.parse(it) })) }
                         onSaved(if (made != null) R.string.mp4_merged else R.string.mp_track_empty)

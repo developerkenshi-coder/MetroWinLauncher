@@ -330,7 +330,7 @@ internal fun EditPlaceDialog(place: Place, onSave: (Place) -> Unit, onClose: () 
     var name by remember { mutableStateOf(place.name) }
     var note by remember { mutableStateOf(place.note) }
     var category by remember { mutableStateOf(place.category) }
-    var color by remember { mutableStateOf(place.color) }
+    var color by remember { androidx.compose.runtime.mutableIntStateOf(place.color) }
     Panel(
         onClose, stringResource(R.string.mp_edit),
         PanelAction(stringResource(R.string.mp_save_changes), "maps:edit:save") { onSave(place.with(name = name.trim().ifBlank { place.name }, note = note.trim(), color = color, category = category.trim())) },
@@ -466,7 +466,7 @@ internal fun OptionsDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var tick by remember { mutableStateOf(0) }
+    var tick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     val needle = query.trim()
     val accent = LocalAccent.current

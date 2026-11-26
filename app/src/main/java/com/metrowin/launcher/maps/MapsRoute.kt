@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import androidx.compose.ui.res.pluralStringResource
+
 import android.content.Context
 import android.print.PrintAttributes
 import android.print.PrintManager
@@ -78,7 +80,7 @@ internal fun AlternativeRow(route: Route, index: Int, isSelected: Boolean, climb
     val context = LocalContext.current
     val color = if (isSelected) LocalAccent.current else Color(ALT_COLORS[index % ALT_COLORS.size])
     val details = listOfNotNull(
-        distanceText(route.meters, miles = miles), stringResource(R.string.mp3_cmp_turns, Trip.turns(route)),
+        distanceText(route.meters, miles = miles), pluralStringResource(R.plurals.mp3_cmp_turns, Trip.turns(route), Trip.turns(route)),
         climb?.let { stringResource(R.string.mp3_cmp_up, distanceText(it.first, miles = miles)) },
     ).joinToString(" · ")
     Row(
@@ -331,6 +333,8 @@ internal class ViaDrag(private val line: List<Pair<Double, Double>>, private val
 
 // --- print
 
+// Held only from the call to the end of the load (cleared in both cases below): the page must not be taken away while it loads.
+@android.annotation.SuppressLint("StaticFieldLeak")
 private var printing: WebView? = null
 
 /** The itinerary through the print service of Android (on paper or as a PDF): a page of text made here, with no script and no address to load. */
@@ -341,9 +345,22 @@ internal fun printItinerary(context: Context, name: String, html: String): Boole
     web.settings.javaScriptEnabled = false
     web.settings.blockNetworkLoads = true
     web.webViewClient = object : WebViewClient() {
+        private var done = false
+
+        // Once: the page may report that it finished more than once, and each time would open a print dialog.
         override fun onPageFinished(view: WebView, url: String?) {
+            if (done) return
+            done = true
             manager.print(name, view.createPrintDocumentAdapter(name), PrintAttributes.Builder().build())
             printing = null
+        }
+
+        // A page that did not load: nothing to print, and the view is let go of (it held the activity).
+        override fun onReceivedError(view: WebView, request: android.webkit.WebResourceRequest, error: android.webkit.WebResourceError) {
+            if (!request.isForMainFrame || done) return
+            done = true
+            printing = null
+            view.destroy()
         }
     }
     printing = web

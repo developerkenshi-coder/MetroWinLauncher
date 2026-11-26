@@ -7,4 +7,44 @@
     <string name="infom_maps_local_only">Detiene toda petición del mapa, en cualquier red: búsqueda, rutas, transporte público, alturas, noticias y teselas. Solo se ve lo que está en el teléfono: mapas importados, teselas y respuestas ya guardadas. Útil en el extranjero o cuando quieres que el mapa no pida nada a nadie. Desactivada al inicio.</string>
     <string name="mt6_health_sources">Fuentes de la posición: %1$s</string>
     <string name="mt6_health_sats">Satélites en uso: %1$s</string>
+    <plurals name="mp2_results">
+        <item quantity="one">%1$d lugar</item>
+        <item quantity="many">%1$d lugares</item>
+        <item quantity="other">%1$d lugares</item>
+    </plurals>
+    <plurals name="mp_imported_places">
+        <item quantity="one">%1$d lugar importado.</item>
+        <item quantity="many">%1$d lugares importados.</item>
+        <item quantity="other">%1$d lugares importados.</item>
+    </plurals>
+    <plurals name="mp4_imported_tracks">
+        <item quantity="one">%1$d trazado importado.</item>
+        <item quantity="many">%1$d trazados importados.</item>
+        <item quantity="other">%1$d trazados importados.</item>
+    </plurals>
+    <plurals name="mp4_merge_do">
+        <item quantity="one">Unir %1$d trazado</item>
+        <item quantity="many">Unir %1$d trazados</item>
+        <item quantity="other">Unir %1$d trazados</item>
+    </plurals>
+    <plurals name="mp3_cmp_turns">
+        <item quantity="one">%1$d giro</item>
+        <item quantity="many">%1$d giros</item>
+        <item quantity="other">%1$d giros</item>
+    </plurals>
+    <plurals name="mp11_access_hidden">
+        <item quantity="one">%1$d viaje quitado: una línea no es accesible en silla de ruedas</item>
+        <item quantity="many">%1$d viajes quitados: una línea no es accesible en silla de ruedas</item>
+        <item quantity="other">%1$d viajes quitados: una línea no es accesible en silla de ruedas</item>
+    </plurals>
+    <plurals name="mp12_company_lines">
+        <item quantity="one">%1$d línea</item>
+        <item quantity="many">%1$d líneas</item>
+        <item quantity="other">%1$d líneas</item>
+    </plurals>
+    <plurals name="mp_cache_old_done">
+        <item quantity="one">%1$d tesela antigua quitada.</item>
+        <item quantity="many">%1$d teselas antiguas quitadas.</item>
+        <item quantity="other">%1$d teselas antiguas quitadas.</item>
+    </plurals>
 </resources>

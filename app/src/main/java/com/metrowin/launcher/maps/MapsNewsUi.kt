@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import androidx.compose.ui.res.pluralStringResource
+
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.animation.core.RepeatMode
@@ -285,7 +287,7 @@ internal fun ColumnScope.NewsCompanies(news: NewsSession, onLoad: () -> Unit) = 
     d.agencies.forEachIndexed { i, a ->
         Column(Modifier.fillMaxWidth().background(LocalMetroColors.current.subtle.copy(alpha = 0.16f)).padding(14.dp).testTag("maps:news:company:$i"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             MetroText(a.name, size = 22.sp, maxLines = 3, color = LocalAccent.current)
-            PageNote(stringResource(R.string.mp12_company_lines, a.lines))
+            PageNote(pluralStringResource(R.plurals.mp12_company_lines, a.lines, a.lines))
             if (a.url.isNotEmpty()) PageChip(stringResource(R.string.mp12_site, a.name), false, "maps:news:company:$i:site") { openUrl(context, a.url) }
         }
     }

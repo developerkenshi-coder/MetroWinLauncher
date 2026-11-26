@@ -7,4 +7,36 @@
     <string name="infom_maps_local_only">Stoppt jede Anfrage der Karte, in jedem Netz: Suche, Routen, öffentlicher Nahverkehr, Höhen, Nachrichten und Kacheln. Es erscheint nur, was auf dem Telefon ist: importierte Karten, Kacheln und bereits gespeicherte Antworten. Nützlich im Ausland oder wenn die Karte niemanden etwas fragen soll. Am Anfang aus.</string>
     <string name="mt6_health_sources">Quellen der Position: %1$s</string>
     <string name="mt6_health_sats">Genutzte Satelliten: %1$s</string>
+    <plurals name="mp2_results">
+        <item quantity="one">%1$d Ort</item>
+        <item quantity="other">%1$d Orte</item>
+    </plurals>
+    <plurals name="mp_imported_places">
+        <item quantity="one">%1$d Ort importiert.</item>
+        <item quantity="other">%1$d Orte importiert.</item>
+    </plurals>
+    <plurals name="mp4_imported_tracks">
+        <item quantity="one">%1$d Track importiert.</item>
+        <item quantity="other">%1$d Tracks importiert.</item>
+    </plurals>
+    <plurals name="mp4_merge_do">
+        <item quantity="one">%1$d Track zusammenfügen</item>
+        <item quantity="other">%1$d Tracks zusammenfügen</item>
+    </plurals>
+    <plurals name="mp3_cmp_turns">
+        <item quantity="one">%1$d Abbiegung</item>
+        <item quantity="other">%1$d Abbiegungen</item>
+    </plurals>
+    <plurals name="mp11_access_hidden">
+        <item quantity="one">%1$d Fahrt weggelassen: eine Linie ist für Rollstühle nicht zugänglich</item>
+        <item quantity="other">%1$d Fahrten weggelassen: eine Linie ist für Rollstühle nicht zugänglich</item>
+    </plurals>
+    <plurals name="mp12_company_lines">
+        <item quantity="one">%1$d Linie</item>
+        <item quantity="other">%1$d Linien</item>
+    </plurals>
+    <plurals name="mp_cache_old_done">
+        <item quantity="one">%1$d alte Kachel entfernt.</item>
+        <item quantity="other">%1$d alte Kacheln entfernt.</item>
+    </plurals>
 </resources>

@@ -7,4 +7,44 @@
     <string name="infom_maps_local_only">Arrête toute requête de la carte, sur n\'importe quel réseau : recherche, itinéraires, transports en commun, altitudes, actualités et tuiles. Seul ce qui est sur le téléphone s\'affiche : cartes importées, tuiles et réponses déjà gardées. Utile à l\'étranger, ou quand vous voulez que la carte ne demande rien à personne. Désactivée au départ.</string>
     <string name="mt6_health_sources">Sources de la position : %1$s</string>
     <string name="mt6_health_sats">Satellites utilisés : %1$s</string>
+    <plurals name="mp2_results">
+        <item quantity="one">%1$d lieu</item>
+        <item quantity="many">%1$d lieux</item>
+        <item quantity="other">%1$d lieux</item>
+    </plurals>
+    <plurals name="mp_imported_places">
+        <item quantity="one">%1$d lieu importé.</item>
+        <item quantity="many">%1$d lieux importés.</item>
+        <item quantity="other">%1$d lieux importés.</item>
+    </plurals>
+    <plurals name="mp4_imported_tracks">
+        <item quantity="one">%1$d trace importée.</item>
+        <item quantity="many">%1$d traces importées.</item>
+        <item quantity="other">%1$d traces importées.</item>
+    </plurals>
+    <plurals name="mp4_merge_do">
+        <item quantity="one">Fusionner %1$d trace</item>
+        <item quantity="many">Fusionner %1$d traces</item>
+        <item quantity="other">Fusionner %1$d traces</item>
+    </plurals>
+    <plurals name="mp3_cmp_turns">
+        <item quantity="one">%1$d virage</item>
+        <item quantity="many">%1$d virages</item>
+        <item quantity="other">%1$d virages</item>
+    </plurals>
+    <plurals name="mp11_access_hidden">
+        <item quantity="one">%1$d trajet retiré : une ligne n\'est pas accessible en fauteuil roulant</item>
+        <item quantity="many">%1$d trajets retirés : une ligne n\'est pas accessible en fauteuil roulant</item>
+        <item quantity="other">%1$d trajets retirés : une ligne n\'est pas accessible en fauteuil roulant</item>
+    </plurals>
+    <plurals name="mp12_company_lines">
+        <item quantity="one">%1$d ligne</item>
+        <item quantity="many">%1$d lignes</item>
+        <item quantity="other">%1$d lignes</item>
+    </plurals>
+    <plurals name="mp_cache_old_done">
+        <item quantity="one">%1$d ancienne tuile supprimée.</item>
+        <item quantity="many">%1$d anciennes tuiles supprimées.</item>
+        <item quantity="other">%1$d anciennes tuiles supprimées.</item>
+    </plurals>
 </resources>

@@ -363,7 +363,7 @@
     <string name="tut_privacy_label">DATENSCHUTZ</string>
     <string name="tut_privacy_title">halte es sicher</string>
     <string name="tut_privacy_intro">Ein paar Funktionen schützen deine Sachen vor neugierigen Blicken und halten Banken zufrieden.</string>
-    <string name="tut_privacy_tip1">Sicherer Modus für Banking-Apps (von Anfang an an): solange eine Bank vorn ist, nimmt MetroWin seine Tasten, Leisten, Banner und den Streifen des Action Centers weg und stellt sie wieder her, wenn du gehst. Banken verweigern den Dienst unter Überlagerungen.</string>
+    <string name="tut_privacy_tip1">Sicherer Modus für Banking-Apps (von Anfang an eingeschaltet): solange eine Bank vorn ist, nimmt MetroWin seine Tasten, Leisten, Banner und den Streifen des Action Centers weg und stellt sie wieder her, wenn du gehst. Banken verweigern den Dienst unter Überlagerungen.</string>
     <string name="tut_privacy_tip2">Sperre eine App hinter Fingerabdruck oder Bildschirmsperre. Die Sperre gilt für das Öffnen aus dem Launcher (Liste, Kacheln, Suche, Sprache), nicht für ganz Android.</string>
     <string name="tut_privacy_tip3">Die Kinderecke ist ein Start nur mit den Apps deiner Wahl, um das Handy mit einem Kind zu teilen. Das Verlassen verlangt deine Bildschirmsperre.</string>
     <string name="tut_privacy_tip4">Live-Kacheln anderer Apps können den Text deiner Nachrichten jedem zeigen, der den Bildschirm sieht: sie sind aus, bis du sie einschaltest, und „Geschriebenes verbergen“ hält den Text von den Kacheln fern.</string>

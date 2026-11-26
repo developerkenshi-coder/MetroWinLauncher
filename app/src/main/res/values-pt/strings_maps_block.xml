@@ -7,4 +7,44 @@
     <string name="infom_maps_local_only">Para todo o pedido do mapa, em qualquer rede: pesquisa, rotas, transportes públicos, altitudes, notícias e mosaicos. Só aparece o que está no telemóvel: mapas importados, mosaicos e respostas já guardadas. Útil no estrangeiro, ou quando quer que o mapa não peça nada a ninguém. Desligada no início.</string>
     <string name="mt6_health_sources">Fontes da posição: %1$s</string>
     <string name="mt6_health_sats">Satélites em uso: %1$s</string>
+    <plurals name="mp2_results">
+        <item quantity="one">%1$d local</item>
+        <item quantity="many">%1$d locais</item>
+        <item quantity="other">%1$d locais</item>
+    </plurals>
+    <plurals name="mp_imported_places">
+        <item quantity="one">%1$d local importado.</item>
+        <item quantity="many">%1$d locais importados.</item>
+        <item quantity="other">%1$d locais importados.</item>
+    </plurals>
+    <plurals name="mp4_imported_tracks">
+        <item quantity="one">%1$d trajeto importado.</item>
+        <item quantity="many">%1$d trajetos importados.</item>
+        <item quantity="other">%1$d trajetos importados.</item>
+    </plurals>
+    <plurals name="mp4_merge_do">
+        <item quantity="one">Unir %1$d trajeto</item>
+        <item quantity="many">Unir %1$d trajetos</item>
+        <item quantity="other">Unir %1$d trajetos</item>
+    </plurals>
+    <plurals name="mp3_cmp_turns">
+        <item quantity="one">%1$d curva</item>
+        <item quantity="many">%1$d curvas</item>
+        <item quantity="other">%1$d curvas</item>
+    </plurals>
+    <plurals name="mp11_access_hidden">
+        <item quantity="one">%1$d viagem retirada: uma linha não é acessível em cadeira de rodas</item>
+        <item quantity="many">%1$d viagens retiradas: uma linha não é acessível em cadeira de rodas</item>
+        <item quantity="other">%1$d viagens retiradas: uma linha não é acessível em cadeira de rodas</item>
+    </plurals>
+    <plurals name="mp12_company_lines">
+        <item quantity="one">%1$d linha</item>
+        <item quantity="many">%1$d linhas</item>
+        <item quantity="other">%1$d linhas</item>
+    </plurals>
+    <plurals name="mp_cache_old_done">
+        <item quantity="one">%1$d bloco antigo removido.</item>
+        <item quantity="many">%1$d blocos antigos removidos.</item>
+        <item quantity="other">%1$d blocos antigos removidos.</item>
+    </plurals>
 </resources>

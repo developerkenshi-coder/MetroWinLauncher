@@ -7,4 +7,36 @@
     <string name="infom_maps_local_only">Stops every request of the map, on any network: search, routes, public transport, heights, the news and the tiles. Only what is on the phone shows: imported maps, the tiles and the answers already kept. Use it abroad, or when you want the map to ask nothing of anyone. Off at the start.</string>
     <string name="mt6_health_sources">Sources of the position: %1$s</string>
     <string name="mt6_health_sats">Satellites in use: %1$s</string>
+    <plurals name="mp2_results">
+        <item quantity="one">%1$d place</item>
+        <item quantity="other">%1$d places</item>
+    </plurals>
+    <plurals name="mp_imported_places">
+        <item quantity="one">%1$d place imported.</item>
+        <item quantity="other">%1$d places imported.</item>
+    </plurals>
+    <plurals name="mp4_imported_tracks">
+        <item quantity="one">%1$d track imported.</item>
+        <item quantity="other">%1$d tracks imported.</item>
+    </plurals>
+    <plurals name="mp4_merge_do">
+        <item quantity="one">Merge %1$d track</item>
+        <item quantity="other">Merge %1$d tracks</item>
+    </plurals>
+    <plurals name="mp3_cmp_turns">
+        <item quantity="one">%1$d turn</item>
+        <item quantity="other">%1$d turns</item>
+    </plurals>
+    <plurals name="mp11_access_hidden">
+        <item quantity="one">%1$d trip left out: a line is not accessible to a wheelchair</item>
+        <item quantity="other">%1$d trips left out: a line is not accessible to a wheelchair</item>
+    </plurals>
+    <plurals name="mp12_company_lines">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
+    <plurals name="mp_cache_old_done">
+        <item quantity="one">%1$d old tile removed.</item>
+        <item quantity="other">%1$d old tiles removed.</item>
+    </plurals>
 </resources>

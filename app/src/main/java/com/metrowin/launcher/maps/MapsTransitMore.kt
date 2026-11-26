@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import androidx.compose.ui.res.pluralStringResource
+
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -202,7 +204,7 @@ internal class TransitMore(private val store: MapsStore) {
     var past by mutableStateOf<Extra?>(null)
     var last by mutableStateOf<Extra?>(null)
     var tripLast by mutableStateOf<TripLast?>(null)
-    var accessNote by mutableStateOf(0)
+    var accessNote by androidx.compose.runtime.mutableIntStateOf(0)
     var alarms by mutableStateOf(emptySet<String>())
 
     companion object {
@@ -490,7 +492,7 @@ internal fun ColumnScope.TripExtras(tr: TransitSession, itin: TItin, a: TransitA
     if (tr.filters.access == 1) {
         when {
             more.accessNote < 0 -> PageNote(stringResource(R.string.mp11_access_none), Modifier.testTag("maps:transit:access:none"))
-            more.accessNote > 0 -> PageNote(stringResource(R.string.mp11_access_hidden, more.accessNote))
+            more.accessNote > 0 -> PageNote(pluralStringResource(R.plurals.mp11_access_hidden, more.accessNote, more.accessNote))
         }
         if (TransitLogic.accessUnknown(itin)) PageNote(stringResource(R.string.mp11_access_unknown), Modifier.testTag("maps:transit:access:unknown"))
     }

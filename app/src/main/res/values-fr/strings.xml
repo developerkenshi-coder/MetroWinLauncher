@@ -2935,13 +2935,10 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="fd_install_failed">L\'app n\'a pas pu être installée.</string>
     <string name="mp_pin">Épingle</string>
     <string name="mp_parked">Voiture garée</string>
-    <string name="mp_search">Rechercher</string>
     <string name="mp_search_hint">Rechercher un lieu ou une adresse</string>
     <string name="mp_search_failed">La recherche a besoin d\'une connexion. Réessayez.</string>
     <string name="mp_none">Aucun résultat.</string>
     <string name="mp_me">Moi</string>
-    <string name="mp_places">Lieux</string>
-    <string name="mp_no_places">Aucun lieu enregistré. Appuyez longuement sur la carte pour poser une épingle.</string>
     <string name="mp_clear_route">Effacer l\'itinéraire</string>
     <string name="mp_offline">Cartes hors ligne</string>
     <string name="mp_no_location">Votre position n\'est pas encore disponible. Activez la localisation et réessayez.</string>
@@ -2953,7 +2950,6 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp_minutes">%1$d min</string>
     <string name="mp_hours_minutes">%1$d h %2$d min</string>
     <string name="mp_save">Enregistrer dans les favoris</string>
-    <string name="mp_unsave">Retirer des favoris</string>
     <string name="mp_open_other">Ouvrir dans une autre app</string>
     <string name="mp_close">Fermer</string>
     <string name="mp_offline_hint">Les tuiles que vous regardez restent un moment sur le téléphone. Pour une carte qui fonctionne sans aucun réseau, importez un fichier .mbtiles.</string>
@@ -2996,15 +2992,12 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp_note">Note</string>
     <string name="mp_category">Catégorie</string>
     <string name="mp_save_changes">Enregistrer</string>
-    <string name="mp_away">À %1$s de vous</string>
     <string name="mp_add_stop">Ajouter comme étape</string>
     <string name="mp_start_here">Partir d\'ici</string>
     <string name="mp_set_home">Définir comme Maison</string>
     <string name="mp_set_work">Définir comme Travail</string>
     <string name="mp_forget_car">Oublier la voiture garée</string>
     <string name="mp_park_here">Garer ici</string>
-    <string name="mp_share">Partager le lieu</string>
-    <string name="mp_plan">Étapes de l\'itinéraire</string>
     <string name="mp_from">De :</string>
     <string name="mp_my_position">ma position</string>
     <string name="mp_plan_empty">Touchez « Vers » et choisissez votre destination.</string>
@@ -3050,7 +3043,6 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp_file_rename">Renommer</string>
     <string name="mp_cache_used">Tuiles gardées : %1$d Mo sur %2$d Mo autorisés.</string>
     <string name="mp_cache_old">Supprimer seulement les anciennes tuiles</string>
-    <string name="mp_cache_old_done">%1$d anciennes tuiles supprimées.</string>
     <string name="mp_sources">Où trouver des cartes .mbtiles raster :</string>
     <string name="mp_layers">Style et couches de la carte</string>
     <string name="mp_hiking">Sentiers de randonnée (Waymarked Trails)</string>
@@ -3095,12 +3087,9 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp_arrive_at">Arrivée à %1$s</string>
     <string name="mp_exclude_unsupported">Ce serveur ne sait pas éviter autoroutes ou péages : l\'itinéraire habituel est affiché.</string>
     <string name="mp_nav_no_steps">Cet itinéraire n\'a pas d\'instructions à suivre.</string>
-    <string name="mp_nav_arrived">Vous êtes arrivé.</string>
     <string name="mp_nav_in">Dans %1$s : %2$s</string>
-    <string name="mp_nav_recalculating">Hors itinéraire : nouveau calcul.</string>
     <string name="mp_export_done">Fichier enregistré.</string>
     <string name="mp_export_failed">Le fichier n\'a pas pu être enregistré.</string>
-    <string name="mp_imported_places">%1$d lieux importés.</string>
     <string name="mp_parked_saved">Position de la voiture enregistrée.</string>
     <string name="mp_pin_center">Épingle au centre</string>
     <string name="mp_no_app">Aucune app ne peut l\'ouvrir.</string>
@@ -3109,12 +3098,10 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp_route_saved">Itinéraire enregistré.</string>
     <string name="mp_home_saved">Maison enregistrée.</string>
     <string name="mp_work_saved">Travail enregistré.</string>
-    <string name="mp_busy">Un instant…</string>
     <string name="mp2_directions">Itinéraire</string>
     <string name="mp2_save">Enregistrer</string>
     <string name="mp2_saved">Enregistré</string>
     <string name="mp2_share_short">Partager</string>
-    <string name="mp2_results">%1$d lieux</string>
     <string name="mp2_to">Vers :</string>
     <string name="mp2_add_stop_field">Étape :</string>
     <string name="mp2_choose_place">Choisir un lieu</string>
@@ -3146,7 +3133,6 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp2_g_routes">Itinéraires</string>
     <string name="mp2_g_map">Carte</string>
     <string name="mp2_g_places">Lieux</string>
-    <string name="mp2_g_tools">Outils</string>
     <string name="mp2_g_settings">Réglages</string>
     <string name="mp2_opt_zoom_buttons">Boutons de zoom sur la carte</string>
     <string name="mp2_opt_accent_tint">Teinter la carte avec la couleur d\'accent</string>
@@ -3841,7 +3827,6 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp3_n_motorway">autoroute</string>
     <string name="mp3_n_toll">péage</string>
     <string name="mp3_n_ferry">ferry</string>
-    <string name="mp3_cmp_turns">%1$d virages</string>
     <string name="mp3_cmp_up">montée %1$s</string>
     <string name="mp3_slope_max">pente maximale %1$d%%</string>
     <string name="mp3_kcal">Environ %1$d kcal à votre allure.</string>
@@ -3893,7 +3878,6 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp4_pref_limit">M\'avertir au-dessus de cette vitesse (votre choix : la carte n\'a pas de données de limites)</string>
     <string name="mp4_pref_voice">Ce que dit la voix</string>
     <string name="mp4_off">Non</string>
-    <string name="mp4_imported_tracks">%1$d traces importées.</string>
     <string name="mt_file_too_big">Fichier trop gros : 30 Mo ou 200 000 points au plus.</string>
     <string name="mt3_gps_weak">Signal GPS faible</string>
     <string name="mt3_gps_off">GPS désactivé. Dernière position connue.</string>
@@ -3928,7 +3912,6 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp4_stat_noele">Cette trace n\'a pas d\'altitudes.</string>
     <string name="mp4_stat_speed_graph">Vitesse</string>
     <string name="mp4_stat_height_graph">Altitude</string>
-    <string name="mp4_merge_do">Fusionner %1$d traces</string>
     <string name="mp4_merged">Trace fusionnée enregistrée.</string>
     <string name="mp4_trim_start">Couper au début : %1$s</string>
     <string name="mp4_trim_end">Couper à la fin : %1$s</string>
@@ -4141,7 +4124,6 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp11_f_wheel">Fauteuil roulant</string>
     <string name="mp11_wheel_note">Demande un trajet à pied praticable en fauteuil roulant et retire les trajets avec une ligne que le flux dit non accessible. Quand le flux ne dit rien, la ligne reste, avec une note.</string>
     <string name="mp11_access_none">Le flux dit qu\'aucune ligne de ces trajets n\'est accessible en fauteuil roulant : ils sont montrés quand même</string>
-    <string name="mp11_access_hidden">%1$d trajets retirés : une ligne n\'est pas accessible en fauteuil roulant</string>
     <string name="mp11_access_unknown">Le flux ne dit pas si chaque ligne est accessible en fauteuil roulant</string>
     <string name="mp11_acc_yes">Accessible en fauteuil roulant</string>
     <string name="mp11_acc_no">Non accessible en fauteuil roulant</string>
@@ -4187,7 +4169,6 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp12_line_cancel">%1$d courses annulées</string>
     <string name="mp12_lines_note">Lignes qui passent près du centre de la ville. « Normale » seulement là où le flux donne le temps réel.</string>
     <string name="mp12_company_note">Les compagnies qui exploitent ces lignes. Leurs sites ont les tarifs et les actualités complètes ; Transitous ne donne pas de page des tarifs pour ces arrêts.</string>
-    <string name="mp12_company_lines">%1$d lignes</string>
     <string name="search_section_maps">cartes</string>
     <string name="search_maps_for">Chercher « %1$s » dans Cartes</string>
     <string name="search_maps_open">Ouvrir « %1$s » dans Cartes</string>

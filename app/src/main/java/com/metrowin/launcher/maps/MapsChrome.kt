@@ -131,7 +131,7 @@ internal fun SearchRow(
             Modifier.size(box).background(accent).metroPress(onClick = onDirections, onPressedChange = { pressed = it }).testTag("maps:directions")
                 .semantics(mergeDescendants = true) { contentDescription = directions; role = Role.Button },
             contentAlignment = Alignment.Center,
-        ) { Box(Modifier.offset(x = slide)) { MarkIcon(Mark.Arrow, 26.dp, color = onAccent()) } }
+        ) { Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(slide.roundToPx(), 0) }) { MarkIcon(Mark.Arrow, 26.dp, color = onAccent()) } }
     }
 }
 
@@ -255,10 +255,12 @@ internal fun MapButtons(
     compass: Float, me: MeState, zoom: Boolean, atStart: Boolean, modifier: Modifier = Modifier, onMe: () -> Unit, onNorth: () -> Unit, onZoomIn: () -> Unit, onZoomOut: () -> Unit,
     /** A long press on a zoom button: what the gestures are (MG8). */
     onZoomHint: () -> Unit = {},
+    /** The buttons in a row, not in a column: on a screen that is not tall (a phone on its side) a column of four reaches up to the buttons at the top. */
+    row: Boolean = false,
 ) {
     val turned = ((compass % 360f) + 360f) % 360f
     val accent = LocalAccent.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = if (atStart) Alignment.Start else Alignment.End) {
+    val buttons: @Composable () -> Unit = {
         // The compass is a square that turns with the map, the accent corner marks the north (MG9); a touch puts the map to north.
         if (turned > 1.5f && turned < 358.5f) MapButton(
             "N", stringResource(R.string.mp_north), "maps:north",
@@ -266,14 +268,18 @@ internal fun MapButtons(
             onClick = onNorth,
         )
         if (zoom) {
+            // In a row the minus comes first, so the plus is nearer the thumb with the me button.
+            if (row) GlyphButton("minus", stringResource(R.string.mp_zoom_out), "maps:zoom_out", thick = true, onLongClick = onZoomHint, onClick = onZoomOut)
             GlyphButton("plus", stringResource(R.string.mp_zoom_in), "maps:zoom_in", thick = true, onLongClick = onZoomHint, onClick = onZoomIn)
-            GlyphButton("minus", stringResource(R.string.mp_zoom_out), "maps:zoom_out", thick = true, onLongClick = onZoomHint, onClick = onZoomOut)
+            if (!row) GlyphButton("minus", stringResource(R.string.mp_zoom_out), "maps:zoom_out", thick = true, onLongClick = onZoomHint, onClick = onZoomOut)
         }
         GlyphButton(
             if (me == MeState.Following) "arrow" else "locate", stringResource(R.string.mp_me), "maps:me", lit = me == MeState.Following,
             glyphColor = when (me) { MeState.Off -> LocalMetroColors.current.subtle; MeState.On -> accent; MeState.Following -> null }, onClick = onMe,
         )
     }
+    if (row) androidx.compose.foundation.layout.Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
+    else Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = if (atStart) Alignment.Start else Alignment.End) { buttons() }
 }
 
 /** The number of the zoom while two fingers pinch the map or a button zooms it (MG10): large and light, gone after a moment. [zoom] is cleared here. */

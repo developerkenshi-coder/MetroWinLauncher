@@ -2935,13 +2935,10 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="fd_install_failed">No se pudo instalar la app.</string>
     <string name="mp_pin">Chincheta</string>
     <string name="mp_parked">Coche aparcado</string>
-    <string name="mp_search">Buscar</string>
     <string name="mp_search_hint">Busca un lugar o una dirección</string>
     <string name="mp_search_failed">La búsqueda necesita conexión. Inténtalo de nuevo.</string>
     <string name="mp_none">No se encontró nada.</string>
     <string name="mp_me">Yo</string>
-    <string name="mp_places">Lugares</string>
-    <string name="mp_no_places">Aún no hay lugares guardados. Mantén pulsado el mapa para poner una chincheta.</string>
     <string name="mp_clear_route">Borrar la ruta</string>
     <string name="mp_offline">Mapas sin conexión</string>
     <string name="mp_no_location">Tu posición aún no está disponible. Activa la ubicación e inténtalo de nuevo.</string>
@@ -2953,7 +2950,6 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp_minutes">%1$d min</string>
     <string name="mp_hours_minutes">%1$d h %2$d min</string>
     <string name="mp_save">Guardar en favoritos</string>
-    <string name="mp_unsave">Quitar de favoritos</string>
     <string name="mp_open_other">Abrir en otra app</string>
     <string name="mp_close">Cerrar</string>
     <string name="mp_offline_hint">Las teselas que miras se guardan un tiempo en el teléfono. Para un mapa que funcione sin ninguna red, importa un archivo .mbtiles.</string>
@@ -2996,15 +2992,12 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp_note">Nota</string>
     <string name="mp_category">Categoría</string>
     <string name="mp_save_changes">Guardar</string>
-    <string name="mp_away">A %1$s de ti</string>
     <string name="mp_add_stop">Añadir como parada</string>
     <string name="mp_start_here">Empezar la ruta aquí</string>
     <string name="mp_set_home">Fijar como Casa</string>
     <string name="mp_set_work">Fijar como Trabajo</string>
     <string name="mp_forget_car">Olvidar el coche aparcado</string>
     <string name="mp_park_here">Aparcar aquí</string>
-    <string name="mp_share">Compartir el lugar</string>
-    <string name="mp_plan">Paradas de la ruta</string>
     <string name="mp_from">Desde:</string>
     <string name="mp_my_position">mi posición</string>
     <string name="mp_plan_empty">Toca «A» y elige adónde vas.</string>
@@ -3050,7 +3043,6 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp_file_rename">Renombrar</string>
     <string name="mp_cache_used">Teselas guardadas: %1$d MB de %2$d MB permitidos.</string>
     <string name="mp_cache_old">Quitar solo las teselas antiguas</string>
-    <string name="mp_cache_old_done">%1$d teselas antiguas quitadas.</string>
     <string name="mp_sources">Dónde encontrar mapas .mbtiles ráster:</string>
     <string name="mp_layers">Estilo y capas del mapa</string>
     <string name="mp_hiking">Senderos (Waymarked Trails)</string>
@@ -3095,12 +3087,9 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp_arrive_at">Llegas a las %1$s</string>
     <string name="mp_exclude_unsupported">Este servidor no sabe evitar autopistas ni peajes: se muestra la ruta normal.</string>
     <string name="mp_nav_no_steps">Esta ruta no tiene instrucciones que seguir.</string>
-    <string name="mp_nav_arrived">Has llegado.</string>
     <string name="mp_nav_in">En %1$s: %2$s</string>
-    <string name="mp_nav_recalculating">Fuera de la ruta: calculando una nueva.</string>
     <string name="mp_export_done">Archivo guardado.</string>
     <string name="mp_export_failed">No se pudo guardar el archivo.</string>
-    <string name="mp_imported_places">%1$d lugares importados.</string>
     <string name="mp_parked_saved">Posición del coche guardada.</string>
     <string name="mp_pin_center">Chincheta en el centro</string>
     <string name="mp_no_app">Ninguna app puede abrirlo.</string>
@@ -3109,12 +3098,10 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp_route_saved">Ruta guardada.</string>
     <string name="mp_home_saved">Casa guardada.</string>
     <string name="mp_work_saved">Trabajo guardado.</string>
-    <string name="mp_busy">Un momento…</string>
     <string name="mp2_directions">Cómo llegar</string>
     <string name="mp2_save">Guardar</string>
     <string name="mp2_saved">Guardado</string>
     <string name="mp2_share_short">Compartir</string>
-    <string name="mp2_results">%1$d lugares</string>
     <string name="mp2_to">A:</string>
     <string name="mp2_add_stop_field">Parada:</string>
     <string name="mp2_choose_place">Elige un lugar</string>
@@ -3146,7 +3133,6 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp2_g_routes">Rutas</string>
     <string name="mp2_g_map">Mapa</string>
     <string name="mp2_g_places">Lugares</string>
-    <string name="mp2_g_tools">Herramientas</string>
     <string name="mp2_g_settings">Ajustes</string>
     <string name="mp2_opt_zoom_buttons">Botones de zoom en el mapa</string>
     <string name="mp2_opt_accent_tint">Teñir el mapa con el color de acento</string>
@@ -3841,7 +3827,6 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp3_n_motorway">autopista</string>
     <string name="mp3_n_toll">peaje</string>
     <string name="mp3_n_ferry">ferri</string>
-    <string name="mp3_cmp_turns">%1$d giros</string>
     <string name="mp3_cmp_up">subida %1$s</string>
     <string name="mp3_slope_max">pendiente máxima %1$d%%</string>
     <string name="mp3_kcal">Unas %1$d kcal a tu ritmo.</string>
@@ -3893,7 +3878,6 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp4_pref_limit">Avisarme por encima de esta velocidad (tu elección: el mapa no tiene datos de límites)</string>
     <string name="mp4_pref_voice">Qué dice la voz</string>
     <string name="mp4_off">No</string>
-    <string name="mp4_imported_tracks">%1$d trazados importados.</string>
     <string name="mt_file_too_big">Archivo demasiado grande: como máximo 30 MB o 200.000 puntos.</string>
     <string name="mt3_gps_weak">Señal GPS débil</string>
     <string name="mt3_gps_off">GPS apagado. Última posición conocida.</string>
@@ -3928,7 +3912,6 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp4_stat_noele">Este trazado no tiene alturas.</string>
     <string name="mp4_stat_speed_graph">Velocidad</string>
     <string name="mp4_stat_height_graph">Altura</string>
-    <string name="mp4_merge_do">Unir %1$d trazados</string>
     <string name="mp4_merged">Trazado unido guardado.</string>
     <string name="mp4_trim_start">Recortar desde el inicio: %1$s</string>
     <string name="mp4_trim_end">Recortar desde el final: %1$s</string>
@@ -4141,7 +4124,6 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp11_f_wheel">Silla de ruedas</string>
     <string name="mp11_wheel_note">Pide un recorrido a pie que una silla de ruedas pueda hacer y deja fuera los viajes con una línea que el feed dice que no es accesible. Donde el feed no dice nada, la línea se queda, con un aviso.</string>
     <string name="mp11_access_none">El feed dice que ninguna línea de estos viajes es accesible en silla de ruedas: se muestran igualmente</string>
-    <string name="mp11_access_hidden">%1$d viajes quitados: una línea no es accesible en silla de ruedas</string>
     <string name="mp11_access_unknown">El feed no dice si todas las líneas son accesibles en silla de ruedas</string>
     <string name="mp11_acc_yes">Accesible en silla de ruedas</string>
     <string name="mp11_acc_no">No accesible en silla de ruedas</string>
@@ -4187,7 +4169,6 @@ en primer plano %3$s · en segundo plano %4$s
     <string name="mp12_line_cancel">%1$d viajes cancelados</string>
     <string name="mp12_lines_note">Líneas que pasan cerca del centro de la ciudad. «Normal» solo donde el feed da tiempos reales.</string>
     <string name="mp12_company_note">Las empresas que operan estas líneas. En sus sitios están las tarifas y las noticias completas; Transitous no da una página de tarifas para estas paradas.</string>
-    <string name="mp12_company_lines">%1$d líneas</string>
     <string name="search_section_maps">mapas</string>
     <string name="search_maps_for">Buscar «%1$s» en Mapas</string>
     <string name="search_maps_open">Abrir «%1$s» en Mapas</string>

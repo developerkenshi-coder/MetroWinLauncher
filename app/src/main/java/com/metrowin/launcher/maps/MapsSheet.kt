@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import androidx.compose.ui.res.pluralStringResource
+
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -257,7 +259,7 @@ internal fun ColumnScope.PlaceSheetContent(
     nearSaved: List<Place> = emptyList(),
 ) {
     val context = LocalContext.current
-    var format by remember { mutableStateOf(0) }
+    var format by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var more by remember { mutableStateOf(false) }
     var around by remember { mutableStateOf(false) }
     val coordinates = when (format) {
@@ -368,7 +370,7 @@ internal fun ColumnScope.ResultsSheetContent(results: List<Place>, from: Pair<Do
     val shown = remember(results, from, near, open, kind, if (open) System.currentTimeMillis() / 60_000 else 0L) { filterResults(results, from, near, open, kind) }
     val kinds = remember(results) { results.map { it.kind }.filter { kindLabel(it) != null }.distinct() }
     val numbers = remember(results) { java.util.IdentityHashMap<Place, Int>().also { m -> results.forEachIndexed { i, p -> m[p] = i + 1 } } }
-    SheetHeader(stringResource(R.string.mp2_results, shown.size), null, stringResource(R.string.mp_close), onClose)
+    SheetHeader(pluralStringResource(R.plurals.mp2_results, shown.size, shown.size), null, stringResource(R.string.mp_close), onClose)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         // The list or the map: the map is the sheet at its lowest, so that the markers are all in view.
         PageChip(stringResource(R.string.mp2_view_list), level > 0, "maps:results:list") { onLevel(1) }

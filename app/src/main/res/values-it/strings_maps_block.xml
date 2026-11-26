@@ -7,4 +7,44 @@
     <string name="infom_maps_local_only">Ferma ogni richiesta della mappa, su qualsiasi rete: ricerca, percorsi, mezzi pubblici, quote, notizie e tessere. Si vede solo ciò che è sul telefono: mappe importate, tessere e risposte già conservate. Utile all\'estero, o quando vuoi che la mappa non chieda nulla a nessuno. Spenta all\'inizio.</string>
     <string name="mt6_health_sources">Fonti della posizione: %1$s</string>
     <string name="mt6_health_sats">Satelliti in uso: %1$s</string>
+    <plurals name="mp2_results">
+        <item quantity="one">%1$d luogo</item>
+        <item quantity="many">%1$d luoghi</item>
+        <item quantity="other">%1$d luoghi</item>
+    </plurals>
+    <plurals name="mp_imported_places">
+        <item quantity="one">%1$d luogo importato.</item>
+        <item quantity="many">%1$d luoghi importati.</item>
+        <item quantity="other">%1$d luoghi importati.</item>
+    </plurals>
+    <plurals name="mp4_imported_tracks">
+        <item quantity="one">%1$d traccia importata.</item>
+        <item quantity="many">%1$d tracce importate.</item>
+        <item quantity="other">%1$d tracce importate.</item>
+    </plurals>
+    <plurals name="mp4_merge_do">
+        <item quantity="one">Unisci %1$d traccia</item>
+        <item quantity="many">Unisci %1$d tracce</item>
+        <item quantity="other">Unisci %1$d tracce</item>
+    </plurals>
+    <plurals name="mp3_cmp_turns">
+        <item quantity="one">%1$d svolta</item>
+        <item quantity="many">%1$d svolte</item>
+        <item quantity="other">%1$d svolte</item>
+    </plurals>
+    <plurals name="mp11_access_hidden">
+        <item quantity="one">%1$d viaggio tolto: una linea non è accessibile in carrozzina</item>
+        <item quantity="many">%1$d viaggi tolti: una linea non è accessibile in carrozzina</item>
+        <item quantity="other">%1$d viaggi tolti: una linea non è accessibile in carrozzina</item>
+    </plurals>
+    <plurals name="mp12_company_lines">
+        <item quantity="one">%1$d linea</item>
+        <item quantity="many">%1$d linee</item>
+        <item quantity="other">%1$d linee</item>
+    </plurals>
+    <plurals name="mp_cache_old_done">
+        <item quantity="one">%1$d tessera vecchia tolta.</item>
+        <item quantity="many">%1$d tessere vecchie tolte.</item>
+        <item quantity="other">%1$d tessere vecchie tolte.</item>
+    </plurals>
 </resources>

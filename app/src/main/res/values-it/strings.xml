@@ -2928,13 +2928,10 @@ in primo piano %3$s · in background %4$s
     <string name="fd_install_failed">Non è stato possibile installare l\'app.</string>
     <string name="mp_pin">Segnaposto</string>
     <string name="mp_parked">Auto parcheggiata</string>
-    <string name="mp_search">Cerca</string>
     <string name="mp_search_hint">Cerca un luogo o un indirizzo</string>
     <string name="mp_search_failed">La ricerca ha bisogno di connessione. Riprova.</string>
     <string name="mp_none">Nessun risultato.</string>
     <string name="mp_me">Io</string>
-    <string name="mp_places">Luoghi</string>
-    <string name="mp_no_places">Nessun luogo salvato. Tieni premuto sulla mappa per mettere un segnaposto.</string>
     <string name="mp_clear_route">Cancella il percorso</string>
     <string name="mp_offline">Mappe offline</string>
     <string name="mp_no_location">La tua posizione non è ancora disponibile. Attiva la posizione e riprova.</string>
@@ -2946,7 +2943,6 @@ in primo piano %3$s · in background %4$s
     <string name="mp_minutes">%1$d min</string>
     <string name="mp_hours_minutes">%1$d h %2$d min</string>
     <string name="mp_save">Salva nei preferiti</string>
-    <string name="mp_unsave">Togli dai preferiti</string>
     <string name="mp_open_other">Apri in un\'altra app</string>
     <string name="mp_close">Chiudi</string>
     <string name="mp_offline_hint">Le tessere che guardi restano per un po\' sul telefono. Per una mappa che funziona senza alcuna rete, importa un file .mbtiles.</string>
@@ -2989,15 +2985,12 @@ in primo piano %3$s · in background %4$s
     <string name="mp_note">Nota</string>
     <string name="mp_category">Categoria</string>
     <string name="mp_save_changes">Salva</string>
-    <string name="mp_away">A %1$s da te</string>
     <string name="mp_add_stop">Aggiungi come tappa</string>
     <string name="mp_start_here">Parti da qui</string>
     <string name="mp_set_home">Imposta come Casa</string>
     <string name="mp_set_work">Imposta come Lavoro</string>
     <string name="mp_forget_car">Dimentica l\'auto parcheggiata</string>
     <string name="mp_park_here">Parcheggia qui</string>
-    <string name="mp_share">Condividi il luogo</string>
-    <string name="mp_plan">Tappe del percorso</string>
     <string name="mp_from">Da:</string>
     <string name="mp_my_position">la mia posizione</string>
     <string name="mp_plan_empty">Tocca «A» e scegli dove vai.</string>
@@ -3043,7 +3036,6 @@ in primo piano %3$s · in background %4$s
     <string name="mp_file_rename">Rinomina</string>
     <string name="mp_cache_used">Tessere tenute: %1$d MB su %2$d MB consentiti.</string>
     <string name="mp_cache_old">Togli solo le tessere vecchie</string>
-    <string name="mp_cache_old_done">%1$d tessere vecchie tolte.</string>
     <string name="mp_sources">Dove trovare mappe .mbtiles raster:</string>
     <string name="mp_layers">Stile e livelli della mappa</string>
     <string name="mp_hiking">Sentieri escursionistici (Waymarked Trails)</string>
@@ -3088,12 +3080,9 @@ in primo piano %3$s · in background %4$s
     <string name="mp_arrive_at">Arrivi alle %1$s</string>
     <string name="mp_exclude_unsupported">Questo server non sa evitare autostrade o pedaggi: vedi il percorso normale.</string>
     <string name="mp_nav_no_steps">Questo percorso non ha istruzioni da seguire.</string>
-    <string name="mp_nav_arrived">Sei arrivato.</string>
     <string name="mp_nav_in">Tra %1$s: %2$s</string>
-    <string name="mp_nav_recalculating">Fuori percorso: calcolo uno nuovo.</string>
     <string name="mp_export_done">File salvato.</string>
     <string name="mp_export_failed">Non è stato possibile salvare il file.</string>
-    <string name="mp_imported_places">%1$d luoghi importati.</string>
     <string name="mp_parked_saved">Posizione dell\'auto salvata.</string>
     <string name="mp_pin_center">Segnaposto al centro</string>
     <string name="mp_no_app">Nessuna app può aprirlo.</string>
@@ -3102,12 +3091,10 @@ in primo piano %3$s · in background %4$s
     <string name="mp_route_saved">Percorso salvato.</string>
     <string name="mp_home_saved">Casa salvata.</string>
     <string name="mp_work_saved">Lavoro salvato.</string>
-    <string name="mp_busy">Un momento…</string>
     <string name="mp2_directions">Indicazioni</string>
     <string name="mp2_save">Salva</string>
     <string name="mp2_saved">Salvato</string>
     <string name="mp2_share_short">Condividi</string>
-    <string name="mp2_results">%1$d luoghi</string>
     <string name="mp2_to">A:</string>
     <string name="mp2_add_stop_field">Tappa:</string>
     <string name="mp2_choose_place">Scegli un luogo</string>
@@ -3139,7 +3126,6 @@ in primo piano %3$s · in background %4$s
     <string name="mp2_g_routes">Percorsi</string>
     <string name="mp2_g_map">Mappa</string>
     <string name="mp2_g_places">Luoghi</string>
-    <string name="mp2_g_tools">Strumenti</string>
     <string name="mp2_g_settings">Impostazioni</string>
     <string name="mp2_opt_zoom_buttons">Pulsanti di zoom sulla mappa</string>
     <string name="mp2_opt_accent_tint">Tinge la mappa con il colore d\'accento</string>
@@ -3834,7 +3820,6 @@ in primo piano %3$s · in background %4$s
     <string name="mp3_n_motorway">autostrada</string>
     <string name="mp3_n_toll">pedaggio</string>
     <string name="mp3_n_ferry">traghetto</string>
-    <string name="mp3_cmp_turns">%1$d svolte</string>
     <string name="mp3_cmp_up">salita %1$s</string>
     <string name="mp3_slope_max">pendenza massima %1$d%%</string>
     <string name="mp3_kcal">Circa %1$d kcal al tuo passo.</string>
@@ -3886,7 +3871,6 @@ in primo piano %3$s · in background %4$s
     <string name="mp4_pref_limit">Avvisami sopra questa velocità (scelta tua: la mappa non ha dati sui limiti)</string>
     <string name="mp4_pref_voice">Che cosa dice la voce</string>
     <string name="mp4_off">No</string>
-    <string name="mp4_imported_tracks">%1$d tracce importate.</string>
     <string name="mt_file_too_big">File troppo grande: al massimo 30 MB o 200.000 punti.</string>
     <string name="mt3_gps_weak">Segnale GPS debole</string>
     <string name="mt3_gps_off">GPS spento. Posizione: l\'ultima nota.</string>
@@ -3921,7 +3905,6 @@ in primo piano %3$s · in background %4$s
     <string name="mp4_stat_noele">Questa traccia non ha quote.</string>
     <string name="mp4_stat_speed_graph">Velocità</string>
     <string name="mp4_stat_height_graph">Quota</string>
-    <string name="mp4_merge_do">Unisci %1$d tracce</string>
     <string name="mp4_merged">Traccia unita salvata.</string>
     <string name="mp4_trim_start">Taglia dall\'inizio: %1$s</string>
     <string name="mp4_trim_end">Taglia dalla fine: %1$s</string>
@@ -4134,7 +4117,6 @@ in primo piano %3$s · in background %4$s
     <string name="mp11_f_wheel">Carrozzina</string>
     <string name="mp11_wheel_note">Chiede un percorso a piedi adatto a una carrozzina e toglie i viaggi con una linea che il feed dice non accessibile. Dove il feed non dice nulla la linea resta, con un avviso.</string>
     <string name="mp11_access_none">Il feed dice che nessuna linea di questi viaggi è accessibile in carrozzina: li mostro lo stesso</string>
-    <string name="mp11_access_hidden">%1$d viaggi tolti: una linea non è accessibile in carrozzina</string>
     <string name="mp11_access_unknown">Il feed non dice se ogni linea è accessibile in carrozzina</string>
     <string name="mp11_acc_yes">Accessibile in carrozzina</string>
     <string name="mp11_acc_no">Non accessibile in carrozzina</string>
@@ -4180,7 +4162,6 @@ in primo piano %3$s · in background %4$s
     <string name="mp12_line_cancel">%1$d corse cancellate</string>
     <string name="mp12_lines_note">Linee che passano vicino al centro della città. «Regolare» solo dove il feed dà i tempi in tempo reale.</string>
     <string name="mp12_company_note">Le aziende che gestiscono queste linee. Sui loro siti ci sono le tariffe e le notizie complete; Transitous non dà una pagina delle tariffe per queste fermate.</string>
-    <string name="mp12_company_lines">%1$d linee</string>
     <string name="search_section_maps">mappe</string>
     <string name="search_maps_for">Cerca «%1$s» in Mappe</string>
     <string name="search_maps_open">Apri «%1$s» in Mappe</string>

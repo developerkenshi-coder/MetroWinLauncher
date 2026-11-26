@@ -444,7 +444,7 @@ internal fun ColumnScope.PlacesContent(
     lists: SavedLists = SavedLists(),
 ) {
     var query by remember { mutableStateOf("") }
-    var order by remember { mutableStateOf(if (here != null) 0 else 1) }
+    var order by remember { androidx.compose.runtime.mutableIntStateOf(if (here != null) 0 else 1) }
     var selecting by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf(emptyList<Place>()) }
     var removed by remember { mutableStateOf<List<Place>?>(null) }
