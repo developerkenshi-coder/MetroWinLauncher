@@ -51,8 +51,9 @@ internal object SealedFiles {
     /** The files to the form [seal] says, true when all are; false when one cannot (a lost key, a failing Keystore): then none is touched, or only the first ones of a write that failed, all still readable. */
     fun change(files: List<File>, seal: Boolean, sealer: Sealer = KeystoreSealer): Boolean {
         val todo = files.filter { it.isFile && isSealed(it) != seal }
-        if (todo.any { next(it, seal, sealer) == null }) return false
-        return todo.all { f -> next(f, seal, sealer)?.let { AtomicText.write(f, it) } == true }
+        // Each text is made and read back once; none is written unless all are ready.
+        val ready = todo.map { it to (next(it, seal, sealer) ?: return false) }
+        return ready.all { (f, text) -> AtomicText.write(f, text) }
     }
 }
 
@@ -173,6 +174,8 @@ internal object MapsClean {
         val gone = roots.sumOf { r ->
             r.walkTopDown().filter { it.isFile && (it.name.endsWith(".tmp") || it.name.endsWith(".part")) && now - it.lastModified() > STALE_MS }.count { it.delete() }
         }
+        // What was shared (a track, a picture) stays in the cache for the other app to read; after an hour nobody is reading it, and a track says where you were.
+        File(context.cacheDir, "shared").listFiles()?.forEach { if (it.isFile && now - it.lastModified() > STALE_MS) it.delete() }
         val prefs = com.metrowin.launcher.data.Prefs.open(context, "metrowin_maps")
         if (now - prefs.getLong("compact_at", 0L) > COMPACT_EVERY_MS) {
             if (runCatching { MapsDb.of(context)?.compact() }.isSuccess) prefs.edit().putLong("compact_at", now).apply()

@@ -64,7 +64,8 @@ internal class NavVoice(private val context: Context, private val onProblem: (In
 
     private fun say(text: String) {
         audio.requestAudioFocus(focus)
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "maps")
+        // A word that could not be queued would never end, and the music would stay low: the focus is given back.
+        if (tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "maps") != TextToSpeech.SUCCESS) audio.abandonAudioFocusRequest(focus)
     }
 
     fun shutdown() {
@@ -116,6 +117,8 @@ internal object NavSession {
     @Volatile var lockScreen = false; private set
 
     private lateinit var app: Context
+    /** The store of the options, made once (it reads the preferences live): a new one for every word spoken was a migration check and a clock each time. */
+    private val store by lazy { MapsStore(app) }
     private var cfg = NavConfig(MapsServers(), RouteTuning(), 0, false)
     private var voice: NavVoice? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -129,17 +132,23 @@ internal object NavSession {
     private var follow = Follower(emptyList(), DoubleArray(0))
     private val filter = FixFilter()
     private var lastReal = 0L
+    /** The clock of the GPS at the last real fix: the follower keeps the times of the GPS, so the tunnel guess must be made on that clock, not on the one of the phone. */
+    private var lastGpsTime = 0L
     private var ticker: Job? = null
     private var listening = false
     private var lastSave = 0L
     private var lastReroute = 0L
     private var sim: Job? = null
+    private var rerouteJob: Job? = null
+    /** Requests for a new route that found none, in a row: each makes the wait before the next longer (8, 16, 32, 64 s). */
+    private var rerouteFails = 0
     private var simMeters = 0.0
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             if (location.provider == LocationManager.GPS_PROVIDER) GpsHealth.fix()
             lastReal = System.currentTimeMillis()
+            lastGpsTime = location.time
             GpsHealth.estimated = false
             onFix(filter.accept(location) ?: return)
         }
@@ -151,10 +160,10 @@ internal object NavSession {
 
     /** The drive begins on [r]: [destinations] are the stops still to reach, the last one is the end. [at] is the step it is already at (a drive taken up again). */
     fun start(context: Context, r: Route, mode: Travel, destinations: List<Place>, config: NavConfig, simulate: Boolean = false, at: Int = 0) {
+        if (r.points.isEmpty()) return // nothing to follow
         app = context.applicationContext
         cfg = config
         travel = mode
-        val store = MapsStore(app)
         level = store.navVoice
         limit = store.speedLimit
         notice = store.on(MapsOption.NavNotice)
@@ -164,20 +173,21 @@ internal object NavSession {
         stopsLeft = stops.toList()
         n = Nav().also { it.index = at }
         speeds = NavMath.Speeds()
+        rerouteFails = 0
         paused = false; rerouting = false; offTrack = false; overLimit = false; arrived = false; stopReached = null; fix = null; snapped = null
-        filter.reset(); lastReal = 0L; GpsHealth.estimated = false
+        filter.reset(); lastReal = 0L; lastGpsTime = 0L; GpsHealth.estimated = false
         useRoute(r)
         index = at
         active = true
         simulating = simulate
-        if (at == 0) say(stepText(app, r.steps.first()), true)
+        if (at == 0) r.steps.firstOrNull()?.let { say(stepText(app, it), true) }
         refresh(null)
         save()
         if (simulate) simulate() else {
             listen()
             GpsHealth.start(app, "drive")
             // The drive keeps going with the screen off (MT62): a foreground service of the location kind, always for a real drive; [notice] only says how much its notification shows.
-            Tracks.command(app, Tracks.NAV)
+            if (!Tracks.command(app, Tracks.NAV)) tell = R.string.mt3_need_precise
             ticker?.cancel()
             ticker = scope.launch { while (active) { delay(1000); estimate() } }
         }
@@ -186,7 +196,7 @@ internal object NavSession {
     /** The signal is gone (a tunnel, MT61): after three seconds the position goes on along the route at the speed it had, for at most two minutes. */
     private fun estimate() {
         if (paused || simulating || System.currentTimeMillis() - lastReal < 3000) return
-        val f = follow.blind(System.currentTimeMillis(), lastReal) ?: return
+        val f = follow.blind(lastGpsTime + (System.currentTimeMillis() - lastReal), lastGpsTime) ?: return
         GpsHealth.estimated = true
         onFix(f)
     }
@@ -216,6 +226,8 @@ internal object NavSession {
         active = false
         sim?.cancel(); sim = null; simulating = false
         ticker?.cancel(); ticker = null
+        // An answer still on its way must not land on the next drive.
+        rerouteJob?.cancel(); rerouteJob = null
         GpsHealth.estimated = false
         GpsHealth.stop(app, "drive")
         stopListening()
@@ -245,7 +257,7 @@ internal object NavSession {
             // With only the approximate position allowed (MT63) the network gives what it can; the drive asks for the precise one before it begins.
             lm.requestLocationUpdates(if (Gps.precise(app)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER, gps.minTimeMs, gps.minMeters, listener, Looper.getMainLooper())
             listening = true
-        }
+        }.onFailure { tell = R.string.mt3_need_precise } // a revoked permission or a missing provider: the drive would look alive and never get a fix
     }
 
     private fun stopListening() {
@@ -276,7 +288,9 @@ internal object NavSession {
             passed = snap.index
             val along = cum[snap.index] + snap.along
             remaining = (total - along).coerceAtLeast(0.0)
-            n.index = maxOf(Navigation.advance(r.steps, n.index, f.latitude, f.longitude), NavMath.advanceAlong(starts, n.index, along))
+            // The step by the position alone may be one ahead of the one by the way along (a close turn), never more: two turns close together are not both skipped by one fix.
+            val byAlong = NavMath.advanceAlong(starts, n.index, along)
+            n.index = maxOf(minOf(Navigation.advance(r.steps, n.index, f.latitude, f.longitude), byAlong + 1), byAlong)
             toNext = r.steps.getOrNull(n.index + 1)?.let { (starts[n.index + 1] - along).coerceAtLeast(0.0) } ?: 0.0
         } else {
             n.index = Navigation.advance(r.steps, n.index, f.latitude, f.longitude)
@@ -286,7 +300,7 @@ internal object NavSession {
         repeat(NavMath.passedStops(r.steps, before, n.index)) { reachedStop() }
         val end = r.points.last()
         val arriveRadius = if (travel == Travel.Car) 40.0 else 25.0
-        if (n.index >= r.steps.lastIndex || Geo.distance(f.latitude, f.longitude, end.first, end.second) < arriveRadius) return arrive()
+        if (NavMath.arrived(total, remaining, n.index >= r.steps.lastIndex, Geo.distance(f.latitude, f.longitude, end.first, end.second), arriveRadius)) return arrive()
         etaSeconds = NavMath.eta(remaining, total, r.seconds, speeds.average(), speeds.spanSeconds(), travel)
 
         // The speed over the limit chosen by the user.
@@ -348,9 +362,8 @@ internal object NavSession {
     /** Skips the stop that is next: the route is made again from where you are to the stops after it. With one stop left it does nothing. */
     fun skipStop() {
         if (!active || stops.size < 2) return
-        stops.removeAt(0)
-        stopsLeft = stops.toList()
-        fix?.let { lastReroute = 0; follow.off = NavMath.OFF_FIXES; reroute(it, force = true) }
+        // The stop is taken out only when the new route is in place: a request that is swallowed or fails leaves the stop where it was.
+        fix?.let { lastReroute = 0; follow.off = NavMath.OFF_FIXES; reroute(it, force = true, skip = true) }
     }
 
     /** The user says the road ahead is closed (MT72): a point 120 m ahead on the route is kept for 12 hours, and a new route is asked for at once, among whose alternatives the ones that pass near it come last. */
@@ -372,19 +385,23 @@ internal object NavSession {
 
     // --- a new route
 
-    private fun reroute(f: Location, force: Boolean = false) {
+    private fun reroute(f: Location, force: Boolean = false, skip: Boolean = false) {
         val now = System.currentTimeMillis()
-        if (rerouting || (!force && now - lastReroute < 8000)) return
+        if (rerouting || (!force && now - lastReroute < 8000L shl rerouteFails.coerceAtMost(3))) return
+        // Standing still is not leaving the road: the position wanders by itself.
+        if (!force && f.hasSpeed() && f.speed < 1f) return
         lastReroute = now
         rerouting = true
         if (!n.offSaid) { n.offSaid = true; say(app.getString(R.string.mp4_nav_recalc), true) }
         val ask = RouteOptions(cfg.flags).usable(cfg.servers)
-        val through = listOf(Place("", f.latitude, f.longitude)) + stops
+        val skipped = if (skip) stops.firstOrNull() else null
+        val through = listOf(Place("", f.latitude, f.longitude)) + (if (skip) stops.drop(1) else stops)
         val mode = travel
         // The way the phone goes (MT70, MT71) and the roads the user said are closed (MT72).
         val heading = if (Gps.trustHeading(f)) f.bearing.toDouble() else null
         val closed = ClosedRoads.active(app, now)
-        scope.launch {
+        rerouteJob?.cancel()
+        rerouteJob = scope.launch {
             var found: Route? = null
             var tries = 0
             // A slow or missing server is asked again, a few times, a little later each time; the road is not announced as left again meanwhile.
@@ -397,8 +414,10 @@ internal object NavSession {
                 if (found == null) { if (answer.unreachable) break; delay(4000L * tries) }
             }
             rerouting = false
+            if (found == null) { rerouteFails++; if (active) tell = R.string.mp_route_failed } else rerouteFails = 0
             if (found != null && active) {
                 if (closed.isNotEmpty() && ClosedRoads.touches(found, closed)) tell = R.string.mt3_closed_unavoidable
+                if (skipped != null && stops.firstOrNull() === skipped) { stops.removeAt(0); stopsLeft = stops.toList() }
                 useRoute(found); n.index = 0; index = 0; n.offSaid = false; refresh(fix); save()
             }
         }
@@ -409,7 +428,7 @@ internal object NavSession {
     /** [important] is for what the level "main turns" still says; the levels "vibration only" and "mute" say nothing. */
     private fun say(text: String, important: Boolean) {
         lastSaid = text
-        val effective = if (!MapsStore(app).on(MapsOption.Voice)) maxOf(level, 2) else level
+        val effective = if (!store.on(MapsOption.Voice)) maxOf(level, 2) else level
         if (effective == 0 || (effective == 1 && important)) voiceOrNew().speak(text)
     }
 
@@ -427,12 +446,12 @@ internal object NavSession {
         val r = route ?: return
         val next = NavMath.upcoming(r.steps, index, 0) ?: return
         val text = Speech.instruction(app, toNext, next, cfg.miles)
-        val effective = if (!MapsStore(app).on(MapsOption.Voice)) maxOf(level, 2) else level
+        val effective = if (!store.on(MapsOption.Voice)) maxOf(level, 2) else level
         // Asked for by hand, the voice answers at every level that has a voice.
         if (effective <= 1) voiceOrNew().speak(text)
     }
 
-    fun chooseLevel(value: Int) { level = value; MapsStore(app).navVoice = value }
+    fun chooseLevel(value: Int) { level = value; store.navVoice = value }
 
     // --- the notification text (read by the service) and the file
 
@@ -458,6 +477,7 @@ internal object NavSession {
     private fun simulate() {
         val r = route ?: return
         simMeters = 0.0
+        sim?.cancel() // two starts in a row would run two feeders
         sim = scope.launch {
             while (active) {
                 val (lat, lon, heading) = NavMath.along(r.points, simMeters)

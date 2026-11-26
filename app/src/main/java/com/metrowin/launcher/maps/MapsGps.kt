@@ -70,9 +70,11 @@ internal class FixFilter {
     fun accept(f: Location): Location? {
         if (f.provider != LocationManager.GPS_PROVIDER) return f
         val prev = last
-        if (prev != null && implausible(prev, f)) {
-            if (++rejects <= MAX_REJECTS) return null
-            variance = -1.0
+        if (prev != null) {
+            // A fix too poor for the speed is thrown away and never counted: only jumps are, so a long tunnel of bad fixes does not end with one of 100 m taken as the true place.
+            if (poor(prev, f)) return null
+            if (jump(prev, f) && ++rejects <= MAX_REJECTS) return null
+            if (rejects > MAX_REJECTS || jump(prev, f)) variance = -1.0
         }
         rejects = 0
         last = f
@@ -111,9 +113,14 @@ internal class FixFilter {
         /** The worst accuracy that is believed: the faster the phone goes, the less a wide circle is worth. */
         fun maxAccuracy(speed: Float) = if (speed < 2f) 100f else if (speed < 10f) 60f else 40f
 
-        fun implausible(prev: Location, f: Location): Boolean {
+        fun implausible(prev: Location, f: Location): Boolean = poor(prev, f) || jump(prev, f)
+
+        fun poor(prev: Location, f: Location): Boolean {
             val speed = if (f.hasSpeed()) f.speed else if (prev.hasSpeed()) prev.speed else 0f
-            if (f.hasAccuracy() && f.accuracy > maxAccuracy(speed)) return true
+            return f.hasAccuracy() && f.accuracy > maxAccuracy(speed)
+        }
+
+        fun jump(prev: Location, f: Location): Boolean {
             val dt = ((f.time - prev.time) / 1000.0).coerceAtLeast(0.2)
             return Geo.distance(prev.latitude, prev.longitude, f.latitude, f.longitude) > prev.accuracy + f.accuracy + MAX_SPEED * dt
         }

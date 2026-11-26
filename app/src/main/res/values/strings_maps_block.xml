@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the alarms of Maps. -->
+<resources>
+    <string name="mt5_alarm_no_notif">Alarm set, but notifications are off for this app: it will only vibrate. Turn them on in the settings of the app.</string>
+</resources>

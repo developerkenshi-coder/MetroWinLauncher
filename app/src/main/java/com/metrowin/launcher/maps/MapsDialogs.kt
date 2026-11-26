@@ -271,7 +271,7 @@ internal fun SearchDialog(
 
     Panel(onClose) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            MetroTextField(text, { text = it.take(100); if (found != null) { found = null; failed = false } }, stringResource(R.string.mp_search_hint), Modifier.weight(1f).testTag("maps:search"), onSearch = ::go)
+            MetroTextField(text, { text = it.take(100); job[0]?.cancel(); busy = false; if (found != null) { found = null; failed = false } }, stringResource(R.string.mp_search_hint), Modifier.weight(1f).testTag("maps:search"), onSearch = ::go)
             // The field has its own cross: the microphone takes the place beside it while it is empty.
             if (text.isEmpty() && dictation) GlyphButton("mic", stringResource(R.string.mp2_dictate), "maps:search:mic", onClick = onDictate)
         }
@@ -359,6 +359,8 @@ internal fun OfflineDialog(
 ) {
     var renaming by remember { mutableStateOf<File?>(null) }
     var newName by remember { mutableStateOf("") }
+    // The cross asks first (a map imported is not in any backup): the second touch on the same one deletes.
+    var sure by remember { mutableStateOf<File?>(null) }
     Panel(onClose, stringResource(R.string.mp_offline)) {
         PageNote(stringResource(R.string.mp_offline_hint))
         PageNote(stringResource(R.string.mp_offline_raster))
@@ -371,7 +373,7 @@ internal fun OfflineDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PageChip(stringResource(if (on) R.string.mp_file_in_use else R.string.mp_file_use), on, "maps:file:use") { onSelect(if (on) null else f.name) }
                     PageChip(stringResource(R.string.mp_file_rename), false, "maps:file:rename") { renaming = f; newName = f.nameWithoutExtension }
-                    PageChip("✕", false, "maps:file:delete") { onDelete(f) }
+                    PageChip(if (sure == f) stringResource(R.string.mp2_remove) else "✕", sure == f, "maps:file:delete") { if (sure == f) { sure = null; onDelete(f) } else sure = f }
                 }
             }
         }
@@ -398,6 +400,10 @@ internal fun OfflineDialog(
 internal fun LayersDialog(
     style: MapStyle, hiking: Boolean, mine: Boolean, live: Boolean?, onStyle: (MapStyle) -> Unit, onHiking: (Boolean) -> Unit, onMine: (Boolean) -> Unit, onClose: () -> Unit,
     onLive: (Boolean) -> Unit = {},
+    /** The stops of public transport on the map (null when public transport is off): the same switch as the button beside the map style. */
+    stops: Boolean? = null, onStops: (Boolean) -> Unit = {},
+    /** The card "Stop here" of Explore, shown with public transport on. */
+    sheet: Boolean = true, onSheet: (Boolean) -> Unit = {},
 ) {
     Panel(onClose, stringResource(R.string.mp_layers)) {
         MapStyle.entries.forEach { s -> PageChip(stringResource(s.label), style == s, "maps:style:${s.id}", Modifier.fillMaxWidth()) { onStyle(s) } }
@@ -405,6 +411,8 @@ internal fun LayersDialog(
         MetroToggle(stringResource(R.string.mp4_layer_tracks), mine, onMine)
         if (mine) PageNote(stringResource(R.string.mp4_layer_tracks_note))
         // Public transport on: the vehicles that move (they ask Transitous for the box of the map every minute, so the layer starts off).
+        if (stops != null) MetroToggle(stringResource(R.string.mp14_opt_stops), stops, onStops)
+        if (stops != null) MetroToggle(stringResource(R.string.mp14_opt_sheet), sheet, onSheet)
         if (live != null) {
             MetroToggle(stringResource(R.string.mp11_live_layer), live, onLive)
             if (live) PageNote(stringResource(R.string.mp11_live_note))
@@ -416,7 +424,7 @@ internal fun LayersDialog(
 /** The options that send something out of the phone (to the servers of public transport, of the search, of the heights, or to the voice service): the page marks them with a sign (MG88). */
 internal val MapsOption.sendsData: Boolean
     get() = this in setOf(
-        MapsOption.PublicTransit, MapsOption.TransitLive, MapsOption.NewsNotice, MapsOption.RouteExtras, MapsOption.ModeTimes, MapsOption.Dictation, MapsOption.Reverse, MapsOption.Elevation,
+        MapsOption.PublicTransit, MapsOption.TransitLive, MapsOption.TransitStops, MapsOption.NewsNotice, MapsOption.RouteExtras, MapsOption.ModeTimes, MapsOption.Dictation, MapsOption.Reverse, MapsOption.Elevation,
     )
 
 /** The sign a group is known by (MG87): a [Glyph] kind. */
@@ -456,6 +464,7 @@ internal fun OptionsDialog(
     onChips: () -> Unit = {}, onCity: () -> Unit = {}, onData: () -> Unit = {}, onHealth: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var tick by remember { mutableStateOf(0) }
     var query by remember { mutableStateOf("") }
     val needle = query.trim()
@@ -479,7 +488,16 @@ internal fun OptionsDialog(
             }
             shown.forEach { o ->
                 val checked = remember(tick) { store.on(o) }
-                OptionSwitch(labels.getValue(o), checked, o.sendsData, needle) { if (!store.set(o, it)) MetroToast.show(context, R.string.mp13_enc_failed) else if (o == MapsOption.RequestLog) MapsHealth.keepOnPhone(it); tick++; onChanged() }
+                OptionSwitch(labels.getValue(o), checked, o.sendsData, needle) { v ->
+                    // The encryption seals or opens every track and trip file (the Keystore, up to 30 MB each): off the main thread.
+                    if (o == MapsOption.EncryptSpecial) scope.launch {
+                        if (!withContext(Dispatchers.IO) { store.set(o, v) }) MetroToast.show(context, R.string.mp13_enc_failed)
+                        tick++; onChanged()
+                    } else {
+                        if (!store.set(o, v)) MetroToast.show(context, R.string.mp13_enc_failed) else if (o == MapsOption.RequestLog) MapsHealth.keepOnPhone(v)
+                        tick++; onChanged()
+                    }
+                }
             }
             if (needle.isEmpty()) when (g) {
                 MapsGroup.Look -> Wide(stringResource(R.string.mp9_chips_title), tag = "maps:opt:chips") { onChips() }

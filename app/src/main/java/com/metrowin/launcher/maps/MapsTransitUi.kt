@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -159,24 +160,24 @@ internal class TransitSession(private val store: MapsStore) {
     /** The reminder "leave in 5 minutes" for the trip, set or taken back. The text to tell the user. */
     fun toggleRemind(context: Context, t: TItin): Int {
         val key = t.start.toString()
-        if (key in alerts) { TransitAlarm.cancel(context, key); alerts = alerts - key; return R.string.mp5_alarm_off }
+        if (key in alerts || TransitAlarm.isSet(context, key)) { TransitAlarm.cancel(context, key); alerts = alerts - key; return R.string.mp5_alarm_off }
         val first = t.legs.firstOrNull { it.onLine }
         val text = context.getString(R.string.mp5_n_leave, first?.line.orEmpty(), clock(context, first?.start ?: t.start, first?.from?.tz ?: ""), first?.from?.name.orEmpty())
         if (!TransitAlarm.set(context, key, t.start - 5 * 60_000L, context.getString(R.string.mp5_n_leave_title), text)) return R.string.mp5_too_late
         alerts = alerts + key
-        return if (TransitAlarm.exact(context)) R.string.mp5_alarm_on else R.string.mt4_alarm_inexact
+        return TransitAlarm.said(context)
     }
 
     /** The alerts of a stretch on a line: one at the stop before the one you get off at (the vehicle is there), one at the stop itself. */
     fun toggleAlert(context: Context, leg: TLeg): Int {
         val key = alertKey(leg)
-        if (key in alerts) { TransitAlarm.cancel(context, key); TransitAlarm.cancel(context, key + "e"); alerts = alerts - key; return R.string.mp5_alarm_off }
+        if (key in alerts || TransitAlarm.isSet(context, key) || TransitAlarm.isSet(context, key + "e")) { TransitAlarm.cancel(context, key); TransitAlarm.cancel(context, key + "e"); alerts = alerts - key; return R.string.mp5_alarm_off }
         val before = leg.via.lastOrNull()
         val first = before != null && TransitAlarm.set(context, key, before.at, context.getString(R.string.mp5_n_next_title, leg.line), context.getString(R.string.mp5_n_next, leg.to.name))
         val last = TransitAlarm.set(context, key + "e", leg.end, context.getString(R.string.mp5_n_arrive_title, leg.line), context.getString(R.string.mp5_n_arrive, leg.to.name))
         if (!first && !last) return R.string.mp5_too_late
         alerts = alerts + key
-        return if (TransitAlarm.exact(context)) R.string.mp5_alarm_on else R.string.mt4_alarm_inexact
+        return TransitAlarm.said(context)
     }
 
     suspend fun openBoard(context: Context, servers: MapsServers, stop: TStop) {
@@ -255,7 +256,7 @@ internal fun LiveMark(real: Boolean, modifier: Modifier = Modifier) {
 @Composable
 internal fun LineBox(text: String, color: Color, modifier: Modifier = Modifier) {
     Box(modifier.heightIn(min = 28.dp).background(color).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-        MetroText(text, size = 14.sp, color = Color.White, maxLines = 1, weight = androidx.compose.ui.text.font.FontWeight.Normal)
+        MetroText(text, size = 14.sp, color = Color(onAccentInt(color.toArgb())), maxLines = 1, weight = androidx.compose.ui.text.font.FontWeight.Normal)
     }
 }
 

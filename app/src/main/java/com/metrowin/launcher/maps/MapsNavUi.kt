@@ -192,7 +192,8 @@ internal fun NavSpeed(kmh: Int, limit: Int, miles: Boolean, over: Boolean, modif
                 drawCircle(Color.White)
                 drawCircle(Color(MapsStyle.Red), size.minDimension / 2 - 3.dp.toPx(), style = Stroke(6.dp.toPx()))
             }
-            MetroText(limit.toString(), size = MapsStyle.T20.sp, color = Color.Black, maxLines = 1, weight = FontWeight.SemiBold)
+            // The limit is kept in km/h: beside a speed in miles it is shown in miles too.
+            MetroText((if (miles) Math.round(limit / 1.609344f) else limit).toString(), size = MapsStyle.T20.sp, color = Color.Black, maxLines = 1, weight = FontWeight.SemiBold)
         }
     }
 }

@@ -42,7 +42,8 @@ internal object Names {
 }
 
 object MapsFiles {
-    private fun esc(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+    // The control characters (but tab and the line ends) are not allowed in XML 1.0: a file with one is not read by other apps.
+    private fun esc(text: String) = text.filter { it >= ' ' || it == '\t' || it == '\n' || it == '\r' }.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
     private fun num(v: Double) = String.format(Locale.ROOT, "%.6f", v)
 
     fun exportPlaces(format: PlaceFormat, places: List<Place>): String = when (format) {
@@ -86,13 +87,17 @@ object MapsFiles {
     private fun geoJson(text: String): List<Place> {
         val root = JSONObject(text)
         val features = if (root.optString("type") == "FeatureCollection") root.getJSONArray("features") else JSONArray().put(root)
+        // One feature that does not read (short coordinates) is skipped, not the whole file; a JSON null is no text (optString would give "null").
+        fun text(p: JSONObject?, key: String) = if (p == null || p.isNull(key)) "" else p.optString(key)
         return (0 until features.length()).mapNotNull { i ->
-            val f = features.getJSONObject(i)
-            val g = f.optJSONObject("geometry") ?: return@mapNotNull null
-            if (g.optString("type") != "Point") return@mapNotNull null
-            val c = g.getJSONArray("coordinates")
-            val p = f.optJSONObject("properties")
-            Place(p?.optString("name").orEmpty().ifBlank { "·" }.take(80), c.getDouble(1), c.getDouble(0), note = p?.optString("description").orEmpty().take(300))
+            runCatching {
+                val f = features.getJSONObject(i)
+                val g = f.optJSONObject("geometry") ?: return@runCatching null
+                if (g.optString("type") != "Point") return@runCatching null
+                val c = g.getJSONArray("coordinates")
+                val p = f.optJSONObject("properties")
+                Place(text(p, "name").ifBlank { "·" }.take(80), c.getDouble(1), c.getDouble(0), note = text(p, "description").take(300))
+            }.getOrNull()
         }
     }
 
@@ -174,7 +179,9 @@ object MapsFiles {
     fun linePoints(input: java.io.InputStream, strict: Boolean = true): List<Pair<Double, Double>> = read(strict) { setInput(BoundedStream(input), null) }
 
     /** A GPX on the phone, read from the disk a piece at a time. */
-    fun linePoints(file: java.io.File): List<Pair<Double, Double>> = file.inputStream().buffered().use { linePoints(it, strict = false) }
+    fun linePoints(file: java.io.File): List<Pair<Double, Double>> =
+        // A sealed recording (the option of the encryption) is opened first: read as text it would be a line of nothing.
+        if (SealedFiles.isSealed(file)) SealedFiles.read(file)?.let { linePoints(it) }.orEmpty() else file.inputStream().buffered().use { linePoints(it, strict = false) }
 
     private fun read(strict: Boolean, open: org.xmlpull.v1.XmlPullParser.() -> Unit): List<Pair<Double, Double>> {
         val track = ArrayList<Pair<Double, Double>>()

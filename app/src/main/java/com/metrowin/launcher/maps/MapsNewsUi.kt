@@ -92,9 +92,14 @@ internal class NewsSession(private val store: MapsStore) {
         val held = digest
         if (state == 1 || (held != null && System.currentTimeMillis() - held.at < News.FRESH_MS)) return
         state = 1
-        val r = netIo { NewsLoader.load(context, store, servers, c) }
-        r.digest?.let { d -> digest = d; store.markNewsSeen(d.items.map { it.key }) }
-        state = when { r.digest != null -> 2; r.capped -> 4; else -> 3 }
+        try {
+            val r = netIo { NewsLoader.load(context, store, servers, c) }
+            r.digest?.let { d -> digest = d; store.markNewsSeen(d.items.map { it.key }) }
+            state = when { r.digest != null -> 2; r.capped -> 4; else -> 3 }
+        } finally {
+            // Leaving the page cancels the load: "loading" must not stay, or the next visit shows the skeleton for ever.
+            if (state == 1) state = 0
+        }
     }
 }
 

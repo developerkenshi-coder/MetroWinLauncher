@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the alarms of Maps. -->
+<resources>
+    <string name="mt5_alarm_no_notif">Alarme réglée, mais les notifications de cette appli sont désactivées : le téléphone ne fera que vibrer. Active-les dans les réglages de l\'appli.</string>
+</resources>

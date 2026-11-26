@@ -130,11 +130,14 @@ internal class Gestures(private val onTwoTap: () -> Unit, private val onDrag: ()
     private var x = 0f
     private var y = 0f
 
+    // The slop of the phone (in dp), not a number of pixels: 24 px is a finger of 8 dp on a dense screen and a whole 24 dp on a thin one.
+    private fun slop(map: MapView) = android.view.ViewConfiguration.get(map.context).scaledTouchSlop
+
     override fun onTouchEvent(e: MotionEvent, map: MapView): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { two = false; moved = false; x = e.x; y = e.y }
             MotionEvent.ACTION_POINTER_DOWN -> if (e.pointerCount == 2) { two = true; pinching = true; downAt = e.eventTime; moved = false }
-            MotionEvent.ACTION_MOVE -> if (abs(e.x - x) > 24 || abs(e.y - y) > 24) { moved = true; if (e.pointerCount == 1) onDrag() }
+            MotionEvent.ACTION_MOVE -> if (abs(e.x - x) > slop(map) || abs(e.y - y) > slop(map)) { moved = true; if (e.pointerCount == 1) onDrag() }
             MotionEvent.ACTION_POINTER_UP -> { if (two && !moved && e.eventTime - downAt < 250) onTwoTap(); two = false }
             // A turn that ends within a few degrees of north goes to north (not while the map turns with the drive).
             MotionEvent.ACTION_UP -> { pinching = false; if (snap()) map.mapOrientation = snapNorth(map.mapOrientation) }

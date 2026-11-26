@@ -29,6 +29,8 @@ object Tracks {
     @Volatile var recording = false
     @Volatile var paused = false
     @Volatile var meters = 0.0
+    /** The file being recorded now, or null; the lists and the sealing leave it alone (it is not the first of the list when an imported track has a later name). */
+    @Volatile var currentFile: File? = null
 
     const val START = "start"
     const val PAUSE = "pause"
@@ -50,10 +52,14 @@ object Tracks {
      * False when Android would not start the service (MT64): the permission is only "while in use" and the app is not on screen, or the permission is gone. The recording and the
      * drive start from the screen, where "only while using the app" is enough for a foreground service of the location kind; no permission for the background is asked.
      */
-    fun command(context: Context, action: String): Boolean = runCatching {
-        val intent = Intent(context, TrackService::class.java).setAction(action)
-        if (action == START || action == NAV) ContextCompat.startForegroundService(context, intent) else if (recording) context.startService(intent)
-    }.isSuccess
+    fun command(context: Context, action: String): Boolean {
+        // Without the permission the service could not call startForeground, and Android stops the app when a service started as a foreground one does not: it is not started at all.
+        if ((action == START && !Gps.precise(context)) || (action == NAV && !hasLocationPermission(context))) return false
+        return runCatching {
+            val intent = Intent(context, TrackService::class.java).setAction(action)
+            if (action == START || action == NAV) ContextCompat.startForegroundService(context, intent) else if (recording) context.startService(intent)
+        }.isSuccess
+    }
 
     internal fun header(name: String) =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"MetroWinLauncher\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<trk><name>$name</name><trkseg>\n"
@@ -70,6 +76,7 @@ class TrackService : Service(), LocationListener {
     private var out: BufferedWriter? = null
     private var current: File? = null
     private var last: Location? = null
+    private var written = 0
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -98,6 +105,8 @@ class TrackService : Service(), LocationListener {
         val name = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         val file = File(Tracks.dir(this).also { it.mkdirs() }, "$name.gpx")
         current = file
+        written = 0
+        Tracks.currentFile = file
         out = file.bufferedWriter().also { it.write(Tracks.header(name)); it.flush() }
         Tracks.recording = true
         Tracks.paused = false
@@ -121,16 +130,20 @@ class TrackService : Service(), LocationListener {
         if (Tracks.paused || location.hasAccuracy() && location.accuracy > 60f) return
         last?.let { Tracks.meters += it.distanceTo(location) }
         last = location
-        out?.let { it.write(MapsFiles.trackPoint(location.latitude, location.longitude, location.time, Gps.altitude(location))); it.flush() }
+        out?.let { it.write(MapsFiles.trackPoint(location.latitude, location.longitude, location.time, Gps.altitude(location))); it.flush(); written++ }
     }
 
     private fun finish() {
         runCatching { getSystemService(LocationManager::class.java).removeUpdates(this) }
         out?.let { runCatching { it.write(Tracks.footer()); it.close() } }
         out = null
+        // Fewer than two points is no track (the saving of a drawn track refuses it too): the file is not left in the list.
+        if (written < 2) current?.delete()
         // Sealed once it is whole: a file that is still written to is never swapped under the writer.
-        current?.takeIf { SealedFiles.wanted(this) }?.let { SealedFiles.change(listOf(it), true) }
+        // The Keystore and the whole file are slow (up to 30 MB): not on the main thread.
+        else current?.takeIf { SealedFiles.wanted(this) }?.let { f -> Thread { SealedFiles.change(listOf(f), true) }.start() }
         current = null
+        Tracks.currentFile = null
         Tracks.recording = false
         Tracks.paused = false
         if (NavSession.active) show() else stopForeground()

@@ -24,6 +24,13 @@ internal class Nav {
 internal object NavMath {
     private const val EARTH = 6_371_000.0
 
+    /**
+     * The drive is over: the last step is reached or the end is within [radius], but only once half of the route is behind (or the route is short): a loop, where the end is
+     * the start, would otherwise arrive at the first fix.
+     */
+    fun arrived(total: Double, remaining: Double, atLastStep: Boolean, distToEnd: Double, radius: Double): Boolean =
+        (remaining <= total * 0.5 || total < 4 * radius) && (atLastStep || distToEnd < radius)
+
     /** A point of the route that the position was put on, the segment it is in, how far along the route that is, and how far the position was from it. */
     class Snap(val lat: Double, val lon: Double, val index: Int, val along: Double, val distance: Double)
 

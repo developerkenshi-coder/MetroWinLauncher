@@ -208,7 +208,8 @@ object Geo {
         decodePlusCode(t)?.let { return it }
         if (refLat != null && refLon != null) recoverPlusCode(t, refLat, refLon)?.let { return it }
         LETTER_FIRST.matchEntire(t)?.let { m -> return parse(m.groupValues[2] + m.groupValues[1] + " " + m.groupValues[4] + m.groupValues[3]) }
-        val hemi = HEMI.findAll(t).toList()
+        // The pattern backtracks on long runs of digits (a text shared from another app can be 2000 characters): a pair of coordinates is never this long.
+        val hemi = if (t.length <= 64) HEMI.findAll(t).toList() else emptyList()
         if (hemi.size == 2) {
             fun value(m: MatchResult) = m.groupValues[1].toDouble() + (m.groupValues[2].toDoubleOrNull() ?: 0.0) / 60 + (m.groupValues[3].toDoubleOrNull() ?: 0.0) / 3600
             val letters = hemi.map { it.groupValues[4].uppercase(Locale.ROOT) }

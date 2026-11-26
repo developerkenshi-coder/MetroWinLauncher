@@ -176,6 +176,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     var dialog by remember { mutableStateOf<MapsDialog?>(if (store.seen("guide") || intro) null else MapsDialog.Guide) }
     var page by model.page
     var more by remember { mutableStateOf(false) }
+    var routesOpen by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<Pick?>(null) }
     var searchFor by remember { mutableStateOf("") }
     var style by remember { mutableStateOf(MapStyle.of(store.style)) }
@@ -190,6 +191,10 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     val news = remember { NewsSession(store) }
     val live = remember { LiveState() }
     val vehicleLayer = remember { VehicleLayer(density) }
+    val stopsState = remember { StopsState() }
+    val stopLayer = remember { StopLayer(density) { stop -> scope.launch { tr.openBoard(context, servers, TStop(stop.name, stop.id, stop.lat, stop.lon, 0L, 0L)) } } }
+    var askStops by remember { mutableStateOf(false) }
+    var hereLevel by remember { mutableIntStateOf(0) }
     val jr = remember { JourneyState(store, context) }
     var fix by remember { mutableStateOf<Location?>(null) }
     var follow by remember { mutableIntStateOf(0) }
@@ -250,7 +255,9 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     var gpsNote by remember { mutableStateOf(GpsNote.None) }
     val reduced = LocalReduceMotion.current
     val dotLayer = remember { LocationDot(accent, density, !reduced) }
-    val look = MapsLook(on(MapsOption.Contrast), on(MapsOption.Compact), on(MapsOption.BigButtons))
+    // One object while the three switches do not change: a new one each time would redraw everything that reads it.
+    val lookContrast = on(MapsOption.Contrast); val lookCompact = on(MapsOption.Compact); val lookBig = on(MapsOption.BigButtons)
+    val look = remember(lookContrast, lookCompact, lookBig) { MapsLook(lookContrast, lookCompact, lookBig) }
     val leftHand = on(MapsOption.LeftHand)
     val oneHand = on(MapsOption.OneHand)
     val config = LocalConfiguration.current
@@ -273,6 +280,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     val gestures = remember { Gestures({ map.controller.zoomOut() }, { if (follow > 0) follow = 0; if (store.on(MapsOption.SearchShrink)) { lastDrag[0] = System.currentTimeMillis(); searchShrunk = true } }, { follow != 2 }) }
     val compassProvider = remember { InternalCompassOrientationProvider(context) }
     var located by remember { mutableStateOf(hasLocationPermission(context)) }
+    val firstFixWaiting = remember { booleanArrayOf(false) }
 
     // The last position known: the dot's (or, in a drive, the drive's, whose GPS the dot rests for).
     fun here(): Place? = (me.myLocation?.let { it.latitude to it.longitude } ?: fix?.let { it.latitude to it.longitude })?.let { Place("", it.first, it.second) }
@@ -282,7 +290,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         me.enableMyLocation()
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted.values.any { it }) listenToLocation()
+        // A refusal is told (and after "don't ask again" the dialog never shows, so this is the only word the user gets).
+        if (granted.values.any { it }) listenToLocation() else MetroToast.show(context, R.string.mt3_need_precise)
     }
     fun ask() = permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
 
@@ -360,7 +369,9 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         on(MapsOption.Fallback), on(MapsOption.TilesNet), on(MapsOption.WifiOnly),
     )
     val tint = on(MapsOption.AccentTint)
-    val hikingLayer = remember(choice.net, choice.wifiOnly) { MapsTiles.hikingOverlay(context, choice) }
+    // The layer of the walking trails is only made (a provider, threads, a SQLite file) while it is on, and let go of when it is not or when the network rules change.
+    val hikingLayer: Overlay = remember(hiking, choice.net, choice.wifiOnly) { if (hiking) MapsTiles.hikingOverlay(context, choice) else object : Overlay() {} }
+    DisposableEffect(hikingLayer) { onDispose { (hikingLayer as? org.osmdroid.views.overlay.TilesOverlay)?.onDetach(map) } }
     LaunchedEffect(choice.style, choice.custom, choice.file, choice.fallback, choice.net, choice.wifiOnly, tint, accent, colors.background, look.contrast, reduced) {
         val source = MapsTiles.sourceOf(choice)
         map.setTileProvider(MapsTiles.provider(context, choice, source))
@@ -511,13 +522,26 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
             return
         }
         if (end == null) return
-        scope.launch {
+        // One search at a time: a newer one calls the older off, so the older answer cannot land over the newer.
+        netJob[0]?.cancel()
+        netJob[0] = scope.launch {
             val error = tr.search(context, servers, start, end, tuning.walkKmh, cursor)
             if (error != null) return@launch toast(error)
             routes = emptyList(); selected = null; dialog = null; page = null; follow = 0
             jr.carLeg = null
             tr.shown?.let { t -> fit(t.legs.flatMap { it.points }) }
         }
+    }
+
+    // A company chosen in the sheet of the trips: the same search again, asking for more trips.
+    tr.research = {
+        val a = tr.from
+        val b = tr.to
+        if (a != null && b != null) { netJob[0]?.cancel(); netJob[0] = scope.launch {
+            val error = tr.search(context, servers, a, b, tuning.walkKmh)
+            if (error != null) return@launch toast(error)
+            tr.shown?.let { t -> fit(t.legs.flatMap { it.points }) }
+        } }
     }
 
     /** One touch home (#16): the route from here to Home the way last used for it, or the trips from here when the way is public transport (the first one is the next vehicle). */
@@ -627,7 +651,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     LaunchedEffect(overlayState) {
         val env = OverlayEnv(map, context, density, overlayState, map.zoomLevelDouble, !reduced)
         val all = ArrayList<Overlay>(LayerGroups.assemble(layers, overlayState, env, overlayActions))
-        all += listOf(vehicleLayer, circle, dotLayer, scale)
+        stopLayer.accent = accent
+        all += listOf(stopLayer, vehicleLayer, circle, dotLayer, scale)
         map.overlays.clear()
         map.overlays.addAll(all)
         map.invalidate()
@@ -689,10 +714,26 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     // The moving vehicles (public transport and the layer on): only with the map itself in front.
     val liveOn = on(MapsOption.PublicTransit) && on(MapsOption.TransitLive)
     LiveVehicles(map, vehicleLayer, live, liveOn && page == null, servers, store)
+    val stopsOn = on(MapsOption.PublicTransit) && on(MapsOption.TransitStops)
+    ShownStops(map, stopLayer, stopsState, stopsOn && page == null, servers)
+    // The button of the stops: one touch shows or hides them (the first touch asks for public transport, as every other entry does); the other looks for the stops near you.
+    fun toggleStops() {
+        if (!on(MapsOption.PublicTransit)) { askStops = true; tr.ask = true; return }
+        store.set(MapsOption.TransitStops, !on(MapsOption.TransitStops)); options++
+        if (on(MapsOption.TransitStops) && map.zoomLevelDouble < Stops.MIN_ZOOM) toast(R.string.mp14_stops_zoom)
+    }
+    fun searchStops() {
+        if (!on(MapsOption.PublicTransit)) { tr.ask = true; return }
+        val c = map.mapCenter
+        val at = herePlace()
+        scope.launch { tr.openNear(context, servers, at?.lat ?: c.latitude, at?.lon ?: c.longitude, 600) }
+    }
 
     // The time of the trip for each way, only when the switch is on (three routes are asked for): a moment after the plan stops changing.
-    LaunchedEffect(plan, page, options, servers, tuning) {
-        if (!on(MapsOption.ModeTimes) || page != MapsPage.Go || plan.stops.isEmpty()) { times = emptyMap(); return@LaunchedEffect }
+    // Keyed on the switch itself, not on the counter of the options: that one moves at every resume and would ask the public server three times each time.
+    val modeTimesOn = remember(options) { on(MapsOption.ModeTimes) }
+    LaunchedEffect(plan, page, modeTimesOn, servers, tuning) {
+        if (!modeTimesOn || page != MapsPage.Go || plan.stops.isEmpty()) { times = emptyMap(); return@LaunchedEffect }
         val start = plan.start ?: here() ?: return@LaunchedEffect
         delay(700)
         val stops = listOf(start) + plan.stops
@@ -703,8 +744,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     // The real time to Home and Work on the tiles of Saved (MG52): one request for each, once when the page opens, kept ten minutes; with the switch off the estimate stays.
     val wayTimes = remember { WayTimes() }
     var homeWork by remember { mutableStateOf(emptyMap<String, Double>()) }
-    LaunchedEffect(page, home, work, travel, tuning, servers) {
-        if (!on(MapsOption.ModeTimes) || page != MapsPage.Saved) { homeWork = emptyMap(); return@LaunchedEffect }
+    LaunchedEffect(page, home, work, travel, tuning, servers, modeTimesOn) {
+        if (!modeTimesOn || page != MapsPage.Saved) { homeWork = emptyMap(); return@LaunchedEffect }
         homeWork = emptyMap()
         val start = here() ?: return@LaunchedEffect
         for ((kind, place) in listOf("home" to home, "work" to work)) {
@@ -745,7 +786,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     /** The place of public transport in a selector: it is chosen when the switch is on, otherwise the switch is offered. */
     fun transitTouched() { if (on(MapsOption.PublicTransit)) tr.select(true) else tr.ask = true }
 
-    fun clearRoute() { NavSession.stop(); tr.clear(); jr.reset(); routes = emptyList(); plan = Plan(); heights = null; follow = 0; map.mapOrientation = 0f }
+    fun clearRoute() { netJob[0]?.cancel(); tapJob[0]?.cancel(); overviewJob[0]?.cancel(); NavSession.stop(); tr.clear(); jr.reset(); routes = emptyList(); plan = Plan(); heights = null; follow = 0; map.mapOrientation = 0f }
 
     fun navConfig() = NavConfig(servers, tuning, routeFlags, miles)
 
@@ -855,7 +896,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         val p = here()
         if (p != null) { if (follow == 1) goTo(p, lift = false) } else {
             toast(R.string.mp_no_location)
-            me.runOnFirstFix { map.post { here()?.let { goTo(it, lift = false) } } }
+            // Once, and only if the user still wants to follow when the first fix comes.
+            if (!firstFixWaiting[0]) { firstFixWaiting[0] = true; me.runOnFirstFix { map.post { firstFixWaiting[0] = false; if (follow != 0) here()?.let { goTo(it, lift = false) } } } }
         }
     }
 
@@ -996,7 +1038,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     /** The name of the route kept and shared: "Home → Work" (the position of the phone when there is no start), or the length when there is no end. */
     fun routeName(): String {
         fun label(p: Place?) = p?.let { if (home?.same(it) == true) context.getString(R.string.mp_home) else if (work?.same(it) == true) context.getString(R.string.mp_work) else it.name }?.ifBlank { null }
-        return Trip.autoName(label(plan.start) ?: context.getString(R.string.mp_my_position), label(plan.stops.lastOrNull()), distanceText(routes[routeIndex].meters, miles = miles))
+        return Trip.autoName(label(plan.start) ?: context.getString(R.string.mp_my_position), label(plan.stops.lastOrNull()), distanceText(routes[routeIndex.coerceIn(0, routes.lastIndex)].meters, miles = miles))
     }
 
     /** The route, the plan, the note and the part of the map in view kept as a trip (#20). */
@@ -1110,15 +1152,18 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     fun closeGuide() { dialog = null; store.setSeen("guide"); if (!store.seen("hint")) { store.setSeen("hint"); hint = true } }
 
     // The sheet, the page and the menu close one after the other with Back; the page itself is closed by the turnstile.
-    BackHandler(enabled = page == null && (routes.isNotEmpty() || selected != null || results.isNotEmpty() || navOn || mapPick != null)) {
+    // During a drive Back never ends it (the route would be lost): with nothing left to close it leaves the app open in the background; "end" of the drive stops it.
+    BackHandler(enabled = page == null && ((!navOn && (routes.isNotEmpty() || tr.plan != null)) || selected != null || results.isNotEmpty() || mapPick != null || tapped != null)) {
         when {
             mapPick != null -> { mapPick = null; page = MapsPage.Go }
+            tapped != null -> tapped = null
             selected != null -> selected = null
             results.isNotEmpty() -> results = emptyList()
-            navOn -> NavSession.stop()
             else -> clearRoute()
         }
     }
+    // The menu "More" is closed first (it lies over everything else).
+    BackHandler(enabled = more) { more = false }
 
     // The position the lists and the sheets use is rounded (about 55 m): they are drawn again when it changes by that much, not at each reading.
     val coarse by remember { derivedStateOf { here()?.let { Math.round(it.lat * 2000) to Math.round(it.lon * 2000) } } }
@@ -1189,13 +1234,14 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                     onClear = { selected = null; results = emptyList(); if (routes.isNotEmpty()) clearRoute() },
                                     onDictate = ::dictate,
                                     onDirections = ::openGo,
-                                    onLayers = { dialog = MapsDialog.Layers }, onChips = { dialog = MapsDialog.Chips }, style = style, shrunk = searchShrunk,
+                                    onLayers = { dialog = MapsDialog.Layers }, stopsOn = stopsOn, onStops = ::toggleStops, onStopSearch = ::searchStops, onChips = { dialog = MapsDialog.Chips }, style = style, shrunk = searchShrunk,
                                 )
                                 if (gpsNote != GpsNote.None && follow > 0) GpsBanner(gpsNote, onApprox = ::ask)
                                 if (!online && choice.net) NoNetBanner { files = mapFiles(context); cacheBytes = MapsTiles.cacheBytes(); dialog = MapsDialog.Offline }
                                 if (areaMoved && results.isNotEmpty() && area != null && !busy) AreaButton(onClick = { searchArea() })
                                 tapped?.let { t -> TapCard(t, onOpen = { goTo(t); selected = t }, onClose = { tapped = null }) }
                                 if (liveOn) LiveBadge(live, onSources = { openUrl(context, Transit.SOURCES) })
+                                if (stopsOn && stopsState.status.intValue != 0 && routes.isEmpty() && tr.plan == null && selected == null) MetroText(stringResource(if (stopsState.status.intValue == 1) R.string.mp14_stops_zoom else R.string.mp14_stops_failed), size = 15.sp, maxLines = 2, modifier = Modifier.padding(horizontal = 8.dp).onMap().padding(10.dp).testTag("maps:stops:note"))
                             }
                             val bar = dataText
                             if (bar != null && on(MapsOption.DataBar) && (follow > 0 || navOn)) {
@@ -1210,7 +1256,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                             routes.isNotEmpty() && !navOn -> 2
                             tr.plan != null && !navOn -> 4
                             results.isNotEmpty() -> 3
-                            on(MapsOption.PublicTransit) && !navOn -> 5
+                            on(MapsOption.PublicTransit) && on(MapsOption.TransitSheet) && !navOn -> 5
                             else -> 0
                         }
                         // The buttons and the credit rise with the sheet; with the sheet nearly full they would be out of the screen.
@@ -1269,10 +1315,11 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                         }
                         if (mapPick != null) MapPick(stringResource(R.string.mp3_pick_hint), onSet = { setPicked() }, onCancel = { mapPick = null; page = MapsPage.Go })
                         if (sheetKind != 0 && mapPick == null) MapSheet(
-                            level = sheetLevel, onLevel = { sheetLevel = it; store.sheetLevel = it }, onHeight = { sheetPx = it }, side = side, atEnd = leftHand,
+                            // The sheet that is always there with public transport on (the stop here) stays a strip under the map; the level the user keeps is for the sheets of a place, a route, a list.
+                            level = if (sheetKind == 5) hereLevel else sheetLevel, onLevel = { if (sheetKind == 5) hereLevel = it else { sheetLevel = it; store.sheetLevel = it } }, onHeight = { sheetPx = it }, side = side, atEnd = leftHand,
                             stickyTitle = if (sheetKind == 1) selected?.name else null,
                             // A route is not closed by pulling the sheet down: it has its own cross.
-                            onDismiss = when (sheetKind) { 1 -> ({ selected = null }); 3 -> ({ results = emptyList() }); else -> null },
+                            onDismiss = when (sheetKind) { 1 -> ({ selected = null }); 3 -> ({ results = emptyList() }); 5 -> ({ store.set(MapsOption.TransitSheet, false); options++ }); else -> null },
                         ) {
                             when (sheetKind) {
                                 1 -> selected?.let { place ->
@@ -1321,18 +1368,18 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                         onNavigate = { startNav() },
                                         onSimulate = { startNav(simulate = true) },
                                         onSave = {
-                                            val route = routes[routeIndex]
+                                            val route = routes[routeIndex.coerceIn(0, routes.lastIndex)]
                                             saved = (listOf(SavedRoute(routeName(), travel, route, System.currentTimeMillis())) + saved).take(20)
                                             store.setSavedRoutes(saved)
                                             toast(R.string.mp_route_saved)
                                         },
                                         onShareLink = {
-                                            val route = routes[routeIndex]
+                                            val route = routes[routeIndex.coerceIn(0, routes.lastIndex)]
                                             share(Geo.routeLink(travel, (listOf(plan.start?.let { it.lat to it.lon } ?: route.points.first()) + plan.stops.map { it.lat to it.lon }).ifEmpty { listOf(route.points.first(), route.points.last()) }))
                                         },
-                                        onExport = { export("route.gpx", MapsFiles.routeGpx(routeName(), routes[routeIndex].points, routeStops(routes[routeIndex]))) },
+                                        onExport = { export("route.gpx", MapsFiles.routeGpx(routeName(), routes[routeIndex.coerceIn(0, routes.lastIndex)].points, routeStops(routes[routeIndex.coerceIn(0, routes.lastIndex)]))) },
                                         onOpenInApp = {
-                                            val uri = sharedFile("route.gpx", MapsFiles.routeGpx(routeName(), routes[routeIndex].points, routeStops(routes[routeIndex])))
+                                            val uri = sharedFile("route.gpx", MapsFiles.routeGpx(routeName(), routes[routeIndex.coerceIn(0, routes.lastIndex)].points, routeStops(routes[routeIndex.coerceIn(0, routes.lastIndex)])))
                                             runCatching {
                                                 context.startActivity(
                                                     Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/gpx+xml").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -1341,19 +1388,22 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                         },
                                         onElevation = {
                                             val at = routeIndex
-                                            scope.launch {
-                                                val points = routes[at].points
-                                                val h = netIo { MapsNet.elevations(Geo.resample(points, 60)) }
-                                                if (h == null) toast(R.string.mp_elevation_failed) else { heights = h; climbs = climbs + (at to Geo.climb(h)) }
+                                            val route = routes.getOrNull(at)
+                                            if (route != null) scope.launch {
+                                                val h = netIo { MapsNet.elevations(Geo.resample(route.points, 60)) }
+                                                // The answer is for the route that was asked about: not for another one chosen, or none left, meanwhile.
+                                                if (h == null) toast(R.string.mp_elevation_failed)
+                                                else if (routes.getOrNull(at) === route) { if (routeIndex == at) heights = h; climbs = climbs + (at to Geo.climb(h)) }
                                             }
                                         },
                                         onClear = { clearRoute() },
-                                        onShareImage = { val r = routes[routeIndex]; shareImage(routeName(), routeSummary(r), routeName() + "\n" + routeSummary(r)) },
+                                        onShareImage = { routes.getOrNull(routeIndex)?.let { r -> shareImage(routeName(), routeSummary(r), routeName() + "\n" + routeSummary(r)) } },
                                         onPrint = {
-                                            val r = routes[routeIndex]
-                                            if (!printItinerary(context, routeName(), Trip.itineraryHtml(routeName(), routeSummary(r), routeLines(r)))) toast(R.string.mp_no_app)
+                                            routes.getOrNull(routeIndex)?.let { r ->
+                                                if (!printItinerary(context, routeName(), Trip.itineraryHtml(routeName(), routeSummary(r), routeLines(r)))) toast(R.string.mp_no_app)
+                                            }
                                         },
-                                        onCopyText = { val r = routes[routeIndex]; copy(Trip.itineraryText(routeName(), routeSummary(r), routeLines(r))) },
+                                        onCopyText = { routes.getOrNull(routeIndex)?.let { r -> copy(Trip.itineraryText(routeName(), routeSummary(r), routeLines(r))) } },
                                         onStep = { showStep(it) },
                                         onProbe = { f -> routes.getOrNull(routeIndex)?.let { focus = Trip.pointAt(it.points, f) } },
                                         onAnimate = { animating = !animating },
@@ -1403,6 +1453,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                         else scope.launch { tr.more.loadHere(context, servers, at.lat, at.lon) }
                                     },
                                     onStop = { stop -> scope.launch { tr.openBoard(context, servers, stop) } },
+                                    onClose = { store.set(MapsOption.TransitSheet, false); options++ },
                                 )
                                 3 -> ResultsSheetContent(results, position?.let { it.lat to it.lon }, miles, sheetLevel, onLevel = { sheetLevel = it; store.sheetLevel = it }, onPick = { goTo(it); selected = it }, onClose = { results = emptyList() })
                             }
@@ -1467,7 +1518,10 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                 current, { page = it }, bottom = if (goState.plan.stops.isNotEmpty()) ({ GoRouteButton(goState, goActions) }) else null,
                                 go = {
                                 GoContent(goState, goActions)
-                                RoutesContent(
+                                // The routes and tracks wait closed under the way to go (open while a track is recorded): they are tools, not the first thing to see.
+                                val routesShown = routesOpen || recording
+                                PageChip(stringResource(R.string.mp_routes_title) + if (routesShown) " ▲" else " ▼", routesShown, "maps:go:routes") { routesOpen = !routesOpen }
+                                if (routesShown) RoutesContent(
                                     RoutesState(
                                         saved.filter { it !== trashRoute }, tracks.filter { it != trashTrack }, trackInfos, trackNames, labels, labelFilter, recording, Tracks.paused, Tracks.meters, miles,
                                         trashRoute != null || trashTrack != null,
@@ -1488,11 +1542,15 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                         onOpenTrack = { f -> openTrack(f, start = false) },
                                         onFollowTrack = { f -> openTrack(f, start = true) },
                                         onShareTrack = { f ->
-                                            val uri = sharedFile(f.name, Tracks.text(f))
-                                            runCatching {
-                                                context.startActivity(
-                                                    Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/gpx+xml").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                                )
+                                            // The file is read and opened (a sealed one needs the Keystore, which can fail) off the main thread; a track that cannot be read is told, not a crash.
+                                            scope.launch {
+                                                val uri = withContext(Dispatchers.IO) { runCatching { sharedFile(f.name, Tracks.text(f)) }.getOrNull() }
+                                                if (uri == null) MetroToast.show(context, R.string.mp_export_failed)
+                                                else runCatching {
+                                                    context.startActivity(
+                                                        Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/gpx+xml").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                                    )
+                                                }
                                             }
                                         },
                                         onDeleteTrack = { f -> pending(); trashTrack = f },
@@ -1537,24 +1595,24 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                 },
             )
             if (more) MoreMenu(
-                listOf<Pair<String, List<Pair<String, () -> Unit>>>>(
+                listOf<Pair<String, List<MoreItem>>>(
                     stringResource(R.string.mp2_g_routes) to listOfNotNull(
-                        stringResource(R.string.mp_routes_title) to { tracks = Tracks.list(context); saved = store.savedRoutes(); page = MapsPage.Go },
-                        (stringResource(R.string.mp_track_start) to { record() }).takeIf { !recording },
+                        MoreItem(stringResource(R.string.mp_routes_title), "arrow") { tracks = Tracks.list(context); saved = store.savedRoutes(); routesOpen = true; page = MapsPage.Go },
+                        MoreItem(stringResource(R.string.mp_track_start), "data") { record() }.takeIf { !recording },
                     ),
                     stringResource(R.string.mp2_g_map) to listOf(
-                        stringResource(R.string.mp_layers) to { dialog = MapsDialog.Layers },
-                        stringResource(R.string.mp_offline) to { files = mapFiles(context); cacheBytes = MapsTiles.cacheBytes(); dialog = MapsDialog.Offline },
-                        stringResource(R.string.mp2_legend) to { dialog = MapsDialog.Legend },
+                        MoreItem(stringResource(R.string.mp_layers), "look") { dialog = MapsDialog.Layers },
+                        MoreItem(stringResource(R.string.mp_offline), "lock") { files = mapFiles(context); cacheBytes = MapsTiles.cacheBytes(); dialog = MapsDialog.Offline },
+                        MoreItem(stringResource(R.string.mp2_legend), null) { dialog = MapsDialog.Legend },
                     ),
                     stringResource(R.string.mp2_g_places) to listOf(
-                        stringResource(R.string.mp_pin_center) to { page = null; (map.mapCenter as? GeoPoint)?.let { selected = Place(context.getString(R.string.mp_pin), it.latitude, it.longitude, kind = "pin") } },
-                        stringResource(R.string.mp_park_here) to { parkHere(null) },
+                        MoreItem(stringResource(R.string.mp_pin_center), "locate") { page = null; (map.mapCenter as? GeoPoint)?.let { selected = Place(context.getString(R.string.mp_pin), it.latitude, it.longitude, kind = "pin") } },
+                        MoreItem(stringResource(R.string.mp_park_here), "parking") { parkHere(null) },
                     ),
-                    stringResource(R.string.mp8_g_transit) to listOfNotNull((stringResource(R.string.mp12_news) to { page = MapsPage.News }).takeIf { on(MapsOption.PublicTransit) }),
+                    stringResource(R.string.mp8_g_transit) to listOfNotNull(MoreItem(stringResource(R.string.mp12_news), "alert") { page = MapsPage.News }.takeIf { on(MapsOption.PublicTransit) }),
                     stringResource(R.string.mp2_g_settings) to listOf(
-                        stringResource(R.string.mp_options) to { dialog = MapsDialog.Options },
-                        stringResource(R.string.mp2_guide) to { dialog = MapsDialog.Guide },
+                        MoreItem(stringResource(R.string.mp_options), "works") { dialog = MapsDialog.Options },
+                        MoreItem(stringResource(R.string.mp2_guide), null) { dialog = MapsDialog.Guide },
                     ),
                 ).filter { it.second.isNotEmpty() },
                 onDismiss = { more = false },
@@ -1566,9 +1624,9 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         if (!navOn && !sheetOpen) Box(Modifier.semantics { isTraversalGroup = true; traversalIndex = -1f }) { MapsBar(
             listOf(
                 AppBarItem("◎", stringResource(R.string.mp2_explore)) { more = false; page = null }.icon(Mark.Pin).marked(page == null && !more),
-                AppBarItem("➜", stringResource(R.string.mp2_go)) { more = false; openGo() }.marked(page == MapsPage.Go && !more),
-                AppBarItem("★", stringResource(R.string.mp2_saved_tab)) { more = false; page = MapsPage.Saved }.marked(page == MapsPage.Saved && !more),
-                AppBarItem("☰", stringResource(R.string.mail_more)) { more = !more }.marked(more),
+                AppBarItem(Mark.Arrow, stringResource(R.string.mp2_go)) { more = false; openGo() }.marked(page == MapsPage.Go && !more),
+                AppBarItem(Mark.StarFill, stringResource(R.string.mp2_saved_tab)) { more = false; page = MapsPage.Saved }.marked(page == MapsPage.Saved && !more),
+                AppBarItem(Mark.Menu, stringResource(R.string.mail_more)) { more = !more }.marked(more),
             ),
         ) }
     }
@@ -1584,7 +1642,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                     dialog = null
                     when (pick) {
                         Pick.Start -> { plan = plan.withStart(it); page = MapsPage.Go }
-                        Pick.Stop -> { val first = plan.stops.isEmpty(); plan = plan.withStop(it); page = MapsPage.Go; if (first) { if (tr.selected) findTransit() else findRoutes() } }
+                        Pick.Stop -> { val first = plan.stops.isEmpty() || tr.selected; plan = if (tr.selected) plan.withEnd(it) else plan.withStop(it); page = MapsPage.Go; if (first) { if (tr.selected) findTransit() else findRoutes() } }
                         null -> { goTo(it); selected = it }
                     }
                     pick = null
@@ -1611,9 +1669,10 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
             onFallback = { store.set(MapsOption.Fallback, it); options++ },
             onImport = { importer.launch(arrayOf("*/*")) },
             onDelete = { f ->
+                // The map is let go of before the file is deleted (the tiles read from it).
+                if (f.name == selectedFile && useFile) { useFile = false; store.useFile = false }
                 f.delete()
                 files = mapFiles(context)
-                if (f.name == selectedFile && useFile) { useFile = false; store.useFile = false }
             },
             onRename = { f, name ->
                 val clean = name.trim().replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(60).ifBlank { return@OfflineDialog }
@@ -1625,13 +1684,22 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
             },
             onCacheLimit = { mb -> cacheMb = mb; store.cacheMb = mb; MapsTiles.configure(context, mb) },
             onPurgeOld = { scope.launch { val n = withContext(Dispatchers.IO) { MapsTiles.purgeOld() }; cacheBytes = MapsTiles.cacheBytes(); say(context.getString(R.string.mp_cache_old_done, n)) } },
-            onClearCache = { runCatching { SqlTileWriter().purgeCache() }; cacheBytes = MapsTiles.cacheBytes(); toast(R.string.mp_cache_cleared) },
+            onClearCache = {
+                scope.launch {
+                    // The file of the tiles is opened, emptied and closed off the main thread; the word "cleared" is said only when it was.
+                    val ok = withContext(Dispatchers.IO) { runCatching { SqlTileWriter().let { w -> try { w.purgeCache() } finally { w.onDetach() } } }.isSuccess }
+                    cacheBytes = MapsTiles.cacheBytes()
+                    if (ok) toast(R.string.mp_cache_cleared)
+                }
+            },
             onLink = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
             onClose = { dialog = null },
         )
         MapsDialog.Layers -> LayersDialog(
             style, hiking, mine, if (on(MapsOption.PublicTransit)) liveOn else null,
             onLive = { store.set(MapsOption.TransitLive, it); options++; live.asked = 0L; live.status = 0 },
+            stops = if (on(MapsOption.PublicTransit)) on(MapsOption.TransitStops) else null, onStops = { store.set(MapsOption.TransitStops, it); options++ },
+            sheet = on(MapsOption.TransitSheet), onSheet = { store.set(MapsOption.TransitSheet, it); options++ },
             onStyle = { style = it; store.style = it.id },
             onHiking = { hiking = it; store.hiking = it },
             onMine = { mine = it; store.myTracks = it },
@@ -1639,7 +1707,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         )
         MapsDialog.Options -> OptionsDialog(store, onPrefs = { dialog = MapsDialog.Prefs }, onNavPrefs = { dialog = null; navPrefs = true }, onServers = { dialog = MapsDialog.Servers }, onPrivacy = { dialog = MapsDialog.Privacy }, onGuide = { dialog = MapsDialog.Guide }, onChanged = { options++ }, onClose = { dialog = null }, onChips = { dialog = MapsDialog.Chips }, onCity = { dialog = MapsDialog.City }, onData = { cacheBytes = MapsTiles.cacheBytes(); dialog = MapsDialog.Space }, onHealth = { dialog = MapsDialog.Health })
         MapsDialog.Health -> HealthDialog(store) { dialog = MapsDialog.Options }
-        MapsDialog.Space -> DataDialog(store, cacheBytes, cacheMb, onRestored = { favorites = store.favorites(); home = store.special("home"); work = store.special("work"); saved = store.savedRoutes() }, onClose = { dialog = MapsDialog.Options })
+        MapsDialog.Space -> DataDialog(store, cacheBytes, cacheMb, onRestored = { favorites = store.favorites(); home = store.special("home"); work = store.special("work"); saved = store.savedRoutes(); listIcons = store.listIcons(); labels = store.labels(); chipIds = store.chips; recentRoutes = store.recentRoutes(); viewed = store.viewed(); options++ }, onClose = { dialog = MapsDialog.Options })
         MapsDialog.Servers -> ServersDialog(servers, onSave = { servers = it; store.servers = it; dialog = MapsDialog.Options }, onClose = { dialog = MapsDialog.Options })
         MapsDialog.Privacy -> PrivacyDialog(onClose = { dialog = MapsDialog.Options })
         MapsDialog.LocationOff -> LocationOffDialog(
@@ -1669,8 +1737,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         )
         JDialog.Save -> SaveTripDialog(if (routes.isEmpty()) "" else routeName(), onSave = ::saveTrip, onClose = { jr.dialog = null })
     }
-    if (tr.ask) TransitAskDialog(onOn = { store.set(MapsOption.PublicTransit, true); options++; tr.ask = false; tr.select(true) }, onClose = { tr.ask = false })
-    tr.board?.let { b -> BoardDialog(b, onClose = { tr.board = null }, tr = tr, servers = servers, onNotices = { askNotices() }) }
+    if (tr.ask) TransitAskDialog(onOn = { store.set(MapsOption.PublicTransit, true); if (askStops) { store.set(MapsOption.TransitStops, true); askStops = false } else tr.select(true); options++; tr.ask = false }, onClose = { tr.ask = false; askStops = false })
+    tr.board?.let { b -> BoardDialog(b, onClose = { tr.board = null }, tr = tr, servers = servers, onNotices = { askNotices() }, onGo = { stop -> tr.board = null; plan = Plan(null, listOf(Place(stop.name, stop.lat, stop.lon))); tr.select(true); findTransit() }) }
     if (tr.more.favOpen) FavoritesDialog(tr, servers, onStop = { stop -> scope.launch { tr.openBoard(context, servers, stop) } }, onClose = { tr.more.favOpen = false })
     tr.nearBoard?.let { n -> NearDialog(n, miles, onStop = { stop -> tr.nearBoard = null; scope.launch { tr.openBoard(context, servers, stop) } }, onClose = { tr.nearBoard = null }) }
     if (navPrefs) NavPrefsDialog(

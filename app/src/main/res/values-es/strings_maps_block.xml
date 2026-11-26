@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the alarms of Maps. -->
+<resources>
+    <string name="mt5_alarm_no_notif">Alarma puesta, pero las notificaciones de esta app están desactivadas: solo vibrará. Actívalas en los ajustes de la app.</string>
+</resources>

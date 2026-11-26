@@ -1,5 +1,8 @@
 package com.metrowin.launcher.maps
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -78,6 +81,8 @@ internal object PlaceMedia {
 
     /** The files of places that are no longer saved are taken away (a place removed and brought back with Undo has had the time to come back). */
     fun prune(context: Context, saved: List<Place>) {
+        // An empty list may be a list that could not be read: nothing is taken away then (the leftovers of a really empty list are a few files).
+        if (saved.isEmpty()) return
         val salt = salt(context)
         val keep = saved.map { folder(salt, key(it)) }.toSet()
         // A folder with the old name of a place that is still saved is renamed first, so that it is not taken for a leftover.
@@ -181,13 +186,16 @@ internal fun PlaceMediaSection(place: Place, voiceNotes: Boolean) {
 
     // The microphone is asked for the first time a note is recorded, not before.
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) startRecording() else MetroToast.show(context, R.string.mp9_voice_denied) }
+    val ioScope = androidx.compose.runtime.rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             if (MapsSpace.full(context) && !photo) MetroToast.show(context, R.string.mp13_space_full)
-            else if (PlaceMedia.savePhoto(context, place, uri)) version++ else MetroToast.show(context, R.string.mp9_photo_failed)
+            // The decode, the turn and the JPEG of a picture of many megapixels are not for the main thread.
+            else ioScope.launch { if (withContext(Dispatchers.IO) { PlaceMedia.savePhoto(context, place, uri) }) version++ else MetroToast.show(context, R.string.mp9_photo_failed) }
         }
     }
-    DisposableEffect(Unit) { onDispose { stopRecording(); stopPlaying() } }
+    // Another place: the recording and the playing of this one end (the state would otherwise follow the new place with the old recorder).
+    DisposableEffect(place.lat, place.lon) { onDispose { stopRecording(); stopPlaying() } }
 
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PageChip(stringResource(if (photo) R.string.mp9_photo_change else R.string.mp9_photo_add), false, "maps:photo:add") { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }

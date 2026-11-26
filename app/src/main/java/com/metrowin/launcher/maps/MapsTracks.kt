@@ -14,6 +14,10 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 
+/** An instant as a file writes it: "...Z", or with an offset ("+01:00"); null when it is neither. */
+internal fun timeMs(text: String): Long? =
+    runCatching { Instant.parse(text).toEpochMilli() }.recoverCatching { java.time.OffsetDateTime.parse(text).toInstant().toEpochMilli() }.getOrNull()
+
 /** A point of a track: where, when (epoch ms) and how high, the last two when the file has them. */
 internal class TrackPoint(val lat: Double, val lon: Double, val time: Long? = null, val ele: Double? = null) {
     val pair get() = lat to lon
@@ -80,7 +84,7 @@ internal object MapsTracks {
                         into = if (la != null && lo != null && la in -90.0..90.0 && lo in -180.0..180.0 && (p.name == "rtept" || tracks <= 1)) (if (p.name == "trkpt") track else route) else null
                         lat = la ?: 0.0; lon = lo ?: 0.0; time = null; ele = null
                     }
-                    "time" -> if (into != null) time = runCatching { Instant.parse(p.nextText().trim()).toEpochMilli() }.getOrNull()
+                    "time" -> if (into != null) time = timeMs(p.nextText().trim())
                     "ele" -> if (into != null) ele = p.nextText().trim().toDoubleOrNull()
                 } else if (p.eventType == XmlPullParser.END_TAG && (p.name == "trkpt" || p.name == "rtept")) {
                     into?.add(TrackPoint(lat, lon, time, ele))
@@ -246,12 +250,23 @@ internal object MapsTracks {
 
     /** Blocking. The track in [file] replaced, whole or not at all (the file is written beside and renamed), by [points]; false when it was not (a recording still going, fewer than two points, a full disk). */
     fun replace(context: Context, file: File, points: List<TrackPoint>): Boolean {
-        if (points.size < 2 || Tracks.recording && Tracks.list(context).firstOrNull() == file) return false
+        if (points.size < 2 || Tracks.recording && Tracks.currentFile == file) return false
         return SealedFiles.write(file, write(file.nameWithoutExtension, points), SealedFiles.wanted(context))
     }
 
     /** Blocking. What a list needs to show a track: read once, the points thinned for the picture. */
     fun info(file: File): TrackInfo {
+        // The list of the tracks reads up to 40 files each time the page opens: a file that has not changed (same time and size) is not read again.
+        val stamp = "${file.lastModified()}:${file.length()}"
+        infos[file.path]?.takeIf { it.first == stamp }?.let { return it.second }
+        return read(file).also { infos[file.path] = stamp to it }
+    }
+
+    private val infos: MutableMap<String, Pair<String, TrackInfo>> = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, Pair<String, TrackInfo>>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<String, TrackInfo>>?) = size > 80
+    })
+
+    private fun read(file: File): TrackInfo {
         val points = parse(file)
         val first = points.firstNotNullOfOrNull { it.time }
         val last = points.lastOrNull { it.time != null }?.time

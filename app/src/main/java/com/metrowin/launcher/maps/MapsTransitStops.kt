@@ -97,7 +97,7 @@ internal fun ShownStops(map: MapView, layer: StopLayer, state: StopsState, enabl
                         val box = doubleArrayOf(b.latSouth - dLat, b.lonWest - dLon, b.latNorth + dLat, b.lonEast + dLon)
                         val url = Transit.stopsUrl(servers.transit, box[0], box[1], box[2], box[3])
                         val found = netIo { Transit.parseStops(Transit.getRaw(url, servers.transit, Transit.userAgent(context)) ?: return@netIo null) }
-                        if (found == null) state.status.intValue = 3 else { layer.stops = found; state.shown.intValue = found.size; state.status.intValue = 0; last = box }
+                        if (found == null) { state.status.intValue = 3; delay(10_000) } else { layer.stops = found; state.shown.intValue = found.size; state.status.intValue = 0; last = box }
                     }
                 }
                 map.invalidate()

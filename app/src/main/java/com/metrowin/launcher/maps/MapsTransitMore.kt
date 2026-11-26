@@ -278,10 +278,10 @@ internal class TransitMore(private val store: MapsStore) {
 
     /** An alert 30 minutes before [at]: set or taken back. The text to tell the user. */
     fun toggleAlarm(context: Context, key: String, at: Long, line: String, time: Long, stop: String): Int {
-        if (key in alarms) { TransitAlarm.cancel(context, key); alarms = alarms - key; return R.string.mp5_alarm_off }
+        if (key in alarms || TransitAlarm.isSet(context, key)) { TransitAlarm.cancel(context, key); alarms = alarms - key; return R.string.mp5_alarm_off }
         if (!TransitAlarm.set(context, key, at - 30 * 60_000L, context.getString(R.string.mp11_last_title), context.getString(R.string.mp11_last_text, line, clock(context, time), stop))) return R.string.mp5_too_late
         alarms = alarms + key
-        return if (TransitAlarm.exact(context)) R.string.mp5_alarm_on else R.string.mt4_alarm_inexact
+        return TransitAlarm.said(context)
     }
 }
 

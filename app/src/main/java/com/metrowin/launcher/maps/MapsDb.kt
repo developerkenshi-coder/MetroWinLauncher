@@ -31,6 +31,12 @@ internal class MapsDb private constructor(context: Context, name: String) :
         db.execSQL("CREATE TABLE list_icon (name TEXT PRIMARY KEY, icon TEXT NOT NULL)")
     }
 
+    // The log of writes keeps a read from waiting for a write, and the file whole when the app dies in the middle of one.
+    override fun onConfigure(db: SQLiteDatabase) { db.enableWriteAheadLogging() }
+
+    // A file of a newer version (the user went back to an older app): it is read as it is, not refused (a refusal sent the reads to the old preferences).
+    override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+
     // The next versions of the tables go here, one step each, as the schema of the preferences ([MapsMigrations]); version 1 is the first.
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 
@@ -57,21 +63,21 @@ internal class MapsDb private constructor(context: Context, name: String) :
         }
     }
 
-    fun setFavorites(list: List<Place>) = atomically { db -> db.delete("fav", null, null); list.forEachIndexed { i, p -> db.insert("fav", null, favRow(i, p)) } }
+    fun setFavorites(list: List<Place>) = atomically { db -> db.delete("fav", null, null); list.forEachIndexed { i, p -> db.insertOrThrow("fav", null, favRow(i, p)) } }
 
-    fun setViewed(list: List<Place>) = atomically { db -> db.delete("viewed", null, null); list.forEachIndexed { i, p -> db.insert("viewed", null, row("pos" to i, "json" to MapsStore.encode(listOf(p)))) } }
+    fun setViewed(list: List<Place>) = atomically { db -> db.delete("viewed", null, null); list.forEachIndexed { i, p -> db.insertOrThrow("viewed", null, row("pos" to i, "json" to MapsStore.encode(listOf(p)))) } }
 
-    fun setRecents(list: List<String>) = atomically { db -> db.delete("recent", null, null); list.forEachIndexed { i, q -> db.insert("recent", null, row("pos" to i, "q" to q)) } }
+    fun setRecents(list: List<String>) = atomically { db -> db.delete("recent", null, null); list.forEachIndexed { i, q -> db.insertOrThrow("recent", null, row("pos" to i, "q" to q)) } }
 
-    fun setListIcon(name: String, icon: String) = atomically { db -> if (icon.isBlank()) db.delete("list_icon", "name = ?", arrayOf(name)) else db.replace("list_icon", null, row("name" to name, "icon" to icon)) }
+    fun setListIcon(name: String, icon: String) = atomically { db -> if (icon.isBlank()) db.delete("list_icon", "name = ?", arrayOf(name)) else db.replaceOrThrow("list_icon", null, row("name" to name, "icon" to icon)) }
 
     /** What a migration puts in: the four things at once, replacing what is there. */
     fun replaceAll(favorites: List<Place>, viewed: List<Place>, recents: List<String>, icons: Map<String, String>) = atomically { db ->
         listOf("fav", "viewed", "recent", "list_icon").forEach { db.delete(it, null, null) }
-        favorites.forEachIndexed { i, p -> db.insert("fav", null, favRow(i, p)) }
-        viewed.forEachIndexed { i, p -> db.insert("viewed", null, row("pos" to i, "json" to MapsStore.encode(listOf(p)))) }
-        recents.forEachIndexed { i, q -> db.insert("recent", null, row("pos" to i, "q" to q)) }
-        icons.forEach { (n, ic) -> db.insert("list_icon", null, row("name" to n, "icon" to ic)) }
+        favorites.forEachIndexed { i, p -> db.insertOrThrow("fav", null, favRow(i, p)) }
+        viewed.forEachIndexed { i, p -> db.insertOrThrow("viewed", null, row("pos" to i, "json" to MapsStore.encode(listOf(p)))) }
+        recents.forEachIndexed { i, q -> db.insertOrThrow("recent", null, row("pos" to i, "q" to q)) }
+        icons.forEach { (n, ic) -> db.insertOrThrow("list_icon", null, row("name" to n, "icon" to ic)) }
     }
 
     /**
@@ -110,14 +116,18 @@ internal class MapsDb private constructor(context: Context, name: String) :
 
         /** Lets go of the file opened (a test that starts from nothing, a restore of the files). */
         @Synchronized
-        fun reset() { cached?.second?.close(); cached = null }
+        fun reset() { cached?.second?.close(); cached = null; failedAt = 0L }
+
+        /** When the file last could not be opened: it is not tried again for a minute (every read tried, and threw, on a damaged file). */
+        private var failedAt = 0L
 
         /** The file of the app, opened once for the whole process (the name of the path tells a new one, as in a test); null when it cannot be opened (a full disk, a damaged file). */
         @Synchronized
         fun of(context: Context): MapsDb? {
             val path = context.getDatabasePath(NAME).path
             cached?.takeIf { it.first == path }?.let { return it.second }
-            return runCatching { MapsDb(context.applicationContext, NAME).also { it.writableDatabase } }.getOrNull()?.also { cached = path to it }
+            if (failedAt != 0L && System.currentTimeMillis() - failedAt < 60_000L) return null
+            return runCatching { MapsDb(context.applicationContext, NAME).also { it.writableDatabase } }.getOrNull()?.also { cached = path to it } ?: run { failedAt = System.currentTimeMillis(); null }
         }
     }
 }

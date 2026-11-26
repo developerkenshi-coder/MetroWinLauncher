@@ -209,10 +209,11 @@ class MapsP1Test {
         val store = MapsStore(context, sealer)
         val file = MapsTracks.save(context, wavy())!!
         Tracks.recording = true
+        Tracks.currentFile = file
         try {
             assertTrue(store.set(MapsOption.EncryptSpecial, true))
-            assertFalse("the newest file is the one being written", SealedFiles.isSealed(file))
-        } finally { Tracks.recording = false }
+            assertFalse("the file being written is not sealed", SealedFiles.isSealed(file))
+        } finally { Tracks.recording = false; Tracks.currentFile = null }
     }
 
     @Test fun theSwitchStartsOff() { assertFalse(MapsOption.EncryptSpecial.default) }

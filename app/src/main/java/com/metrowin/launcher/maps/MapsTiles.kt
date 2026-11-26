@@ -72,8 +72,8 @@ object MapsTiles {
     const val CREDIT_PAGE = "https://www.openstreetmap.org/copyright"
     val hikingSource = XYTileSource("WaymarkedHiking", 0, 18, 256, ".png", arrayOf("https://tile.waymarkedtrails.org/hiking/"))
 
-    /** A server of your own: the address with {z}, {x} and {y} where the numbers of the tile go. */
-    private fun customSource(template: String): ITileSource = object : OnlineTileSourceBase("CustomTiles", 0, 19, 256, ".png", arrayOf(template.substringBefore("{"))) {
+    /** A server of your own: the address with {z}, {x} and {y} where the numbers of the tile go. The name has the address in it: tiles kept for another server are not shown for this one. */
+    private fun customSource(template: String): ITileSource = object : OnlineTileSourceBase("CustomTiles" + Integer.toHexString(template.hashCode()), 0, 19, 256, ".png", arrayOf(template.substringBefore("{"))) {
         override fun getTileURLString(index: Long) = template
             .replace("{z}", MapTileIndex.getZoom(index).toString()).replace("{x}", MapTileIndex.getX(index).toString()).replace("{y}", MapTileIndex.getY(index).toString())
     }

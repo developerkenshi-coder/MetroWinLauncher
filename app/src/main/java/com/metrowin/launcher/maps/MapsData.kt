@@ -25,7 +25,8 @@ class Place(
     /** What OpenStreetMap knows of a place when the answer has it (extratags): phone, site, e-mail and the opening hours as written there. */
     val phone: String = "", val web: String = "", val mail: String = "", val hours: String = "",
 ) {
-    fun same(other: Place) = lat == other.lat && lon == other.lon
+    // About 10 cm: the files exported keep six decimals, so the same place read back is not exactly the same number.
+    fun same(other: Place) = Math.abs(lat - other.lat) < 1e-6 && Math.abs(lon - other.lon) < 1e-6
 
     fun with(name: String = this.name, note: String = this.note, color: Int = this.color, category: String = this.category, kind: String = this.kind) =
         Place(name, lat, lon, detail, kind, note, color, category, phone, web, mail, hours)
@@ -113,6 +114,10 @@ class RateGate(private val gapMs: Long, private val clock: () -> Long = System::
         next = at + gapMs
         return at - now
     }
+
+    /** The slot booked was not used (the request was called off while it waited): it is given back, so quick taps do not pile up empty seconds. */
+    @Synchronized
+    fun release() { next = maxOf(clock(), next - gapMs) }
 }
 
 class AnswerCache(private val capacity: Int, private val ttlMs: Long, private val clock: () -> Long = System::currentTimeMillis) {
@@ -158,7 +163,7 @@ object MapsNet {
         val base = if (server == MapsServers.DEFAULT_ROUTE) "$server/${travel.path}/route/v1/driving/" else "$server/route/v1/$profile/"
         val coordinates = stops.joinToString(";") { String.format(Locale.ROOT, "%.6f,%.6f", it.lon, it.lat) }
         // The way the phone goes at the start (MT70, MT71): the server leaves the start on a road that points that way, within 45 degrees, so the new route does not begin with a U-turn.
-        val going = if (bearing == null) "" else "&bearings=$bearing,45" + ";".repeat(stops.size - 1) + "&continue_straight=true"
+        val going = if (bearing == null) "" else "&bearings=$bearing,45" + ";".repeat((stops.size - 1).coerceAtLeast(0)) + "&continue_straight=true"
         return base + coordinates + "?overview=full&geometries=geojson&steps=true&alternatives=true" + going + if (exclude.isEmpty()) "" else "&exclude=$exclude"
     }
 
@@ -347,7 +352,8 @@ object MapsNet {
         // The second server of your own (MT35) is asked only when the first did not answer at all; "no route" from the first is an answer.
         for (server in listOf(servers.route, servers.route2).filter { it.isNotEmpty() }.distinct()) {
             val url = routeUrl(travel, stops, exclude, servers, profile, server, bearing)
-            val json = NetCore.call(NetService.Route, url, setOf(URL(server).host), MAX_ROUTE_BYTES, diskTtlMs = ROUTE_TTL_MS) ?: continue
+            // A reroute (with the heading) has an address that never comes twice, and up to 4 MB: it would push the useful answers out of the disk.
+            val json = NetCore.call(NetService.Route, url, setOf(URL(server).host), MAX_ROUTE_BYTES, diskTtlMs = if (bearing != null) 0L else ROUTE_TTL_MS) ?: continue
             val routes = parseRoutes(json)
             if (routes == null && !unreachable(json)) NetCore.badFormat()
             return Answer(routes, routes == null && unreachable(json))
@@ -414,6 +420,10 @@ enum class MapsOption(val key: String, @param:StringRes val label: Int, val defa
     /** Public transport from Transitous (a public service of the community): the start and the end of the trip go to its server, so it starts off. */
     PublicTransit("transit", R.string.mp5_opt_transit, false, MapsGroup.Transit),
     /** The vehicles moving on the map near you: the box of the map goes to Transitous every minute while the layer is on and the map is in front, so it starts off. */
+    /** The stops drawn on the map (the button beside the layers): the box of the map goes to Transitous when the map stops moving, so it starts off. */
+    /** The card "Stop here" under the map of Explore while public transport is on (a swipe down takes it away; here and in the layers it comes back); no data leaves the phone for it, so it starts on as before. */
+    TransitSheet("transit_sheet", R.string.mp14_opt_sheet, true, MapsGroup.Transit),
+    TransitStops("transit_stops", R.string.mp14_opt_stops, false, MapsGroup.Transit),
     TransitLive("transit_live", R.string.mp11_opt_live, false, MapsGroup.Transit),
     /** The news of the lines of your city, told in a notification: the city is asked about when the map opens (at most every six hours, one notification a day), so it starts off. */
     NewsNotice("news_notice", R.string.mp12_opt_news, false, MapsGroup.Transit),
@@ -475,11 +485,21 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
     /** The SQLite file when the schema says the places are in it (see [MapsMigrations]); null before the step is done, or when the file cannot be opened: the preferences are then in use. */
     private fun db(): MapsDb? = if (prefs.getInt(MapsMigrations.KEY, 0) >= 1) MapsDb.of(appContext) else null
 
-    /** [read] from SQLite, or the old way when SQLite is not in use or fails. */
-    private fun <T> stored(read: (MapsDb) -> T, old: () -> T): T = db()?.let { d -> runCatching { read(d) }.getOrNull() } ?: old()
+    /** [read] from SQLite, or the old way when SQLite is not in use or fails, or when a write of [key] fell back to the preferences (then SQLite holds the older list). */
+    private fun <T> stored(key: String, read: (MapsDb) -> T, old: () -> T): T =
+        (if (prefs.getBoolean("dirty_$key", false)) null else db()?.let { d -> runCatching { read(d) }.getOrNull() }) ?: old()
 
-    /** [write] to SQLite and true, or false when SQLite is not in use or fails (the caller then writes the old way, so a change is never dropped). */
-    private fun stores(write: (MapsDb) -> Unit): Boolean = db()?.let { d -> runCatching { write(d) }.isSuccess } == true
+    /**
+     * [write] to SQLite and true, or false when SQLite is not in use or fails (the caller then writes the old way, so a change is never dropped). A failure marks [key] dirty so the reads
+     * use the preferences; a [full] write (the whole list) that works clears the mark, one that is not [full] never does and goes straight to the preferences while the mark is there.
+     */
+    private fun stores(key: String, full: Boolean = true, write: (MapsDb) -> Unit): Boolean {
+        if (!full && prefs.getBoolean("dirty_$key", false)) return false
+        val d = db() ?: return false // SQLite not in use: nothing to mark, the preferences are the store
+        val ok = runCatching { write(d) }.isSuccess
+        if (ok && full) { if (prefs.getBoolean("dirty_$key", false)) prefs.edit { remove("dirty_$key") } } else if (!ok) prefs.edit { putBoolean("dirty_$key", true) }
+        return ok
+    }
 
     fun on(option: MapsOption) = prefs.getBoolean("opt_" + option.key, option.default)
 
@@ -505,7 +525,7 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
             if (text != raw) next[key] = text
         }
         // The files of the tracks and the trips (the one being recorded stays as it is: it is sealed when the recording ends); they are read in both forms, so a stop halfway hides nothing.
-        val live = if (Tracks.recording) Tracks.list(appContext).firstOrNull() else null
+        val live = if (Tracks.recording) Tracks.currentFile else null
         val files = Tracks.list(appContext).filter { it != live } + (File(appContext.filesDir, "maps_trips").listFiles { f -> f.name.startsWith("trip_") }?.toList() ?: emptyList())
         if (!SealedFiles.change(files, seal, sealer)) return false
         prefs.edit { next.forEach { (k, v) -> putString("special_$k", v) } }
@@ -515,13 +535,13 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
     private fun readSpecial(raw: String?): Place? =
         if (raw != null && raw.startsWith(SEAL_MARK)) sealer.open(raw.removePrefix(SEAL_MARK))?.let { decode(it).firstOrNull() } else decode(raw).firstOrNull()
 
-    fun favorites(): List<Place> = stored({ it.favorites() }) { decode(prefs.getString("favorites", null)) }
+    fun favorites(): List<Place> = stored("favorites", { it.favorites() }) { decode(prefs.getString("favorites", null)) }
 
-    fun setFavorites(list: List<Place>) { if (!stores { it.setFavorites(list) }) prefs.edit { putString("favorites", encode(list)) } }
+    fun setFavorites(list: List<Place>) { if (!stores("favorites") { it.setFavorites(list) }) prefs.edit { putString("favorites", encode(list)) } }
 
     /** The saved places within [meters] of a point, nearest first (MT41): the grid index of SQLite when it is in use, else the whole list. */
     fun favoritesNear(lat: Double, lon: Double, meters: Double, limit: Int = 50): List<Place> =
-        stored({ it.near(lat, lon, meters, limit) }) { favorites().map { it to Geo.distance(lat, lon, it.lat, it.lon) }.filter { it.second <= meters }.sortedBy { it.second }.take(limit).map { it.first } }
+        stored("favorites", { it.near(lat, lon, meters, limit) }) { favorites().map { it to Geo.distance(lat, lon, it.lat, it.lon) }.filter { it.second <= meters }.sortedBy { it.second }.take(limit).map { it.first } }
 
     /** Home and Work: one place each, [key] is "home" or "work". */
     fun special(key: String): Place? = readSpecial(prefs.getString("special_$key", null))
@@ -655,7 +675,7 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
             putString("srv_route2", value.route2)
         }
 
-    fun recents(): List<String> = stored({ it.recents() }) { runCatching { JSONArray(prefs.getString("recents", null) ?: "[]").let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(emptyList()) }
+    fun recents(): List<String> = stored("recents", { it.recents() }) { runCatching { JSONArray(prefs.getString("recents", null) ?: "[]").let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(emptyList()) }
 
     /** The newest first, no repeats, ten at most. */
     fun addRecent(query: String) = setRecents(listOf(query) + recents().filterNot { it.equals(query, true) }.take(9))
@@ -664,7 +684,7 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
 
     fun removeRecent(query: String) = setRecents(recents().filterNot { it == query })
 
-    fun setRecents(list: List<String>) { if (!stores { it.setRecents(list) }) prefs.edit { putString("recents", JSONArray(list).toString()) } }
+    fun setRecents(list: List<String>) { if (!stores("recents") { it.setRecents(list) }) prefs.edit { putString("recents", JSONArray(list).toString()) } }
 
     /** The height the sheet had last (0 peek, 1 half, 2 almost full). */
     var sheetLevel: Int
@@ -712,9 +732,9 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
         set(value) = prefs.edit { putString("chips", QuickChips.encode(value)) }
 
     /** The sign of each list of saved places (the name of the list is the key); a list that has no place yet is there too. */
-    fun listIcons(): Map<String, String> = stored({ it.listIcons() }) { words("list_icons") }
+    fun listIcons(): Map<String, String> = stored("list_icons", { it.listIcons() }) { words("list_icons") }
 
-    fun setListIcon(name: String, icon: String) { if (!stores { it.setListIcon(name, icon.trim().take(40)) }) putWord("list_icons", name, icon) }
+    fun setListIcon(name: String, icon: String) { if (!stores("list_icons", full = false) { it.setListIcon(name, icon.trim().take(40)) }) putWord("list_icons", name, icon) }
 
     fun removeList(name: String) = setListIcon(name, "")
 
@@ -732,13 +752,13 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
     }
 
     /** The places opened lately, the newest first: [Viewed.MAX] at most, kept only with the history on. */
-    fun viewed(): List<Place> = stored({ it.viewed() }) { decode(prefs.getString("viewed", null)) }
+    fun viewed(): List<Place> = stored("viewed", { it.viewed() }) { decode(prefs.getString("viewed", null)) }
 
     fun addViewed(place: Place) = setViewed(Viewed.add(viewed(), place))
 
     fun clearViewed() = setViewed(emptyList())
 
-    private fun setViewed(list: List<Place>) { if (!stores { it.setViewed(list) }) prefs.edit { putString("viewed", encode(list)) } }
+    private fun setViewed(list: List<Place>) { if (!stores("viewed") { it.setViewed(list) }) prefs.edit { putString("viewed", encode(list)) } }
 
     /** The price of a ticket for each agency of public transport, as the user wrote it (the name of the agency is the key). */
     fun fares(): Map<String, Double> = words("fares").mapNotNull { (k, v) -> Journey.amount(v)?.let { k to it } }.toMap()
@@ -800,13 +820,16 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
 
         fun decode(json: String?): List<Place> = runCatching {
             val array = JSONArray(json ?: return emptyList())
-            List(array.length()) {
-                array.getJSONObject(it).let { o ->
-                    Place(
-                        o.getString("n"), o.getDouble("la"), o.getDouble("lo"), kind = o.optString("k"), note = o.optString("no"), color = o.optInt("co"), category = o.optString("ca"),
-                        phone = o.optString("ph"), web = o.optString("wb"), mail = o.optString("em"), hours = o.optString("oh"),
-                    )
-                }
+            // One element that does not read is skipped, not the whole list: a list that came back empty would be written over the good places by the next save.
+            (0 until array.length()).mapNotNull {
+                runCatching {
+                    array.getJSONObject(it).let { o ->
+                        Place(
+                            o.getString("n"), o.getDouble("la"), o.getDouble("lo"), kind = o.optString("k"), note = o.optString("no"), color = o.optInt("co"), category = o.optString("ca"),
+                            phone = o.optString("ph"), web = o.optString("wb"), mail = o.optString("em"), hours = o.optString("oh"),
+                        )
+                    }
+                }.getOrNull()
             }
         }.getOrDefault(emptyList())
 
@@ -818,12 +841,14 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
 
         fun decodeRecentRoutes(json: String?): List<RecentRoute> = runCatching {
             val array = JSONArray(json ?: return emptyList())
-            List(array.length()) { i ->
-                val o = array.getJSONObject(i)
-                RecentRoute(
-                    Travel.entries.firstOrNull { it.name == o.optString("t") } ?: Travel.Car,
-                    o.optJSONArray("s")?.let { decode(it.toString()).firstOrNull() }, decode(o.getJSONArray("p").toString()),
-                )
+            (0 until array.length()).mapNotNull { i ->
+                runCatching {
+                    val o = array.getJSONObject(i)
+                    RecentRoute(
+                        Travel.entries.firstOrNull { it.name == o.optString("t") } ?: Travel.Car,
+                        o.optJSONArray("s")?.let { decode(it.toString()).firstOrNull() }, decode(o.getJSONArray("p").toString()),
+                    )
+                }.getOrNull()
             }.filter { it.stops.isNotEmpty() }
         }.getOrDefault(emptyList())
 
@@ -843,14 +868,14 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
 
         fun decodeRoutes(json: String?): List<SavedRoute> = runCatching {
             val array = JSONArray(json ?: return emptyList())
-            List(array.length()) { i ->
+            (0 until array.length()).mapNotNull { i -> runCatching {
                 val o = array.getJSONObject(i)
                 val p = o.getJSONArray("p")
                 val st = o.optJSONArray("st") ?: JSONArray()
                 val steps = List(st.length()) { k -> st.getJSONArray(k).let { Step(it.getString(0), it.getString(1), it.getString(2), it.getDouble(3), it.getDouble(4), it.getDouble(5), it.getInt(6), it.optString(7), it.optInt(8), it.optString(9)) } }
                 val line = List(p.length()) { k -> p.getJSONArray(k).let { it.getDouble(0) to it.getDouble(1) } }
                 SavedRoute(o.getString("n"), Travel.entries.firstOrNull { it.name == o.optString("t") } ?: Travel.Car, Route(line, o.getDouble("m"), o.getDouble("s"), steps, walkFrom = o.optInt("w", -1)), o.optLong("at"))
-            }
+            }.getOrNull() }
         }.getOrDefault(emptyList())
     }
 }

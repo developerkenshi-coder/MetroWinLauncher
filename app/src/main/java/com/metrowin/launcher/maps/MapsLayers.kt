@@ -53,6 +53,14 @@ internal class PinsLayer(private val pins: List<Pin>, private val onTap: (Place)
         out[0] = point.x - (w * pin.art.anchorX).toInt(); out[1] = point.y - (h * pin.art.anchorY).toInt(); out[2] = out[0] + w; out[3] = out[1] + h
     }
 
+    /** Whether the finger is on the pin or within the 48 dp a finger needs around it (a small pin is hard to hit). */
+    private fun hit(r: IntArray, map: MapView, x: Float, y: Float): Boolean {
+        val min = (MapsStyle.TOUCH_DP * map.context.resources.displayMetrics.density).toInt()
+        val padX = maxOf(0, (min - (r[2] - r[0])) / 2)
+        val padY = maxOf(0, (min - (r[3] - r[1])) / 2)
+        return x >= r[0] - padX && x <= r[2] + padX && y >= r[1] - padY && y <= r[3] + padY
+    }
+
     /** The pin under the finger: it shrinks towards its tip while it is held (MG93, the press of Metro), and comes back a moment after the finger goes. */
     private var pressed: Pin? = null
 
@@ -60,7 +68,7 @@ internal class PinsLayer(private val pins: List<Pin>, private val onTap: (Place)
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 val r = IntArray(4)
-                pressed = pins.asReversed().firstOrNull { bounds(it, map, r); e.x >= r[0] && e.x <= r[2] && e.y >= r[1] && e.y <= r[3] }
+                pressed = pins.asReversed().firstOrNull { bounds(it, map, r); hit(r, map, e.x, e.y) }
                 if (pressed != null) map.invalidate()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (pressed != null) map.postDelayed({ pressed = null; map.invalidate() }, 140)
@@ -85,7 +93,7 @@ internal class PinsLayer(private val pins: List<Pin>, private val onTap: (Place)
         // The last one drawn is on top: it hears the touch first.
         for (pin in pins.asReversed()) {
             bounds(pin, map, r)
-            if (e.x >= r[0] && e.x <= r[2] && e.y >= r[1] && e.y <= r[3]) { onTap(pin.place); return true }
+            if (hit(r, map, e.x, e.y)) { onTap(pin.place); return true }
         }
         return false
     }

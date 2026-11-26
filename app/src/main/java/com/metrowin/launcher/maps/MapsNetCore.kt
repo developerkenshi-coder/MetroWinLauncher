@@ -60,11 +60,14 @@ object Timeouts {
 
 /** The services that said "too many requests" or "come back later": nothing is asked of them until the time they asked (MT22). The clock is given, so a test can move it. */
 class Pauses(private val clock: () -> Long = System::currentTimeMillis) {
-    private val until = ConcurrentHashMap<NetService, Long>()
+    private val until = ConcurrentHashMap<String, Long>()
 
-    fun left(service: NetService): Long = ((until[service] ?: 0L) - clock()).coerceAtLeast(0L)
+    /** A pause is of a service on a host: a "too many" of the public server must not stop the server of the user's own for the same service. */
+    private fun key(service: NetService, host: String) = service.key + "|" + host
 
-    fun set(service: NetService, ms: Long) { until[service] = clock() + ms }
+    fun left(service: NetService, host: String = ""): Long = ((until[key(service, host)] ?: 0L) - clock()).coerceAtLeast(0L)
+
+    fun set(service: NetService, ms: Long, host: String = "") { until[key(service, host)] = clock() + ms }
 }
 
 /** Identical requests at the same time are one (MT24): the later ones wait for the first and take its answer. A call that gave nothing (failed, called off) is not left to the others: they ask for themselves. */
@@ -99,6 +102,7 @@ internal class NetRunner(
     private val sleep: (Long) -> Boolean,
     private val random: () -> Double = Math::random,
     private val stop: () -> Boolean = { false },
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     /** [pauseMs] above 0: leave the service alone for that long. */
     class Outcome(val reply: SafeHttp.Reply, val pauseMs: Long = 0L)
@@ -106,6 +110,7 @@ internal class NetRunner(
     fun run(): Outcome {
         var waited = 0L
         var attempt = 0
+        val started = clock()
         while (true) {
             val r = send()
             if (r.code == 200 || stop() || !Backoff.retryable(r)) return Outcome(r)
@@ -115,7 +120,8 @@ internal class NetRunner(
             if (busy && ask > Backoff.MAX_WAIT_MS) return Outcome(r, ask)
             if (r.code == 429 && ask == 0L) return Outcome(r, Backoff.DEFAULT_PAUSE_MS)
             val wait = Backoff.delay(attempt, ask, random())
-            if (attempt >= Backoff.ATTEMPTS || waited + wait > Backoff.BUDGET_MS) return Outcome(r, if (busy) Backoff.SHORT_PAUSE_MS else 0L)
+            // The time the tries themselves took counts too (a slow link: three tries of 20 s are not "15 s of waiting").
+            if (attempt >= Backoff.ATTEMPTS || maxOf(waited, clock() - started) + wait > Backoff.BUDGET_MS) return Outcome(r, if (busy) Backoff.SHORT_PAUSE_MS else 0L)
             if (!sleep(wait)) return Outcome(SafeHttp.Reply(0, null))
             waited += wait
         }
@@ -219,11 +225,16 @@ internal object NetCore {
     ): String? {
         val disk = if (diskTtlMs > 0) disk() else null
         disk?.get(url, diskTtlMs)?.let { return it }
-        return flights.run(url) { ask(service, url, hosts, maxBytes, agent, gate)?.also { disk?.put(url, it) } }
+        // Only an answer that reads as JSON is kept: a page of error or a cut body would otherwise come back from the disk for a day.
+        return flights.run(url) { ask(service, url, hosts, maxBytes, agent, gate)?.also { if (looksJson(it)) disk?.put(url, it) } }
     }
 
+    /** The services of the map all answer in JSON. */
+    fun looksJson(text: String): Boolean = text.trimStart().let { it.startsWith("{") || it.startsWith("[") }
+
     private fun ask(service: NetService, url: String, hosts: Set<String>, maxBytes: Int, agent: String, gate: RateGate?): String? {
-        if (pauses.left(service) > 0) { say(NetProblem.Busy); return null }
+        val host = hosts.singleOrNull().orEmpty()
+        if (pauses.left(service, host) > 0) { say(NetProblem.Busy); return null }
         val s = state
         if (s != null && !s.online()) return null
         if (s?.metered() == true && store?.on(MapsOption.MeteredStop) == true) { say(NetProblem.Metered); return null }
@@ -232,7 +243,7 @@ internal object NetCore {
         val outcome = NetRunner(
             send = {
                 val wait = gate?.book() ?: 0L
-                if (wait > 0 && !pause(wait)) SafeHttp.Reply(0, null)
+                if (wait > 0 && !pause(wait)) { gate?.release(); SafeHttp.Reply(0, null) }
                 else {
                     store?.countRequest(service)
                     val t0 = System.nanoTime()
@@ -242,7 +253,7 @@ internal object NetCore {
             sleep = ::pause, stop = { token?.cancelled == true },
         ).run()
         val reply = outcome.reply
-        if (outcome.pauseMs > 0) { pauses.set(service, outcome.pauseMs); say(NetProblem.Busy) }
+        if (outcome.pauseMs > 0) { pauses.set(service, outcome.pauseMs, host); say(NetProblem.Busy) }
         if (portal(reply)) { say(NetProblem.Portal); return null }
         return reply.body.takeIf { reply.code == 200 }
     }

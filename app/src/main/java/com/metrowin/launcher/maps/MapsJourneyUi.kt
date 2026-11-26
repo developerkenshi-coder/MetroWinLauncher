@@ -165,13 +165,19 @@ internal class JourneyState(private val store: MapsStore, context: Context) {
 
     /** Stops along a car route (#19): one search for each point, in turn (the search server takes one request a second). */
     suspend fun findStops(servers: MapsServers, language: String, name: String, route: Route, everyMeters: Double) {
+        // One search at a time (a second touch would run two loops into one list), and the kind chosen at the start is the one used to the end.
+        if (busy) return
         busy = true
-        stops = emptyList()
-        for ((m, at) in Journey.waypoints(route.points, route.meters, everyMeters)) {
-            val place = netIo { MapsNet.inArea(Journey.box(at.first, at.second, 1500.0), stopKind.tag, language, name, servers)?.firstOrNull() }
-            stops = (stops ?: emptyList()) + StopHit(m, place, place?.let { Geo.distance(at.first, at.second, it.lat, it.lon) } ?: 0.0)
+        val tag = stopKind.tag
+        try {
+            stops = emptyList()
+            for ((m, at) in Journey.waypoints(route.points, route.meters, everyMeters)) {
+                val place = netIo { MapsNet.inArea(Journey.box(at.first, at.second, 1500.0), tag, language, name, servers)?.firstOrNull() }
+                stops = (stops ?: emptyList()) + StopHit(m, place, place?.let { Geo.distance(at.first, at.second, it.lat, it.lon) } ?: 0.0)
+            }
+        } finally {
+            busy = false
         }
-        busy = false
     }
 }
 

@@ -117,7 +117,7 @@ object Trip {
 
     /** The index of the point of the line nearest to the place, looking from [from] on (so that a line that comes back is read in order). */
     fun nearestIndex(line: List<Pair<Double, Double>>, lat: Double, lon: Double, from: Int = 0): Int =
-        (from.coerceIn(0, line.lastIndex) until line.size).minByOrNull { Geo.distance(lat, lon, line[it].first, line[it].second) } ?: 0
+        if (line.isEmpty()) 0 else (from.coerceIn(0, line.lastIndex) until line.size).minByOrNull { Geo.distance(lat, lon, line[it].first, line[it].second) } ?: 0
 
     /**
      * The leg of the route a point of the line belongs to: [starts] are the start and the stops but the last (where each leg begins), [grab] is the index of the

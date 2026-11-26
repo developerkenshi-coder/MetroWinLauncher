@@ -84,11 +84,15 @@ internal object Transit {
 
     fun userAgent(version: String) = "MetroWinLauncher/$version (+$CONTACT)"
 
-    fun userAgent(context: Context) = userAgent(runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0")
+    @Volatile private var agent: String? = null
+
+    /** The name sent with a request, made once: asking the package manager at each request is a call to another process. */
+    fun userAgent(context: Context): String = agent ?: userAgent(runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0").also { agent = it }
 
     private const val MAX_BYTES = 2 * 1024 * 1024
     private const val STOP_RADIUS = 400
     private val cache = AnswerCache(24, 5 * 60_000L)
+    private val gate = RateGate(300)
 
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
 
@@ -165,7 +169,8 @@ internal object Transit {
     private fun get(url: String, server: String, agent: String): String? {
         cache.get(url)?.let { return it }
         val host = runCatching { java.net.URL(server).host }.getOrDefault("")
-        return NetCore.call(NetService.Transit, url, setOf(host), MAX_BYTES, agent)?.also { cache.put(url, it) }
+        // A short gap between requests (the favourites ask up to eight in a row), and only an answer that reads as JSON is kept for the five minutes.
+        return NetCore.call(NetService.Transit, url, setOf(host), MAX_BYTES, agent, gate = gate)?.also { if (NetCore.looksJson(it)) cache.put(url, it) }
     }
 
     /** Blocking. The vehicles' stretches of an answer of [tripsUrl]: big and gone in a minute, so it is not kept in the cache. */
@@ -192,7 +197,7 @@ internal object Transit {
 
     fun near(url: String, server: String, agent: String, lat: Double, lon: Double): List<TNear>? = get(url, server, agent)?.let { parseNear(it, lat, lon) }
 
-    internal fun ms(text: String?): Long = if (text.isNullOrEmpty()) 0L else runCatching { Instant.parse(text).toEpochMilli() }.getOrDefault(0L)
+    internal fun ms(text: String?): Long = if (text.isNullOrEmpty()) 0L else timeMs(text) ?: 0L
 
     private fun stop(o: JSONObject, arrival: Boolean): TStop {
         val live = ms(o.optString(if (arrival) "arrival" else "departure"))
@@ -307,12 +312,15 @@ internal object Transit {
         val a = JSONObject(json).getJSONArray("stopTimes")
         val groups = LinkedHashMap<String, Pair<TStop, MutableMap<Pair<String, String>, Int>>>()
         for (i in 0 until a.length()) {
-            val o = a.getJSONObject(i)
-            val place = o.getJSONObject("place")
-            val id = place.optString("stopId")
-            val d = departure(o)
-            val entry = groups.getOrPut(id) { stop(place, false) to LinkedHashMap() }
-            if (d.line.isNotEmpty()) entry.second.putIfAbsent(d.line to d.agency, d.color)
+            // One run that does not read is left out, not the whole answer (parseDepartures does the same).
+            runCatching {
+                val o = a.getJSONObject(i)
+                val place = o.getJSONObject("place")
+                val id = place.optString("stopId")
+                val d = departure(o)
+                val entry = groups.getOrPut(id) { stop(place, false) to LinkedHashMap() }
+                if (d.line.isNotEmpty()) entry.second.putIfAbsent(d.line to d.agency, d.color)
+            }
         }
         groups.values.map { (s, lines) -> TNear(s, Geo.distance(lat, lon, s.lat, s.lon), TransitLogic.named(lines)) }.sortedBy { it.meters }.take(12)
     }.getOrNull()

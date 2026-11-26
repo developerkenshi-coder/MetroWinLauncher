@@ -423,7 +423,8 @@ internal fun ColumnScope.RouteSheetContent(
 ) {
     val context = LocalContext.current
     val route = routes[index]
-    val via = Trip.mainRoad(route.steps)?.let { stringResource(R.string.mp3_via, it) }
+    val mainRoad = remember(route) { Trip.mainRoad(route.steps) }
+    val via = mainRoad?.let { stringResource(R.string.mp3_via, it) }
     val sub = listOfNotNull(via, distanceText(route.meters, miles = miles)).joinToString(" · ")
     SheetHeader(durationText(context, route.seconds), sub, stringResource(R.string.mp_clear_route), actions.onClear, titleSize = if (LocalDensity.current.fontScale > 1.15f) MapsStyle.T32 else MapsStyle.T42, aside = stringResource(R.string.mp_arrive_at, arrive))
     FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -434,7 +435,7 @@ internal fun ColumnScope.RouteSheetContent(
     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         extra()
         // What the server says about the way, the points it had to move, and what it cannot know.
-        val flags = Trip.notices(route)
+        val flags = remember(route) { Trip.notices(route) }
         val goes = listOfNotNull(
             stringResource(R.string.mp3_n_motorway).takeIf { flags and Step.MOTORWAY != 0 }, stringResource(R.string.mp3_n_toll).takeIf { flags and Step.TOLL != 0 },
             stringResource(R.string.mp3_n_ferry).takeIf { flags and Step.FERRY != 0 },
@@ -455,7 +456,7 @@ internal fun ColumnScope.RouteSheetContent(
         if (routes.size > 1) routes.forEachIndexed { i, alt -> AlternativeRow(alt, i, i == index, info.climbs[i], miles) { onIndex(i) } }
         if (elevation) {
             if (heights == null) Wide(stringResource(R.string.mp_elevation_show)) { actions.onElevation() } else {
-                val (up, down) = Geo.climb(heights)
+                val (up, down) = remember(heights) { Geo.climb(heights) }
                 PageNote(stringResource(R.string.mp_climb, distanceText(up, miles = miles), distanceText(down, miles = miles)) + " · " + stringResource(R.string.mp3_slope_max, Trip.maxSlope(heights, route.meters)))
                 ElevationProfile(heights, route.meters, info.travel != Travel.Car, miles, actions.onProbe)
             }
@@ -472,7 +473,7 @@ internal fun ColumnScope.RouteSheetContent(
         PageNote(stringResource(R.string.mp3_co2, Trip.gramsText(Trip.co2Car(route.meters, info.tuning)), Trip.gramsText(Trip.co2Transit(route.meters))))
         if (route.steps.isNotEmpty()) {
             StepPreview(route.steps, info.focusStep, actions.onStep)
-            Trip.rows(route.steps).forEach { row -> StepRowView(row, info.focusStep, miles) { actions.onStep(row.index) } }
+            remember(route) { Trip.rows(route.steps) }.forEach { row -> StepRowView(row, info.focusStep, miles) { actions.onStep(row.index) } }
         }
         Wide(stringResource(R.string.mp_route_save)) { actions.onSave() }
         Wide(stringResource(R.string.mp_route_link)) { actions.onShareLink() }
