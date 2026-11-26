@@ -361,6 +361,7 @@ internal fun OfflineDialog(
     var newName by remember { mutableStateOf("") }
     // The cross asks first (a map imported is not in any backup): the second touch on the same one deletes.
     var sure by remember { mutableStateOf<File?>(null) }
+    val removeLabel = stringResource(R.string.mp2_remove)
     Panel(onClose, stringResource(R.string.mp_offline)) {
         PageNote(stringResource(R.string.mp_offline_hint))
         PageNote(stringResource(R.string.mp_offline_raster))
@@ -373,7 +374,7 @@ internal fun OfflineDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PageChip(stringResource(if (on) R.string.mp_file_in_use else R.string.mp_file_use), on, "maps:file:use") { onSelect(if (on) null else f.name) }
                     PageChip(stringResource(R.string.mp_file_rename), false, "maps:file:rename") { renaming = f; newName = f.nameWithoutExtension }
-                    PageChip(if (sure == f) stringResource(R.string.mp2_remove) else "✕", sure == f, "maps:file:delete") { if (sure == f) { sure = null; onDelete(f) } else sure = f }
+                    PageChip(if (sure == f) removeLabel else "✕", sure == f, "maps:file:delete", Modifier.semantics { contentDescription = removeLabel }) { if (sure == f) { sure = null; onDelete(f) } else sure = f }
                 }
             }
         }

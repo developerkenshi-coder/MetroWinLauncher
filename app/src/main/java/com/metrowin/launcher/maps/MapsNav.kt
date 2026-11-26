@@ -84,9 +84,10 @@ internal object NavMath {
     fun snap(points: List<Pair<Double, Double>>, lat: Double, lon: Double, from: Int = 0, window: Int = 300): Snap? {
         if (points.size < 2) return null
         val k = cos(Math.toRadians(lat))
-        fun x(lon: Double) = Math.toRadians(lon) * k * EARTH
+        // From the longitude of the position, so a route that crosses ±180° is read right.
+        fun x(l: Double) = Math.toRadians(Geo.lonDelta(lon, l)) * k * EARTH
         fun y(lat: Double) = Math.toRadians(lat) * EARTH
-        val px = x(lon)
+        val px = 0.0
         val py = y(lat)
         val start = from.coerceIn(0, points.size - 2)
         var best: Snap? = null
@@ -98,7 +99,7 @@ internal object NavMath {
             val len2 = dx * dx + dy * dy
             val t = if (len2 == 0.0) 0.0 else (((px - ax) * dx + (py - ay) * dy) / len2).coerceIn(0.0, 1.0)
             val d = hypot(px - (ax + t * dx), py - (ay + t * dy))
-            if (best == null || d < best.distance) best = Snap(a.first + (b.first - a.first) * t, a.second + (b.second - a.second) * t, i, t * Geo.distance(a.first, a.second, b.first, b.second), d)
+            if (best == null || d < best.distance) best = Snap(a.first + (b.first - a.first) * t, Geo.wrapLon(a.second + Geo.lonDelta(a.second, b.second) * t), i, t * Geo.distance(a.first, a.second, b.first, b.second), d)
         }
         return best
     }
@@ -112,9 +113,10 @@ internal object NavMath {
     fun match(points: List<Pair<Double, Double>>, cum: DoubleArray, lat: Double, lon: Double, from: Int, accuracy: Float, heading: Double?, reach: Double = Double.MAX_VALUE, window: Int = 300): Snap? {
         if (points.size < 2) return null
         val k = cos(Math.toRadians(lat))
-        fun x(lon: Double) = Math.toRadians(lon) * k * EARTH
+        // From the longitude of the position, so a route that crosses ±180° is read right.
+        fun x(l: Double) = Math.toRadians(Geo.lonDelta(lon, l)) * k * EARTH
         fun y(lat: Double) = Math.toRadians(lat) * EARTH
-        val px = x(lon)
+        val px = 0.0
         val py = y(lat)
         val sigma = max(10.0, accuracy.toDouble())
         val start = from.coerceIn(0, points.size - 2)
@@ -134,7 +136,7 @@ internal object NavMath {
                 val turn = com.metrowin.launcher.maps.Gps.angle(heading, (Math.toDegrees(atan2(dx, dy)) + 360) % 360) / 40.0
                 cost += 0.5 * turn * turn
             }
-            if (cost < bestCost) { bestCost = cost; best = Snap(a.first + (b.first - a.first) * t, a.second + (b.second - a.second) * t, i, t * Geo.distance(a.first, a.second, b.first, b.second), d) }
+            if (cost < bestCost) { bestCost = cost; best = Snap(a.first + (b.first - a.first) * t, Geo.wrapLon(a.second + Geo.lonDelta(a.second, b.second) * t), i, t * Geo.distance(a.first, a.second, b.first, b.second), d) }
         }
         return best
     }

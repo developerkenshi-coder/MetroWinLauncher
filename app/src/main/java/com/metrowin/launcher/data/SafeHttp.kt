@@ -65,6 +65,8 @@ object SafeHttp {
                 setRequestProperty("Accept-Encoding", "gzip")
             }
             cancel?.connection = connection
+            // An answer read to its end leaves the connection to the pool of the system (the next request to the same server has no new handshake); any other end closes it.
+            var reuse = false
             try {
                 if (cancel?.cancelled == true) { reply = Reply(0, null); break }
                 val code = connection.responseCode
@@ -74,12 +76,14 @@ object SafeHttp {
                     url = URL(url, location)
                     redirected = true
                 } else if (code == HttpURLConnection.HTTP_OK) {
-                    reply = Reply(code, read(connection, maxBytes), type = connection.contentType.orEmpty()); break
+                    val body = read(connection, maxBytes)
+                    reuse = body != null
+                    reply = Reply(code, body, type = connection.contentType.orEmpty()); break
                 } else {
                     reply = Reply(code, null, retryAfter(connection.getHeaderField("Retry-After"))); break
                 }
             } finally {
-                connection.disconnect()
+                if (!reuse) connection.disconnect()
                 cancel?.connection = null
             }
         }

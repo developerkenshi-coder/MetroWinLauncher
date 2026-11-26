@@ -63,11 +63,22 @@ internal class MapsDb private constructor(context: Context, name: String) :
         }
     }
 
-    fun setFavorites(list: List<Place>) = atomically { db -> db.delete("fav", null, null); list.forEachIndexed { i, p -> db.insertOrThrow("fav", null, favRow(i, p)) } }
+    /**
+     * The rows of [table] made to be [rows] (by position), writing only those that differ and dropping those beyond the end: a change of one place is one write, not a delete and
+     * an insert of the whole table. [col] is the column that holds the text to compare.
+     */
+    private fun sync(db: SQLiteDatabase, table: String, col: String, rows: List<ContentValues>) {
+        val old = HashMap<Int, String?>()
+        db.rawQuery("SELECT pos, $col FROM $table", null).use { c -> while (c.moveToNext()) old[c.getInt(0)] = c.getString(1) }
+        rows.forEachIndexed { i, v -> if (!old.containsKey(i) || old[i] != v.getAsString(col)) db.replaceOrThrow(table, null, v) }
+        if (old.size > rows.size) db.delete(table, "pos >= ?", arrayOf("${rows.size}"))
+    }
 
-    fun setViewed(list: List<Place>) = atomically { db -> db.delete("viewed", null, null); list.forEachIndexed { i, p -> db.insertOrThrow("viewed", null, row("pos" to i, "json" to MapsStore.encode(listOf(p)))) } }
+    fun setFavorites(list: List<Place>) = atomically { db -> sync(db, "fav", "json", list.mapIndexed { i, p -> favRow(i, p) }) }
 
-    fun setRecents(list: List<String>) = atomically { db -> db.delete("recent", null, null); list.forEachIndexed { i, q -> db.insertOrThrow("recent", null, row("pos" to i, "q" to q)) } }
+    fun setViewed(list: List<Place>) = atomically { db -> sync(db, "viewed", "json", list.mapIndexed { i, p -> row("pos" to i, "json" to MapsStore.encode(listOf(p))) }) }
+
+    fun setRecents(list: List<String>) = atomically { db -> sync(db, "recent", "q", list.mapIndexed { i, q -> row("pos" to i, "q" to q) }) }
 
     fun setListIcon(name: String, icon: String) = atomically { db -> if (icon.isBlank()) db.delete("list_icon", "name = ?", arrayOf(name)) else db.replaceOrThrow("list_icon", null, row("name" to name, "icon" to icon)) }
 

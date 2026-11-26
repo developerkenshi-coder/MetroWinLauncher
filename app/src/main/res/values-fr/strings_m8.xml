@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Le bandeau de musique au-dessus de la barre de navigation a disparu : il restait toujours au-dessus des applis. La musique se commande depuis l\'appli Musique et sa tuile.</string>
+    <string name="whatsnew_body">• Cartes : les alarmes des transports en commun fonctionnent aussi sous Android 8 à 11 et préviennent quand les notifications sont désactivées.\n• Cartes : le guidage ne s\'arrête plus au départ d\'un parcours en boucle, un nouveau calcul sans résultat le dit, et les traces chiffrées s\'ouvrent, se suivent et se partagent.\n• Cartes : les lieux enregistrés sont plus sûrs si la base de données échoue, Retour ferme le plan de transport et le menu, et la carte consomme moins de batterie et de données.</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>

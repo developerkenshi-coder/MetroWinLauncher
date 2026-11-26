@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -95,6 +97,8 @@ private fun dateText(ms: Long) = DateFormat.getDateInstance(DateFormat.MEDIUM).f
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.RoutesContent(s: RoutesState, a: RoutesActions) {
+    val shareLabel = stringResource(R.string.mp2_share_short)
+    val moreLabel = stringResource(R.string.mail_more)
     val context = LocalContext.current
     var open by remember { mutableStateOf<String?>(null) }
     PageNote(stringResource(R.string.mp_routes_title))
@@ -129,7 +133,7 @@ internal fun ColumnScope.RoutesContent(s: RoutesState, a: RoutesActions) {
                 }
                 Glyph(r.travel.name.lowercase(), 22.dp, LocalMetroColors.current.subtle)
             }
-            PageChip("⋯", open == key, "maps:route:more") { open = if (open == key) null else key }
+            PageChip("⋯", open == key, "maps:route:more", Modifier.semantics { contentDescription = moreLabel }) { open = if (open == key) null else key }
         }
         if (open == key) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PageChip(stringResource(R.string.mp4_follow), false, "maps:route:follow") { a.onFollowRoute(r) }
@@ -161,7 +165,7 @@ internal fun ColumnScope.RoutesContent(s: RoutesState, a: RoutesActions) {
             if (tracks.size > 1) PageChip(stringResource(R.string.mp4_merge), false, "maps:track:merge") { a.onTool(TrackTool.Merge(f)) }
             PageChip(stringResource(R.string.mp4_trim), false, "maps:track:trim") { a.onTool(TrackTool.Trim(f)) }
             PageChip(stringResource(R.string.mp4_simplify), false, "maps:track:simplify") { a.onTool(TrackTool.Simplify(f)) }
-            PageChip("↗", false, "maps:track:share") { a.onShareTrack(f) }
+            PageChip("↗", false, "maps:track:share", Modifier.semantics { contentDescription = shareLabel }) { a.onShareTrack(f) }
             PageChip(stringResource(R.string.mp2_remove), false, "maps:track:del") { open = null; a.onDeleteTrack(f) }
         }
     }

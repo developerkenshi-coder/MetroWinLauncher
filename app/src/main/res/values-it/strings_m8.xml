@@ -16,7 +16,7 @@
     <string name="first_look_later">Dopo c\'è il tour del launcher.</string>
     <string name="first_look_keep">Lascia così</string>
     <string name="whatsnew_title">Novità della versione %1$s</string>
-    <string name="whatsnew_body">• La striscia della musica sopra la barra di navigazione non c\'è più: restava sempre sopra ogni app. La musica si controlla dall\'app Musica e dalla sua tessera.</string>
+    <string name="whatsnew_body">• Mappe: le sveglie del trasporto pubblico ora funzionano anche su Android 8-11 e avvisano quando le notifiche sono spente.\n• Mappe: la guida non termina più all\'inizio di un percorso ad anello, un ricalcolo senza risultato lo dice, e le tracce cifrate si aprono, si seguono e si condividono.\n• Mappe: i luoghi salvati sono più al sicuro se il database fallisce, Indietro chiude il piano dei mezzi e il menu, e la mappa usa meno batteria e dati.</string>
     <string name="whatsnew_close">Chiudi</string>
     <string name="whatsnew_open">Novità di questa versione</string>
     <string name="whatsnew_open_hint">Le novità di questa versione, nella tua lingua.</string>

@@ -456,7 +456,10 @@ internal fun ColumnScope.PlacesContent(
     var merged by remember { mutableStateOf<List<Place>?>(null) }
     val from = here?.let { it.lat to it.lon }
     val needle = query.trim()
-    val shown = sortPlaces(favorites.filter { needle.isEmpty() || it.name.contains(needle, true) || it.category.contains(needle, true) || it.detail.contains(needle, true) }, order, from)
+    // Filtered and sorted when the list, the words, the order or the place change, not at every draw (with thousands of places it is most of the time of a draw).
+    val shown = remember(favorites, needle, order, from) {
+        sortPlaces(favorites.filter { needle.isEmpty() || it.name.contains(needle, true) || it.category.contains(needle, true) || it.detail.contains(needle, true) }, order, from)
+    }
     val fixed = listOfNotNull(home?.with(kind = "home"), work?.with(kind = "work"), parked?.with(kind = "parking"))
     if (favorites.isEmpty() && fixed.isEmpty()) {
         Column(Modifier.fillMaxWidth().padding(vertical = 24.dp).testTag("maps:saved:empty"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {

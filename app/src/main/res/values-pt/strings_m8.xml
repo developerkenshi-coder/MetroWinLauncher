@@ -16,7 +16,7 @@
     <string name="first_look_later">Depois vem o tour do launcher.</string>
     <string name="first_look_keep">Deixar como está</string>
     <string name="whatsnew_title">Novidades da versão %1$s</string>
-    <string name="whatsnew_body">• A faixa da música sobre a barra de navegação foi removida: ficava sempre sobre todos os apps. A música se controla pelo app Música e seu bloco.</string>
+    <string name="whatsnew_body">• Mapas: os alarmes do transporte público já funcionam no Android 8 a 11 e avisam quando as notificações estão desativadas.\n• Mapas: a navegação já não termina no início de um percurso circular, um novo cálculo sem resultado avisa, e os trajetos cifrados abrem-se, seguem-se e partilham-se.\n• Mapas: os locais guardados estão mais seguros se a base de dados falhar, Voltar fecha o plano de transporte e o menu, e o mapa gasta menos bateria e dados.</string>
     <string name="whatsnew_close">Fechar</string>
     <string name="whatsnew_open">Novidades desta versão</string>
     <string name="whatsnew_open_hint">As mudanças desta versão, na sua língua.</string>

@@ -37,13 +37,24 @@ object Geo {
         return (Math.toDegrees(atan2(y, x)) + 360) % 360
     }
 
+    /** The shortest way round from longitude [from] to [to], in degrees (-180 to 180): the line of change of date is no jump. */
+    fun lonDelta(from: Double, to: Double): Double {
+        var d = (to - from) % 360.0
+        if (d > 180.0) d -= 360.0 else if (d < -180.0) d += 360.0
+        return d
+    }
+
+    /** A longitude brought to -180..180. */
+    fun wrapLon(lon: Double): Double = lonDelta(0.0, lon)
+
     /** Meters from a point to the nearest part of a line: flat arithmetic on each segment, good for the few hundred meters that matter. */
     fun distanceToLine(lat: Double, lon: Double, line: List<Pair<Double, Double>>): Double {
         if (line.isEmpty()) return Double.MAX_VALUE
         val k = cos(rad(lat))
-        fun x(p: Pair<Double, Double>) = rad(p.second) * k * EARTH
+        // From the longitude of the point, so a line that crosses ±180° is read right.
+        fun x(p: Pair<Double, Double>) = rad(lonDelta(lon, p.second)) * k * EARTH
         fun y(p: Pair<Double, Double>) = rad(p.first) * EARTH
-        val px = rad(lon) * k * EARTH
+        val px = 0.0
         val py = rad(lat) * EARTH
         var best = Double.MAX_VALUE
         for (i in 0 until max(1, line.size - 1)) {

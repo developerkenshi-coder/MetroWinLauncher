@@ -117,6 +117,8 @@ internal object NavSession {
     @Volatile var lockScreen = false; private set
 
     private lateinit var app: Context
+    /** The clock of the session: the phone's, or one a test moves (the waits of the reroute, the saves, the tunnel guess). */
+    internal var clock: () -> Long = System::currentTimeMillis
     /** The store of the options, made once (it reads the preferences live): a new one for every word spoken was a migration check and a clock each time. */
     private val store by lazy { MapsStore(app) }
     private var cfg = NavConfig(MapsServers(), RouteTuning(), 0, false)
@@ -147,7 +149,7 @@ internal object NavSession {
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             if (location.provider == LocationManager.GPS_PROVIDER) GpsHealth.fix()
-            lastReal = System.currentTimeMillis()
+            lastReal = clock()
             lastGpsTime = location.time
             GpsHealth.estimated = false
             onFix(filter.accept(location) ?: return)
@@ -195,8 +197,8 @@ internal object NavSession {
 
     /** The signal is gone (a tunnel, MT61): after three seconds the position goes on along the route at the speed it had, for at most two minutes. */
     private fun estimate() {
-        if (paused || simulating || System.currentTimeMillis() - lastReal < 3000) return
-        val f = follow.blind(lastGpsTime + (System.currentTimeMillis() - lastReal), lastGpsTime) ?: return
+        if (paused || simulating || clock() - lastReal < 3000) return
+        val f = follow.blind(lastGpsTime + (clock() - lastReal), lastGpsTime) ?: return
         GpsHealth.estimated = true
         onFix(f)
     }
@@ -206,7 +208,7 @@ internal object NavSession {
         if (active) return false
         val file = File(mapsDir(context), FILE)
         // A file that is not there, is empty, is cut short or says something no drive can follow is dropped and nothing starts (MT69).
-        val saved = runCatching { NavMath.decode(file.readText(), System.currentTimeMillis()) }.getOrNull()
+        val saved = runCatching { NavMath.decode(file.readText(), clock()) }.getOrNull()
         if (saved == null) { file.delete(); return false }
         start(context, saved.route, saved.travel, saved.stops, config, at = saved.index)
         return true
@@ -275,7 +277,7 @@ internal object NavSession {
         fix = f
         val r = route ?: return
         if (!active || paused) return
-        val now = System.currentTimeMillis()
+        val now = clock()
         val speed = if (f.hasSpeed()) f.speed.toDouble() else 0.0
         speeds.add(now, speed)
         // On the road: the position is put on the line (by the guess of [Follower]), and what remains is measured along it.
@@ -372,7 +374,7 @@ internal object NavSession {
         val f = fix ?: return
         if (!active || simulating) return
         val (lat, lon, _) = NavMath.along(r.points, (follow.along + 120.0).coerceAtMost(total))
-        ClosedRoads.add(app, lat, lon, System.currentTimeMillis())
+        ClosedRoads.add(app, lat, lon, clock())
         tell = R.string.mt3_closed_done
         lastReroute = 0
         reroute(f, force = true)
@@ -386,7 +388,7 @@ internal object NavSession {
     // --- a new route
 
     private fun reroute(f: Location, force: Boolean = false, skip: Boolean = false) {
-        val now = System.currentTimeMillis()
+        val now = clock()
         if (rerouting || (!force && now - lastReroute < 8000L shl rerouteFails.coerceAtMost(3))) return
         // Standing still is not leaving the road: the position wanders by itself.
         if (!force && f.hasSpeed() && f.speed < 1f) return
@@ -467,7 +469,7 @@ internal object NavSession {
 
     private fun save() {
         val r = route ?: return
-        lastSave = System.currentTimeMillis()
+        lastSave = clock()
         // Never half written (MT69): a crash while saving leaves the file of before.
         AtomicText.write(File(mapsDir(app), FILE), NavMath.encode(r, stops, travel, n.index, lastSave))
     }
@@ -481,7 +483,7 @@ internal object NavSession {
         sim = scope.launch {
             while (active) {
                 val (lat, lon, heading) = NavMath.along(r.points, simMeters)
-                val l = Location("sim").apply { latitude = lat; longitude = lon; bearing = heading; speed = (simKmh / 3.6).toFloat(); accuracy = 5f; time = System.currentTimeMillis() }
+                val l = Location("sim").apply { latitude = lat; longitude = lon; bearing = heading; speed = (simKmh / 3.6).toFloat(); accuracy = 5f; time = clock() }
                 onFix(l)
                 delay(1000)
                 if (!paused) simMeters += simKmh / 3.6
@@ -493,5 +495,5 @@ internal object NavSession {
     private const val FILE = "nav.json"
 
     /** The clock time of an arrival [seconds] from now, as the phone writes the time. */
-    fun arriveAt(context: Context, seconds: Double): String = DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() + (seconds * 1000).toLong()))
+    fun arriveAt(context: Context, seconds: Double): String = DateFormat.getTimeFormat(context).format(Date(clock() + (seconds * 1000).toLong()))
 }

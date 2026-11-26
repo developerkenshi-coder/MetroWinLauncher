@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• The music strip over the navigation bar is gone: it stayed above every app. Music is controlled from the Music app and its tile.</string>
+    <string name="whatsnew_body">• Maps: public transport alarms now work on Android 8 to 11 and warn you when notifications are off.\n• Maps: a drive no longer ends at the start of a round trip, a recalculation that finds nothing says so, and tracks kept encrypted open, follow and share.\n• Maps: your saved places are safer if the database fails, Back closes the transport plan and the menu, and the map uses less battery and data.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>

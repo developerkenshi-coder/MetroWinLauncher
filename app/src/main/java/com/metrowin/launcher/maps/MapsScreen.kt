@@ -679,7 +679,20 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         address = netIo { MapsNet.address(place.lat, place.lon, language, servers) }
     }
 
-    // What the phone says about itself, four times a second: the position, the compass of the map, the recording of a track, the network and the tiles on their way.
+    // The network is told by the system when it changes (a call back), not asked four times a second.
+    DisposableEffect(Unit) {
+        val manager = context.getSystemService(android.net.ConnectivityManager::class.java)
+        online = hasNetwork(context)
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) { online = hasNetwork(context) }
+            override fun onLost(network: android.net.Network) { online = hasNetwork(context) }
+            override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) { online = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) }
+        }
+        runCatching { manager?.registerDefaultNetworkCallback(callback) }
+        onDispose { runCatching { manager?.unregisterNetworkCallback(callback) } }
+    }
+
+    // What the phone says about itself, four times a second: the position, the compass of the map, the recording of a track and the tiles on their way.
     // Both loops stop with the screen off or the app behind another ([awake]): the drive goes on in its own service, and the map looks again when it is back.
     LaunchedEffect(located) {
         runWhileActive(awake) {
@@ -689,7 +702,6 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                 recording = Tracks.recording
                 gpsNote = GpsHealth.note(context)
                 loading = MapsTiles.loading()
-                online = hasNetwork(context)
                 delay(250)
             }
         }

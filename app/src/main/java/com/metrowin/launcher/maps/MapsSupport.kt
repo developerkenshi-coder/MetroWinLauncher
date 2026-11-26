@@ -413,7 +413,7 @@ internal class LocationDot(private val accent: Int, private val density: Float, 
         val lon = goal.longitude + ahead * Math.sin(rad) / (METERS_PER_DEGREE * Math.cos(Math.toRadians(goal.latitude)).coerceAtLeast(0.01))
         val k = ((now - stepAt) / CHASE_MS.toDouble()).coerceIn(0.0, 1.0)
         stepAt = now
-        val next = GeoPoint(from.latitude + (lat - from.latitude) * k, from.longitude + (lon - from.longitude) * k)
+        val next = GeoPoint(from.latitude + (lat - from.latitude) * k, Geo.wrapLon(from.longitude + Geo.lonDelta(from.longitude, lon) * k))
         if (Geo.distance(from.latitude, from.longitude, next.latitude, next.longitude) < 0.05) return false
         shown = next
         return true

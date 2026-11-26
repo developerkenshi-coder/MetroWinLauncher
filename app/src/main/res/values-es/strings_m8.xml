@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• La franja de música sobre la barra de navegación ya no existe: se quedaba siempre sobre todas las apps. La música se controla desde la app Música y su icono.</string>
+    <string name="whatsnew_body">• Mapas: las alarmas del transporte público ya funcionan en Android 8 a 11 y avisan si las notificaciones están desactivadas.\n• Mapas: la guía ya no termina al inicio de un recorrido circular, un nuevo cálculo sin resultado lo dice, y los tracks cifrados se abren, se siguen y se comparten.\n• Mapas: los lugares guardados están más seguros si falla la base de datos, Atrás cierra el plan de transporte y el menú, y el mapa gasta menos batería y datos.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>

@@ -361,8 +361,10 @@ internal fun ColumnScope.ResultsSheetContent(results: List<Place>, from: Pair<Do
     var near by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
     var kind by remember { mutableStateOf<String?>(null) }
-    val shown = filterResults(results, from, near, open, kind)
-    val kinds = results.map { it.kind }.filter { kindLabel(it) != null }.distinct()
+    // Made again when what they come from changes, not at every draw; the number of a row is looked up, not searched for in the whole list (a list of 40 rows was 800 comparisons).
+    val shown = remember(results, from, near, open, kind, if (open) System.currentTimeMillis() / 60_000 else 0L) { filterResults(results, from, near, open, kind) }
+    val kinds = remember(results) { results.map { it.kind }.filter { kindLabel(it) != null }.distinct() }
+    val numbers = remember(results) { java.util.IdentityHashMap<Place, Int>().also { m -> results.forEachIndexed { i, p -> m[p] = i + 1 } } }
     SheetHeader(stringResource(R.string.mp2_results, shown.size), null, stringResource(R.string.mp_close), onClose)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         // The list or the map: the map is the sheet at its lowest, so that the markers are all in view.
@@ -378,12 +380,12 @@ internal fun ColumnScope.ResultsSheetContent(results: List<Place>, from: Pair<Do
         return
     }
     // "Near" (within a kilometer of you) and "Farther" (MG39), when both have something; the number of a row is that of its marker on the map (MG38).
-    val (close, far) = if (from == null) shown to emptyList() else shown.partition { Geo.distance(from.first, from.second, it.lat, it.lon) <= NEAR_METERS }
+    val (close, far) = remember(shown, from) { if (from == null) shown to emptyList() else shown.partition { Geo.distance(from.first, from.second, it.lat, it.lon) <= NEAR_METERS } }
     val split = close.isNotEmpty() && far.isNotEmpty()
     var row = 0
     listOf(R.string.mg_group_near to close, R.string.mg_group_far to far).forEach { (title, group) ->
         if (split) MetroText(stringResource(title), size = MapsStyle.T20.sp, color = LocalAccent.current, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp).testTag("maps:results:group"))
-        group.forEach { p -> PlaceRow(p, from, miles, index = row++, number = results.indexOf(p) + 1) { onPick(p) } }
+        group.forEach { p -> PlaceRow(p, from, miles, index = row++, number = numbers[p] ?: 0) { onPick(p) } }
     }
 }
 
