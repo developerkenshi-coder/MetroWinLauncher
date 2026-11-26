@@ -1,5 +1,6 @@
 package com.metrowin.launcher
 
+import com.metrowin.launcher.data.NavBarFit
 import com.metrowin.launcher.data.NavButtons
 import com.metrowin.launcher.data.NavGlyphs
 import com.metrowin.launcher.data.NavTouch
@@ -162,5 +163,12 @@ class NavModelTest {
         }
         assertEquals(10, NavButtons.Kind.entries.size)
         assertEquals(4, NavGlyphs.of(NavButtons.Kind.Start).size)
+    }
+
+    @Test
+    fun theWindowOfTheBarNeverSticksOutAboveTheBarOfAndroid() {
+        assertEquals(0, NavBarFit.excess(windowTop = 2184, barTop = 2184))
+        assertEquals(0, NavBarFit.excess(windowTop = 2190, barTop = 2184))
+        assertEquals(24, NavBarFit.excess(windowTop = 2160, barTop = 2184))
     }
 }

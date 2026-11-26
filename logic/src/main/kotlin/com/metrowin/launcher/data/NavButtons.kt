@@ -58,3 +58,9 @@ object NavButtons {
 
     private const val ONE_HAND_SHARE = 0.3f
 }
+
+/** Where the window of the bar may sit: its top edge never above the top of the bar of Android, or it covers the app in front. */
+object NavBarFit {
+    /** How many pixels the window sticks out above the bar of Android; 0 when it does not. [windowTop] and [barTop] are on the screen. */
+    fun excess(windowTop: Int, barTop: Int): Int = (barTop - windowTop).coerceAtLeast(0)
+}

@@ -34,6 +34,7 @@ import androidx.core.graphics.ColorUtils
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.NavBarOpts
+import com.metrowin.launcher.data.NavBarFit
 import com.metrowin.launcher.data.NavBarStyle
 import com.metrowin.launcher.data.NavButtons
 import com.metrowin.launcher.data.NavGlyphs
@@ -184,7 +185,10 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     fun callChanged() { restyle(); bar?.callTouch() }
 
     /** The app in front changed: a bar with a colour for it takes it. */
-    fun appChanged() = restyle()
+    fun appChanged() {
+        restyle()
+        scheduleRealign()
+    }
 
     private fun pushIndicators() {
         val o = cfg?.opts ?: return
@@ -354,7 +358,72 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     /** The thickness of the bar at a side: what Android's buttons take there, and the bleed. */
     private fun sidePx(): Int = sideInsets(service).let { maxOf(it.first, it.second) } + bleedPx()
 
-    private fun bleedPx() = (BLEED_DP * service.resources.displayMetrics.density).toInt()
+    // A phone that keeps the window inside the screen (ignoring FLAG_LAYOUT_NO_LIMITS) would lift the bleed over the app in front: then there is none.
+    private var bleedOff = false
+
+    private fun bleedPx() = if (bleedOff) 0 else (BLEED_DP * service.resources.displayMetrics.density).toInt()
+
+    private val realignRun = Runnable { realign() }
+    private var settle = 0
+
+    // The size or the density of the display changed: Android tells the service later than the metrics it reads change, so it is measured again after.
+    private val displayListener = object : android.hardware.display.DisplayManager.DisplayListener {
+        override fun onDisplayChanged(displayId: Int) {
+            bleedOff = false
+            scheduleRealign(SETTLE_TIMES)
+        }
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+    }
+
+    /** The bar of Android may have changed (the app in front, the keyboard, a bar that came back): the window is measured again shortly, not on every event. */
+    private fun scheduleRealign(settling: Int = 0) {
+        settle = maxOf(settle, settling)
+        handler.removeCallbacks(realignRun)
+        handler.postDelayed(realignRun, REALIGN_MS)
+    }
+
+    /** Puts the window where [params] says now (the height of the bar of Android, the bleed). True when it moved. */
+    private fun relayout(view: View): Boolean {
+        val params = view.layoutParams as? WindowManager.LayoutParams ?: return false
+        val fresh = params()
+        if (params.height == fresh.height && params.width == fresh.width && params.gravity == fresh.gravity && params.y == fresh.y && params.x == fresh.x) return false
+        params.height = fresh.height
+        params.width = fresh.width
+        params.gravity = fresh.gravity
+        params.x = fresh.x
+        params.y = fresh.y
+        runCatching { service.getSystemService(WindowManager::class.java).updateViewLayout(view, params) }
+        return true
+    }
+
+    /**
+     * The window is read against the bar of Android as it is now, and measured where it really sits: its top edge is never above the top of
+     * that bar, so the bottom bar of an app (Reddit's tabs, for one) is never under it.
+     */
+    private fun realign() {
+        val view = bar ?: return
+        if (sideOf() != SIDE_BOTTOM || cfg?.peek == true) return
+        if (relayout(view)) {
+            coverPx = if (systemBarShown) heightPx() - bleedPx() else 0
+            syncStrip()
+        }
+        view.post { checkTop(view) }
+        // The metrics of the service follow a change of the display about a second late, with no word of it: measured again a few times.
+        if (settle > 0) { settle--; handler.postDelayed(realignRun, SETTLE_MS) }
+    }
+
+    private fun checkTop(view: Bar) {
+        if (bar !== view || bleedOff || !view.isAttachedToWindow || view.height == 0 || view.translationY != 0f) return
+        val at = IntArray(2)
+        view.getLocationOnScreen(at)
+        val screenHeight = if (android.os.Build.VERSION.SDK_INT >= 30) service.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.height() else service.resources.displayMetrics.heightPixels
+        val real = barHeight(service)
+        if (real > 0 && NavBarFit.excess(at[1], screenHeight - real) > 1) {
+            bleedOff = true
+            realign()
+        }
+    }
 
     /** The width of the screen and a bleed at each side: the corners and the edges of the bar of Android are covered too. */
     private fun widthPx(): Int {
@@ -390,26 +459,20 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
             // Shown already: what can have changed is the choices, the size (the phone turned, the bar of the system changed) or the side.
             view.visibility = View.VISIBLE
             view.configure(config, side)
-            val params = view.layoutParams as? WindowManager.LayoutParams
-            val fresh = params()
-            if (params != null && (params.height != fresh.height || params.width != fresh.width || params.gravity != fresh.gravity)) {
-                params.height = fresh.height
-                params.width = fresh.width
-                params.gravity = fresh.gravity
-                params.x = fresh.x
-                params.y = fresh.y
-                runCatching { windows.updateViewLayout(view, params) }
-            }
+            relayout(view)
             coverPx = if (side == SIDE_BOTTOM && !config.peek) heightPx() - bleedPx() else 0
             syncStrip()
             restyle()
             pushIndicators()
             if (config.peek) strips.showHandle(barHeight(service)) else strips.hideHandle()
+            scheduleRealign(SETTLE_TIMES)
             return
         }
         val view = Bar(service, config, side, ::feedback, ::showRecentsStrip, ::touchedBar) { visible -> bar?.let { setShown(it, visible) } }
         if (runCatching { windows.addView(view, params()) }.isSuccess) {
             bar = view
+            scheduleRealign()
+            service.getSystemService(android.hardware.display.DisplayManager::class.java).registerDisplayListener(displayListener, handler)
             coverPx = if (side == SIDE_BOTTOM && !config.peek) heightPx() - bleedPx() else 0
             attempts = 0
             view.visibility = View.VISIBLE
@@ -463,6 +526,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         (view.layoutParams as? WindowManager.LayoutParams)?.let { applyTouch(view, it) }
         syncStrip()
         pushStrips()
+        if (visible) scheduleRealign()
     }
 
     /**
@@ -477,7 +541,9 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     fun hide() {
         if (blurListening) runCatching { service.getSystemService(WindowManager::class.java).removeCrossWindowBlurEnabledListener(blurListener) }
         blurListening = false
+        runCatching { service.getSystemService(android.hardware.display.DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         systemBarShown = true
+        bleedOff = false
         strip.hide()
         handler.removeCallbacksAndMessages(null)
         strips.hideAll()
@@ -927,6 +993,9 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         private const val MAX_ATTEMPTS = 5
         private const val RETRY_MS = 600L
         private const val BLEED_DP = 8
+        private const val REALIGN_MS = 150L
+        private const val SETTLE_MS = 1_200L
+        private const val SETTLE_TIMES = 2
         private const val SLIDE_MS = 220L
         private const val SLIDE_BUTTONS_MS = 220L
         private const val SIDE_BOTTOM = 0
