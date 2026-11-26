@@ -679,12 +679,30 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
 
     fun recents(): List<String> = stored("recents", { it.recents() }) { runCatching { JSONArray(prefs.getString("recents", null) ?: "[]").let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(emptyList()) }
 
-    /** The newest first, no repeats, ten at most. */
-    fun addRecent(query: String) = setRecents(listOf(query) + recents().filterNot { it.equals(query, true) }.take(9))
+    /** The newest first, no repeats, ten at most. A count of how often each was searched is kept beside (see [recentsByUse]). */
+    fun addRecent(query: String) {
+        val hits = hits()
+        hits[query.lowercase()] = (hits[query.lowercase()] ?: 0) + 1
+        saveHits(hits)
+        setRecents(listOf(query) + recents().filterNot { it.equals(query, true) }.take(9))
+    }
 
-    fun clearRecents() = setRecents(emptyList())
+    private fun hits(): MutableMap<String, Int> = runCatching {
+        JSONObject(prefs.getString("recent_hits", null) ?: "{}").let { o -> o.keys().asSequence().associateWith { o.getInt(it) }.toMutableMap() }
+    }.getOrDefault(mutableMapOf())
 
-    fun removeRecent(query: String) = setRecents(recents().filterNot { it == query })
+    private fun saveHits(hits: Map<String, Int>) = prefs.edit { putString("recent_hits", JSONObject(hits.entries.sortedByDescending { it.value }.take(40).associate { it.key to it.value }).toString()) }
+
+    /** The searches by use: the ones made most often first, the newer ahead of the older among equals (the order of [recents] is the order of the time). */
+    fun recentsByUse(): List<String> {
+        val hits = hits()
+        val list = recents()
+        return list.withIndex().sortedByDescending { (i, q) -> (hits[q.lowercase()] ?: 1) * 2 + (list.size - i) }.map { it.value }
+    }
+
+    fun clearRecents() { prefs.edit { remove("recent_hits") }; setRecents(emptyList()) }
+
+    fun removeRecent(query: String) { saveHits(hits().apply { remove(query.lowercase()) }); setRecents(recents().filterNot { it == query }) }
 
     fun setRecents(list: List<String>) { if (!stores("recents") { it.setRecents(list) }) prefs.edit { putString("recents", JSONArray(list).toString()) } }
 

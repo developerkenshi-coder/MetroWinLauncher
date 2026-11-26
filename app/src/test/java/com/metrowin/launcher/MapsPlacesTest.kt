@@ -156,10 +156,12 @@ class MapsPlacesTest {
         assertEquals(45.0 + 3.0 / 111_320.0, walker.shown!!.latitude, 0.000005)
         assertTrue(dot.turnTo(90f))
         assertFalse(dot.turnTo(93f))
-        assertTrue(dot.turnTo(100f))
+        // The compass is followed a part of the way each time (a low-pass filter), so a turn takes a few readings.
+        repeat(8) { dot.turnTo(100f) }
+        assertEquals(100f, dot.heading!!, LocationDot.TURN_DEGREES)
         dot.declination = 3f
         assertFalse(dot.turnTo(97f))
-        assertEquals(100f, dot.heading!!, 0f)
+        assertEquals(100f, dot.heading!!, LocationDot.TURN_DEGREES)
         assertEquals(10f, LocationDot.angleBetween(355f, 5f), 0f)
         assertEquals(180f, LocationDot.angleBetween(0f, 180f), 0f)
     }

@@ -377,6 +377,7 @@ internal class LocationDot(private val accent: Int, private val density: Float, 
     private var fixAt = 0L
     private var stepAt = 0L
     /** Degrees clockwise from true north where the phone points, or null when the compass does not answer. */
+    private var filtered: Float? = null
     var heading: Float? = null
         private set
     /** The difference between magnetic and true north here, degrees east (set from the fix; the compass of the phone answers in magnetic). */
@@ -421,7 +422,13 @@ internal class LocationDot(private val accent: Int, private val density: Float, 
 
     /** The compass says [magnetic] degrees: true when it differs enough from the drawn one to show. */
     fun turnTo(magnetic: Float): Boolean {
-        val next = ((magnetic + declination) % 360f + 360f) % 360f
+        val raw = ((magnetic + declination) % 360f + 360f) % 360f
+        // A low-pass filter: each reading moves the estimate a part of the way (the compass trembles by some degrees, and the dot would tremble with it).
+        val before = filtered
+        var d = if (before == null) 0f else raw - before
+        if (d > 180f) d -= 360f else if (d < -180f) d += 360f
+        val next = if (before == null) raw else ((before + d * 0.4f) % 360f + 360f) % 360f
+        filtered = next
         val old = heading
         if (old != null && angleBetween(old, next) < TURN_DEGREES) return false
         heading = next

@@ -4,4 +4,5 @@
     <string name="mt5_alarm_no_notif">Alarme definido, mas as notificações desta app estão desativadas: só vai vibrar. Ative-as nas definições da app.</string>
     <string name="mt5_opt_local_only">Não usar nunca a rede (só o que está no telemóvel)</string>
     <string name="mt5_net_local">Mapas está definido para não usar a rede.</string>
+    <string name="infom_maps_local_only">Para todo o pedido do mapa, em qualquer rede: pesquisa, rotas, transportes públicos, altitudes, notícias e mosaicos. Só aparece o que está no telemóvel: mapas importados, mosaicos e respostas já guardadas. Útil no estrangeiro, ou quando quer que o mapa não peça nada a ninguém. Desligada no início.</string>
 </resources>

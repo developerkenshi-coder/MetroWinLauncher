@@ -951,7 +951,13 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) { runCatching { copyBounded(context, uri, newMapFile(context, uri)) }.getOrDefault(false) }
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val target = newMapFile(context, uri)
+                    // A file that is not a map of pictures (an MBTiles of vector tiles, a database of something else) is not kept: it would only show an empty map.
+                    copyBounded(context, uri, target) && (MbTiles.inspect(target) != null).also { if (!it) target.delete() }
+                }.getOrDefault(false)
+            }
             toast(if (ok) R.string.mp_import_done else R.string.mp_import_failed)
             files = mapFiles(context)
         }

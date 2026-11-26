@@ -16,7 +16,7 @@
     <string name="first_look_later">Depois vem o tour do launcher.</string>
     <string name="first_look_keep">Deixar como está</string>
     <string name="whatsnew_title">Novidades da versão %1$s</string>
-    <string name="whatsnew_body">• Mapas: os alarmes do transporte público já funcionam no Android 8 a 11 e avisam quando as notificações estão desativadas.\n• Mapas: a navegação já não termina no início de um percurso circular, um novo cálculo sem resultado avisa, e os trajetos cifrados abrem-se, seguem-se e partilham-se.\n• Mapas: os locais guardados estão mais seguros se a base de dados falhar, Voltar fecha o plano de transporte e o menu, e o mapa gasta menos bateria e dados.</string>
+    <string name="whatsnew_body">• Mapas: uma nova opção bloqueia todo o uso da rede, os mapas importados são verificados antes de usar e os locais guardados do Google Takeout podem ser importados.\n• Mapas: a voz fica calada enquanto está parado, a gravação do trajeto pausa sozinha quando fica parado e a bússola do ponto está mais estável.\n• Mapas: as pesquisas são ordenadas pela frequência de uso, o círculo fica laranja com GPS fraco e o zoom dá um leve toque.</string>
     <string name="whatsnew_close">Fechar</string>
     <string name="whatsnew_open">Novidades desta versão</string>
     <string name="whatsnew_open_hint">As mudanças desta versão, na sua língua.</string>

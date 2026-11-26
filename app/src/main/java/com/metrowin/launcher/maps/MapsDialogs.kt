@@ -235,7 +235,7 @@ internal fun SearchDialog(
     var failed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var again by remember { mutableStateOf<(() -> List<Place>?)?>(null) }
-    var recents by remember { mutableStateOf(store.recents()) }
+    var recents by remember { mutableStateOf(store.recentsByUse()) }
     var before by remember { mutableStateOf<List<String>?>(null) }
     val history = store.on(MapsOption.History)
     val language = Locale.getDefault().toLanguageTag()
@@ -260,7 +260,7 @@ internal fun SearchDialog(
         // A pair of numbers, degrees or a Plus Code is a place by itself: no network.
         // A short Plus Code ("9G8F+6X") is read near the middle of the map.
         Geo.parse(query, (box[1] + box[3]) / 2, (box[0] + box[2]) / 2)?.let { (lat, lon) -> return onPick(Place(Geo.decimal(lat, lon), lat, lon)) }
-        if (history) { store.addRecent(query); recents = store.recents() }
+        if (history) { store.addRecent(query); recents = store.recentsByUse() }
         val servers = store.servers
         run { MapsNet.search(query, language, box, servers) }
     }
@@ -287,8 +287,8 @@ internal fun SearchDialog(
             local.forEachIndexed { i, p -> PlaceRow(p, from, miles, needle, i) { onPick(p) } }
             past.forEach { q ->
                 SwipeRow(
-                    onRight = { before = recents; store.removeRecent(q); recents = store.recents() }, rightLabel = stringResource(R.string.mp2_remove), rightColor = LocalAccent.current,
-                    onLeft = { before = recents; store.removeRecent(q); recents = store.recents() }, leftLabel = stringResource(R.string.mp2_remove), leftColor = LocalAccent.current,
+                    onRight = { before = recents; store.removeRecent(q); recents = store.recentsByUse() }, rightLabel = stringResource(R.string.mp2_remove), rightColor = LocalAccent.current,
+                    onLeft = { before = recents; store.removeRecent(q); recents = store.recentsByUse() }, leftLabel = stringResource(R.string.mp2_remove), leftColor = LocalAccent.current,
                 ) {
                     Row(Modifier.fillMaxWidth().background(LocalMetroColors.current.background).metroPress(onClick = { text = q; go() }).heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         MarkIcon(Mark.Clock, 20.dp)

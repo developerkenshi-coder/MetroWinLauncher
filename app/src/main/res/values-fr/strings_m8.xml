@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Cartes : les alarmes des transports en commun fonctionnent aussi sous Android 8 à 11 et préviennent quand les notifications sont désactivées.\n• Cartes : le guidage ne s\'arrête plus au départ d\'un parcours en boucle, un nouveau calcul sans résultat le dit, et les traces chiffrées s\'ouvrent, se suivent et se partagent.\n• Cartes : les lieux enregistrés sont plus sûrs si la base de données échoue, Retour ferme le plan de transport et le menu, et la carte consomme moins de batterie et de données.</string>
+    <string name="whatsnew_body">• Cartes : une nouvelle option bloque tout usage du réseau, les cartes importées sont vérifiées avant usage et les lieux enregistrés de Google Takeout peuvent être importés.\n• Cartes : la voix se tait à l\'arrêt, l\'enregistrement de la trace se met en pause tout seul quand vous ne bougez pas et la boussole du point est plus stable.\n• Cartes : les recherches sont classées par fréquence d\'usage, le cercle devient orange quand le GPS est faible et le zoom donne un léger tic.</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>

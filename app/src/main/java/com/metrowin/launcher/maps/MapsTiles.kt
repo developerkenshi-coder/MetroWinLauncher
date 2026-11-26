@@ -68,6 +68,26 @@ enum class MapStyle(val id: String, @param:StringRes val label: Int, val credit:
 /** What the tiles of the map are made of this time: the style (or the server of your own), the imported file if one is in use, and the network rules. */
 class TileChoice(val style: MapStyle, val custom: String, val file: File?, val fallback: Boolean, val net: Boolean, val wifiOnly: Boolean)
 
+/** What an imported file of tiles says about itself (the `metadata` table of MBTiles). */
+class MbInfo(val name: String, val format: String, val minZoom: Int, val maxZoom: Int)
+
+/** A look into an imported MBTiles before it is used: is it one, and are its tiles pictures this map can show. */
+object MbTiles {
+    /** Blocking. The facts of the file, or null when it is not an MBTiles with picture tiles (a file of vector tiles ("pbf") cannot be drawn by this map). */
+    fun inspect(file: File): MbInfo? = runCatching {
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            val tables = db.rawQuery("SELECT name FROM sqlite_master WHERE type IN ('table','view')", null).use { c -> buildSet { while (c.moveToNext()) add(c.getString(0)) } }
+            if ("tiles" !in tables) return null
+            val meta = HashMap<String, String>()
+            if ("metadata" in tables) db.rawQuery("SELECT name, value FROM metadata", null).use { c -> while (c.moveToNext()) meta[c.getString(0)] = c.getString(1) ?: "" }
+            val zooms = db.rawQuery("SELECT MIN(zoom_level), MAX(zoom_level) FROM tiles", null).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) to c.getInt(1) else return null }
+            val format = meta["format"]?.lowercase().orEmpty().ifEmpty { "png" }
+            if (format == "pbf" || format == "mvt") return null
+            MbInfo(meta["name"].orEmpty(), format, meta["minzoom"]?.toIntOrNull() ?: zooms.first, meta["maxzoom"]?.toIntOrNull() ?: zooms.second)
+        }
+    }.getOrNull()
+}
+
 object MapsTiles {
     const val CREDIT_PAGE = "https://www.openstreetmap.org/copyright"
     val hikingSource = XYTileSource("WaymarkedHiking", 0, 18, 256, ".png", arrayOf("https://tile.waymarkedtrails.org/hiking/"))

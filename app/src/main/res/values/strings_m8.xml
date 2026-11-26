@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• Maps: public transport alarms now work on Android 8 to 11 and warn you when notifications are off.\n• Maps: a drive no longer ends at the start of a round trip, a recalculation that finds nothing says so, and tracks kept encrypted open, follow and share.\n• Maps: your saved places are safer if the database fails, Back closes the transport plan and the menu, and the map uses less battery and data.</string>
+    <string name="whatsnew_body">• Maps: a new option stops all network use, imported maps are checked before use, and Google Takeout saved places can be imported.\n• Maps: the voice stays quiet while you are stopped, the track recording pauses by itself when you stand still, and the compass of the dot is steadier.\n• Maps: searches are listed by how often you use them, the circle turns orange when the GPS is weak, and zooming gives a light tick.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>

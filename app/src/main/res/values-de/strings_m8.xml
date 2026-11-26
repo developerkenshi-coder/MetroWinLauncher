@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Karten: Wecker für den öffentlichen Nahverkehr funktionieren jetzt auch unter Android 8 bis 11 und warnen, wenn Benachrichtigungen aus sind.\n• Karten: Eine Fahrt endet nicht mehr am Start einer Rundstrecke, eine Neuberechnung ohne Ergebnis wird gemeldet, und verschlüsselte Tracks lassen sich öffnen, verfolgen und teilen.\n• Karten: Gespeicherte Orte sind sicherer, wenn die Datenbank ausfällt, Zurück schließt den Fahrplan und das Menü, und die Karte braucht weniger Akku und Daten.</string>
+    <string name="whatsnew_body">• Karten: Eine neue Option sperrt jede Netznutzung, importierte Karten werden vor der Nutzung geprüft, und gespeicherte Orte aus Google Takeout lassen sich importieren.\n• Karten: Die Stimme schweigt, solange du stehst, die Aufzeichnung pausiert von selbst, wenn du stillstehst, und der Kompass des Punktes ist ruhiger.\n• Karten: Suchen sind nach Häufigkeit sortiert, der Kreis wird bei schwachem GPS orange, und das Zoomen gibt ein leichtes Tippen.</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>

@@ -121,6 +121,7 @@ internal object MiniInfoTable {
         "mini.maps.voice_note" to R.string.infom_maps_voice_note,
         "mini.maps.route_extras" to R.string.infom_maps_route_extras,
         "mini.maps.metered_stop" to R.string.infom_maps_metered,
+        "mini.maps.local_only" to R.string.infom_maps_local_only,
         "mini.maps.encrypt_special" to R.string.infom_maps_encrypt,
         "mini.maps.request_log" to R.string.infom_maps_log,
         "mini.maps.round_position" to R.string.infom_maps_round,
