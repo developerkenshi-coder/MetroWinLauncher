@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Karten: Die fahrenden Fahrzeuge gleiten jetzt weich (vorher sprangen sie alle 20 Sekunden), ebenso der Punkt und die Karte, die sich während der Fahrt dreht.\n• Karten: Orte in deiner Nähe (Apotheke, Tankstelle, Essen, Geldautomat, Geschäfte) kommen von den Datenservern von OpenStreetMap: mehr Treffer, auch ohne Namen, und ein größerer Kreis, wenn es wenige sind. Die Fußstrecken einer Reise sind auf dunkler und heller Karte gut zu sehen, und ein Tippen auf eine Linie öffnet kein leeres Feld mehr.\n• Die Markierungen für Neues in den Einstellungen verschwinden, sobald du die Seite geöffnet hast; Karten hat außerdem die Tasten in einer Reihe bei quer gehaltenem Telefon und meldet, wenn du offline bist.</string>
+    <string name="whatsnew_body">• F-Droid-Store und Nachrichten: Die Bereiche beginnen nicht mehr zu weit unten. Der große Titel überlässt den Listen seinen Platz, sobald du über den ersten Bereich hinausgehst, sodass mehr Zeilen zu sehen sind.</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>

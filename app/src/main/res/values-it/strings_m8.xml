@@ -16,7 +16,7 @@
     <string name="first_look_later">Dopo c\'è il tour del launcher.</string>
     <string name="first_look_keep">Lascia così</string>
     <string name="whatsnew_title">Novità della versione %1$s</string>
-    <string name="whatsnew_body">• Mappe: i mezzi in movimento ora scorrono fluidi (prima saltavano ogni 20 secondi), e così il pallino e la mappa che ruota mentre guidi.\n• Mappe: i luoghi vicini a te (farmacia, benzina, cibo, ATM, negozi) arrivano dai server dei dati di OpenStreetMap: più risultati, anche senza nome, e un cerchio più largo quando sono pochi. I tratti a piedi di un viaggio si vedono bene su mappa scura e chiara, e toccando una linea non si apre più un box vuoto.\n• I contrassegni delle novità nelle Impostazioni spariscono dopo aver aperto la pagina; Mappe ha anche i tasti in fila su un telefono girato e avvisa quando sei offline.</string>
+    <string name="whatsnew_body">• Negozio F-Droid e Notizie: le sezioni non iniziano più troppo in basso. Il grande titolo cede il suo spazio alle liste quando vai oltre la prima sezione, e si vedono più righe.</string>
     <string name="whatsnew_close">Chiudi</string>
     <string name="whatsnew_open">Novità di questa versione</string>
     <string name="whatsnew_open_hint">Le novità di questa versione, nella tua lingua.</string>

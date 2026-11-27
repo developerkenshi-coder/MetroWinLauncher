@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Cartes : les véhicules en mouvement glissent maintenant en douceur (ils sautaient toutes les 20 secondes), tout comme le point et la carte qui tourne pendant la conduite.\n• Cartes : les lieux près de vous (pharmacie, carburant, restauration, distributeur, commerces) viennent des serveurs de données d\'OpenStreetMap : plus de résultats, même sans nom, et un cercle plus large quand il y en a peu. Les tronçons à pied d\'un trajet se voient bien sur carte sombre et claire, et toucher une ligne n\'ouvre plus de boîte vide.\n• Les repères de nouveautés dans les Réglages disparaissent une fois la page ouverte ; Cartes met aussi les boutons en rangée sur un téléphone tourné et prévient quand vous êtes hors ligne.</string>
+    <string name="whatsnew_body">• Magasin F-Droid et Actualités : les sections ne commencent plus trop bas. Le grand titre laisse sa place aux listes dès que vous passez la première section, et davantage de lignes sont visibles.</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>

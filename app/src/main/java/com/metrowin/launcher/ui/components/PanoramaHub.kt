@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.metrowin.launcher.ui.gesture.PANORAMA_SPEED
 import com.metrowin.launcher.ui.gesture.panoramaOffset
 import com.metrowin.launcher.ui.theme.LocalAccent
@@ -36,6 +37,12 @@ const val PANORAMA_BACKDROP_SPEED = 0.25f
 
 /** Whether the headings of the sections are as large as in Windows Phone (49.5 dp, its panorama item header); see `LauncherSettings.hubHeadings`. */
 val LocalHubHeadings = staticCompositionLocalOf { false }
+
+/**
+ * The share of its height that the big title of a panorama keeps at [position] (the page plus the part of the way to the next): all of it on the first section, down to nothing
+ * from the second one on, the change between 0.6 and 1.0 so that it is gone when the title has left the screen.
+ */
+fun titleRoom(position: Float): Float = (1f - (position - 0.6f) / 0.4f).coerceIn(0f, 1f)
 
 /** How much of the next section peeks in at the right edge, so it is clear the hub goes on. */
 private val PEEK = 24.dp
@@ -92,10 +99,14 @@ fun ColumnScope.HubPager(
                 modifier = Modifier
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(Constraints())
-                        layout(constraints.maxWidth, placeable.height) {
+                        // Once the title has gone off the screen (from the second section on) the room it took is given back to the sections: it faded and shrank between the
+                        // first and the second one, so the lists of a hub with many rows (the F-Droid store) start under the pivot and not a hand's width lower.
+                        val position = pager.currentPage + pager.currentPageOffsetFraction
+                        val room = titleRoom(position)
+                        layout(constraints.maxWidth, (placeable.height * room).roundToInt()) {
                             placeable.placeWithLayer(0, 0) {
-                                val position = pager.currentPage + pager.currentPageOffsetFraction
                                 translationX = panoramaOffset(0, position, constraints.maxWidth.toFloat(), speed)
+                                alpha = room
                             }
                         }
                     }

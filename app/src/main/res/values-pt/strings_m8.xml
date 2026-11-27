@@ -16,7 +16,7 @@
     <string name="first_look_later">Depois vem o tour do launcher.</string>
     <string name="first_look_keep">Deixar como está</string>
     <string name="whatsnew_title">Novidades da versão %1$s</string>
-    <string name="whatsnew_body">• Mapas: os veículos em movimento agora deslizam com fluidez (antes saltavam a cada 20 segundos), tal como o ponto e o mapa que gira enquanto conduz.\n• Mapas: os locais perto de si (farmácia, combustível, comida, multibanco, lojas) vêm dos servidores de dados do OpenStreetMap: mais resultados, também sem nome, e um círculo mais largo quando há poucos. Os trechos a pé de uma viagem veem-se bem em mapa escuro e claro, e tocar numa linha já não abre uma caixa vazia.\n• As marcas das novidades nas Definições desaparecem depois de abrir a página; Mapas também tem os botões em fila com o telemóvel deitado e avisa quando está sem ligação.</string>
+    <string name="whatsnew_body">• Loja F-Droid e Notícias: as secções já não começam demasiado em baixo. O título grande cede o seu espaço às listas ao passar da primeira secção, e veem-se mais linhas.</string>
     <string name="whatsnew_close">Fechar</string>
     <string name="whatsnew_open">Novidades desta versão</string>
     <string name="whatsnew_open_hint">As mudanças desta versão, na sua língua.</string>

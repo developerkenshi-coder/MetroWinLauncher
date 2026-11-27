@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• Maps: the moving vehicles now glide smoothly (they used to jump every 20 seconds), and so do the dot and the map that turns while you drive.\n• Maps: places near you (pharmacy, fuel, food, ATM, shops) come from the data servers of OpenStreetMap: more of them, also those with no name, and a wider circle when there are few. Walking stretches of a trip are easy to see on a dark and a light map, and a touch on a line no longer opens an empty box.\n• The marks of what is new in Settings go away once you have opened the page; Maps also has buttons in a row on a phone on its side and says when it is offline.</string>
+    <string name="whatsnew_body">• F-Droid store and News: the sections no longer start a hand\'s width too low. The big title leaves its room to the lists once you move past the first section, so more rows are in view.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>
