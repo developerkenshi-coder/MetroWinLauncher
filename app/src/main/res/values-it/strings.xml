@@ -3927,7 +3927,7 @@ in primo piano %3$s · in background %4$s
     <string name="mp5_opt_transit">Mezzi pubblici (invia partenza e arrivo del viaggio a Transitous)</string>
     <string name="mp5_ask">I mezzi pubblici chiedono a transitous.org, un servizio aperto della comunità senza account, bus, treni, metro e tram. Quando cerchi, partenza e arrivo del viaggio vanno al suo server, con nome e versione del launcher, e nient\'altro. Resta spento finché non lo accendi.</string>
     <string name="mp5_turn_on">Accendi</string>
-    <string name="mp5_credit">Dati: Transitous e le aziende di trasporto (transitous.org/sources)</string>
+    <string name="mp5_credit">Dati: Transitous e le aziende di trasporto (transitous.org/sources). Le aziende che non pubblicano dati aperti, come Autoguidovie, non sono incluse.</string>
     <string name="mp5_failed">Impossibile raggiungere i mezzi pubblici.</string>
     <string name="mp5_no_data">Dati non disponibili in questa zona. Vedi transitous.org/sources.</string>
     <string name="mp5_no_more">Nessun altro viaggio.</string>

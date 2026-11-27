@@ -3900,7 +3900,7 @@ in front %3$s · in the background %4$s
     <string name="mp5_opt_transit">Public transport (sends the start and the end of a trip to Transitous)</string>
     <string name="mp5_ask">Public transport asks transitous.org, an open service of the community with no account, for buses, trains, metro and trams. When you search, the start and the end of the trip go to its server, with the name and version of the launcher, and nothing else. It stays off until you turn it on.</string>
     <string name="mp5_turn_on">Turn on</string>
-    <string name="mp5_credit">Data: Transitous and the transport companies (transitous.org/sources)</string>
+    <string name="mp5_credit">Data: Transitous and the transport companies (transitous.org/sources). Companies that do not publish open data, such as Autoguidovie, are not included.</string>
     <string name="mp5_failed">Public transport could not be reached.</string>
     <string name="mp5_no_data">Data not available in this area. See transitous.org/sources.</string>
     <string name="mp5_no_more">No other trips.</string>

@@ -3900,7 +3900,7 @@ im Vordergrund %3$s · im Hintergrund %4$s
     <string name="mp5_opt_transit">Öffentlicher Verkehr (sendet Start und Ziel der Fahrt an Transitous)</string>
     <string name="mp5_ask">Der öffentliche Verkehr fragt transitous.org, einen offenen Dienst der Gemeinschaft ohne Konto, nach Bussen, Zügen, U-Bahnen und Straßenbahnen. Bei einer Suche gehen Start und Ziel der Fahrt an seinen Server, mit Name und Version des Launchers, sonst nichts. Er bleibt aus, bis du ihn einschaltest.</string>
     <string name="mp5_turn_on">Einschalten</string>
-    <string name="mp5_credit">Daten: Transitous und die Verkehrsbetriebe (transitous.org/sources)</string>
+    <string name="mp5_credit">Daten: Transitous und die Verkehrsbetriebe (transitous.org/sources). Unternehmen, die keine offenen Daten veröffentlichen, wie Autoguidovie, sind nicht enthalten.</string>
     <string name="mp5_failed">Der öffentliche Verkehr ist nicht erreichbar.</string>
     <string name="mp5_no_data">Keine Daten für dieses Gebiet. Siehe transitous.org/sources.</string>
     <string name="mp5_no_more">Keine weiteren Fahrten.</string>

@@ -3934,7 +3934,7 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="mp5_opt_transit">Transportes públicos (envia o início e o fim da viagem ao Transitous)</string>
     <string name="mp5_ask">Os transportes públicos consultam transitous.org, um serviço aberto da comunidade sem conta, para ônibus, trens, metro e bondes. Ao pesquisar, o início e o fim da viagem vão para o seu servidor, com o nome e a versão do launcher, e mais nada. Fica desligado até o ligar.</string>
     <string name="mp5_turn_on">Ativar</string>
-    <string name="mp5_credit">Dados: Transitous e as empresas de transporte (transitous.org/sources)</string>
+    <string name="mp5_credit">Dados: Transitous e as empresas de transporte (transitous.org/sources). As empresas que não publicam dados abertos, como a Autoguidovie, não estão incluídas.</string>
     <string name="mp5_failed">Não foi possível consultar os transportes públicos.</string>
     <string name="mp5_no_data">Dados não disponíveis nesta zona. Veja transitous.org/sources.</string>
     <string name="mp5_no_more">Não há mais viagens.</string>

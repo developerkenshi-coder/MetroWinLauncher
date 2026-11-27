@@ -3934,7 +3934,7 @@ au premier plan %3$s · en arrière-plan %4$s
     <string name="mp5_opt_transit">Transports en commun (envoie le départ et l\'arrivée du trajet à Transitous)</string>
     <string name="mp5_ask">Les transports en commun interrogent transitous.org, un service ouvert de la communauté sans compte, pour les bus, trains, métros et tramways. À chaque recherche, le départ et l\'arrivée du trajet vont à son serveur, avec le nom et la version du lanceur, et rien d\'autre. Il reste désactivé jusqu\'à ce que vous l\'activiez.</string>
     <string name="mp5_turn_on">Activer</string>
-    <string name="mp5_credit">Données : Transitous et les sociétés de transport (transitous.org/sources)</string>
+    <string name="mp5_credit">Données : Transitous et les sociétés de transport (transitous.org/sources). Les sociétés qui ne publient pas de données ouvertes, comme Autoguidovie, ne sont pas incluses.</string>
     <string name="mp5_failed">Impossible de joindre les transports en commun.</string>
     <string name="mp5_no_data">Données non disponibles dans cette zone. Voir transitous.org/sources.</string>
     <string name="mp5_no_more">Aucun autre trajet.</string>
