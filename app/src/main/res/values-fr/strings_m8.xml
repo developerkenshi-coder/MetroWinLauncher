@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Magasin F-Droid et Actualités : les sections ne commencent plus trop bas. Le grand titre laisse sa place aux listes dès que vous passez la première section, et davantage de lignes sont visibles.</string>
+    <string name="whatsnew_body">• Mini-applis : chacune a sa propre icône. Hub photos, Hub musique et Lecture en cours ne partagent plus l\'icône de l\'appli Android du même genre ; elle apparaît dans les applis récentes sans aperçu, dans la liste des applis et sur Start.</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>

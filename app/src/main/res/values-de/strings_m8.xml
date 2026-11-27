@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• F-Droid-Store und Nachrichten: Die Bereiche beginnen nicht mehr zu weit unten. Der große Titel überlässt den Listen seinen Platz, sobald du über den ersten Bereich hinausgehst, sodass mehr Zeilen zu sehen sind.</string>
+    <string name="whatsnew_body">• Mini-Apps: Jede hat ein eigenes Symbol. Foto-Hub, Musik-Hub und Wiedergabe teilen das Symbol der gleichartigen Android-App nicht mehr; es erscheint in den letzten Apps ohne Vorschau, in der App-Liste und auf Start.</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>

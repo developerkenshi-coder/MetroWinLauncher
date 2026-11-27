@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• F-Droid store and News: the sections no longer start a hand\'s width too low. The big title leaves its room to the lists once you move past the first section, so more rows are in view.</string>
+    <string name="whatsnew_body">• Mini apps: every one has an icon of its own. Photo hub, Music hub and Now playing no longer share the icon of the Android app of the same kind, and it shows in Recent apps when the preview is off, in the apps list and on Start.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>

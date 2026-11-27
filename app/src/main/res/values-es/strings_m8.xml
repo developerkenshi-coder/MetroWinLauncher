@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Tienda F-Droid y Noticias: las secciones ya no empiezan demasiado abajo. El título grande cede su espacio a las listas al pasar de la primera sección, y se ven más filas.</string>
+    <string name="whatsnew_body">• Mini apps: cada una tiene su propio icono. Centro de fotos, Centro de música y Reproduciendo ya no comparten el icono de la app Android del mismo tipo, y aparece en las apps recientes sin vista previa, en la lista de apps y en Start.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>

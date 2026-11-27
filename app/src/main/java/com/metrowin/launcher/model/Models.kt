@@ -300,6 +300,9 @@ enum class Glyph {
     Cast, Brightness, Bell, Kids, Globe, Widget, Lock, Star, Home, Gesture, Folder, Recents,
     Hourglass, Stopwatch, Timeout, AutoBrightness, Notes, Todo, Terminal,
 
+    /** The mini apps that used to share the glyph of an Android app of the same kind: a glyph of their own each. */
+    PhotoHub, MusicHub, NowPlaying,
+
     /** The free-apps store: a square with an arrow going down into a tray, our own drawing (FG100). */
     FDroid,
 
