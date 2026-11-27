@@ -160,6 +160,8 @@ internal class OverlayEnv(val map: MapView, val context: Context, val density: F
     fun marker(place: Place, icon: Drawable, click: () -> Unit): Marker = marker(place, MarkerArt(icon), click)
 
     fun line(points: List<Pair<Double, Double>>, color: Int, width: Float, dash: Boolean = false, dotted: Boolean = false): Polyline = Polyline(map).apply {
+        // A touch on a line opens no bubble: its default one has no text, and showed as an empty box on the line of a vehicle.
+        setInfoWindow(null)
         setPoints(points.map { GeoPoint(it.first, it.second) })
         outlinePaint.color = color
         outlinePaint.strokeWidth = width
@@ -227,7 +229,13 @@ internal fun transitLayers(env: OverlayEnv, trip: TItin?, onPlace: (Place) -> Un
         if (leg.onLine) {
             out.add(env.line(leg.points, env.casing, 20f * env.density / 2))
             out.add(env.line(leg.points, leg.color, 12f * env.density / 2))
-        } else out.add(env.line(leg.points, Color.argb(220, 70, 70, 70), 8f * env.density / 2, dotted = true))
+        } else {
+            // On foot: dots that read on a dark and on a light map: light dots with a dark ring on the dark one, dark dots with a light ring on the other (grey on grey was lost).
+            val dots = 12f * env.density / 2
+            val dark = env.darkTiles
+            out.add(env.line(leg.points, if (dark) Color.BLACK else Color.WHITE, 18f * env.density / 2, dotted = true).apply { outlinePaint.pathEffect = dotPath(env.density, dots) })
+            out.add(env.line(leg.points, if (dark) Color.WHITE else 0xFF1B1B1B.toInt(), dots, dotted = true))
+        }
     }
     t.legs.filter { it.onLine }.forEach { leg ->
         out.add(env.marker(Place(leg.from.name, leg.from.lat, leg.from.lon), bubble(env.context, leg.line.ifEmpty { "·" }, leg.color)) { })

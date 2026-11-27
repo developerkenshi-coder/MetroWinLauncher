@@ -371,7 +371,7 @@ class MapsDataSafeTest {
         s.countRequest(NetService.Search, today = 100)
         s.countRequest(NetService.Search, today = 100)
         s.countRequest(NetService.Transit, today = 100)
-        assertEquals(listOf(2 to 2, 0 to 0, 1 to 1, 0 to 0), s.requestCounts(100).map { it.second to it.third })
+        assertEquals(listOf(2 to 2, 0 to 0, 1 to 1, 0 to 0, 0 to 0), s.requestCounts(100).map { it.second to it.third })
         s.countRequest(NetService.Search, today = 101)
         assertEquals("a new day starts at one, the total goes on", 1 to 3, s.requestCounts(101).first().let { it.second to it.third })
         assertTrue("no address, no place: only the keys of the numbers", prefs.all.keys.filter { it.startsWith("cnt_") }.all { it.matches(Regex("cnt_[a-z]+_(day|n|t)")) })

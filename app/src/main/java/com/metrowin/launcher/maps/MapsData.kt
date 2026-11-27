@@ -228,11 +228,11 @@ object MapsNet {
         parsePlaces("[$json]")?.firstOrNull()?.takeIf { Geo.distance(lat, lon, it.lat, it.lon) <= TAP_METERS }?.with(name = name.take(80))
     }.getOrNull()
 
-    /** The places of an answer of the nearby search: only the ones of the kind asked (a search by `amenity` also finds a café called "Fuel"), the nearest first, at most 20. */
+    /** The places of an answer of the nearby search: only the ones of the kind asked (a search by `amenity` also finds a café called "Fuel"), the nearest first, at most [MAX_NEARBY]. */
     fun parseNearby(json: String, type: String, fallbackName: String, lat: Double, lon: Double): List<Place>? = runCatching {
         val array = JSONArray(json)
         val same = JSONArray((0 until array.length()).map { array.getJSONObject(it) }.filter { it.optString("type") == type }.onEach { if (it.optString("name").isBlank()) it.put("display_name", fallbackName) })
-        parsePlaces(same.toString())!!.sortedBy { Geo.distance(lat, lon, it.lat, it.lon) }.take(20)
+        parsePlaces(same.toString())!!.sortedBy { Geo.distance(lat, lon, it.lat, it.lon) }.take(MAX_NEARBY)
     }.getOrNull()
 
     /** Every route of an answer (the first is the one the server prefers), each with its instructions. */
@@ -329,12 +329,81 @@ object MapsNet {
         nominatim(reverseUrl(lat, lon, language, servers), servers)?.let(::parseAddress)
 
     /** Blocking. The places of one kind around a point (only when asked), or null when the server could not be reached. */
-    fun nearby(lat: Double, lon: Double, tag: String, language: String, fallbackName: String, servers: MapsServers = MapsServers()): List<Place>? =
-        parsed(nominatim(nearbyUrl(lat, lon, tag, language, servers = servers), servers)) { parseNearby(it, tag.substringAfter('='), fallbackName, lat, lon) }
+    fun nearby(lat: Double, lon: Double, tag: String, language: String, fallbackName: String, servers: MapsServers = MapsServers()): List<Place>? {
+        // All the places of the kind, from the data servers of OpenStreetMap (Overpass, one request, the ones with no name too): near first, wider when there are few. The search server
+        // (Nominatim: one request a second, only the places it has indexed by name, at most forty) stays as the way on when the data servers do not answer.
+        val near = overpassAround(lat, lon, 1500.0, tag, fallbackName)
+        val found = near?.takeIf { it.size >= FEW_NEARBY } ?: overpassAround(lat, lon, 5000.0, tag, fallbackName)?.takeIf { it.size > (near?.size ?: 0) } ?: near
+        return found ?: parsed(nominatim(nearbyUrl(lat, lon, tag, language, servers = servers), servers)) { parseNearby(it, tag.substringAfter('='), fallbackName, lat, lon) }
+    }
 
     /** Blocking. The places of one kind inside a box (west, south, east, north), the nearest to its middle first, or null when the server could not be reached. */
     fun inArea(box: DoubleArray, tag: String, language: String, fallbackName: String, servers: MapsServers = MapsServers()): List<Place>? =
-        parsed(nominatim(areaUrl(tag, language, box, servers), servers)) { parseNearby(it, tag.substringAfter('='), fallbackName, (box[1] + box[3]) / 2, (box[0] + box[2]) / 2) }
+        overpass(box, tag, fallbackName, (box[1] + box[3]) / 2, (box[0] + box[2]) / 2)
+            ?: parsed(nominatim(areaUrl(tag, language, box, servers), servers)) { parseNearby(it, tag.substringAfter('='), fallbackName, (box[1] + box[3]) / 2, (box[0] + box[2]) / 2) }
+
+    /** Fewer than this near you and the circle is made wider. */
+    private const val FEW_NEARBY = 5
+    private const val MAX_NEARBY = 60
+
+    /** The servers of the data of OpenStreetMap that answer "everything of one kind in a box" at once: the next one is asked when a server does not answer. */
+    // The main server (overpass-api.de) is for people at a browser and answers 406 or "at capacity" to an app: it is not asked.
+    private val OVERPASS = listOf("https://overpass.openstreetmap.fr/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
+
+    /** When the data servers last all failed: for five minutes they are not asked again (a server that does not answer would cost the whole wait each time), and Nominatim is used. */
+    @Volatile private var overpassDownAt = 0L
+
+    private fun word(text: String) = text.filter { it.isLetterOrDigit() || it == '_' || it == ':' || it == '-' }
+
+    /** The question for one kind (`key=value`) in a box (west, south, east, north): the points and the middle of the areas, at most 150 (the nearest are kept when it is read). */
+    fun overpassQuery(tag: String, box: DoubleArray): String =
+        String.format(Locale.ROOT, "[out:json][timeout:12];nwr[\"%s\"=\"%s\"](%.5f,%.5f,%.5f,%.5f);out center 150;", word(tag.substringBefore('=')), word(tag.substringAfter('=')), box[1], box[0], box[3], box[2])
+
+    fun overpassUrl(endpoint: String, tag: String, box: DoubleArray) = endpoint + "?data=" + enc(overpassQuery(tag, box))
+
+    /**
+     * The places of an answer of Overpass, nearest to ([lat], [lon]) first, at most [MAX_NEARBY]. A place with no name of its own takes the brand, the operator or [fallbackName]; the address, the phone, the
+     * site and the hours come from its tags, as they did from the extra tags of Nominatim (the answer is put in that shape and read by [parsePlaces]).
+     */
+    fun parseOverpass(json: String, tag: String, fallbackName: String, lat: Double, lon: Double): List<Place>? = runCatching {
+        val elements = JSONObject(json).getJSONArray("elements")
+        val key = tag.substringBefore('=')
+        val type = tag.substringAfter('=')
+        val shaped = JSONArray()
+        for (i in 0 until elements.length()) {
+            val e = elements.getJSONObject(i)
+            val centre = e.optJSONObject("center")
+            val la = if (e.has("lat")) e.optDouble("lat") else centre?.optDouble("lat") ?: continue
+            val lo = if (e.has("lon")) e.optDouble("lon") else centre?.optDouble("lon") ?: continue
+            if (la.isNaN() || lo.isNaN()) continue
+            val tags = e.optJSONObject("tags") ?: JSONObject()
+            fun t(k: String) = tags.optString(k).trim()
+            val name = t("name").ifEmpty { t("brand") }.ifEmpty { t("operator") }.ifEmpty { fallbackName }
+            val address = JSONObject().put("road", t("addr:street")).put("house_number", t("addr:housenumber")).put("postcode", t("addr:postcode")).put("city", t("addr:city"))
+            shaped.put(JSONObject().put("lat", la.toString()).put("lon", lo.toString()).put("display_name", name).put("category", key).put("type", type).put("extratags", tags).put("address", address))
+        }
+        parsePlaces(shaped.toString())!!.sortedBy { Geo.distance(lat, lon, it.lat, it.lon) }.take(MAX_NEARBY)
+    }.getOrNull()
+
+    /** The places of one kind in a box, asked of the data servers in turn (null when none answers); the answers are kept for an hour. */
+    private fun overpass(box: DoubleArray, tag: String, fallbackName: String, lat: Double, lon: Double): List<Place>? {
+        if (System.currentTimeMillis() - overpassDownAt < 5 * 60_000L) return null
+        for (endpoint in OVERPASS) {
+            val host = runCatching { URL(endpoint).host }.getOrNull() ?: continue
+            val json = NetCore.call(NetService.Overpass, overpassUrl(endpoint, tag, box), setOf(host), 2 * 1024 * 1024, diskTtlMs = OVERPASS_TTL_MS) ?: continue
+            parseOverpass(json, tag, fallbackName, lat, lon)?.let { return it }
+        }
+        overpassDownAt = System.currentTimeMillis()
+        return null
+    }
+
+    private fun overpassAround(lat: Double, lon: Double, radius: Double, tag: String, fallbackName: String): List<Place>? {
+        val dLat = radius / 111_000.0
+        val dLon = dLat / maxOf(0.2, cos(Math.toRadians(lat)))
+        return overpass(doubleArrayOf(lon - dLon, lat - dLat, lon + dLon, lat + dLat), tag, fallbackName, lat, lon)
+    }
+
+    private const val OVERPASS_TTL_MS = 60 * 60 * 1000L
 
     /** Blocking. The named place at a tap (see [parseTap]), or null. */
     fun tapPlace(lat: Double, lon: Double, language: String, servers: MapsServers = MapsServers()): Place? =

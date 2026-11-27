@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** The public services the map asks; [label] is the name of the service (a proper name, not translated) in the count of requests of the options. */
 enum class NetService(val key: String, val label: String) {
-    Search("search", "Nominatim"), Route("route", "OSRM"), Transit("transit", "Transitous"), Height("height", "Open-Meteo"),
+    Search("search", "Nominatim"), Route("route", "OSRM"), Transit("transit", "Transitous"), Height("height", "Open-Meteo"), Overpass("overpass", "Overpass"),
 }
 
 /** Why a request was not made or did not give an answer worth reading, when the user should be told (a toast of the map says it). */
