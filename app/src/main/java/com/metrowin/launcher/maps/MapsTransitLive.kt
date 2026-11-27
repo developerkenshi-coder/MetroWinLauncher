@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import kotlinx.coroutines.launch
+
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Point
@@ -62,12 +64,18 @@ internal class Vehicle(
     val lat: Double, val lon: Double, val name: String, val color: Int, val real: Boolean,
     /** The way it is going, degrees clockwise from north (NaN while it stands at a stop), and the places it was at in the last three minutes, oldest first (MG81, MG82). */
     val bearing: Float = Float.NaN, val trail: List<Pair<Double, Double>> = emptyList(),
+    /** The trip it belongs to: the layer follows one vehicle from one answer to the next by it. */
+    val trip: String = "",
 )
 
 /** The vehicles that move: what the service gives is the stretches between stops with their times, and the place is the one the time puts on the line (nothing is sent by the vehicle). */
 internal object Live {
     const val MIN_ZOOM = 14
-    const val TICK_MS = 20_000L
+    /** The positions are worked out four times a second (every twenty seconds a bus at 30 km/h jumped 170 m): the place the time puts on the line, with no request. */
+    const val TICK_MS = 250L
+    /** A vehicle that a new answer moves by more than this (a delay that was revised) slides to its new place in [EASE_MS], it does not jump. */
+    const val JUMP_METERS = 30.0
+    const val EASE_MS = 1500L
     const val REQUEST_MS = 60_000L
     /** A move of the map out of what was asked is answered after this, not sooner. */
     const val MOVED_MS = 20_000L
@@ -122,7 +130,7 @@ internal class LiveIndex(segs: List<Seg>) {
             while (lo < hi) { val mid = (lo + hi) ushr 1; if (sorted[mid].dep <= now) lo = mid + 1 else hi = mid }
             val a = sorted.getOrNull(lo - 1) ?: return@mapNotNull null
             if (now <= a.arr) moving(a, now)
-            else sorted.getOrNull(lo)?.takeIf { Live.dwells(it.dep - a.arr) }?.let { a.points.last().let { p -> Vehicle(p.first, p.second, a.name, a.color, a.real) } }
+            else sorted.getOrNull(lo)?.takeIf { Live.dwells(it.dep - a.arr) }?.let { a.points.last().let { p -> Vehicle(p.first, p.second, a.name, a.color, a.real, trip = a.trip) } }
         }.sortedBy { Geo.distance(lat, lon, it.lat, it.lon) }.take(max)
 }
 
@@ -135,12 +143,37 @@ private fun moving(a: Seg, now: Long): Vehicle {
     val back = a.pointAt((f - 0.02).coerceAtLeast(0.0))
     val bearing = if (ahead != here) Geo.bearing(here.first, here.second, ahead.first, ahead.second).toFloat() else if (back != here) Geo.bearing(back.first, back.second, here.first, here.second).toFloat() else Float.NaN
     val trail = (3 downTo 1).map { m -> a.pointAt(((now - m * 60_000L - a.dep) / span).coerceAtLeast(0.0)) }.distinct().filter { it != here }
-    return Vehicle(here.first, here.second, a.name, a.color, a.real, bearing, trail)
+    return Vehicle(here.first, here.second, a.name, a.color, a.real, bearing, trail, a.trip)
 }
 
 /** The layer of the vehicles: a box in the color of the line with its name, full when the times are live and empty (the edge only) when they come from the timetable. */
 internal class VehicleLayer(private val density: Float) : Overlay() {
     @Volatile var vehicles: List<Vehicle> = emptyList()
+
+    private class Slide(val dLat: Double, val dLon: Double, val since: Long)
+    private val slides = HashMap<String, Slide>()
+    private var drawn: Map<String, Pair<Double, Double>> = emptyMap()
+
+    /** Where a vehicle is drawn: its place, plus what is left of the slide that began when an answer moved it far from where it was drawn. */
+    internal fun at(v: Vehicle, now: Long): Pair<Double, Double> {
+        val s = slides[v.trip] ?: return v.lat to v.lon
+        val left = 1.0 - (now - s.since) / Live.EASE_MS.toDouble()
+        return if (left <= 0.0) v.lat to v.lon else v.lat + s.dLat * left to v.lon + s.dLon * left
+    }
+
+    /** The new places (main thread): a vehicle that is far from where it was just drawn starts a slide from there; the others go on from their own place. */
+    fun show(next: List<Vehicle>) {
+        val now = android.os.SystemClock.uptimeMillis()
+        val before = drawn
+        slides.keys.retainAll(next.mapTo(HashSet()) { it.trip })
+        next.forEach { v ->
+            val p = before[v.trip] ?: return@forEach
+            if (v.trip.isNotEmpty() && Geo.distance(p.first, p.second, v.lat, v.lon) > Live.JUMP_METERS) slides[v.trip] = Slide(p.first - v.lat, p.second - v.lon, now)
+        }
+        vehicles = next
+        drawn = next.filter { it.trip.isNotEmpty() }.associate { it.trip to at(it, now) }
+    }
+
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.5f * density }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11 * density; isFakeBoldText = true; textAlign = Paint.Align.CENTER }
@@ -154,8 +187,10 @@ internal class VehicleLayer(private val density: Float) : Overlay() {
         if (shadow) return
         val pj = map.projection
         val h = 11 * density
+        val now = android.os.SystemClock.uptimeMillis()
         vehicles.forEach { v ->
-            pj.toPixels(GeoPoint(v.lat, v.lon), point)
+            val place = at(v, now)
+            pj.toPixels(GeoPoint(place.first, place.second), point)
             if (point.x < -60 || point.y < -30 || point.x > canvas.width + 60 || point.y > canvas.height + 30) return@forEach
             val cx = point.x.toFloat()
             val cy = point.y.toFloat()
@@ -210,7 +245,7 @@ internal class LiveState {
 }
 
 /**
- * The loop of the layer while it is on, the map is in front and the screen is the map: the positions move every 20 seconds (no request), and the service is asked
+ * The loop of the layer while it is on, the map is in front and the screen is the map: the positions move four times a second (no request), and the service is asked
  * once a minute for the stretches in the box of the map (and a little sooner when the map has moved out of it), only from zoom 14 and within the day's share.
  */
 @Composable
@@ -218,33 +253,44 @@ internal fun LiveVehicles(map: MapView, layer: VehicleLayer, state: LiveState, e
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(enabled, servers.transit) {
-        layer.vehicles = emptyList(); state.shown = 0; map.invalidate()
+        layer.show(emptyList()); state.shown = 0; map.invalidate()
         if (!enabled) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var inFlight = false
             while (true) {
                 val now = System.currentTimeMillis()
                 val c = map.mapCenter
-                if (map.zoomLevelDouble < Live.MIN_ZOOM || map.height == 0) { state.status = 1; layer.vehicles = emptyList(); state.shown = 0 }
+                if (map.zoomLevelDouble < Live.MIN_ZOOM || map.height == 0) { state.status = 1; layer.show(emptyList()); state.shown = 0 }
                 else {
                     val b = map.boundingBox
                     val inside = state.covered?.let { b.latSouth >= it[0] && b.lonWest >= it[1] && b.latNorth <= it[2] && b.lonEast <= it[3] } == true
                     val due = state.asked == 0L || now - state.asked >= Live.REQUEST_MS || (!inside && now - state.asked >= Live.MOVED_MS)
-                    if (due && state.status != 2) {
+                    if (due && state.status != 2 && !inFlight) {
                         if (!store.useLive()) state.status = 2
                         else {
                             state.asked = now
+                            inFlight = true
                             val dLat = (b.latNorth - b.latSouth) * 0.25
                             val dLon = (b.lonEast - b.lonWest) * 0.25
                             val box = doubleArrayOf(b.latSouth - dLat, b.lonWest - dLon, b.latNorth + dLat, b.lonEast + dLon)
                             val (from, to) = Live.window(now)
                             val url = Transit.tripsUrl(servers.transit, box[0], box[1], box[2], box[3], from, to, map.zoomLevelDouble.toInt())
-                            val parsed = netIo { Transit.trips(url, servers.transit, Transit.userAgent(context))?.let { Live.parse(it) }?.let { LiveIndex(it) } }
-                            if (parsed == null) state.status = 3 else { state.segs = parsed; state.covered = box; state.status = 0 }
+                            // The request goes on beside the loop: the vehicles keep moving while it is on its way (they used to wait for it, and stand still).
+                            launch {
+                                try {
+                                    val parsed = netIo { Transit.trips(url, servers.transit, Transit.userAgent(context))?.let { Live.parse(it) }?.let { LiveIndex(it) } }
+                                    if (parsed == null) state.status = 3 else { state.segs = parsed; state.covered = box; state.status = 0 }
+                                } finally {
+                                    inFlight = false
+                                }
+                            }
                         }
                     }
-                    val marks = state.segs.positions(System.currentTimeMillis(), c.latitude, c.longitude)
-                    layer.vehicles = marks
-                    state.shown = marks.size
+                    // Worked out off the main thread (some thousands of trips, four times a second), drawn here.
+                    val index = state.segs
+                    val marks = withContext(Dispatchers.Default) { index.positions(System.currentTimeMillis(), c.latitude, c.longitude) }
+                    layer.show(marks)
+                    if (state.shown != marks.size) state.shown = marks.size
                 }
                 map.invalidate()
                 delay(Live.TICK_MS)

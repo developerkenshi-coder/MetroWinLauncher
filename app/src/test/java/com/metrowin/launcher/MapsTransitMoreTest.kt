@@ -222,7 +222,8 @@ class MapsTransitMoreTest {
 
     @Test fun theLayerStartsOffAndTheZoomAndTheRhythmAreThoseOfTheBrief() {
         assertEquals(14, Live.MIN_ZOOM)
-        assertEquals(20_000L, Live.TICK_MS)
+        // The brief said twenty seconds; the vehicles jumped, so the places are worked out four times a second (the request is still once a minute).
+        assertEquals(250L, Live.TICK_MS)
         assertEquals(60_000L, Live.REQUEST_MS)
     }
 }

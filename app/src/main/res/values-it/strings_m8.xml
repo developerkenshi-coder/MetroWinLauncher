@@ -16,7 +16,7 @@
     <string name="first_look_later">Dopo c\'è il tour del launcher.</string>
     <string name="first_look_keep">Lascia così</string>
     <string name="whatsnew_title">Novità della versione %1$s</string>
-    <string name="whatsnew_body">• App recenti: blocca un\'app (la puntina in alto a sinistra della scheda, o una pressione lunga) e né la sua croce, né uno swipe, né «chiudi tutto» la chiuderanno.\n• App recenti: scorri una scheda a sinistra o a destra per chiuderla.\n• App recenti: «chiudi tutto» ora chiude tutte le app dell\'elenco, non solo le dodici schede in vista, e una mini app chiusa non ritorna più.\n• App recenti: un\'app chiusa con Shizuku ora termina davvero (il processo veniva fermato troppo presto e a volte restava).</string>
+    <string name="whatsnew_body">• Mappe: i mezzi in movimento ora scorrono fluidi (prima saltavano ogni 20 secondi), e così il pallino e la mappa che ruota mentre guidi.\n• Mappe: i luoghi vicini a te (farmacia, benzina, cibo, ATM, negozi) arrivano dai server dei dati di OpenStreetMap: più risultati, anche senza nome, e un cerchio più largo quando sono pochi. I tratti a piedi di un viaggio si vedono bene su mappa scura e chiara, e toccando una linea non si apre più un box vuoto.\n• I contrassegni delle novità nelle Impostazioni spariscono dopo aver aperto la pagina; Mappe ha anche i tasti in fila su un telefono girato e avvisa quando sei offline.</string>
     <string name="whatsnew_close">Chiudi</string>
     <string name="whatsnew_open">Novità di questa versione</string>
     <string name="whatsnew_open_hint">Le novità di questa versione, nella tua lingua.</string>

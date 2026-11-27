@@ -281,6 +281,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     val compassProvider = remember { InternalCompassOrientationProvider(context) }
     var located by remember { mutableStateOf(hasLocationPermission(context)) }
     val firstFixWaiting = remember { booleanArrayOf(false) }
+    /** The heading the map is turning to while it follows (NaN: none yet); the loop of the dot turns it there by steps. */
+    val orientationGoal = remember { floatArrayOf(Float.NaN) }
 
     // The last position known: the dot's (or, in a drive, the drive's, whose GPS the dot rests for).
     fun here(): Place? = (me.myLocation?.let { it.latitude to it.longitude } ?: fix?.let { it.latitude to it.longitude })?.let { Place("", it.first, it.second) }
@@ -717,14 +719,24 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         }
     }
 
-    // The dot (and the camera, when it follows) glides between two fixes, twenty times a second, only while it moves.
+    // The dot (and the camera, when it follows) glides between two fixes, about thirty times a second, only while it moves. The map that turns with the drive turns a part of the way
+    // each time towards the heading of the last fix (it used to turn at once, once a second).
     LaunchedEffect(located) {
         runWhileActive(awake) {
             while (located) {
                 // At rest (MT52) the dot does not move: the loop only looks now and then.
-                delay(if (dotLayer.resting) 500 else 50)
+                delay(if (dotLayer.resting) 500 else 33)
                 dotLayer.resting = gpsProvider.resting && !NavSession.active
-                if (dotLayer.glide()) { if (follow > 0) dotLayer.shown?.let { map.controller.setCenter(it) }; map.invalidate() }
+                var drawAgain = dotLayer.glide()
+                if (drawAgain && follow > 0) dotLayer.shown?.let { map.controller.setCenter(it) }
+                val goal = orientationGoal[0]
+                if (follow == 2 && !goal.isNaN()) {
+                    var d = goal - map.mapOrientation
+                    while (d > 180f) d -= 360f
+                    while (d < -180f) d += 360f
+                    if (Math.abs(d) > 0.3f) { map.mapOrientation = map.mapOrientation + d * 0.2f; drawAgain = true }
+                }
+                if (drawAgain) map.invalidate()
             }
         }
     }
@@ -882,7 +894,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         circle.fillPaint.color = Color.argb(26, Color.red(tone), Color.green(tone), Color.blue(tone))
         circle.outlinePaint.color = Color.argb(150, Color.red(tone), Color.green(tone), Color.blue(tone))
         if (follow > 0) {
-            if (follow == 2 && trusted) map.mapOrientation = -f.bearing
+            if (follow == 2 && trusted) orientationGoal[0] = -f.bearing
             if (follow == 2 && NavSession.active) {
                 // The dot rides a little below the middle of what the strip and the bar leave free.
                 val free = (map.height - navBarPx - navTopPx).coerceAtLeast(0f)

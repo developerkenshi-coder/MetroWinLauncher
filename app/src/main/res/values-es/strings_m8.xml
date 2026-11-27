@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Apps recientes: bloquea una app (la chincheta arriba a la izquierda de su tarjeta, o una pulsación larga) y ni su cruz, ni un deslizamiento, ni «cerrar todo» la cerrarán.\n• Apps recientes: desliza una tarjeta a la izquierda o a la derecha para cerrarla.\n• Apps recientes: «cerrar todo» ahora cierra todas las apps de la lista, no solo las doce tarjetas a la vista, y una mini app cerrada ya no vuelve.\n• Apps recientes: una app cerrada con Shizuku ahora termina de verdad (el proceso se paraba demasiado pronto y a veces seguía).</string>
+    <string name="whatsnew_body">• Mapas: los vehículos en movimiento ahora se desplazan con fluidez (antes saltaban cada 20 segundos), igual que el punto y el mapa que gira mientras conduces.\n• Mapas: los lugares cerca de ti (farmacia, gasolinera, comida, cajero, tiendas) vienen de los servidores de datos de OpenStreetMap: más resultados, también sin nombre, y un círculo más amplio cuando hay pocos. Los tramos a pie de un viaje se ven bien en mapa oscuro y claro, y tocar una línea ya no abre un cuadro vacío.\n• Las marcas de novedades en Ajustes desaparecen al abrir la página; Mapas también tiene los botones en fila con el teléfono girado y avisa cuando estás sin conexión.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>
