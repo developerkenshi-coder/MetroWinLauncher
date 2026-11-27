@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Mini apps: cada una tiene su propio icono. Centro de fotos, Centro de música y Reproduciendo ya no comparten el icono de la app Android del mismo tipo, y aparece en las apps recientes sin vista previa, en la lista de apps y en Start.</string>
+    <string name="whatsnew_body">• Mapas, posición: una sola fuente a la vez. Los satélites ya no se mezclan con las posiciones fused y de red, que hacían ir y venir el punto entre dos sitios y lo ponían en el lado equivocado de la calle. Una posición de red nunca se impone a los satélites a ritmo de conducción.\n• Mapas, movimiento: los vehículos en movimiento y el punto se dibujan en cada fotograma de la pantalla, no con un temporizador, y se deslizan en vez de moverse a saltos.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>

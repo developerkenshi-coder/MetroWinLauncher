@@ -155,28 +155,40 @@ internal class FixFilter {
  */
 internal class FixArbiter(private val staleMs: Long = STALE_MS) {
     private var goodAt = Long.MIN_VALUE
+    private var gpsAt = Long.MIN_VALUE
     private var goodAccuracy = 0f
     private var goodSpeed = 0f
 
-    fun reset() { goodAt = Long.MIN_VALUE }
+    fun reset() { goodAt = Long.MIN_VALUE; gpsAt = Long.MIN_VALUE }
 
-    /** True when the fix is to be used; [nowMs] is a monotonic clock in milliseconds. */
+    private fun remember(f: Location, nowMs: Long) {
+        goodAt = nowMs
+        goodAccuracy = if (f.hasAccuracy()) f.accuracy else 20f
+        goodSpeed = if (f.hasSpeed()) f.speed else 0f
+    }
+
+    /**
+     * True when the fix is to be used; [nowMs] is a monotonic clock in milliseconds. One source at a time: while the satellites ("gps") speak the other two are silent, unless they are
+     * much better (they used to be mixed, and the dot went back and forth between two places of a few meters' difference, on the wrong side of the road half of the time).
+     */
     fun allow(f: Location, nowMs: Long): Boolean {
-        if (isSatellite(f.provider)) {
-            goodAt = nowMs
-            goodAccuracy = if (f.hasAccuracy()) f.accuracy else 20f
-            goodSpeed = if (f.hasSpeed()) f.speed else 0f
-            return true
-        }
-        if (goodAt == Long.MIN_VALUE || nowMs - goodAt > staleMs) return true
-        // The satellite circle grows with the time since it was drawn: the phone may have moved by the speed it had.
-        val aged = goodAccuracy + goodSpeed * (nowMs - goodAt) / 1000f
-        return f.hasAccuracy() && f.accuracy + MARGIN < aged
+        if (f.provider == LocationManager.GPS_PROVIDER) { gpsAt = nowMs; remember(f, nowMs); return true }
+        val gpsFresh = gpsAt != Long.MIN_VALUE && nowMs - gpsAt <= staleMs
+        val fused = isSatellite(f.provider)
+        // The fused provider is the first choice only where the satellites do not speak (the approximate position only, a phone with no chip, a long silence).
+        if (fused && !gpsFresh) { remember(f, nowMs); return true }
+        if (!fused && (goodAt == Long.MIN_VALUE || nowMs - goodAt > staleMs)) return true
+        // Much better than the last good circle: Wi-Fi indoors (some meters, against a satellite circle of sixty). Not at a driving pace: a scan of Wi-Fi or cells is old by the time it arrives.
+        if (goodSpeed >= DRIVING) return false
+        val better = f.hasAccuracy() && f.accuracy + MARGIN < goodAccuracy
+        if (better && fused) remember(f, nowMs)
+        return better
     }
 
     companion object {
         const val STALE_MS = 6_000L
         private const val MARGIN = 15f
+        private const val DRIVING = 3f
 
         /** The providers whose fixes are the first choice. */
         fun isSatellite(provider: String?) = provider == LocationManager.GPS_PROVIDER || (Build.VERSION.SDK_INT >= 31 && provider == LocationManager.FUSED_PROVIDER)

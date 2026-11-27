@@ -719,13 +719,14 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         }
     }
 
-    // The dot (and the camera, when it follows) glides between two fixes, about thirty times a second, only while it moves. The map that turns with the drive turns a part of the way
+    // The dot (and the camera, when it follows) glides between two fixes, once a frame, only while it moves. The map that turns with the drive turns a part of the way
     // each time towards the heading of the last fix (it used to turn at once, once a second).
     LaunchedEffect(located) {
         runWhileActive(awake) {
             while (located) {
                 // At rest (MT52) the dot does not move: the loop only looks now and then.
-                delay(if (dotLayer.resting) 500 else 33)
+                // Once a frame (the screen's own clock), not by a timer: a timer of 33 ms drifts against the frames and the dot moves by fits.
+                if (dotLayer.resting) delay(500) else androidx.compose.runtime.withFrameNanos { }
                 dotLayer.resting = gpsProvider.resting && !NavSession.active
                 var drawAgain = dotLayer.glide()
                 if (drawAgain && follow > 0) dotLayer.shown?.let { map.controller.setCenter(it) }

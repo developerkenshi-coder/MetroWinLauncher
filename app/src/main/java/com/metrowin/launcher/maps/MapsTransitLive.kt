@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -150,28 +151,32 @@ private fun moving(a: Seg, now: Long): Vehicle {
 internal class VehicleLayer(private val density: Float) : Overlay() {
     @Volatile var vehicles: List<Vehicle> = emptyList()
 
-    private class Slide(val dLat: Double, val dLon: Double, val since: Long)
-    private val slides = HashMap<String, Slide>()
-    private var drawn: Map<String, Pair<Double, Double>> = emptyMap()
+    /** Where a vehicle was drawn when the last answer came, when, and how long it takes to get to the place that answer gives. */
+    private class Leg(val lat: Double, val lon: Double, val since: Long, val span: Long)
+    private val legs = HashMap<String, Leg>()
 
-    /** Where a vehicle is drawn: its place, plus what is left of the slide that began when an answer moved it far from where it was drawn. */
+    /**
+     * Where a vehicle is drawn: on the way from where it was to the place of the new answer, which is the place it will have one tick later ([Live.TICK_MS]), so it moves all the
+     * time and not once every tick. A vehicle that an answer moves far (a revised delay) takes [Live.EASE_MS] instead.
+     */
     internal fun at(v: Vehicle, now: Long): Pair<Double, Double> {
-        val s = slides[v.trip] ?: return v.lat to v.lon
-        val left = 1.0 - (now - s.since) / Live.EASE_MS.toDouble()
-        return if (left <= 0.0) v.lat to v.lon else v.lat + s.dLat * left to v.lon + s.dLon * left
+        val l = legs[v.trip] ?: return v.lat to v.lon
+        val f = ((now - l.since) / l.span.toDouble()).coerceIn(0.0, 1.0)
+        return l.lat + (v.lat - l.lat) * f to l.lon + (v.lon - l.lon) * f
     }
 
-    /** The new places (main thread): a vehicle that is far from where it was just drawn starts a slide from there; the others go on from their own place. */
+    /** The new places (main thread): each vehicle starts from where it is drawn now. */
     fun show(next: List<Vehicle>) {
         val now = android.os.SystemClock.uptimeMillis()
-        val before = drawn
-        slides.keys.retainAll(next.mapTo(HashSet()) { it.trip })
+        val drawn = vehicles.filter { it.trip.isNotEmpty() }.associate { it.trip to at(it, now) }
+        legs.clear()
         next.forEach { v ->
-            val p = before[v.trip] ?: return@forEach
-            if (v.trip.isNotEmpty() && Geo.distance(p.first, p.second, v.lat, v.lon) > Live.JUMP_METERS) slides[v.trip] = Slide(p.first - v.lat, p.second - v.lon, now)
+            val p = drawn[v.trip] ?: return@forEach
+            if (v.trip.isEmpty()) return@forEach
+            val far = Geo.distance(p.first, p.second, v.lat, v.lon) > Live.JUMP_METERS
+            legs[v.trip] = Leg(p.first, p.second, now, if (far) Live.EASE_MS else Live.TICK_MS)
         }
         vehicles = next
-        drawn = next.filter { it.trip.isNotEmpty() }.associate { it.trip to at(it, now) }
     }
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -257,6 +262,8 @@ internal fun LiveVehicles(map: MapView, layer: VehicleLayer, state: LiveState, e
         if (!enabled) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var inFlight = false
+            // The vehicles are drawn once a frame, not once a tick: between two answers each one moves from where it was to where it will be.
+            launch { while (true) { withFrameNanos { }; if (layer.vehicles.isNotEmpty()) map.invalidate() } }
             while (true) {
                 val now = System.currentTimeMillis()
                 val c = map.mapCenter
@@ -288,7 +295,7 @@ internal fun LiveVehicles(map: MapView, layer: VehicleLayer, state: LiveState, e
                     }
                     // Worked out off the main thread (some thousands of trips, four times a second), drawn here.
                     val index = state.segs
-                    val marks = withContext(Dispatchers.Default) { index.positions(System.currentTimeMillis(), c.latitude, c.longitude) }
+                    val marks = withContext(Dispatchers.Default) { index.positions(System.currentTimeMillis() + Live.TICK_MS, c.latitude, c.longitude) }
                     layer.show(marks)
                     if (state.shown != marks.size) state.shown = marks.size
                 }

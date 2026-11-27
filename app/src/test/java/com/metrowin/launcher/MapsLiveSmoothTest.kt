@@ -22,13 +22,15 @@ class MapsLiveSmoothTest {
         assertTrue("a bus at 30 km/h moves 2 m between two ticks", Live.TICK_MS <= 500L)
     }
 
-    @Test fun aSmallStepIsDrawnWhereItIs() {
+    @Test fun aStepIsWalkedBetweenTwoAnswersNotJumped() {
         val layer = VehicleLayer(2f)
         layer.show(listOf(v(45.0000)))
         val next = v(45.00002)
         layer.show(listOf(next))
         val now = SystemClock.uptimeMillis()
-        assertEquals(next.lat, layer.at(next, now).first, 1e-9)
+        assertTrue("it starts from where it was", layer.at(next, now).first < 45.00001)
+        assertTrue("in the middle of the tick it is half way", layer.at(next, now + Live.TICK_MS / 2).first in 45.000005..45.000015)
+        assertEquals("and at the place when the tick is over", next.lat, layer.at(next, now + Live.TICK_MS + 5).first, 1e-9)
     }
 
     @Test fun aVehicleMovedFarByANewAnswerSlidesThere() {

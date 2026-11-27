@@ -56,6 +56,20 @@ class MapsSignalTest {
         assertFalse(arbiter.allow(fix("network", 45.0, 100f, null), 1_000))
     }
 
+    @Test fun theFusedProviderIsSilentWhileTheSatellitesSpeakAndHeardWhenTheyDoNot() {
+        val arbiter = FixArbiter()
+        assertTrue(arbiter.allow(fix("gps", 45.0, 5f), 0))
+        assertFalse("fused, a second after gps, a few meters off: not mixed in", arbiter.allow(fix(LocationManager.FUSED_PROVIDER, 45.00004, 5f), 500))
+        assertTrue(arbiter.allow(fix("gps", 45.0001, 5f), 1_000))
+        assertTrue("the satellites silent for more than 6 s", arbiter.allow(fix(LocationManager.FUSED_PROVIDER, 45.001, 20f), 8_000))
+    }
+
+    @Test fun aNetworkFixIsNeverMuchBetterAtADrivingPace() {
+        val arbiter = FixArbiter()
+        arbiter.allow(fix("gps", 45.0, 60f, speed = 15f), 0)
+        assertFalse("a scan is old when it arrives", arbiter.allow(fix("network", 45.0, 5f, null), 2_000))
+    }
+
     // --- the sources
 
     @Test fun theSourcesAreTheOnesThePhoneHasAndAllowsInOrder() {
