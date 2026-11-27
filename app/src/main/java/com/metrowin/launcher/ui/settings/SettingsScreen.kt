@@ -140,8 +140,19 @@ fun SettingsScreen(
     }
     // The box of an "i" is drawn here, over everything, not where the "i" is: a page scrolls, and a dialog cannot be measured inside a scroll.
     var info by remember { mutableStateOf<InfoRequest?>(null) }
-    val news = remember { SettingsNews.current(context) }
-    CompositionLocalProvider(LocalInfoHost provides { info = it }, LocalNewSettings provides news) {
+    // What an update brought is marked until it has been seen: the ids that a page opened held are kept on the phone, and are not marked the next time. The bars on the settings stay
+    // while this screen is up (they are what was unseen when it opened), the squares on the categories go as soon as the user comes back from the pages.
+    val newsPrefs = remember { context.getSharedPreferences("settings_news", android.content.Context.MODE_PRIVATE) }
+    val marked = remember { SettingsNews.current(context) }
+    var seen by remember { mutableStateOf(newsPrefs.getStringSet("seen", emptySet()).orEmpty().toSet()) }
+    val news = remember { SettingsNews.unseen(marked, seen) }
+    LaunchedEffect(section) {
+        val page = section ?: return@LaunchedEffect
+        if (marked.isEmpty()) return@LaunchedEffect
+        val after = SettingsNews.afterOpening(seen, marked, SettingsIndex.of(page).map { it.id })
+        if (after != seen) { seen = after; newsPrefs.edit().putStringSet("seen", after).apply() }
+    }
+    CompositionLocalProvider(LocalInfoHost provides { info = it }, LocalNewSettings provides news, LocalUnseenSettings provides SettingsNews.unseen(marked, seen)) {
     BoxWithConstraints(
         modifier
             .fillMaxSize()
@@ -297,7 +308,7 @@ private fun CategoryList(
                         size = MetroType.Note, weight = FontWeight.Normal, color = colors.subtle, lineHeight = 19.sp, maxLines = Int.MAX_VALUE,
                     )
                 }
-                if (SettingsNews.marks(category, LocalNewSettings.current)) NewSquare(Modifier.padding(end = 6.dp).testTag("settings:new:${category.name}"))
+                if (SettingsNews.marks(category, LocalUnseenSettings.current)) NewSquare(Modifier.padding(end = 6.dp).testTag("settings:new:${category.name}"))
                 InfoMark(category.info, stringResource(category.title), tag = "info:cat:${category.name}")
             }
         }

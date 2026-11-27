@@ -38,6 +38,12 @@ object SettingsNews {
         if (active(info.firstInstallTime, info.lastUpdateTime, now)) ids else emptySet()
     }.getOrDefault(emptySet())
 
+    /** What is still to be seen: marked and not yet shown on a page the user opened. */
+    fun unseen(marked: Set<String>, seen: Set<String>): Set<String> = marked - seen
+
+    /** [seen] with the marked settings of the page that was just opened: from then on they are not marked any more (the next time the settings are opened). */
+    fun afterOpening(seen: Set<String>, marked: Set<String>, pageIds: Collection<String>): Set<String> = seen + pageIds.filter { it in marked }
+
     /** Whether any setting of [category] is marked. */
     fun marks(category: SettingsCategory, marked: Set<String>): Boolean =
         marked.isNotEmpty() && category.pages.any { page -> SettingsIndex.of(page).any { it.id in marked } }
@@ -45,6 +51,9 @@ object SettingsNews {
 
 /** The ids marked right now (see [SettingsNews]); empty outside the days after an update. */
 internal val LocalNewSettings = staticCompositionLocalOf<Set<String>> { emptySet() }
+
+/** The ids still marked right now, live: the squares on the categories go as soon as their pages have been opened, while the bars on a page stay as long as it is up ([LocalNewSettings]). */
+internal val LocalUnseenSettings = staticCompositionLocalOf<Set<String>> { emptySet() }
 
 /** A bar of the accent in the margin beside a setting that is marked, said as "new" to a screen reader. */
 @Composable
