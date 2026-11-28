@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.metrowin.launcher.maps.Arrival
 import com.metrowin.launcher.maps.GoRouteButton
 import com.metrowin.launcher.maps.GuideDialog
+import com.metrowin.launcher.maps.GuideNote
+import com.metrowin.launcher.maps.GuideStrip
 import com.metrowin.launcher.maps.LegendDialog
 import com.metrowin.launcher.maps.MapPivot
 import com.metrowin.launcher.maps.MapsPage
@@ -268,6 +270,25 @@ abstract class MapsFitBase(private val scale: Float, private val widthDp: Int) :
     @Test fun transitTrips() = check("transit trips") { TransitSheetContent(tr(shown = true), transitActions) }
 
     @Test fun transitDetail() = check("transit detail") { TransitSheetContent(tr(shown = true, detail = true), transitActions) }
+
+    @Test fun transitGuideBoard() = check("guide board") { GuideStrip(GuideNote(GuideNote.Kind.Board, "Stazione Termini Metropolitana", 120.0, "MEB", "Laurentina (MB)", now), false, {}) }
+
+    @Test fun transitGuideRide() = check("guide ride") { GuideStrip(GuideNote(GuideNote.Kind.Ride, "Piazza della Repubblica Teatro dell'Opera", 1800.0, "MEB", "Laurentina (MB)", now, 4), false, {}) }
+
+    @Test fun transitGuideWalkAndArrived() = check("guide walk") {
+        GuideStrip(GuideNote(GuideNote.Kind.Walk, "Stazione Termini Metropolitana", 340.0), true, {})
+        GuideStrip(GuideNote(GuideNote.Kind.Arrived), false, {})
+    }
+
+    @Test fun theDetailOffersToStartTheTrip() {
+        var started = 0
+        show(size = DpSize(widthDp.dp, 900.dp), textScale = scale, reduceMotion = true) {
+            Column(Modifier.fillMaxWidth()) { TransitSheetContent(tr(shown = true, detail = true), TransitActions({}, {}, {}, {}, {}, {}, {}, onStart = { started++ })) }
+        }
+        advance(1_000)
+        compose.onNodeWithTag("maps:transit:start").performClick()
+        if (started != 1) fail("the start button did not start the trip")
+    }
 
     @Test fun transitDepartures() = check("transit departures") {
         BoardDialog(Board(stop("Stazione Termini Metropolitana", now), listOf(TDeparture("MEB", "Laurentina (MB)", "SUBWAY", 0xFF0570B5.toInt(), now, now - 180_000, true, false), TDeparture("910", "Piazza Mancini", "BUS", 0xFF0050EF.toInt(), now + 60_000, now + 60_000, false, true)), false), {})

@@ -16,7 +16,7 @@
     <string name="first_look_later">Dopo c\'è il tour del launcher.</string>
     <string name="first_look_keep">Lascia così</string>
     <string name="whatsnew_title">Novità della versione %1$s</string>
-    <string name="whatsnew_body">• Mappe, posizione: una sola fonte alla volta. I satelliti non vengono più mescolati con le posizioni fused e di rete, che facevano andare avanti e indietro il punto tra due posti e lo mettevano dal lato sbagliato della strada. Una posizione di rete non scavalca mai i satelliti a velocità di guida.\n• Mappe, movimento: i mezzi in movimento e il punto sono disegnati a ogni fotogramma dello schermo, non con un timer, e scorrono invece di muoversi a scatti.</string>
+    <string name="whatsnew_body">• Mappe, mezzi pubblici: ora puoi avviare un viaggio. Apri una corsa e premi Avvia: il pannello si abbassa, una barra in alto dice cosa fare adesso (cammina fino alla fermata, sali sulla linea, scendi alla fermata con le fermate rimaste, cammina fino a destinazione) e la mappa ti segue. La tratta cambia da sola con la tua posizione e con l\'orario.</string>
     <string name="whatsnew_close">Chiudi</string>
     <string name="whatsnew_open">Novità di questa versione</string>
     <string name="whatsnew_open_hint">Le novità di questa versione, nella tua lingua.</string>

@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• Maps, position: one source at a time. The satellites no longer get mixed with the fused and network positions, which made the dot go back and forth between two places and land on the wrong side of the road. A network position is never taken over the satellites at a driving pace.\n• Maps, motion: the moving vehicles and the dot are drawn once for every frame of the screen, not by a timer, so they glide instead of moving by fits.</string>
+    <string name="whatsnew_body">• Maps, public transport: you can now start a trip. Open a trip, press Start: the sheet goes down, a strip at the top says what to do now (walk to the stop, board the line, get off at the stop with the stops left, walk on), and the map follows you. The stretch changes by itself with your position and the clock.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>

@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Karten, Position: immer nur eine Quelle. Die Satelliten werden nicht mehr mit den fused- und Netzwerkpositionen gemischt, die den Punkt zwischen zwei Orten hin- und herspringen ließen und auf die falsche Straßenseite setzten. Eine Netzwerkposition überstimmt die Satelliten bei Fahrtempo nie.\n• Karten, Bewegung: Die fahrenden Fahrzeuge und der Punkt werden bei jedem Bild des Bildschirms gezeichnet, nicht per Timer, und gleiten statt ruckartig zu springen.</string>
+    <string name="whatsnew_body">• Karten, öffentlicher Verkehr: Eine Fahrt lässt sich jetzt starten. Öffnen Sie eine Fahrt und tippen Sie auf Starten: Das Blatt senkt sich, ein Streifen oben sagt, was jetzt zu tun ist (zur Haltestelle gehen, in die Linie einsteigen, an der Haltestelle aussteigen mit den verbleibenden Halten, zum Ziel gehen), und die Karte folgt Ihnen. Der Abschnitt wechselt von selbst mit Ihrer Position und der Uhrzeit.</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>

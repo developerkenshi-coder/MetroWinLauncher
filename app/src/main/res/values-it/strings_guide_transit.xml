@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mp15_guide_start">Avvia</string>
+    <string name="mp15_guide_walk">Cammina fino a %1$s</string>
+    <string name="mp15_guide_board">Sali sulla %1$s per %2$s alle %3$s, da %4$s</string>
+    <string name="mp15_guide_ride">Linea %1$s · scendi a %2$s</string>
+    <string name="mp15_guide_left">Fermate rimaste: %1$d</string>
+    <string name="mp15_guide_arrived">Sei arrivato</string>
+    <string name="mp15_guide_end">Termina il viaggio</string>
+</resources>

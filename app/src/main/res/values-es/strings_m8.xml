@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Mapas, posición: una sola fuente a la vez. Los satélites ya no se mezclan con las posiciones fused y de red, que hacían ir y venir el punto entre dos sitios y lo ponían en el lado equivocado de la calle. Una posición de red nunca se impone a los satélites a ritmo de conducción.\n• Mapas, movimiento: los vehículos en movimiento y el punto se dibujan en cada fotograma de la pantalla, no con un temporizador, y se deslizan en vez de moverse a saltos.</string>
+    <string name="whatsnew_body">• Mapas, transporte público: ya puedes iniciar un viaje. Abre un viaje y pulsa Iniciar: la hoja baja, una barra arriba dice qué hacer ahora (caminar hasta la parada, subir a la línea, bajar en la parada con las paradas restantes, caminar hasta el destino) y el mapa te sigue. El tramo cambia solo con tu posición y la hora.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>

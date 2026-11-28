@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Cartes, position : une seule source à la fois. Les satellites ne sont plus mélangés aux positions fused et réseau, qui faisaient aller et venir le point entre deux endroits et le mettaient du mauvais côté de la route. Une position réseau ne prend jamais le pas sur les satellites à vitesse de conduite.\n• Cartes, mouvement : les véhicules en mouvement et le point sont dessinés à chaque image de l\'écran, pas par une minuterie, et glissent au lieu d\'avancer par saccades.</string>
+    <string name="whatsnew_body">• Cartes, transports en commun : vous pouvez maintenant démarrer un trajet. Ouvrez un trajet et appuyez sur Démarrer : la feuille descend, une bande en haut dit quoi faire maintenant (marcher jusqu\'à l\'arrêt, monter dans la ligne, descendre à l\'arrêt avec les arrêts restants, marcher jusqu\'à destination) et la carte vous suit. L\'étape change toute seule selon votre position et l\'heure.</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>

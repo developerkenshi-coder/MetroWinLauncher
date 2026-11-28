@@ -245,3 +245,24 @@ internal fun NavPrefsDialog(limit: Int, level: Int, miles: Boolean, onLimit: (In
         }
     }
 }
+
+/** The strip at the top of a trip by public transport: what to do now, how far, and a way to end. */
+@Composable
+internal fun GuideStrip(note: GuideNote, miles: Boolean, onEnd: () -> Unit, night: Boolean = false) {
+    val context = LocalContext.current
+    val accent = LocalAccent.current
+    val back = if (night) Color(androidx.core.graphics.ColorUtils.blendARGB(accent.toArgb(), android.graphics.Color.BLACK, 0.55f)) else accent
+    val ink = Color(MapsStyle.ink(back.toArgb()))
+    val text = when (note.kind) {
+        GuideNote.Kind.Walk -> stringResource(R.string.mp15_guide_walk, note.name)
+        GuideNote.Kind.Board -> stringResource(R.string.mp15_guide_board, note.line, note.head, clock(context, note.at), note.name)
+        GuideNote.Kind.Ride -> stringResource(R.string.mp15_guide_ride, note.line, note.name)
+        GuideNote.Kind.Arrived -> stringResource(R.string.mp15_guide_arrived)
+    }
+    Column(Modifier.fillMaxWidth().background(back).padding(horizontal = 14.dp, vertical = 10.dp).testTag("maps:guide")) {
+        if (note.kind != GuideNote.Kind.Arrived) MetroText(distanceText(if (note.meters < 10) 0.0 else NavMath.spoken(note.meters), miles = miles), size = 44.sp, maxLines = 1, color = ink, modifier = Modifier.testTag("maps:guide:distance"))
+        MetroText(text, size = 20.sp, maxLines = 4, color = ink, modifier = Modifier.testTag("maps:guide:text"))
+        if (note.kind == GuideNote.Kind.Ride) MetroText(stringResource(R.string.mp15_guide_left, note.stopsLeft), size = 16.sp, maxLines = 1, color = ink)
+        Row(Modifier.padding(top = 6.dp)) { PageChip(stringResource(R.string.mp15_guide_end), false, "maps:guide:end") { onEnd() } }
+    }
+}

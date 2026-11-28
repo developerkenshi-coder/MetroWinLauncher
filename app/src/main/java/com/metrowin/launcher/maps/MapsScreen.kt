@@ -316,7 +316,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     fun sharedFile(name: String, text: String): Uri = sharedFileUri(context, name, text)
 
     /** The pixels at the bottom of the map that the sheet will cover (at most half the screen), so that what is looked at stays above it. */
-    fun cover(): Float = if (navOn) navBarPx else if (side) 0f else sheetTargets(map.height.toFloat(), density)[sheetLevel.coerceAtMost(1)]
+    fun cover(): Float = if (navOn || tr.guiding) (if (navOn) navBarPx else 0f) else if (side) 0f else sheetTargets(map.height.toFloat(), density)[sheetLevel.coerceAtMost(1)]
 
     /** The camera glides to the place, a little lower than the middle so that the sheet does not hide it. */
     fun goTo(place: Place, zoom: Double = 16.0, lift: Boolean = true) {
@@ -450,8 +450,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     }
 
     // The screen stays on during a drive, a little dimmer when the option asks for it.
-    LaunchedEffect(navOn, options, dark) {
-        map.keepScreenOn = navOn
+    LaunchedEffect(navOn, options, dark, tr.guiding) {
+        map.keepScreenOn = navOn || tr.guiding
         // The brightness of the window of the map only (no setting of the system, no permission): lower still at night.
         context.activity()?.window?.let { w -> w.attributes = w.attributes.also { it.screenBrightness = NavMath.brightness(navOn && on(MapsOption.Dim), dark) } }
         // With the option, the drive shows over the lock screen.
@@ -821,6 +821,18 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     /** The place of public transport in a selector: it is chosen when the switch is on, otherwise the switch is offered. */
     fun transitTouched() { if (on(MapsOption.PublicTransit)) tr.select(true) else tr.ask = true }
 
+    var guideNow by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    val guideNote by remember { derivedStateOf { val t = tr.shown; val f = fix; if (tr.guiding && t != null && f != null) TransitGuide.note(t, tr.leg, f.latitude, f.longitude, guideNow) else null } }
+    // The stretch moves on with the position and with the clock (underground there is no position): looked at again at each fix and every few seconds.
+    LaunchedEffect(tr.guiding) { while (tr.guiding) { guideNow = System.currentTimeMillis(); delay(5000) } }
+    LaunchedEffect(fix, guideNow, tr.guiding) {
+        val t = tr.shown ?: return@LaunchedEffect
+        val f = fix ?: return@LaunchedEffect
+        if (!tr.guiding) return@LaunchedEffect
+        val next = TransitGuide.leg(t, tr.leg, f.latitude, f.longitude, guideNow)
+        if (next != tr.leg) { tr.leg = next; if (follow == 0) follow = 1 }
+    }
+
     fun clearRoute() { netJob[0]?.cancel(); tapJob[0]?.cancel(); overviewJob[0]?.cancel(); NavSession.stop(); tr.clear(); jr.reset(); routes = emptyList(); plan = Plan(); heights = null; follow = 0; map.mapOrientation = 0f }
 
     fun navConfig() = NavConfig(servers, tuning, routeFlags, miles)
@@ -842,6 +854,18 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         if (!simulate && on(MapsOption.NavNotice) && android.os.Build.VERSION.SDK_INT >= 33 &&
             androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) notices.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    /** The trip by public transport is followed with the position of the phone: the sheet goes down, the strip says what to do, the map follows the dot. */
+    fun startGuide(t: TItin) {
+        if (!hasLocationPermission(context)) return ask()
+        val h = here()
+        tr.leg = if (h != null) TransitGuide.leg(t, 0, h.lat, h.lon, System.currentTimeMillis()) else 0
+        tr.guiding = true
+        selected = null
+        guideNow = System.currentTimeMillis()
+        follow = 1
+        map.controller.setZoom(17.0)
     }
 
     /** The whole route in view for a moment; after eight seconds the map goes back to following. */
@@ -1200,6 +1224,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     // During a drive Back never ends it (the route would be lost): with nothing left to close it leaves the app open in the background; "end" of the drive stops it.
     BackHandler(enabled = page == null && ((!navOn && (routes.isNotEmpty() || tr.plan != null)) || selected != null || results.isNotEmpty() || mapPick != null || tapped != null)) {
         when {
+            tr.guiding -> tr.guiding = false
             mapPick != null -> { mapPick = null; page = MapsPage.Go }
             tapped != null -> tapped = null
             selected != null -> selected = null
@@ -1272,6 +1297,8 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                     else -> null
                                 }
                                 NavStrip(NavMath.upcoming(driveNow.steps, NavSession.index, 0), NavMath.upcoming(driveNow.steps, NavSession.index, 1), toNextShown, miles, status, onRepeat = { NavSession.again() }, rerouting = NavSession.rerouting, night = night)
+                            } else if (tr.guiding && tr.shown != null) {
+                                GuideStrip(guideNote ?: GuideNote(GuideNote.Kind.Arrived), miles, onEnd = { tr.guiding = false }, night = night)
                             } else if (mapPick == null) {
                                 ExploreTop(
                                     clearable = selected != null || results.isNotEmpty() || routes.isNotEmpty(), dictation = on(MapsOption.Dictation), searchOnTop = !oneHand, chips = chips,
@@ -1299,9 +1326,9 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                         val sheetKind = when {
                             selected != null -> 1
                             routes.isNotEmpty() && !navOn -> 2
-                            tr.plan != null && !navOn -> 4
+                            tr.plan != null && !navOn && !tr.guiding -> 4
                             results.isNotEmpty() -> 3
-                            on(MapsOption.PublicTransit) && on(MapsOption.TransitSheet) && !navOn -> 5
+                            on(MapsOption.PublicTransit) && on(MapsOption.TransitSheet) && !navOn && !tr.guiding -> 5
                             else -> 0
                         }
                         // The buttons and the credit rise with the sheet; with the sheet nearly full they would be out of the screen.
@@ -1480,6 +1507,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                                         onRemind = { t -> askNotices(); toast(tr.toggleRemind(context, t)) },
                                         onAlert = { leg -> askNotices(); toast(tr.toggleAlert(context, leg)) },
                                         onFocus = { leg -> fit(leg.points) },
+                                        onStart = { t -> startGuide(t) },
                                         onLast = {
                                             val a = tr.from; val b = tr.to
                                             if (a != null && b != null) scope.launch { tr.more.loadTripLast(context, servers, a, b, tr.filters, tuning.walkKmh) }
@@ -1667,7 +1695,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
             if (intro) FirstRunIntro { intro = false; store.setSeen("intro"); if (!store.seen("guide")) dialog = MapsDialog.Guide }
         }
         // The bar goes while a drive or a sheet is on the map (MG26): the sheet and the strip of the drive have what is needed, Back closes them.
-        val sheetOpen = page == null && !more && (selected != null || (routes.isNotEmpty() && !navOn) || (tr.plan != null && !navOn) || results.isNotEmpty())
+        val sheetOpen = page == null && !more && (selected != null || (routes.isNotEmpty() && !navOn) || (tr.plan != null && !navOn && !tr.guiding) || results.isNotEmpty())
         if (!navOn && !sheetOpen) Box(Modifier.semantics { isTraversalGroup = true; traversalIndex = -1f }) { MapsBar(
             listOf(
                 AppBarItem("◎", stringResource(R.string.mp2_explore)) { more = false; page = null }.icon(Mark.Pin).marked(page == null && !more),

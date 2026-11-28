@@ -102,6 +102,10 @@ internal class TransitSession(private val store: MapsStore) {
     var nearBoard by mutableStateOf<NearBoard?>(null)
     var alerts by mutableStateOf(emptySet<String>())
 
+    /** The trip is followed with the position of the phone ([TransitGuide]): the stretch it is on. */
+    var guiding by mutableStateOf(false)
+    var leg by mutableIntStateOf(0)
+
     /** The stop where you are, the favorites, the runs gone, the last vehicle and the last trip. */
     val more = TransitMore(store)
 
@@ -119,7 +123,7 @@ internal class TransitSession(private val store: MapsStore) {
 
     fun filter(f: TransitFilters) { filters = f; store.transitFilters = f }
 
-    fun clear() { plan = null; detail = false; index = 0; company = ""; companies = emptyList(); more.forgetTrip() }
+    fun clear() { guiding = false; plan = null; detail = false; index = 0; company = ""; companies = emptyList(); more.forgetTrip() }
 
     private var preloaded = ""
 
@@ -366,6 +370,8 @@ internal class TransitActions(
     val onFocus: (TLeg) -> Unit, val onLast: () -> Unit = {}, val onAlarmLast: (TItin) -> Unit = {},
     /** The last trip of the list is the one looked at: the next page may be asked for before it is pressed (MT77). */
     val onNearEnd: () -> Unit = {},
+    /** The trip in the detail is to be followed. */
+    val onStart: (TItin) -> Unit = {},
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -390,6 +396,7 @@ internal fun ColumnScope.TransitSheetContent(tr: TransitSession, a: TransitActio
             PageChip(stringResource(R.string.mp5_all_trips), false, "maps:transit:back") { tr.detail = false }
             PageChip(stringResource(if (itin.start.toString() in tr.alerts) R.string.mp5_remind_on else R.string.mp5_remind), itin.start.toString() in tr.alerts, "maps:transit:remind") { a.onRemind(itin) }
         }
+        Wide(stringResource(R.string.mp15_guide_start), tag = "maps:transit:start") { a.onStart(itin) }
         FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             MetroText(durationText(context, itin.seconds.toDouble()), size = 34.sp, maxLines = 1, tabular = true)
             TimeText(itin.start, itin.delayMin, 18, tz = itin.legs.first().from.tz)
