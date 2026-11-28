@@ -1,0 +1,1 @@
+New: Maps, a mini app with places, routes, voice navigation, tracks and public transport (Transitous, off by default); F-Droid, a mini app to browse, install and update free apps; recent apps of MetroWin with locking and swipe to close; a navigation bar with your own buttons and colours; vibration and sound for notifications; weather in five pages.

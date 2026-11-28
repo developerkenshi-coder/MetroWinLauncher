@@ -3,6 +3,24 @@
 The version name is `versionName` in `app/build.gradle.kts`; each release is a tag named `v` plus the version name.
 La storia delle versioni; ogni versione è un tag con il nome `v` più il nome della versione.
 
+## 26.11S: 2026-11-28
+
+The complete list is in the notes of the release / L'elenco completo è nelle note della versione.
+
+**English:**
+- **Maps** (new mini app): OpenStreetMap maps in several styles and offline, search and places in lists with photos and voice notes, routes by car, bike or on foot, voice navigation with rerouting, track recording, and public transport from Transitous (off by default) with vehicles on the map and a trip you can start and follow.
+- **F-Droid** (new mini app): browse, search, install and update free apps, with the hash, package name and signature checked first.
+- **Recent apps of MetroWin**: mini apps as cards, swipe to close, lock an app, close all, optional real previews (Shizuku) and an optional switch to use them in place of Android's own.
+- **Navigation bar**: two to four buttons in your order, long and double press actions, colours, a handle on gesture phones, a Quick Settings tile.
+- **Also**: action bar choices, vibration and sound for notifications, weather in five pages, an icon of its own for every mini app, Android 8 to 17.
+
+**Italiano:**
+- **Mappe** (nuova mini app): mappe OpenStreetMap in più stili e offline, ricerca e luoghi in liste con foto e note vocali, percorsi in auto, bici o a piedi, navigazione a voce con ricalcolo, registrazione delle tracce e mezzi pubblici da Transitous (spenti di default) con i mezzi sulla mappa e un viaggio da avviare e seguire.
+- **F-Droid** (nuova mini app): sfoglia, cerca, installa e aggiorna app libere, con hash, nome del pacchetto e firma controllati prima.
+- **App recenti di MetroWin**: mini app come carte, scorrimento per chiudere, blocco di un'app, chiudi tutto, anteprime vere facoltative (Shizuku) e un interruttore facoltativo per usarle al posto di quelle di Android.
+- **Barra di navigazione**: da due a quattro pulsanti nell'ordine che vuoi, azioni a pressione lunga e doppia, colori, una maniglia sui telefoni a gesti, un riquadro delle Impostazioni rapide.
+- **Inoltre**: scelte per la barra delle azioni, vibrazione e suono delle notifiche, meteo in cinque pagine, un'icona propria per ogni mini app, Android da 8 a 17.
+
 ## 26.10.6S: 2026-11-24
 
 **English:**

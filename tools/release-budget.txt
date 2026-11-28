@@ -1,5 +1,5 @@
-# Limits of a release APK, checked by tools/check-release.sh (about 10% above the 26.10.4S build: 11.4 MB APK, one 8.0 MB classes.dex).
+# Limits of a release APK, checked by tools/check-release.sh (about 10% above the 26.11S build: 13.9 MB APK, one 9.8 MB classes.dex; raised from 12.5 and 9.0 MB for the Maps and F-Droid mini apps).
 # Raise a number only on purpose, in the same commit as the change that needs it, and say why in the message.
-apk_bytes=12500000
-dex_bytes=9000000
+apk_bytes=15300000
+dex_bytes=10800000
 dex_files=1
