@@ -29,7 +29,8 @@ class SettingsMapTest {
     private val context = ApplicationProvider.getApplicationContext<android.app.Application>().let {
         it.createConfigurationContext(Configuration(it.resources.configuration).apply { setLocale(Locale.ITALY) })
     }
-    private val doc = File("../docs/impostazioni-mappa.md").readText()
+    // A checkout on Windows may have CRLF line ends: the tests look for "\n".
+    private val doc = File("../docs/impostazioni-mappa.md").readText().replace("\r\n", "\n")
 
     /** The id and the "new page" cell of each row of the tables of settings (the first tables, not the table of moves). */
     private val rows: Map<String, String> = doc.substringAfter("## Impostazioni, una per una").substringBefore("## Spostamenti")
