@@ -2041,9 +2041,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * Keeps on Start what a mini app asked for: a note ([MiniLink] address) or a contact (its lookup address, read for the name and the photo).
      * A note already there is not pinned twice.
      */
-    fun pinFromApp(uri: String, label: String) {
+    fun pinFromApp(uri: String, label: String, photoOf: String? = null) {
         val kind = MiniLink.parse(uri)?.first
-        if (kind == MiniLink.NOTE || kind == MiniLink.FDROID || kind == MiniLink.FDROID_LIST) {
+        val dial = PhoneCalls.numberOf(uri)
+        if (dial != null) {
+            // A speed dial asked by the People hub: the name, the number and (when there is one) the contact whose photo goes on the tile.
+            viewModelScope.launch {
+                val photo = photoOf?.let { withContext(Dispatchers.IO) { ContactReader(getApplication()).photoOf(it) } }
+                tell(if (putSpeedDial(label, dial, photo, 0)) R.string.pin_done else R.string.pin_already)
+            }
+        } else if (kind == MiniLink.NOTE || kind == MiniLink.FDROID || kind == MiniLink.FDROID_LIST) {
             val shortcut = if (kind == MiniLink.NOTE) ShortcutKind.NoteLink else ShortcutKind.FdroidLink
             val done = _shortcuts.value.none { it.kind == shortcut && it.uri == uri }
             if (done) addShortcut(ShortcutDef(ShortcutDef.newId(shortcut, uri), shortcut, label, uri), 0)
@@ -2062,11 +2069,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 tell(R.string.speed_dial_failed)
                 return@launch
             }
-            val address = PhoneCalls.address(picked.number)
-            val id = ShortcutDef.newId(ShortcutKind.Call, picked.number)
-            val photo = picked.photoJpeg?.let { shortcutStore.savePhoto(id, it) }
-            addShortcut(ShortcutDef(id, ShortcutKind.Call, picked.name, address, photoFile = photo), page)
+            if (!putSpeedDial(picked.name, picked.number, picked.photoJpeg, page)) tell(R.string.pin_already)
         }
+    }
+
+    /** Puts the speed dial tile of [number] on Start page [page]; false (and nothing pinned) when that number has one already. */
+    private fun putSpeedDial(name: String, number: String, photoJpeg: ByteArray?, page: Int): Boolean {
+        val address = PhoneCalls.address(number)
+        if (_shortcuts.value.any { it.kind == ShortcutKind.Call && it.uri == address }) return false
+        val id = ShortcutDef.newId(ShortcutKind.Call, number)
+        val photo = photoJpeg?.let { shortcutStore.savePhoto(id, it) }
+        addShortcut(ShortcutDef(id, ShortcutKind.Call, name, address, photoFile = photo), page)
+        return true
     }
 
     /** Pins a screen of the Android settings. */

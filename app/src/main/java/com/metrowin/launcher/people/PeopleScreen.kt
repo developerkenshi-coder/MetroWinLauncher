@@ -66,7 +66,9 @@ import com.metrowin.launcher.data.ContactImporter
 import com.metrowin.launcher.data.ContactSource
 import com.metrowin.launcher.data.LivePermissions
 import com.metrowin.launcher.data.PeopleReader
+import com.metrowin.launcher.data.PhoneCalls
 import com.metrowin.launcher.data.RecentCall
+import com.metrowin.launcher.data.StartPin
 import com.metrowin.launcher.messages.MessagesActivity
 import com.metrowin.launcher.notifications.NotificationEntry
 import com.metrowin.launcher.notifications.NotificationHub
@@ -104,13 +106,16 @@ private val TargetSaver = Saver<Target?, List<String>>(
 )
 
 /**
- * The People hub of Windows Phone: a panorama with all the contacts under their letters (the letter opens the jump list; a field and the
- * chips of the places and the groups narrow them down), what is new (the people of the latest calls, the birthdays, the people to call
- * back and who wrote) and the favourites as photo tiles. A touch on a person opens the card; on a wide page the card stands beside the list.
+ * The People hub of Windows Phone: a panorama that opens on the people met last (calls and texts, with a mosaic of faces over them and a
+ * touch to call), then all the contacts under their letters (the letter opens the jump list, the strip at the edge takes the list to a
+ * letter at once; a field and the chips of the places and the groups narrow them down), what is new (the birthdays, the people to call
+ * back and the messages) and the favourites as photo tiles. A touch on a person opens the card; on a wide page the card stands beside the list.
+ * A long touch gives the quick actions, among them a speed dial tile for Start; the favourites are the ones of the speed dial pages too.
  * The contacts are read again when they change, wherever they change. The options are in the "…" of the bar at the foot.
+ * [openKey] is a contact whose card is asked for from outside; [onOpened] tells that it has been shown.
  */
 @Composable
-fun PeopleScreen() {
+fun PeopleScreen(openKey: String? = null, onOpened: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { PeoplePrefs(context) }
@@ -128,14 +133,31 @@ fun PeopleScreen() {
     val snapshot by produceState<PeopleSnapshot?>(PeopleRepo.cached, allowed, contactTick) {
         value = if (allowed) withContext(Dispatchers.IO) { PeopleRepo.read(context) } else PeopleSnapshot.Empty
     }
-    val recent by produceState<List<RecentCall>>(emptyList(), calls, callTick) { value = if (calls) withContext(Dispatchers.IO) { PeopleReader(context).recentCalls() } else emptyList() }
+    val recentCalls by produceState<List<RecentCall>>(emptyList(), calls, callTick) { value = if (calls) withContext(Dispatchers.IO) { PeopleReader(context).recentCalls(RECENT_CALLS) } else emptyList() }
+    val recentTexts by produceState<List<RecentText>>(emptyList(), callTick) { value = withContext(Dispatchers.IO) { PeopleRepo.recentTexts(context) } }
+    val recent = remember(recentCalls, recentTexts, snapshot) { PeopleRecents.merge(recentCalls, recentTexts, { (snapshot ?: PeopleSnapshot.Empty).personOf(it) }) }
     val news by NotificationHub.entries.collectAsState()
     var target by rememberSaveable(stateSaver = TargetSaver) { mutableStateOf<Target?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var quick by remember { mutableStateOf<Person?>(null) }
     var options by remember { mutableStateOf(false) }
     var dupes by remember { mutableStateOf(false) }
-    val pager = rememberPagerState { 3 }
+    val pager = rememberPagerState { PeopleRecents.PAGES }
+    // A card asked for from outside (a long touch on a speed dial tile) opens once the contacts are known.
+    androidx.compose.runtime.LaunchedEffect(openKey, snapshot) {
+        val wanted = openKey ?: return@LaunchedEffect
+        val list = snapshot ?: return@LaunchedEffect
+        val key = PeopleBook.lookupKey(wanted)
+        list.people.firstOrNull { PeopleBook.lookupKey(it.key) == key }?.let { target = Target(it.name, it.key, null, it.photoUri) }
+        onOpened()
+    }
+    // A speed dial tile calls at once when the phone permission is given: it is asked here, once, before the tile is put on Start.
+    var afterCallPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val askCallPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { afterCallPermission?.invoke(); afterCallPermission = null }
+    val speedDial: (String, String, String?) -> Unit = { name, number, key ->
+        val pin = { runCatching { context.startActivity(StartPin.speedDial(context, number, name, key)) }; Unit }
+        if (LivePermissions.isGranted(context, PhoneCalls.permission)) pin() else { afterCallPermission = pin; askCallPermission.launch(PhoneCalls.permission) }
+    }
 
     val vcfPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) runCatching { context.startActivity(ContactImporter.createVcfImportIntent(uri)) } }
     val vcfSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x-vcard")) { uri ->
@@ -149,14 +171,14 @@ fun PeopleScreen() {
     BackHandler(enabled = target != null) { target = null }
     BackHandler(enabled = quick != null || options || dupes) { quick = null; options = false; dupes = false }
 
-    val pages = remember(prefs.order) { prefs.order.takeIf { o -> o.length == 3 && o.toSet() == setOf('0', '1', '2') }.orEmpty().ifEmpty { "012" }.map { it.digitToInt() } }
-    val names = listOf(stringResource(R.string.ppl_all), stringResource(R.string.peoplehub_whats_new), stringResource(R.string.peoplehub_favourites))
+    val pages = remember(prefs.order) { PeopleRecents.pageOrder(prefs.order) }
+    val names = listOf(stringResource(R.string.ppl_all), stringResource(R.string.peoplehub_whats_new), stringResource(R.string.peoplehub_favourites), stringResource(R.string.peoplehub_recent))
     val open: (Person) -> Unit = { target = Target(it.name, it.key, null, it.photoUri) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth.windowClass.isWide
         Row(Modifier.fillMaxSize()) {
-            PageSwitch(page = target.takeIf { !wide }, onBack = { target = null }, modifier = Modifier.weight(1f).fillMaxSize(), detail = { ContactCard(it, snapshot ?: PeopleSnapshot.Empty, prefs) }, list = {
+            PageSwitch(page = target.takeIf { !wide }, onBack = { target = null }, modifier = Modifier.weight(1f).fillMaxSize(), detail = { t -> ContactCard(t, snapshot ?: PeopleSnapshot.Empty, prefs, onSpeedDial = { n -> speedDial(t.name, n, t.key) }) }, list = {
                 Frame {
                     HubPager(stringResource(R.string.peoplehub_default_label), pages.map { names[it] }, pager, userScrollEnabled = allowed) { slot ->
                         if (!allowed) {
@@ -168,8 +190,9 @@ fun PeopleScreen() {
                         }
                         when (pages[slot]) {
                             0 -> AllPage(snapshot, prefs, query, { query = it }, open) { quick = it }
-                            1 -> NewPage(snapshot ?: PeopleSnapshot.Empty, recent, calls, news, prefs, onAllowCalls = { askCalls.launch(LivePermissions.calls) }) { target = it }
-                            else -> FavouritesPage(snapshot, prefs, open)
+                            1 -> NewPage(snapshot ?: PeopleSnapshot.Empty, news, prefs) { target = it }
+                            2 -> FavouritesPage(snapshot, prefs, open) { quick = it }
+                            else -> RecentPage(snapshot, recent, calls, prefs, onAllowCalls = { askCalls.launch(LivePermissions.calls) }, onOpen = { target = it }) { quick = it }
                         }
                     }
                     if (allowed) AppBar(
@@ -187,10 +210,10 @@ fun PeopleScreen() {
             if (wide) Box(Modifier.weight(1f).fillMaxSize().pageBackground().topBarsPadding().navigationBarsPadding()) {
                 val t = target
                 if (t == null) EmptyState(PeopleGlyph.Person, stringResource(R.string.pp_pick), Modifier.align(Alignment.Center))
-                else ContactCard(t, snapshot ?: PeopleSnapshot.Empty, prefs)
+                else ContactCard(t, snapshot ?: PeopleSnapshot.Empty, prefs, onSpeedDial = { n -> speedDial(t.name, n, t.key) })
             }
         }
-        quick?.let { QuickSheet(it, prefs, onOpen = { p -> quick = null; open(p) }, onClose = { quick = null }) }
+        quick?.let { QuickSheet(it, prefs, onOpen = { p -> quick = null; open(p) }, onSpeedDial = { n -> speedDial(it.name, n, it.key) }, onClose = { quick = null }) }
         if (options) OptionsSheet(prefs, pager.currentPage.let { pages[it] }) { options = false }
         if (dupes) DuplicatesSheet(snapshot?.people.orEmpty(), onOpen = { p -> dupes = false; open(p) }) { dupes = false }
     }
@@ -202,7 +225,11 @@ private fun Frame(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().pageBackground().topBarsPadding().navigationBarsPadding().cutoutSidesPadding().imePadding().padding(horizontal = pageSide(0.dp)), content = content)
 }
 
-private val SOURCE_COLOURS = mapOf(ContactSource.Google to Color(0xFF4285F4), ContactSource.Phone to Color(0xFF34A853), ContactSource.Sim to Color(0xFFFBBC05), ContactSource.Other to Color(0xFF9E9E9E))
+/** How many calls the "recent" page reads from the log, and from how many people on the list the strip of letters comes up. */
+private const val RECENT_CALLS = 60
+private const val STRIP_MIN = 30
+
+private val SOURCE_COLOURS =mapOf(ContactSource.Google to Color(0xFF4285F4), ContactSource.Phone to Color(0xFF34A853), ContactSource.Sim to Color(0xFFFBBC05), ContactSource.Other to Color(0xFF9E9E9E))
 
 @Composable
 private fun AllPage(
@@ -229,8 +256,9 @@ private fun AllPage(
     val starts = remember(groups, lead) { var at = lead; groups.associate { (letter, list) -> letter to at.also { at += list.size + 1 } } }
     val dots = prefs.sourceDots && present.size > 1
     val line = colors.foreground.copy(alpha = 0.12f)
+    val strip = shown.size > STRIP_MIN && groups.size > 1
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().scrollIndicator(state, colors.subtle.copy(alpha = 0.5f)).testTag("people:all"), state, contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize().scrollIndicator(state, colors.subtle.copy(alpha = 0.5f)).testTag("people:all"), state, contentPadding = PaddingValues(end = if (strip) 22.dp else 0.dp, bottom = 24.dp)) {
             item(key = "search") { MetroTextField(query, onQuery, stringResource(R.string.pp_search), Modifier.padding(horizontal = side, vertical = 4.dp).testTag("people:search")) }
             if (chips) item(key = "chips") {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = side, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -249,7 +277,7 @@ private fun AllPage(
             }
             groups.forEach { (letter, list) ->
                 item(key = "letter:$letter") {
-                    if (prefs.plainLetters) MetroText(letter.lowercase(), size = 26.sp, color = LocalAccent.current, modifier = Modifier.padding(start = side, top = 12.dp, bottom = 2.dp).metroPress(onClick = { jump = true }).testTag("people:letter:$letter"))
+                    if (prefs.plainLetters) MetroText(letter.lowercase(), size = 32.sp, color = LocalAccent.current, modifier = Modifier.padding(start = side, top = 14.dp, bottom = 2.dp).metroPress(onClick = { jump = true }).testTag("people:letter:$letter"))
                     else LetterTile(letter, Modifier.padding(start = side, top = 8.dp, bottom = 4.dp).metroPress(onClick = { jump = true }).semantics { contentDescription = letter }.testTag("people:letter:$letter"))
                 }
                 itemsIndexed(list, key = { _, p -> p.key }) { index, person ->
@@ -257,6 +285,7 @@ private fun AllPage(
                 }
             }
         }
+        if (strip && !jump) AlphabetStrip(groups.map { it.first }, { letter -> scope.launch { state.scrollToItem(starts[letter] ?: 0) } }, Modifier.align(Alignment.CenterEnd))
         if (jump) {
             // The whole alphabet and the letters of other alphabets that are in the list; the letters that have people are the ones that answer.
             val keys = remember(groups) { ('A'..'Z').map { it.toString() } + groups.map { it.first }.filter { it != "#" && it[0] !in 'A'..'Z' } + "#" }
@@ -292,10 +321,7 @@ private fun PersonRow(person: Person, query: String, prefs: PeoplePrefs, dots: B
 }
 
 @Composable
-private fun NewPage(
-    snapshot: PeopleSnapshot, recent: List<RecentCall>, hasCalls: Boolean, news: List<NotificationEntry>, prefs: PeoplePrefs,
-    onAllowCalls: () -> Unit, onOpen: (Target) -> Unit,
-) {
+private fun NewPage(snapshot: PeopleSnapshot, news: List<NotificationEntry>, prefs: PeoplePrefs, onOpen: (Target) -> Unit) {
     val context = LocalContext.current
     val colors = LocalMetroColors.current
     val side = pageSide(24.dp)
@@ -303,10 +329,7 @@ private fun NewPage(
     val birthdays = remember(snapshot, prefs.birthdays) { if (prefs.birthdays) PeopleBook.upcomingBirthdays(snapshot.people, today).take(5) else emptyList() }
     val callBack = prefs.callBack
     val toCall = remember(snapshot, callBack) { snapshot.people.filter { it.key in callBack }.sortedBy { callBack[it.key] } }
-    // The people with a photo (favourites and the latest calls first) as a mosaic whose tiles turn into other faces.
-    val pool = remember(snapshot, recent, prefs.favourites) { mosaicPool(snapshot.people, prefs.favourites, recent.mapNotNull { snapshot.personOf(it.number) }) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = side).testTag("people:new")) {
-        if (pool.size >= 2) PeopleMosaic(pool, { onOpen(Target(it.name, it.key, null, it.photoUri)) })
         if (birthdays.isNotEmpty()) {
             MetroText(stringResource(R.string.pp_birthdays), size = 18.sp, color = colors.subtle, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
             birthdays.forEach { (p, days) ->
@@ -328,26 +351,6 @@ private fun NewPage(
                 }
             }
         }
-        MetroText(stringResource(R.string.peoplehub_recent), size = 18.sp, color = colors.subtle, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
-        when {
-            !hasCalls -> {
-                MetroText(stringResource(R.string.page_needs_calls), size = 16.sp, color = colors.subtle, maxLines = Int.MAX_VALUE, modifier = Modifier.padding(bottom = 8.dp))
-                MetroButton(stringResource(R.string.photos_allow), onClick = onAllowCalls)
-            }
-            recent.isEmpty() -> MetroText(stringResource(R.string.peoplehub_no_calls), size = 16.sp, color = colors.subtle)
-            else -> recent.take(10).forEachIndexed { index, call ->
-                val person = snapshot.personOf(call.number)
-                val accent = LocalAccent.current
-                Row(Modifier.fillMaxWidth().featherIn(index, call.date).heightIn(min = 56.dp).metroPress(onClick = { onOpen(Target(person?.name ?: call.name, person?.key, call.number, person?.photoUri)) }).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PhotoTile(person?.name ?: call.name, rememberPhoto(person?.photoUri), Modifier.size(44.dp), label = false, letterSize = 20)
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        MetroText(person?.name ?: call.name, size = 20.sp, maxLines = 1, color = if (call.missed) accent else colors.foreground)
-                        MetroText(whenText(call.date), size = 13.sp, weight = FontWeight.Normal, color = colors.subtle)
-                    }
-                    PeopleIcon(if (call.missed) PeopleGlyph.CallMissed else if (call.outgoing) PeopleGlyph.CallOut else PeopleGlyph.CallIn, 20.dp, color = if (call.missed) accent else colors.subtle)
-                }
-            }
-        }
         MetroText(stringResource(R.string.peoplehub_whats_new), size = 18.sp, color = colors.subtle, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
         // Only the messages and calls, and only who they are from: the words of a notification are private and stay out unless the user turns them on.
         val shown = news.filter { it.urgent && !it.summary }.take(10)
@@ -362,8 +365,76 @@ private fun NewPage(
     }
 }
 
+/**
+ * The people met last, calls and texts as one line for each person: a mosaic of faces on top (the tiles turn into other faces), then who
+ * and how it was (a missed call is in the accent colour, with how many), and a touch on the phone at the end of the line calls at once.
+ */
 @Composable
-private fun FavouritesPage(snapshot: PeopleSnapshot?, prefs: PeoplePrefs, onOpen: (Person) -> Unit) {
+private fun RecentPage(
+    snapshot: PeopleSnapshot?, recent: List<Recent>, hasCalls: Boolean, prefs: PeoplePrefs,
+    onAllowCalls: () -> Unit, onOpen: (Target) -> Unit, onQuick: (Person) -> Unit,
+) {
+    if (snapshot == null) return SkeletonRows()
+    val context = LocalContext.current
+    val colors = LocalMetroColors.current
+    val side = pageSide(24.dp)
+    val pool = remember(snapshot, recent, prefs.favourites) { mosaicPool(snapshot.people, prefs.favourites, recent.mapNotNull { it.person }) }
+    val line = colors.foreground.copy(alpha = 0.12f)
+    LazyColumn(Modifier.fillMaxSize().testTag("people:recent"), contentPadding = PaddingValues(bottom = 24.dp)) {
+        if (pool.size >= 2) item(key = "mosaic") { PeopleMosaic(pool, { onOpen(Target(it.name, it.key, null, it.photoUri)) }, Modifier.padding(horizontal = side, vertical = 4.dp)) }
+        if (recent.isEmpty() && hasCalls) item(key = "empty") { EmptyState(PeopleGlyph.Phone, stringResource(R.string.pp_no_recent), tag = "people:recent:empty") }
+        itemsIndexed(recent, key = { _, r -> r.person?.key ?: r.number }) { index, r ->
+            val accent = LocalAccent.current
+            val missed = r.missed > 0
+            val glyph = when (r.kind) {
+                TouchKind.CallIn -> PeopleGlyph.CallIn
+                TouchKind.CallOut -> PeopleGlyph.CallOut
+                TouchKind.CallMissed -> PeopleGlyph.CallMissed
+                else -> PeopleGlyph.Message
+            }
+            val what = stringResource(
+                when (r.kind) {
+                    TouchKind.CallIn -> R.string.pp_call_in
+                    TouchKind.CallOut -> R.string.pp_call_out
+                    TouchKind.CallMissed -> R.string.pp_call_missed
+                    TouchKind.TextIn -> R.string.pp_text_in
+                    else -> R.string.pp_text_out
+                },
+            ) + (if (r.missed > 1) " ×${r.missed}" else "")
+            Row(
+                Modifier.featherIn(index, r.number).divider(prefs.dividers, line)
+                    .metroPress(
+                        onClick = { onOpen(Target(r.name, r.person?.key, r.number, r.person?.photoUri)) },
+                        onLongClick = r.person?.let { p -> { onQuick(p) } }, longClickLabel = stringResource(R.string.pp_quick),
+                    )
+                    .listRow(r.name).padding(start = side, end = 8.dp, top = 6.dp, bottom = 6.dp).testTag("people:recent:row"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PhotoTile(r.name, rememberPhoto(r.person?.photoUri), Modifier.size(56.dp), label = false)
+                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    MetroText(r.name, size = 22.sp, maxLines = 1, color = if (missed) accent else colors.foreground)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PeopleIcon(glyph, 14.dp, Modifier.padding(end = 6.dp), color = if (missed) accent else colors.subtle)
+                        MetroText("$what · ${whenText(r.date)}", size = 14.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
+                    }
+                }
+                Box(
+                    Modifier.size(52.dp).metroPress(onClick = { DialerRole.call(context, r.number, direct = false) }).semantics { contentDescription = context.getString(R.string.ppl_call) }.testTag("people:recent:call"),
+                    contentAlignment = Alignment.Center,
+                ) { PeopleIcon(PeopleGlyph.Phone, 26.dp) }
+            }
+        }
+        if (!hasCalls) item(key = "allow") {
+            Column(Modifier.padding(horizontal = side, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroText(stringResource(R.string.page_needs_calls), size = 16.sp, color = colors.subtle, maxLines = Int.MAX_VALUE)
+                MetroButton(stringResource(R.string.photos_allow), onClick = onAllowCalls)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavouritesPage(snapshot: PeopleSnapshot?, prefs: PeoplePrefs, onOpen: (Person) -> Unit, onQuick: (Person) -> Unit) {
     if (snapshot == null) return SkeletonRows(3)
     val side = pageSide(24.dp)
     val mine = prefs.favourites
@@ -374,15 +445,20 @@ private fun FavouritesPage(snapshot: PeopleSnapshot?, prefs: PeoplePrefs, onOpen
         GridCells.Adaptive(min), Modifier.fillMaxSize().testTag("people:favourites"), contentPadding = PaddingValues(start = side, end = side, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        items(favourites, key = { it.key }) { person ->
-            PhotoTile(person.name, rememberPhoto(person.photoUri), Modifier.metroPress(onClick = { onOpen(person) }).semantics { contentDescription = person.name }.testTag("people:fav"))
+        items(favourites.size, key = { favourites[it].key }) { index ->
+            val person = favourites[index]
+            PhotoTile(
+                person.name, rememberPhoto(person.photoUri),
+                Modifier.featherIn(index, person.key).metroPress(onClick = { onOpen(person) }, onLongClick = { onQuick(person) }, longClickLabel = stringResource(R.string.pp_quick))
+                    .semantics { contentDescription = person.name }.testTag("people:fav"),
+            )
         }
     }
 }
 
 /** What a long touch on a person offers without opening the card. */
 @Composable
-private fun QuickSheet(person: Person, prefs: PeoplePrefs, onOpen: (Person) -> Unit, onClose: () -> Unit) {
+private fun QuickSheet(person: Person, prefs: PeoplePrefs, onOpen: (Person) -> Unit, onSpeedDial: (String) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val number = person.numbers.firstOrNull()
     Sheet(onClose, Modifier.testTag("people:quick")) {
@@ -392,6 +468,7 @@ private fun QuickSheet(person: Person, prefs: PeoplePrefs, onOpen: (Person) -> U
         if (number != null) {
             MetroButton(stringResource(R.string.ppl_call), gap) { onClose(); DialerRole.call(context, number, direct = false) }
             MetroButton(stringResource(R.string.ppl_message), gap) { onClose(); runCatching { context.startActivity(Intent(context, MessagesActivity::class.java).putExtra(MessagesActivity.EXTRA_ADDRESS, number)) } }
+            MetroButton(stringResource(R.string.pp_speed_dial), gap.testTag("people:quick:speeddial")) { onClose(); onSpeedDial(number) }
         }
         MetroButton(stringResource(if (person.starred || prefs.isFavourite(person.key)) R.string.pp_unfavourite else R.string.pp_favourite), gap) { prefs.toggleFavourite(person.key); onClose() }
         PeopleActions.share(person.key)?.let { share -> MetroButton(stringResource(R.string.pp_share), gap) { onClose(); runCatching { context.startActivity(Intent.createChooser(share, null)) } } }

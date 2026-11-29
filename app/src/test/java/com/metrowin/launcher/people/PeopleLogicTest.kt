@@ -144,11 +144,15 @@ class PeopleLogicTest {
     @Test
     fun aPageMovesRightAndTheLastWrapsToTheFirst() {
         val prefs = PeoplePrefs(ApplicationProvider.getApplicationContext<android.app.Application>())
-        prefs.order = "012"
+        prefs.order = "0123"
         prefs.moveRight(0)
-        assertEquals("102", prefs.order)
-        prefs.moveRight(2)
-        assertEquals("210", prefs.order)
+        assertEquals("1023", prefs.order)
+        prefs.moveRight(3)
+        assertEquals("3102", prefs.order)
+        // An order from before the "recent" page is not whole any more: the pages start from the first order.
+        prefs.order = "012"
+        prefs.moveRight(3)
+        assertEquals("0312", prefs.order)
     }
 
     // --- the strings of the app

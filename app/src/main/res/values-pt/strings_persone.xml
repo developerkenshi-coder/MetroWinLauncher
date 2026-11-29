@@ -69,4 +69,8 @@
         <item quantity="one">em %d dia</item>
         <item quantity="other">em %d dias</item>
     </plurals>
+    <string name="pp_speed_dial">Discagem rápida</string>
+    <string name="pp_no_recent">Ainda sem chamadas nem mensagens.</string>
+    <string name="pp_text_in">Mensagem recebida</string>
+    <string name="pp_text_out">Mensagem enviada</string>
 </resources>

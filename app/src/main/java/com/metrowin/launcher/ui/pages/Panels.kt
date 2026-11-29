@@ -180,6 +180,12 @@ fun PanelContent(
             DialGridPage(
                 favourites = favourites, hasPermission = hasContacts, onRequestPermission = { permission.launch(LivePermissions.contacts) },
                 onCall = { vm.dial(it, direct) }, modifier = modifier,
+                // A long touch opens the person in the People hub, where the favourites are kept.
+                onOpen = { person ->
+                    runCatching {
+                        context.startActivity(Intent(context, com.metrowin.launcher.people.PeopleActivity::class.java).putExtra(com.metrowin.launcher.people.PeopleActivity.EXTRA_KEY, person.lookupUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                },
             )
         }
         Panel.Steps -> {

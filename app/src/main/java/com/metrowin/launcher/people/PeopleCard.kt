@@ -82,7 +82,7 @@ data class Target(val name: String, val key: String?, val number: String?, val p
  * two have been in touch and the history of calls and texts as a timeline. The contacts are only read: "edit" opens the contacts app.
  */
 @Composable
-fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, modifier: Modifier = Modifier) {
+fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, modifier: Modifier = Modifier, onSpeedDial: (String) -> Unit = {}) {
     val context = LocalContext.current
     val colors = LocalMetroColors.current
     val side = pageSide(24.dp)
@@ -142,6 +142,7 @@ fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, mo
                 if (main != null) {
                     Round(PeopleGlyph.Phone, stringResource(R.string.ppl_call), onLongClick = { callWithChoice(main) }, modifier = Modifier.testTag("people:call")) { callRouted(main) }
                     Round(PeopleGlyph.Message, stringResource(R.string.ppl_message)) { write(main) }
+                    Round(PeopleGlyph.SpeedDial, stringResource(R.string.pp_speed_dial), modifier = Modifier.testTag("people:speeddial")) { onSpeedDial(main) }
                 }
                 detail?.emails?.firstOrNull()?.let { mail -> Round(PeopleGlyph.Mail, stringResource(R.string.pp_mail)) { open(PeopleActions.mail(mail.value)) } }
                 if (target.key != null) {
@@ -164,6 +165,8 @@ fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, mo
                                 MetroText(number, size = 22.sp, maxLines = 1)
                                 labels[number]?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1) }
                             }
+                            // With several numbers each one can have its own tile on Start.
+                            if (numbers.size > 1) Box(Modifier.size(48.dp).metroPress(onClick = { onSpeedDial(number) }).semantics { contentDescription = context.getString(R.string.pp_speed_dial) }, contentAlignment = Alignment.Center) { PeopleIcon(PeopleGlyph.SpeedDial, 22.dp) }
                             Box(Modifier.size(48.dp).metroPress(onClick = { write(number) }).semantics { contentDescription = context.getString(R.string.ppl_message) }, contentAlignment = Alignment.Center) { PeopleIcon(PeopleGlyph.Message, 24.dp) }
                         }
                     }

@@ -274,6 +274,25 @@ object PeopleRepo {
         return out.sortedByDescending { it.date }
     }
 
+    /** The latest texts sent or received (any person), newest first, for the "recent" page; empty without the right to read the texts. */
+    fun recentTexts(context: Context, limit: Int = RECENT_TEXTS): List<RecentText> {
+        if (!LivePermissions.isGranted(context, Manifest.permission.READ_SMS)) return emptyList()
+        return runCatching {
+            val found = ArrayList<RecentText>(limit)
+            context.contentResolver.query(
+                Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.DATE, Telephony.Sms.TYPE), null, null, "${Telephony.Sms.DATE} DESC",
+            )?.use { c ->
+                while (found.size < limit && c.moveToNext()) {
+                    val address = c.getString(0)?.takeIf { it.isNotBlank() } ?: continue
+                    val type = c.getInt(2)
+                    if (type == Telephony.Sms.MESSAGE_TYPE_INBOX || type == Telephony.Sms.MESSAGE_TYPE_SENT) found += RecentText(address, c.getLong(1), type == Telephony.Sms.MESSAGE_TYPE_INBOX)
+                }
+            }
+            found
+        }.getOrDefault(emptyList())
+    }
+
+    private const val RECENT_TEXTS = 80
     private const val EXTRA_MAX = 300
     private const val BIG_PX = 1024
     private const val LINES = 40

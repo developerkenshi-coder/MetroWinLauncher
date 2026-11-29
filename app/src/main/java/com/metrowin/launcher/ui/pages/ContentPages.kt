@@ -5,6 +5,7 @@ import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.Spacing
 import com.metrowin.launcher.ui.components.MetroType
 import com.metrowin.launcher.ui.start.TrendText
+import com.metrowin.launcher.ui.anim.flipIn
 import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -309,7 +310,7 @@ private fun PermissionNote(text: String, tag: String, onRequest: () -> Unit) {
     MetroButton(stringResource(R.string.page_allow), Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag(tag), onClick = onRequest)
 }
 
-/** The favourites as a grid of photos, three to a line: a touch calls. */
+/** The favourites (the starred contacts and the favourites of the People hub) as a grid of photos, three to a line: a touch calls, a long touch opens the person in the People hub ([onOpen]). */
 @Composable
 fun DialGridPage(
     favourites: List<Favourite>?,
@@ -317,6 +318,7 @@ fun DialGridPage(
     onRequestPermission: () -> Unit,
     onCall: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpen: ((Favourite) -> Unit)? = null,
 ) {
     PageFrame(stringResource(R.string.dialgrid_page_header), stringResource(R.string.dialgrid_default_label), modifier) {
         when {
@@ -327,7 +329,7 @@ fun DialGridPage(
                 favourites.chunked(3).forEachIndexed { row, group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
                         group.forEachIndexed { column, person ->
-                            Box(Modifier.weight(1f)) { FavouriteSquare(person, "dialgrid:${row * 3 + column}", onCall) }
+                            Box(Modifier.weight(1f)) { FavouriteSquare(person, "dialgrid:${row * 3 + column}", onCall, Modifier.flipIn(row * 3 + column, person.lookupUri), onOpen) }
                         }
                         repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -339,9 +341,9 @@ fun DialGridPage(
 
 /** One person as a square: the photo (or the first letter) and the name over it. */
 @Composable
-internal fun FavouriteSquare(person: Favourite, tag: String, onCall: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun FavouriteSquare(person: Favourite, tag: String, onCall: (String) -> Unit, modifier: Modifier = Modifier, onOpen: ((Favourite) -> Unit)? = null) {
     Box(
-        modifier.fillMaxWidth().aspectRatio(1f).testTag(tag).metroPress(onClick = { onCall(person.number) }).background(LocalAccent.current),
+        modifier.fillMaxWidth().aspectRatio(1f).testTag(tag).metroPress(onClick = { onCall(person.number) }, onLongClick = onOpen?.let { open -> { open(person) } }).background(LocalAccent.current),
     ) {
         if (person.photo != null) {
             Image(person.photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

@@ -69,4 +69,8 @@
         <item quantity="one">in %d day</item>
         <item quantity="other">in %d days</item>
     </plurals>
+    <string name="pp_speed_dial">Speed dial</string>
+    <string name="pp_no_recent">No calls or texts yet.</string>
+    <string name="pp_text_in">Text received</string>
+    <string name="pp_text_out">Text sent</string>
 </resources>

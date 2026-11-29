@@ -69,4 +69,8 @@
         <item quantity="one">tra %d giorno</item>
         <item quantity="other">tra %d giorni</item>
     </plurals>
+    <string name="pp_speed_dial">Chiamata rapida</string>
+    <string name="pp_no_recent">Ancora nessuna chiamata o messaggio.</string>
+    <string name="pp_text_in">Messaggio ricevuto</string>
+    <string name="pp_text_out">Messaggio inviato</string>
 </resources>

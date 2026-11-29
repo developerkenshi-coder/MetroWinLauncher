@@ -69,4 +69,8 @@
         <item quantity="one">in %d Tag</item>
         <item quantity="other">in %d Tagen</item>
     </plurals>
+    <string name="pp_speed_dial">Kurzwahl</string>
+    <string name="pp_no_recent">Noch keine Anrufe oder Nachrichten.</string>
+    <string name="pp_text_in">Nachricht erhalten</string>
+    <string name="pp_text_out">Nachricht gesendet</string>
 </resources>

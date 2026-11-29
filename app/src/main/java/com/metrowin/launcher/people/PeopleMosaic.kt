@@ -1,11 +1,11 @@
 package com.metrowin.launcher.people
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +32,7 @@ import kotlinx.coroutines.delay
 
 private const val COLUMNS = 3
 internal const val MOSAIC_SLOTS = 6
+private const val FLIP_MS = 220
 
 /** Who is on the mosaic: only people with a photo, each once: favourites first, then the latest callers, then the rest. */
 internal fun mosaicPool(people: List<Person>, favourites: Set<String>, callers: List<Person>, max: Int = 18): List<Person> {
@@ -72,13 +75,22 @@ internal fun PeopleMosaic(pool: List<Person>, onOpen: (Person) -> Unit, modifier
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { slot ->
                     Box(Modifier.weight(1f)) {
+                        // A live tile of Windows Phone: the face turns edge-on around its horizontal axis, and the next one turns in.
                         AnimatedContent(
                             shown[slot],
-                            transitionSpec = { (fadeIn(tween(400)) + slideInVertically(tween(400)) { it / 4 }) togetherWith (fadeOut(tween(300)) + slideOutVertically(tween(300)) { -it / 4 }) },
+                            transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                             label = "mosaic",
                         ) { index ->
+                            val turn by transition.animateFloat(
+                                transitionSpec = { if (targetState == EnterExitState.Visible) tween(FLIP_MS, delayMillis = FLIP_MS) else tween(FLIP_MS) },
+                                label = "flip",
+                            ) { state -> when (state) { EnterExitState.PreEnter -> -90f; EnterExitState.Visible -> 0f; EnterExitState.PostExit -> 90f } }
                             val p = pool[index.coerceIn(pool.indices)]
-                            PhotoTile(p.name, rememberPhoto(p.photoUri), Modifier.metroPress(onClick = { onOpen(p) }).semantics { contentDescription = p.name }.testTag("people:mosaic:tile"))
+                            PhotoTile(
+                                p.name, rememberPhoto(p.photoUri),
+                                Modifier.graphicsLayer { rotationX = turn; cameraDistance = 12f * density }
+                                    .metroPress(onClick = { onOpen(p) }).semantics { contentDescription = p.name }.testTag("people:mosaic:tile"),
+                            )
                         }
                     }
                 }

@@ -69,4 +69,8 @@
         <item quantity="one">en %d día</item>
         <item quantity="other">en %d días</item>
     </plurals>
+    <string name="pp_speed_dial">Marcación rápida</string>
+    <string name="pp_no_recent">Aún no hay llamadas ni mensajes.</string>
+    <string name="pp_text_in">Mensaje recibido</string>
+    <string name="pp_text_out">Mensaje enviado</string>
 </resources>

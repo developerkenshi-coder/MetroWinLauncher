@@ -31,7 +31,7 @@ class PeoplePrefs(context: Context) {
     var dividers by flag("dividers", true)
 
     /** The letter of the list as a plain accent letter, like the phone, not a square. */
-    var plainLetters by flag("plain_letters", false)
+    var plainLetters by flag("plain_letters", true)
 
     /** A dot of the colour of the place (Google, phone, SIM) after the name, when the contacts come from more than one. */
     var sourceDots by flag("source_dots", true)
@@ -45,9 +45,9 @@ class PeoplePrefs(context: Context) {
     /** The hint of the first time, once read. */
     var hintSeen by flag("hint_seen", false)
 
-    /** The order of the three pages of the hub: a permutation of "012" (all, what's new, favourites). */
-    var order by text("order", "012")
-    private var favouriteKeys by mutableStateOf(prefs.getStringSet("favourites", emptySet()).orEmpty())
+    /** The order of the four pages of the hub: a permutation of "0123" (all, what's new, favourites, recent); see [PeopleRecents.pageOrder]. */
+    var order by text("order", PeopleRecents.FIRST_ORDER_TEXT)
+    private var favouriteKeys by mutableStateOf(prefs.getStringSet(FAVOURITES, emptySet()).orEmpty())
     private var callBackRaw by mutableStateOf(prefs.getStringSet("call_back", emptySet()).orEmpty())
 
     /** Favourites kept here as well as the starred ones of the contacts: the contacts of the phone are only read, never written. */
@@ -57,7 +57,7 @@ class PeoplePrefs(context: Context) {
 
     fun toggleFavourite(key: String) {
         favouriteKeys = if (key in favouriteKeys) favouriteKeys - key else favouriteKeys + key
-        prefs.edit().putStringSet("favourites", favouriteKeys).apply()
+        prefs.edit().putStringSet(FAVOURITES, favouriteKeys).apply()
     }
 
     /** The people to call back: key to the time it was asked. */
@@ -70,7 +70,7 @@ class PeoplePrefs(context: Context) {
 
     /** The page [page] of the hub moved one place to the right (the last goes back to the first). */
     fun moveRight(page: Int) {
-        val list = order.map { it }.toMutableList()
+        val list = PeopleRecents.pageOrder(order).map { it.digitToChar() }.toMutableList()
         val at = list.indexOf(page.digitToChar()).takeIf { it >= 0 } ?: return
         val to = (at + 1) % list.size
         list.add(to, list.removeAt(at))
@@ -96,7 +96,12 @@ class PeoplePrefs(context: Context) {
         }
     }
 
-    private companion object {
-        const val FILE = "people_app"
+    companion object {
+        private const val FILE = "people_app"
+        private const val FAVOURITES = "favourites"
+
+        /** The lookup addresses the user made favourites in the hub, read without a screen (the speed dial pages use them with the starred contacts). */
+        fun favouriteKeys(context: Context): Set<String> =
+            context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getStringSet(FAVOURITES, emptySet()).orEmpty()
     }
 }
