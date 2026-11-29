@@ -198,7 +198,8 @@
     <string name="dialer_app_name">Téléphone MetroWin</string>
     <string name="dialer_tab_keypad">clavier</string>
     <string name="dialer_tab_contacts">contacts</string>
-    <string name="dialer_tab_favourites">favoris</string>
+    <string name="dialer_tab_favourites">numérotation rapide</string>
+    <string name="dialer_paste">Coller</string>
     <string name="dialer_tab_history">historique</string>
     <string name="dialer_number_hint">numéro</string>
     <string name="dialer_call">appeler</string>

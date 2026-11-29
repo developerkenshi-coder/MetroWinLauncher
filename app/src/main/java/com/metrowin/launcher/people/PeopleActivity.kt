@@ -10,28 +10,38 @@ import com.metrowin.launcher.ui.mini.MiniActivity
 
 /**
  * The People hub: the latest people, all the contacts, what is new, the favourites, and the card of each person with the history.
- * It opens on the card of a person when it is started with [EXTRA_KEY] (the speed dial panels do, on a long touch).
+ * It opens on a card when it is started with [EXTRA_KEY] (a contact) or [EXTRA_NUMBER] (a number, known to the contacts or not): the
+ * speed dial pages and the phone do, on a long touch.
  */
 class PeopleActivity : MiniActivity() {
-    /** The contact whose card is asked for, until the screen has shown it. */
-    private var wanted by mutableStateOf<String?>(null)
+    /** The card asked for, until the screen has shown it. */
+    private var wantedKey by mutableStateOf<String?>(null)
+    private var wantedNumber by mutableStateOf<String?>(null)
+
+    private fun ask(intent: Intent) {
+        wantedKey = intent.getStringExtra(EXTRA_KEY)
+        wantedNumber = intent.getStringExtra(EXTRA_NUMBER)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) wanted = intent.getStringExtra(EXTRA_KEY)
+        if (savedInstanceState == null) ask(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        wanted = intent.getStringExtra(EXTRA_KEY)
+        ask(intent)
     }
 
     @Composable
-    override fun Content() = PeopleScreen(wanted) { wanted = null }
+    override fun Content() = PeopleScreen(wantedKey, wantedNumber) { wantedKey = null; wantedNumber = null }
 
     companion object {
         /** The lookup address of the contact to open (string). */
         const val EXTRA_KEY = "people_key"
+
+        /** The number to open (string): its contact's card when the contacts know it, else a card of the number alone. */
+        const val EXTRA_NUMBER = "people_number"
     }
 }

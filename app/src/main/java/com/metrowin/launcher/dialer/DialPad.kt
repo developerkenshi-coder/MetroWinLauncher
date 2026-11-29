@@ -29,11 +29,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrowin.launcher.ui.anim.flipIn
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.theme.litFill
+
+private const val KEY_STEP_MS = 30
 
 private val KEYS = listOf(
     listOf('1' to "", '2' to "ABC", '3' to "DEF"),
@@ -63,12 +66,13 @@ fun DialPad(onKey: (Char) -> Unit, modifier: Modifier = Modifier, keyHeight: and
     val accent = LocalAccent.current
     val classic = LocalStyle.current.isClassic
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        KEYS.forEach { row ->
+        KEYS.forEachIndexed { rowIndex, row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { (key, letters) ->
+                row.forEachIndexed { column, (key, letters) ->
                     var pressed by remember { mutableStateOf(false) }
                     Box(
-                        Modifier.weight(1f).height(keyHeight).testTag("dial:key:$key")
+                        // The keys turn in one after the other when the pad comes up, as the tiles of Windows Phone do.
+                        Modifier.weight(1f).height(keyHeight).flipIn(rowIndex * 3 + column, stepMs = KEY_STEP_MS).testTag("dial:key:$key")
                             .then(if (classic) Modifier.watchPress { pressed = it } else Modifier)
                             .metroPress(
                                 onClick = {

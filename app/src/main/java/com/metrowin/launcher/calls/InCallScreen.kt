@@ -440,23 +440,32 @@ private fun KeypadBlock(main: CallLine, typed: String, onTyped: (String) -> Unit
 /** The round buttons of the call, in two rows, and under them what a conference or a waiting call can do. */
 @Composable
 private fun Controls(main: CallLine, lines: List<CallLine>, audio: CallAudio, actions: CallActions, prefs: PhonePrefs, keypad: Boolean, onControl: (Control) -> Unit) {
-    val size = if (prefs.carMode) 88.dp else 64.dp
-    val width = if (prefs.carMode) 112.dp else 96.dp
-    // The labels sit under round buttons of a fixed size: they are not made bigger than 1.2 times, so DE and FR words still fit on two lines.
+    val car = prefs.carMode
+    val size = if (car) 88.dp else 56.dp
+    val width = if (car) 112.dp else null
+    val mute: @Composable (Modifier) -> Unit = { m -> RoundButton(CallIcon.Mute, stringResource(R.string.incall_mute), audio.muted, "incall:mute", size, width, Modifier.flipIn(0, keypad).then(m)) { actions.onMute(!audio.muted) } }
+    val pad: @Composable (Modifier) -> Unit = { m -> RoundButton(CallIcon.Keypad, stringResource(R.string.incall_keypad), false, "incall:keypad", size, width, Modifier.flipIn(1, keypad).then(m)) { onControl(Control.Keypad) } }
+    val speaker: @Composable (Modifier) -> Unit = { m ->
+        RoundButton(
+            CallIcon.Speaker, stringResource(if (audio.bluetooth) R.string.incall_bluetooth else R.string.incall_speaker), audio.speaker, "incall:speaker", size, width, Modifier.flipIn(2, keypad).then(m),
+        ) { onControl(Control.Route) }
+    }
+    val hold: @Composable (Modifier) -> Unit = { m -> RoundButton(CallIcon.Hold, stringResource(R.string.incall_hold), main.held, "incall:hold", size, width, Modifier.flipIn(3, keypad).then(m), enabled = main.canHold) { actions.onHold(main.id, !main.held) } }
+    val add: @Composable (Modifier) -> Unit = { m -> RoundButton(CallIcon.Add, stringResource(R.string.incall_add), false, "incall:add", size, width, Modifier.flipIn(4, keypad).then(m)) { actions.onAddCall() } }
+    // The labels sit under round buttons of a fixed size: they are not made bigger than 1.2 times, so DE and FR words still fit.
     FontScaleAtMost(1.2f) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(bottom = 16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                RoundButton(CallIcon.Mute, stringResource(R.string.incall_mute), audio.muted, "incall:mute", size, width, Modifier.flipIn(0, keypad)) { actions.onMute(!audio.muted) }
-                RoundButton(CallIcon.Keypad, stringResource(R.string.incall_keypad), false, "incall:keypad", size, width, Modifier.flipIn(1, keypad)) { onControl(Control.Keypad) }
-                RoundButton(
-                    CallIcon.Speaker, stringResource(if (audio.bluetooth) R.string.incall_bluetooth else R.string.incall_speaker), audio.speaker, "incall:speaker", size, width, Modifier.flipIn(2, keypad),
-                ) { onControl(Control.Route) }
+            if (car) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { mute(Modifier); pad(Modifier); speaker(Modifier) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { hold(Modifier); add(Modifier) }
+            } else {
+                // As the bar of a call on Windows Phone: the five round buttons side by side in one row.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    listOf(mute, pad, speaker, hold, add).forEach { button -> button(Modifier.weight(1f)) }
+                }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                RoundButton(CallIcon.Hold, stringResource(R.string.incall_hold), main.held, "incall:hold", size, width, Modifier.flipIn(3, keypad), enabled = main.canHold) { actions.onHold(main.id, !main.held) }
-                RoundButton(CallIcon.Add, stringResource(R.string.incall_add), false, "incall:add", size, width, Modifier.flipIn(4, keypad)) { actions.onAddCall() }
-                RoundButton(CallIcon.Merge, stringResource(R.string.incall_merge), false, "incall:merge", size, width, Modifier.flipIn(5, keypad), enabled = lines.count { !it.child } > 1 || main.canMerge) { actions.onMerge(main.id) }
-            }
+            // Two calls (or a conference that can take one more): the join is a bar of its own, not a sixth round button.
+            if (lines.count { !it.child } > 1 || main.canMerge) CallButton(stringResource(R.string.incall_merge), false, "incall:merge", Modifier.fillMaxWidth()) { actions.onMerge(main.id) }
             if (main.canSwap) CallButton(stringResource(R.string.incall_swap), false, "incall:swap", Modifier.fillMaxWidth()) { actions.onSwap(main.id) }
         }
     }
@@ -479,15 +488,15 @@ private enum class CallIcon { Mute, Keypad, Speaker, Hold, Add, Merge }
 
 /** A round button of the call, as the buttons of the app bar: a ring with a picture in it and the name under it; filled with the accent while it is on. */
 @Composable
-private fun RoundButton(icon: CallIcon, label: String, on: Boolean, tag: String, size: Dp, width: Dp, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+private fun RoundButton(icon: CallIcon, label: String, on: Boolean, tag: String, size: Dp, width: Dp?, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = LocalMetroColors.current
     val ink = (if (on) onAccent() else colors.foreground).copy(alpha = if (enabled) 1f else 0.4f)
-    Column(modifier.width(width).testTag(tag).metroPress(onClick = onClick, enabled = enabled), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column((if (width != null) modifier.width(width) else modifier).testTag(tag).metroPress(onClick = onClick, enabled = enabled), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(size).then(if (on) Modifier.background(LocalAccent.current, CircleShape) else Modifier.border(2.dp, ink, CircleShape)),
             contentAlignment = Alignment.Center,
         ) { CallGlyph(icon, ink, struck = on && icon == CallIcon.Mute) }
-        MetroText(label, size = 13.sp, weight = FontWeight.Normal, color = colors.subtle.copy(alpha = if (enabled) 1f else 0.5f), maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+        MetroText(label, size = 12.sp, weight = FontWeight.Normal, color = colors.subtle.copy(alpha = if (enabled) 1f else 0.5f), maxLines = 1, minScale = 0.6f, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
     }
 }
 

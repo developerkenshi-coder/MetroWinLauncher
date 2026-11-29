@@ -191,7 +191,8 @@
     <string name="dialer_app_name">Telefono MetroWin</string>
     <string name="dialer_tab_keypad">tastierino</string>
     <string name="dialer_tab_contacts">rubrica</string>
-    <string name="dialer_tab_favourites">preferiti</string>
+    <string name="dialer_tab_favourites">chiamate rapide</string>
+    <string name="dialer_paste">Incolla</string>
     <string name="dialer_tab_history">cronologia</string>
     <string name="dialer_number_hint">numero</string>
     <string name="dialer_call">chiama</string>

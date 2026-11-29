@@ -198,7 +198,8 @@
     <string name="dialer_app_name">MetroWin Phone</string>
     <string name="dialer_tab_keypad">keypad</string>
     <string name="dialer_tab_contacts">contacts</string>
-    <string name="dialer_tab_favourites">favourites</string>
+    <string name="dialer_tab_favourites">speed dial</string>
+    <string name="dialer_paste">Paste</string>
     <string name="dialer_tab_history">history</string>
     <string name="dialer_number_hint">number</string>
     <string name="dialer_call">call</string>

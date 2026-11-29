@@ -112,10 +112,10 @@ private val TargetSaver = Saver<Target?, List<String>>(
  * back and the messages) and the favourites as photo tiles. A touch on a person opens the card; on a wide page the card stands beside the list.
  * A long touch gives the quick actions, among them a speed dial tile for Start; the favourites are the ones of the speed dial pages too.
  * The contacts are read again when they change, wherever they change. The options are in the "…" of the bar at the foot.
- * [openKey] is a contact whose card is asked for from outside; [onOpened] tells that it has been shown.
+ * [openKey] is a contact, [openNumber] a number, whose card is asked for from outside; [onOpened] tells that it has been shown.
  */
 @Composable
-fun PeopleScreen(openKey: String? = null, onOpened: () -> Unit = {}) {
+fun PeopleScreen(openKey: String? = null, openNumber: String? = null, onOpened: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { PeoplePrefs(context) }
@@ -144,11 +144,16 @@ fun PeopleScreen(openKey: String? = null, onOpened: () -> Unit = {}) {
     var dupes by remember { mutableStateOf(false) }
     val pager = rememberPagerState { PeopleRecents.PAGES }
     // A card asked for from outside (a long touch on a speed dial tile) opens once the contacts are known.
-    androidx.compose.runtime.LaunchedEffect(openKey, snapshot) {
-        val wanted = openKey ?: return@LaunchedEffect
+    androidx.compose.runtime.LaunchedEffect(openKey, openNumber, snapshot) {
+        if (openKey == null && openNumber == null) return@LaunchedEffect
         val list = snapshot ?: return@LaunchedEffect
-        val key = PeopleBook.lookupKey(wanted)
-        list.people.firstOrNull { PeopleBook.lookupKey(it.key) == key }?.let { target = Target(it.name, it.key, null, it.photoUri) }
+        if (openKey != null) {
+            val key = PeopleBook.lookupKey(openKey)
+            list.people.firstOrNull { PeopleBook.lookupKey(it.key) == key }?.let { target = Target(it.name, it.key, null, it.photoUri) }
+        } else if (openNumber != null) {
+            val person = list.personOf(openNumber)
+            target = Target(person?.name ?: openNumber, person?.key, openNumber, person?.photoUri)
+        }
         onOpened()
     }
     // A speed dial tile calls at once when the phone permission is given: it is asked here, once, before the tile is put on Start.
