@@ -25,7 +25,7 @@ android {
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 103
-        versionName = "26.12S"
+        versionName = "26.12B"
     }
 
     // The key of the official release comes from keystore.properties in the root of the project (never committed: it is in
