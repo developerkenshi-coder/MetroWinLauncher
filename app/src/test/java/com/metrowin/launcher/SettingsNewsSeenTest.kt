@@ -30,4 +30,9 @@ class SettingsNewsSeenTest {
         seen = SettingsNews.afterOpening(seen, marked, listOf("statusbar.mainsim", "apps.recent"))
         assertTrue(SettingsNews.unseen(marked, seen).isEmpty())
     }
+
+    @Test fun everyMarkedIdIsASettingOfTheIndex() {
+        val known = com.metrowin.launcher.ui.settings.SettingsIndex.entries.map { it.id }.toSet()
+        assertEquals(emptySet<String>(), SettingsNews.ids - known)
+    }
 }

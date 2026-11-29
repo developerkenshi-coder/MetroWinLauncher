@@ -8,7 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrowin.launcher.ui.components.MetroText
+import com.metrowin.launcher.ui.components.MetroType
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.FirstLook
 import com.metrowin.launcher.ui.components.DialogFrame
@@ -43,8 +47,12 @@ private fun Look(label: Int, hint: Int, tag: String, onClick: () -> Unit) {
 fun WhatsNewDialog(versionName: String, onClose: () -> Unit) {
     DialogFrame(onClose, title = stringResource(R.string.whatsnew_title, versionName)) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // The dialog scrolls by itself.
-            SettingHint(stringResource(R.string.whatsnew_body), Modifier.testTag("whatsnew:text"))
+            // The dialog scrolls by itself. Each bullet is a paragraph of its own, in the body size and the main colour (a hint is small and dim).
+            Column(Modifier.testTag("whatsnew:text"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                stringResource(R.string.whatsnew_body).split('\n').filter { it.isNotBlank() }.forEach {
+                    MetroText(it, size = MetroType.Body, weight = FontWeight.Normal, lineHeight = 22.sp)
+                }
+            }
             MetroButton(stringResource(R.string.whatsnew_close), Modifier.fillMaxWidth().testTag("whatsnew:close"), onClick = onClose)
         }
     }

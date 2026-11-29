@@ -23,7 +23,10 @@ import com.metrowin.launcher.ui.theme.LocalAccent
  */
 object SettingsNews {
     /** The ids of [SettingsIndex] the latest builds added or changed. Edit this list with each release: an empty one marks nothing. */
-    val ids: Set<String> = setOf("gest.sleepall", "gest.soundvolume", "statusbar.mainsim", "statusbar.roaming", "statusbar.dataSim", "apps.recent")
+    val ids: Set<String> = setOf(
+        "gest.navstyle", "gest.navtint", "nav.count", "nav.holdaction", "nav.handle", "gest.recentsreplace", "gest.miniask",
+        "start.barnames", "start.barcompact", "start.barhide", "ac.vib", "ac.sound",
+    )
 
     const val DAYS = 7
     private const val DAY_MS = 24 * 60 * 60 * 1000L
