@@ -51,6 +51,7 @@ import com.metrowin.launcher.data.Code128
 import com.metrowin.launcher.data.DeferWhileAway
 import com.metrowin.launcher.data.Throttle
 import com.metrowin.launcher.data.PowerPolicy
+import com.metrowin.launcher.data.PerfJournal
 import com.metrowin.launcher.data.LiveSources
 import com.metrowin.launcher.data.LivePermissions
 import android.app.WallpaperManager
@@ -985,13 +986,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var leftAt = 0L
 
     /** Called every time the launcher comes back on screen. */
-    fun onStart() {
+    fun onStart() = PerfJournal.time("vm.onStart") { comeBack() }
+
+    private fun comeBack() {
         val away = if (leftAt == 0L) 0L else android.os.SystemClock.elapsedRealtime() - leftAt
         leftAt = 0L
         val limit = _settings.value.startTopAfterMin
         // Long enough away: Start is at the top, as after Home.
         if (limit > 0 && away >= limit * 60_000L) _homePresses.value = HomePress(_homePresses.value.count + 1, fromBackground = true)
-        startListening()
+        PerfJournal.time("vm.startListening") { startListening() }
         val saving = powerSaving.value
         // The profiles are a cheap question and show whether work apps are paused, so they are always asked; the icon packs
         // (a search through every installed app) only now and then.
@@ -1001,10 +1004,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val changedMeanwhile = packageEvents.takePending()
         if (changedMeanwhile || (loadedLocale != null && loadedLocale != Locale.getDefault())) reloadApps()
         // The buttons of a reminder's notification (done, in 10 min) change the list while the launcher is away.
-        reminderStore.load().let { kept -> if (kept != _live.value.reminders) _live.update { it.copy(reminders = kept) } }
-        refreshLive()
+        PerfJournal.time("vm.reminders") { reminderStore.load().let { kept -> if (kept != _live.value.reminders) _live.update { it.copy(reminders = kept) } } }
+        PerfJournal.time("vm.refreshLive") { refreshLive() }
         refreshWeather()
-        applyScheduledLayout()
+        PerfJournal.time("vm.scheduledLayout") { applyScheduledLayout() }
         forgetEndedMutes()
         val access = hasNotificationAccess()
         _notificationAccess.value = access
@@ -1878,7 +1881,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private suspend fun reload() {
         val changed = changedPackages.toSet().also { changedPackages.removeAll(it) }
-        val list = withContext(Dispatchers.Default) { apps.load() }
+        val list = withContext(Dispatchers.Default) {
+            val began = System.nanoTime()
+            apps.load().also { PerfJournal.note("apps.load", (System.nanoTime() - began) / 1_000_000, "apps=${it.size}") }
+        }
         // Package events say which apps changed: only their icons are read again. A reload for another reason (the language, the gallery app) drops them all.
         if (changed.isEmpty() || Locale.getDefault() != loadedLocale) {
             icons.clear()

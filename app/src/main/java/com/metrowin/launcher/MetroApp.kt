@@ -10,6 +10,7 @@ import com.metrowin.launcher.data.SettingsStore
 class MetroApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.metrowin.launcher.data.PerfJournal.init(java.io.File(filesDir, "perf.log"))
         PrefsMigrations.run(this)
         SafeStart.init(this)
         // The one network client: the disk copy of answers and the check that there is a connection.

@@ -347,7 +347,9 @@ class NotificationService : NotificationListenerService() {
 
     private var failedReads = 0
 
-    private fun refresh() {
+    private fun refresh() = com.metrowin.launcher.data.PerfJournal.time("notif.refresh") { readAll() }
+
+    private fun readAll() {
         pacer.read(SystemClock.elapsedRealtime())
         val active = runCatching { activeNotifications }.logged("notifications.refresh").getOrNull()
         if (active == null) {

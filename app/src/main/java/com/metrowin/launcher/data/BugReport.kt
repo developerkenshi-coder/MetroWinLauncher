@@ -43,6 +43,8 @@ object BugReport {
             appendText(lines.joinToString("\n", postfix = "\n"))
             // The log of Android keeps minutes on a busy phone: what happened to notifications lately is kept apart (packages and reasons, never words).
             appendText("--- notification journal ---\n" + com.metrowin.launcher.notifications.NotificationHub.journal().joinToString("\n", postfix = "\n"))
+            // How long the slow steps took (start, return to Start, the list of apps, the notifications): names and milliseconds only.
+            appendText("--- timing journal ---\n" + PerfJournal.snapshot().joinToString("\n", postfix = "\n"))
             // The last crash, kept by [CrashLog] when it happened: the log of Android may have lost it by now.
             if (crash != null) appendText("--- last crash ---\n$crash\n")
         }
