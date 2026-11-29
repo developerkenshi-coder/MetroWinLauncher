@@ -154,7 +154,8 @@ internal fun TodayPage(weather: WeatherData?, place: String, blocks: Set<String>
                             pair.forEach { (label, value) ->
                                 Column(Modifier.weight(1f).testTag("weather:detail")) {
                                     MetroText(label, size = MetroType.Note, weight = FontWeight.Normal, color = colors.subtle)
-                                    MetroText(value, size = 22.sp, maxLines = 2)
+                                    // No line limit: the phase of the moon ("waning gibbous · 73%") is long in some languages, and with big text it needs three lines or more.
+                                    MetroText(value, size = 22.sp, maxLines = Int.MAX_VALUE)
                                 }
                             }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))

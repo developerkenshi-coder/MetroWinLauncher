@@ -9,11 +9,13 @@ La storia delle versioni; ogni versione è un tag con il nome `v` più il nome d
 - **Navigation bar** (the Windows Phone buttons): after the phone changes its theme with the screen off, the bar takes the colour of the phone again (it kept the old one until the switch was turned off and on). The colour of the launcher's page is used only while the launcher is in front. The bar is no longer shown over the lock screen when a setting changes, and it comes back if Android's own bar was made again or the window of the buttons was lost.
 - **Navigation buttons turned off by the phone**: when the buttons are on in the launcher but the phone took the accessibility service off its list (the switch then just showed "off", with no word of why), a note under the switch, and one when the launcher starts, say so and where to turn it on again.
 - **Bug report**: it carries a timing journal now (the names of the steps and their milliseconds, never what you write): the start, the return to Start, the list of apps and the notifications. It is there to find what makes the launcher slow on some phones; this version does not change how fast it is.
+- **Weather**: the phase of the moon in the details of the weather ("waning gibbous · 73%") is no longer cut off with big text; the line of a detail has no limit now, so a long value in any language is written whole.
 
 **Italiano:**
 - **Barra di navigazione** (i pulsanti Windows Phone): dopo che il telefono cambia tema a schermo spento, la barra riprende il colore del telefono (teneva quello vecchio finché non spegnevi e riaccendevi l'interruttore). Il colore della pagina del launcher vale solo mentre il launcher è davanti. La barra non compare più sopra la schermata di blocco quando cambia un'impostazione e torna se la barra di Android è stata rifatta o se la finestra dei pulsanti è andata persa.
 - **Pulsanti spenti dal telefono**: quando i pulsanti sono attivi nel launcher ma il telefono ha tolto il servizio di accessibilità dalla sua lista (l'interruttore mostrava solo «spento», senza dire perché), una nota sotto l'interruttore, e una all'avvio del launcher, lo dicono e indicano dove riattivarlo.
 - **Segnalazione di un bug**: ora porta con sé un diario dei tempi (i nomi dei passaggi e i loro millisecondi, mai quello che scrivi): l'avvio, il ritorno alla Start, la lista delle app e le notifiche. Serve a capire che cosa rende lento il launcher su alcuni telefoni; questa versione non ne cambia la velocità.
+- **Meteo**: la fase lunare nei dettagli del meteo («gibbosa calante · 73%») non è più tagliata con il testo grande; la riga di un dettaglio non ha più un limite, quindi un valore lungo, in qualunque lingua, è scritto per intero.
 
 ## 26.11S: 2026-11-28
 
