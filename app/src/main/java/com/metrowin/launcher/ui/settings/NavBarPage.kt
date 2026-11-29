@@ -29,6 +29,8 @@ fun NavBarPage(env: SettingsEnv) {
                 onChange = { value -> env.onChange { it.copy(metroNavBar = value) }; if (value && !env.lockServiceEnabled) env.onOpenAccessibilitySettings() },
                 hint = stringResource(R.string.gest_navbar_hint), tag = "gestures:navbar", id = "gest.navbar",
             )
+            // On in the launcher, but the service is not on the list of the phone: the switch shows "off", and this says why.
+            if (settings.metroNavBar && !env.lockServiceEnabled) SettingHint(stringResource(R.string.nav_service_off_note))
             OptionList(
                 label = stringResource(R.string.navbar_style_title),
                 options = NavBarStyle.entries.map { stringResource(it.label) },

@@ -21,6 +21,7 @@ class AppUpdateTest {
         assertTrue(AppUpdate.isNewer("26.10S", "26.9S"))
         assertFalse(AppUpdate.isNewer("26.3S", "26.3S"))
         assertTrue("26.11S reaches those on 26.10.5S and 26.10.6S", AppUpdate.isNewer("v26.11S", "26.10.5S") && AppUpdate.isNewer("v26.11S", "26.10.6S"))
+        assertTrue("26.11.2S reaches those on 26.11S and 26.10.6S, and 26.11S does not reach it", AppUpdate.isNewer("v26.11.2S", "26.11S") && AppUpdate.isNewer("v26.11.2S", "26.10.6S") && !AppUpdate.isNewer("v26.11S", "26.11.2S"))
         assertFalse(AppUpdate.isNewer("26.2S", "26.3S"))
         assertFalse(AppUpdate.isNewer("nonsense", "26.3S"))
     }

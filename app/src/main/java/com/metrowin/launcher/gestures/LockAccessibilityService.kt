@@ -129,7 +129,10 @@ class LockAccessibilityService : AccessibilityService() {
         if (pkg == packageName && event.className?.toString()?.endsWith("Activity") != true) return
         // Back at the launcher: the app that was in front before is not any more, and what it posts now has not been read.
         if (pkg == packageName) {
+            val was = NotificationHub.foregroundPackage
             NotificationHub.foregroundPackage = null
+            // The bar takes the colour of the launcher's page again only now that no other app is in front (see NavBarOverlay.restyle).
+            if (was != null) navBar.appChanged()
             setSafe(false)
             // Only the launcher itself is "back at the launcher": another screen of this app (the call, a message) can come over a game and
             // go again without the game sending an event, and the bars would then stay over it.
@@ -233,6 +236,18 @@ class LockAccessibilityService : AccessibilityService() {
 
         private var warned = false
 
+        /**
+         * The buttons are turned on in the launcher but the phone took the service off the list of the accessibility services (it does so when it ends a
+         * service that crashed or that it kept off the battery, at a change of theme for one): the switch then shows "off" with no word of why. True once per run.
+         */
+        fun barTurnedOff(context: Context): Boolean {
+            if (warnedOff || isEnabled(context) || !SettingsStore.of(context).metroNavBarOn()) return false
+            warnedOff = true
+            return true
+        }
+
+        private var warnedOff = false
+
         /** The bar is on and in sight now: wanted, not put away, and the service runs. */
         fun barShown(context: Context): Boolean = instance != null && SettingsStore.of(context).metroNavBarOn() && !NavBarOptions.of(context).load().paused
 
@@ -254,6 +269,7 @@ class LockAccessibilityService : AccessibilityService() {
 
         fun launcherFront(front: Boolean) {
             launcherInFront = front
+            instance?.navBar?.restyle()
             instance?.statusBar?.launcher(front)
         }
 

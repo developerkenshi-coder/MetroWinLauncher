@@ -134,6 +134,7 @@
     <string name="nav_running">läuft</string>
     <string name="nav_stopped">läuft nicht</string>
     <string name="nav_stopped_note">Die Navigationstasten sind stehen geblieben: Das Telefon hat ihren Dienst beendet, um Akku zu sparen. Schalte die Akkubegrenzung für den Launcher aus.</string>
+    <string name="nav_service_off_note">Die Windows-Phone-Tasten sind eingeschaltet, aber der Bedienungshilfendienst des Launchers ist aus: Das Telefon kann ihn abgeschaltet haben, etwa bei einem Designwechsel. Schalten Sie ihn in den Bedienungshilfen wieder ein.</string>
     <string name="nav_first_t">Deine neue Navigationsleiste</string>
     <string name="nav_first_b">Zurück, Start, Suchen. Halte Start für die letzten Apps. Zieh die Tasten unten, um sie zu tauschen.</string>
     <string name="nav_first_ok">Verstanden</string>

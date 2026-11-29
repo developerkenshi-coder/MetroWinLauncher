@@ -154,7 +154,8 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
                 }
                 // The minute: a night that begins or ends changes the colour.
                 Intent.ACTION_TIME_TICK -> restyle()
-                else -> checkLock()
+                // The screen came on or went off: the phone may have changed its theme meanwhile, or made its bar again.
+                else -> { checkLock(); restyle(); recoverSystemBar() }
             }
         }
     }
@@ -171,6 +172,17 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     }
 
     fun isShown() = bar != null
+
+    /**
+     * The bar of Android is made again when the phone changes its theme, and the word that it is back may never reach the window of ours (it was out of
+     * sight, or the screen was off): the buttons would stay away, as for a game, until the switch is turned off and on. Asked of the insets now; this only
+     * brings the bar back, never takes it away (a window over the bars may never see them).
+     */
+    private fun recoverSystemBar() {
+        val view = bar ?: return
+        if (systemBarShown || android.os.Build.VERSION.SDK_INT < 30) return
+        if (view.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.navigationBars()) == true) setShown(view, true)
+    }
 
     /** A swipe up on the bar with the strip of the last apps on. */
     private fun showRecentsStrip() = strips.showRecents()
@@ -225,7 +237,10 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         val view = bar ?: return
         val c = cfg ?: return
         val own = if (c.opts.perApp.isEmpty()) null else c.opts.perApp[NotificationHub.foregroundPackage]
-        val page = NavBarColor.effective
+        // The colour of the launcher's page is for the launcher's own screens: with another app in front it can be a stale one (the launcher was
+        // in front when the screen went off, and the theme of the phone changed meanwhile), and the bar would keep it until the switch is turned off and on.
+        // Windows of other apps that are made again (the display changed) can say "an app is in front" after the launcher came over it, so the launcher that is resumed counts too.
+        val page = if (NotificationHub.foregroundPackage == null || LockAccessibilityService.launcherInFront) NavBarColor.effective else 0
         var (bg, ink) = when {
             c.opts.callGreen && NavActions.callActive -> CALL_GREEN to Color.WHITE
             own != null -> own to NavBarColor.inkOn(own)
@@ -456,11 +471,19 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         if (config.sound) thread(name = "nav-click") { player.prepare() } else player.release()
         val side = sideOf()
         bar?.let { view ->
+            // The system took the window away (it makes its own bar again with a new theme) and it did not come back to the window: made again, as the switch turned off and on does.
+            if (!view.isAttachedToWindow && SystemClock.elapsedRealtime() - view.createdAt > LOST_MS) {
+                hide()
+                show(config)
+                return
+            }
             // Shown already: what can have changed is the choices, the size (the phone turned, the bar of the system changed) or the side.
-            view.visibility = View.VISIBLE
+            // Not over the lock screen: the lock check puts it back when the phone is unlocked.
+            view.visibility = if (locked) View.INVISIBLE else View.VISIBLE
             view.configure(config, side)
             relayout(view)
             coverPx = if (side == SIDE_BOTTOM && !config.peek) heightPx() - bleedPx() else 0
+            recoverSystemBar()
             syncStrip()
             restyle()
             pushIndicators()
@@ -544,6 +567,8 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         runCatching { service.getSystemService(android.hardware.display.DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         systemBarShown = true
         bleedOff = false
+        // A new start gets all its tries: the five of an earlier one may have been used up when the phone would not take the window yet.
+        attempts = 0
         strip.hide()
         handler.removeCallbacksAndMessages(null)
         strips.hideAll()
@@ -572,6 +597,9 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         var side = side
             private set
         val vertical get() = side != SIDE_BOTTOM
+
+        /** When the bar was made: a window is not attached the very moment it is added, so only an old bar that is not attached is a lost one. */
+        val createdAt = SystemClock.elapsedRealtime()
 
         /** Which way the bar slides out at a side: towards the right edge (1) or the left (-1). */
         val sideSign get() = if (side == SIDE_RIGHT) 1f else -1f
@@ -991,6 +1019,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
 
         const val DEFAULT_HOLD_MS = 500
         private const val MAX_ATTEMPTS = 5
+        private const val LOST_MS = 2_000L
         private const val RETRY_MS = 600L
         private const val BLEED_DP = 8
         private const val REALIGN_MS = 150L

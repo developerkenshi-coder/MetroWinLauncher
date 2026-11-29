@@ -134,6 +134,7 @@
     <string name="nav_running">running</string>
     <string name="nav_stopped">not running</string>
     <string name="nav_stopped_note">The navigation buttons stopped: the phone ended their service to save battery. Turn the battery limit off for the launcher.</string>
+    <string name="nav_service_off_note">The Windows Phone buttons are turned on, but the accessibility service of the launcher is off: the phone may have turned it off, at a change of theme for one. Turn it on again in the accessibility settings.</string>
     <string name="nav_first_t">Your new navigation bar</string>
     <string name="nav_first_b">Back, Start, Search. Hold Start for the recent apps. Drag the buttons below to swap them.</string>
     <string name="nav_first_ok">Got it</string>

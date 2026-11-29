@@ -3,14 +3,16 @@ package com.metrowin.launcher.ui.anim
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CoroutineScope
 
-/** True while the launcher spares the battery (see PowerPolicy): what moves by itself stands still. */
-val LocalPowerSaving = staticCompositionLocalOf { false }
+/**
+ * True while the launcher spares the battery (see PowerPolicy): what moves by itself stands still. Not a static local: it flips at every
+ * trip to the app list and back (see tilesHidden), and a static one recomposes everything under its provider, not only the few tiles that read it.
+ */
+val LocalPowerSaving = compositionLocalOf { false }
 
 /**
  * Runs [block] only while the launcher is on screen. With another app in front or the screen off the block is

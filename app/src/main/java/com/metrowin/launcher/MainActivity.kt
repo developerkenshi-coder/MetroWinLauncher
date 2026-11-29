@@ -6,12 +6,18 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.view.Display
+import android.view.FrameMetrics
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewTreeObserver
+import android.view.Window
+import com.metrowin.launcher.data.PerfJournal
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -54,6 +60,8 @@ class MainActivity : ComponentActivity() {
         }
         // Started by something that asked for a screen (the settings): a recreated activity gets the same intent again, and does not ask twice.
         if (savedInstanceState == null) openWhatTheIntentAsks(intent)
+        // The time from the start of the process to the first frame (a young process is a cold start), for the bug ticket.
+        timeNextFrame("start.firstFrame", Process.getStartElapsedRealtime(), "processAge=${SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()}ms")
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             // Against burn-in: everything moves a few pixels every minute (see [BurnIn]).
@@ -61,12 +69,48 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Writes how long the next frame takes to come after [from] (a time of [SystemClock.elapsedRealtime]), see [PerfJournal]. */
+    private fun timeNextFrame(label: String, from: Long, extra: String = "") {
+        val decor = window.decorView
+        var done = false
+        val listener = object : ViewTreeObserver.OnDrawListener {
+            override fun onDraw() {
+                if (done) return
+                done = true
+                PerfJournal.note(label, SystemClock.elapsedRealtime() - from, extra)
+                decor.post { decor.viewTreeObserver.removeOnDrawListener(this) }
+            }
+        }
+        decor.viewTreeObserver.addOnDrawListener(listener)
+    }
+
+    /**
+     * A frame that took long, with where the time went: [FrameMetrics.UNKNOWN_DELAY_DURATION] is the main thread busy before the frame began, "anim" is the
+     * frame callbacks (the composition of Compose runs there), layout and draw are the views, gpu is the hand-over to the screen. Off the main thread, and only while the launcher is on screen.
+     */
+    private val frameWatch = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+        fun ms(metric: Int) = metrics.getMetric(metric) / 1_000_000
+        val total = ms(FrameMetrics.TOTAL_DURATION)
+        if (total >= SLOW_FRAME_MS) {
+            PerfJournal.note(
+                "frame", total,
+                "wait=${ms(FrameMetrics.UNKNOWN_DELAY_DURATION)} input=${ms(FrameMetrics.INPUT_HANDLING_DURATION)} anim=${ms(FrameMetrics.ANIMATION_DURATION)} layout=${ms(FrameMetrics.LAYOUT_MEASURE_DURATION)} " +
+                    "draw=${ms(FrameMetrics.DRAW_DURATION)} sync=${ms(FrameMetrics.SYNC_DURATION)} gpu=${ms(FrameMetrics.COMMAND_ISSUE_DURATION) + ms(FrameMetrics.SWAP_BUFFERS_DURATION)}",
+            )
+        }
+    }
+
+    private val frameThread by lazy { HandlerThread("perf-frames").apply { start() } }
+
     override fun onStart() {
         super.onStart()
+        window.addOnFrameMetricsAvailableListener(frameWatch, Handler(frameThread.looper))
         // The phone stopped the service of the buttons to save battery: said once, with what to do.
         // Looked at a few seconds later: right after the launcher starts the service is still being connected, and it would be told it was stopped.
         window.decorView.postDelayed({
-            if (!isFinishing && com.metrowin.launcher.gestures.LockAccessibilityService.barStopped(this)) com.metrowin.launcher.ui.actioncenter.MetroToast.show(this, R.string.nav_stopped_note)
+            if (isFinishing) return@postDelayed
+            if (com.metrowin.launcher.gestures.LockAccessibilityService.barStopped(this)) com.metrowin.launcher.ui.actioncenter.MetroToast.show(this, R.string.nav_stopped_note)
+            else if (com.metrowin.launcher.gestures.LockAccessibilityService.barTurnedOff(this)) com.metrowin.launcher.ui.actioncenter.MetroToast.show(this, R.string.nav_service_off_note)
         }, STOPPED_CHECK_MS)
     }
 
@@ -122,6 +166,7 @@ class MainActivity : ComponentActivity() {
         // (a foldable opened, an external screen).
         touched()
         com.metrowin.launcher.gestures.LockAccessibilityService.launcherFront(true)
+        timeNextFrame("start.resumeFrame", SystemClock.elapsedRealtime())
     }
 
     override fun onPause() {
@@ -130,6 +175,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        window.removeOnFrameMetricsAvailableListener(frameWatch)
         handler.removeCallbacks(idleCheck)
         super.onStop()
     }
@@ -221,6 +267,9 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_SEARCH = "open_search"
 
         private const val STOPPED_CHECK_MS = 6_000L
+
+        /** A frame at least this long goes in the timing journal (see [PerfJournal]). */
+        private const val SLOW_FRAME_MS = 100L
 
         /** Opens the voice search (the microphone of the search box). */
         const val EXTRA_VOICE = "open_voice"

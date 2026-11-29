@@ -134,6 +134,7 @@
     <string name="nav_running">attivo</string>
     <string name="nav_stopped">non attivo</string>
     <string name="nav_stopped_note">I pulsanti di navigazione si sono fermati: il telefono ha chiuso il loro servizio per risparmiare batteria. Togli il limite della batteria al launcher.</string>
+    <string name="nav_service_off_note">I pulsanti Windows Phone sono attivi, ma il servizio di accessibilità del launcher è spento: il telefono può averlo spento, per esempio a un cambio di tema. Riattivalo nelle impostazioni di accessibilità.</string>
     <string name="nav_first_t">A tua nova barra di navigazione</string>
     <string name="nav_first_b">Indietro, Start, Cerca. Tieni premuto Start per le app recenti. Trascina i pulsanti qui sotto per scambiarli.</string>
     <string name="nav_first_ok">Capito</string>

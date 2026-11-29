@@ -134,6 +134,7 @@
     <string name="nav_running">ativo</string>
     <string name="nav_stopped">inativo</string>
     <string name="nav_stopped_note">Os botões de navegação pararam: o telefone terminou o seu serviço para poupar bateria. Tire o limite de bateria do launcher.</string>
+    <string name="nav_service_off_note">Os botões do Windows Phone estão ativados, mas o serviço de acessibilidade do launcher está desligado: o telefone pode tê-lo desligado, por exemplo numa troca de tema. Ative-o de novo nas configurações de acessibilidade.</string>
     <string name="nav_first_t">Sua nova barra de navegação</string>
     <string name="nav_first_b">Voltar, Início, Pesquisar. Mantenha Início pressionado para os apps recentes. Arraste os botões abaixo para trocá-los.</string>
     <string name="nav_first_ok">Entendido</string>
