@@ -236,6 +236,18 @@ class LockAccessibilityService : AccessibilityService() {
 
         private var warned = false
 
+        /**
+         * The buttons are turned on in the launcher but the phone took the service off the list of the accessibility services (it does so when it ends a
+         * service that crashed or that it kept off the battery, at a change of theme for one): the switch then shows "off" with no word of why. True once per run.
+         */
+        fun barTurnedOff(context: Context): Boolean {
+            if (warnedOff || isEnabled(context) || !SettingsStore.of(context).metroNavBarOn()) return false
+            warnedOff = true
+            return true
+        }
+
+        private var warnedOff = false
+
         /** The bar is on and in sight now: wanted, not put away, and the service runs. */
         fun barShown(context: Context): Boolean = instance != null && SettingsStore.of(context).metroNavBarOn() && !NavBarOptions.of(context).load().paused
 

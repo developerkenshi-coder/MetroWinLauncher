@@ -108,7 +108,9 @@ class MainActivity : ComponentActivity() {
         // The phone stopped the service of the buttons to save battery: said once, with what to do.
         // Looked at a few seconds later: right after the launcher starts the service is still being connected, and it would be told it was stopped.
         window.decorView.postDelayed({
-            if (!isFinishing && com.metrowin.launcher.gestures.LockAccessibilityService.barStopped(this)) com.metrowin.launcher.ui.actioncenter.MetroToast.show(this, R.string.nav_stopped_note)
+            if (isFinishing) return@postDelayed
+            if (com.metrowin.launcher.gestures.LockAccessibilityService.barStopped(this)) com.metrowin.launcher.ui.actioncenter.MetroToast.show(this, R.string.nav_stopped_note)
+            else if (com.metrowin.launcher.gestures.LockAccessibilityService.barTurnedOff(this)) com.metrowin.launcher.ui.actioncenter.MetroToast.show(this, R.string.nav_service_off_note)
         }, STOPPED_CHECK_MS)
     }
 
