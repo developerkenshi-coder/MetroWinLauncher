@@ -249,15 +249,8 @@ object PlayerEngine {
 
     private fun onCompleted() {
         state.item?.let { book.forget(it.uri); prefs.saveResume(book) }
-        if (queue.next(auto = true)) { syncQueue(); load(true) } else {
-            ended = true
-            state.playing = false
-            state.position = state.duration
-            state.positionAt = SystemClock.elapsedRealtime()
-            stopTicker()
-            noisy(false)
-            publish()
-        }
+        // The queue is over: nothing is left to play, so the notification, the session and the line of the hub go away.
+        if (queue.next(auto = true)) { syncQueue(); load(true) } else stop()
     }
 
     /** A file that cannot be played: the next one is tried, a few times, so a queue of bad files does not spin. */

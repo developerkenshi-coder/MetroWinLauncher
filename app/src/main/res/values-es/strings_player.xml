@@ -45,4 +45,5 @@
     <string name="pl_opt_history">Recordar lo que reproduje</string>
     <string name="pl_opt_files_here">Reproducir aquí los archivos de audio y vídeo de Archivos</string>
     <string name="pl_forget">Olvidar los puntos y el historial</string>
+    <string name="pl_more">Más</string>
 </resources>

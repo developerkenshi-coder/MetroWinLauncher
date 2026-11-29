@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -60,8 +61,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.metrowin.launcher.R
 import com.metrowin.launcher.ui.anim.metroPress
-import com.metrowin.launcher.ui.components.AppBar
-import com.metrowin.launcher.ui.components.AppBarItem
 import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.MarkIcon
@@ -69,6 +68,7 @@ import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroToggle
 import com.metrowin.launcher.ui.components.cutoutSidesPadding
+import com.metrowin.launcher.ui.components.navigationBarsPaddingWithButtons
 import com.metrowin.launcher.ui.start.Transport
 import com.metrowin.launcher.ui.start.TransportButton
 import com.metrowin.launcher.ui.theme.LocalAccent
@@ -89,7 +89,7 @@ class PlayerHooks(
     val pickSubtitle: () -> Unit,
 )
 
-private enum class Panel { Audio, Subtitles, Sleep, Equalizer, Speed, Queue, Options }
+private enum class Panel { Audio, Subtitles, Sleep, Equalizer, Speed, Queue, Options, More }
 
 private val INK = Color.White
 private val FAINT = Color.White.copy(alpha = 0.7f)
@@ -216,7 +216,7 @@ internal fun PlayerScreen(hooks: PlayerHooks) {
         if (controls) {
             val scrim = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.7f), 0.3f to Color.Transparent, 0.65f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))
             Box(Modifier.fillMaxSize().background(scrim))
-            Column(Modifier.fillMaxSize().cutoutSidesPadding().padding(top = 8.dp)) {
+            Column(Modifier.fillMaxSize().cutoutSidesPadding().navigationBarsPaddingWithButtons().padding(top = 8.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).metroPress(onClick = hooks.close).testTag("player:back").semantics { contentDescription = context.getString(R.string.pl_back) }, contentAlignment = Alignment.Center) { MarkIcon(Mark.Back, 24.dp, color = INK) }
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
@@ -226,39 +226,26 @@ internal fun PlayerScreen(hooks: PlayerHooks) {
                     }
                     Box(Modifier.size(48.dp).metroPress(onClick = { locked = true; controls = false }).testTag("player:lock").semantics { contentDescription = context.getString(R.string.pl_lock) }, contentAlignment = Alignment.Center) { LockIcon(INK, open = false) }
                 }
+                val compact = boxW > boxH
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TransportButton(Transport.Previous, "player:prev", INK, stringResource(R.string.np_previous), 64.dp, true) { PlayerEngine.previous(); touch() }
-                        TransportButton(if (state.playing) Transport.Pause else Transport.Play, "player:toggle", INK, stringResource(if (state.playing) R.string.np_pause else R.string.np_play), 80.dp, true) { PlayerEngine.toggle(); touch() }
-                        TransportButton(Transport.Next, "player:next", INK, stringResource(R.string.np_next), 64.dp, true) { PlayerEngine.next(); touch() }
+                    Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TransportButton(Transport.Previous, "player:prev", INK, stringResource(R.string.np_previous), if (compact) 52.dp else 64.dp, true) { PlayerEngine.previous(); touch() }
+                        TransportButton(if (state.playing) Transport.Pause else Transport.Play, "player:toggle", INK, stringResource(if (state.playing) R.string.np_pause else R.string.np_play), if (compact) 64.dp else 80.dp, true) { PlayerEngine.toggle(); touch() }
+                        TransportButton(Transport.Next, "player:next", INK, stringResource(R.string.np_next), if (compact) 52.dp else 64.dp, true) { PlayerEngine.next(); touch() }
                     }
                 }
-                SeekBar(state, position, drag, Modifier.padding(horizontal = 24.dp)) { touch() }
-                val speed = stringResource(R.string.np_speed, speedLabel(state.speed))
-                AppBar(
-                    items = buildList {
-                        add(AppBarItem(Mark.Timer, speed) { panel = Panel.Speed })
-                        if (item?.video == true) {
-                            add(AppBarItem(Mark.Window, stringResource(R.string.pl_aspect, stringResource(aspectName(aspect)))) { aspect = AspectMode.entries[(aspect.ordinal + 1) % AspectMode.entries.size]; prefs.aspect = aspect; say(context.getString(aspectName(aspect))) })
-                            add(AppBarItem(Mark.Refresh, stringResource(R.string.pl_rotate, stringResource(orientationName(hooks.orientation)))) { say(context.getString(orientationName(hooks.cycleOrientation()))) })
-                            add(AppBarItem(Mark.Open, stringResource(R.string.pl_pip)) { hooks.pip() })
-                        }
-                        add(AppBarItem(Mark.Menu, stringResource(R.string.pl_queue)) { panel = Panel.Queue })
-                    },
-                    Modifier.testTag("player:bar"),
-                    menu = buildList {
-                        if (state.audioTracks.size > 1) add(AppBarItem(Mark.Play, stringResource(R.string.pl_audio)) { panel = Panel.Audio })
-                        if (item?.video == true) add(AppBarItem(Mark.Edit, stringResource(R.string.pl_subtitles)) { panel = Panel.Subtitles })
-                        val ab = state.loop
-                        add(AppBarItem(Mark.Swap, stringResource(if (ab.a < 0) R.string.pl_ab_a else if (ab.b < 0) R.string.pl_ab_b else R.string.pl_ab_clear)) { PlayerEngine.tapLoop() })
-                        add(AppBarItem(Mark.Moon, if (state.sleepAt > 0) stringResource(R.string.np_sleep, "${((state.sleepAt - SystemClock.elapsedRealtime()) / 60_000 + 1)} min") else stringResource(R.string.np_sleep_off)) { panel = Panel.Sleep })
-                        if (state.equalizerNames.isNotEmpty()) add(AppBarItem(Mark.Sort, stringResource(R.string.pl_equalizer, state.equalizerNames.getOrNull(state.equalizerPreset) ?: stringResource(R.string.pl_off))) { panel = Panel.Equalizer })
-                        add(AppBarItem(Mark.Swap, stringResource(when (state.repeat) { Repeat.Off -> R.string.pl_repeat_off; Repeat.All -> R.string.pl_repeat_all; Repeat.One -> R.string.pl_repeat_one })) { PlayerEngine.cycleRepeat() })
-                        add(AppBarItem(Mark.Sort, stringResource(if (state.shuffle) R.string.pl_shuffle_on else R.string.pl_shuffle_off)) { PlayerEngine.toggleShuffle() })
-                        add(AppBarItem(Mark.Gear, stringResource(R.string.np_options)) { panel = Panel.Options })
-                    },
-                    overlay = true,
-                )
+                SeekBar(state, position, drag, Modifier.padding(horizontal = 16.dp)) { touch() }
+                // One thin row of buttons under the bar (the application bar with its labels does not fit a phone on its side); the rest is under "…".
+                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("player:bar"), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    BarButton(stringResource(R.string.np_speed, speedLabel(state.speed)), "player:speed", text = speedLabel(state.speed)) { panel = Panel.Speed }
+                    if (item?.video == true) {
+                        BarButton(stringResource(R.string.pl_aspect, stringResource(aspectName(aspect))), "player:aspect", Mark.Window) { aspect = AspectMode.entries[(aspect.ordinal + 1) % AspectMode.entries.size]; prefs.aspect = aspect; say(context.getString(aspectName(aspect))) }
+                        BarButton(stringResource(R.string.pl_rotate, stringResource(orientationName(hooks.orientation))), "player:rotate", Mark.Refresh) { say(context.getString(orientationName(hooks.cycleOrientation()))) }
+                        BarButton(stringResource(R.string.pl_pip), "player:pip", Mark.Open) { hooks.pip() }
+                    }
+                    BarButton(stringResource(R.string.pl_queue), "player:queue-button", Mark.Menu) { panel = Panel.Queue }
+                    BarButton(stringResource(R.string.pl_more), "player:more", Mark.Gear) { panel = Panel.More }
+                }
             }
         }
 
@@ -279,6 +266,21 @@ internal fun PlayerScreen(hooks: PlayerHooks) {
             Panel.Speed -> Choices(stringResource(R.string.np_speed, "").trim(), SPEED_STEPS.map { speedLabel(it) }, SPEED_STEPS.indexOfFirst { abs(it - state.speed) < 0.01f }, { panel = null }) { PlayerEngine.setSpeed(SPEED_STEPS[it]); panel = null }
             Panel.Queue -> QueuePanel(state, { panel = null })
             Panel.Options -> OptionsPanel(prefs, gestures, { gestures = it; prefs.gestures = it }, { panel = null })
+            Panel.More -> {
+                val ab = state.loop
+                val sleepText = if (state.sleepAt > 0) context.getString(R.string.np_sleep, "${(state.sleepAt - SystemClock.elapsedRealtime()) / 60_000 + 1} min") else context.getString(R.string.np_sleep_off)
+                val entries = buildList<Pair<String, () -> Unit>> {
+                    if (state.audioTracks.size > 1) add(context.getString(R.string.pl_audio) to { panel = Panel.Audio })
+                    if (item?.video == true) add(context.getString(R.string.pl_subtitles) to { panel = Panel.Subtitles })
+                    add(context.getString(if (ab.a < 0) R.string.pl_ab_a else if (ab.b < 0) R.string.pl_ab_b else R.string.pl_ab_clear) to { PlayerEngine.tapLoop(); panel = null })
+                    add(sleepText to { panel = Panel.Sleep })
+                    if (state.equalizerNames.isNotEmpty()) add(context.getString(R.string.pl_equalizer, state.equalizerNames.getOrNull(state.equalizerPreset) ?: context.getString(R.string.pl_off)) to { panel = Panel.Equalizer })
+                    add(context.getString(when (state.repeat) { Repeat.Off -> R.string.pl_repeat_off; Repeat.All -> R.string.pl_repeat_all; Repeat.One -> R.string.pl_repeat_one }) to { PlayerEngine.cycleRepeat(); panel = null })
+                    add(context.getString(if (state.shuffle) R.string.pl_shuffle_on else R.string.pl_shuffle_off) to { PlayerEngine.toggleShuffle(); panel = null })
+                    add(context.getString(R.string.np_options) to { panel = Panel.Options })
+                }
+                Choices(stringResource(R.string.pl_more), entries.map { it.first }, -1, { panel = null }) { entries[it].second() }
+            }
             null -> {}
         }
     }
@@ -338,9 +340,10 @@ private fun SeekBar(state: PlayerState, position: Long, drag: Float?, modifier: 
     val fraction = local ?: drag ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val shown = if (duration > 0) (duration * fraction).toLong() else position
     val label = stringResource(R.string.np_position)
-    Column(modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        MetroText(clock(shown), size = 15.sp, weight = FontWeight.Normal, color = FAINT, tabular = true)
         Box(
-            Modifier.fillMaxWidth().height(48.dp).testTag("player:seek").semantics { contentDescription = "$label ${clock(shown)} / ${clock(duration)}" }
+            Modifier.weight(1f).padding(horizontal = 12.dp).height(48.dp).testTag("player:seek").semantics { contentDescription = "$label ${clock(shown)} / ${clock(duration)}" }
                 .pointerInput(duration) { detectTapGestures { p -> if (duration > 0) { PlayerEngine.seekTo((duration * (p.x / size.width).coerceIn(0f, 1f)).toLong()); onTouch() } } }
                 .pointerInput(duration) {
                     detectHorizontalDragGestures(
@@ -363,10 +366,7 @@ private fun SeekBar(state: PlayerState, position: Long, drag: Float?, modifier: 
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            MetroText(clock(shown), size = 15.sp, weight = FontWeight.Normal, color = FAINT, tabular = true)
-            MetroText(clock(duration), size = 15.sp, weight = FontWeight.Normal, color = FAINT, tabular = true)
-        }
+        MetroText(clock(duration), size = 15.sp, weight = FontWeight.Normal, color = FAINT, tabular = true)
     }
 }
 
@@ -445,5 +445,13 @@ private fun OptionsPanel(prefs: PlayerPrefs, gestures: Boolean, onGestures: (Boo
             MetroToggle(stringResource(R.string.pl_opt_files_here), files, onChange = { files = it; prefs.filesHere = it })
             MetroButton(stringResource(R.string.pl_forget), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("player:forget")) { PlayerEngine.forgetEverything(context) }
         }
+    }
+}
+
+/** A button of the row under the bar: a drawn mark, or a short [text] (the speed). */
+@Composable
+private fun BarButton(description: String, tag: String, mark: Mark? = null, text: String? = null, onClick: () -> Unit) {
+    Box(Modifier.width(56.dp).height(48.dp).metroPress(onClick = onClick).testTag(tag).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+        if (mark != null) MarkIcon(mark, 24.dp, color = INK) else MetroText(text.orEmpty(), size = 16.sp, color = INK, maxLines = 1)
     }
 }

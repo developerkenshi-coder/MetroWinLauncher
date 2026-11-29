@@ -45,4 +45,5 @@
     <string name="pl_opt_history">Remember what I played</string>
     <string name="pl_opt_files_here">Play the audio and video files of Files here</string>
     <string name="pl_forget">Forget the places and the history</string>
+    <string name="pl_more">More</string>
 </resources>

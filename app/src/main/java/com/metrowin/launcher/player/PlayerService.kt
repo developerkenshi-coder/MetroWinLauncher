@@ -47,7 +47,7 @@ class PlayerService : Service() {
         val state = PlayerEngine.state
         val item = state.item
         // A service started as a foreground one must say so at once, even when it is only there to stop.
-        if (item == null) {
+        if (item == null || state.failed) {
             ServiceCompat.startForeground(this, ID, bare(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()

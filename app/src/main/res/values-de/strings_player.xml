@@ -45,4 +45,5 @@
     <string name="pl_opt_history">Gespieltes merken</string>
     <string name="pl_opt_files_here">Audio- und Videodateien aus Dateien hier abspielen</string>
     <string name="pl_forget">Positionen und Verlauf vergessen</string>
+    <string name="pl_more">Mehr</string>
 </resources>

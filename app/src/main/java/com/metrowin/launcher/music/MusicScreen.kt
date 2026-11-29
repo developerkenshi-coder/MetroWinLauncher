@@ -236,7 +236,7 @@ private fun NewPlaylistDialog(onCancel: () -> Unit, onCreate: (String) -> Unit) 
 @Composable
 private fun NowStrip(onOpen: () -> Unit) {
     val state = PlayerEngine.state
-    val item = state.item ?: return
+    val item = state.item?.takeUnless { state.failed } ?: return
     val accent = LocalAccent.current
     Row(
         Modifier.fillMaxWidth().padding(top = 4.dp).background(LocalMetroColors.current.background).metroPress(onClick = onOpen).padding(start = SIDE, end = 8.dp)

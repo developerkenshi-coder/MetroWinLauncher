@@ -140,10 +140,12 @@ class PlayerActivity : ComponentActivity() {
         internalLaunch = false
     }
 
-    /** Leaving a video pauses it (the sound goes on only when the user asked for that), as every player does. */
+    /** Leaving a video pauses or ends it (the sound goes on only when the user asked for that), as every player does. */
     override fun onStop() {
         super.onStop()
         val s = PlayerEngine.state
-        if (!isChangingConfigurations && s.item?.video == true && s.playing && !prefs.keepSound) PlayerEngine.pause()
+        if (isChangingConfigurations || s.item?.video != true || prefs.keepSound) return
+        // Back out of a video ends it (no notification and no line in the hub left behind); the home button only pauses it.
+        if (isFinishing) PlayerEngine.stop() else if (s.playing) PlayerEngine.pause()
     }
 }
