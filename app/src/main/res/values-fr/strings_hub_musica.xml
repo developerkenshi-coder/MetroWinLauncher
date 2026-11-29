@@ -30,4 +30,26 @@
         <item quantity="one">%d album</item>
         <item quantity="other">%d albums</item>
     </plurals>
+    <string name="music_hub_title">musique+vidéos</string>
+    <string name="music_history">historique</string>
+    <string name="music_new">nouveautés</string>
+    <string name="music_collection">collection</string>
+    <string name="music_videos">vidéos</string>
+    <string name="music_videos_allow_why">Le hub lit les vidéos du téléphone pour les lister. Rien ne quitte le téléphone.</string>
+    <string name="music_videos_empty">Aucune vidéo ici.</string>
+    <string name="music_history_empty">Rien n\'a encore été lu. Ce que vous lisez apparaît ici.</string>
+    <string name="music_shuffle_all">tout mélanger</string>
+    <string name="music_play_next">Lire ensuite</string>
+    <string name="music_add_queue">Ajouter à la file d\'attente</string>
+    <string name="music_player_here">Lire dans le lecteur du launcher</string>
+    <string name="music_player_app">Lire dans mon appli de musique</string>
+    <string name="music_forget_history">Oublier ce qui a été lu</string>
+    <plurals name="music_artists_count">
+        <item quantity="one">%d artiste</item>
+        <item quantity="other">%d artistes</item>
+    </plurals>
+    <plurals name="music_playlists_count">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
 </resources>

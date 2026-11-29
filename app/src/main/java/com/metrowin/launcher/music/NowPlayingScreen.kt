@@ -160,7 +160,9 @@ private class Sessions(val list: List<MediaController>, val version: Int)
 private fun rememberSessions(): Sessions {
     val context = LocalContext.current.applicationContext
     var sessions by remember { mutableStateOf(Sessions(emptyList(), 0)) }
-    LifecycleStartEffect(Unit) {
+    // The player of the launcher has a session of its own, which needs no notification access: it is listed with the others.
+    val own = com.metrowin.launcher.player.PlayerEngine.state.session
+    LifecycleStartEffect(own) {
         val manager = context.getSystemService(MediaSessionManager::class.java)
         val component = MediaSessions.component(context)
         var watched = emptyList<MediaController>()
@@ -173,7 +175,8 @@ private fun rememberSessions(): Sessions {
         }
         fun watch(list: List<MediaController>?) {
             watched.forEach { runCatching { it.unregisterCallback(callback) } }
-            watched = list.orEmpty().onEach { runCatching { it.registerCallback(callback) } }
+            val mine = com.metrowin.launcher.player.PlayerEngine.controller()
+            watched = (list.orEmpty().filter { mine == null || it.sessionToken != mine.sessionToken } + listOfNotNull(mine)).onEach { runCatching { it.registerCallback(callback) } }
             bump()
         }
         val listener = MediaSessionManager.OnActiveSessionsChangedListener { watch(it) }
@@ -279,7 +282,7 @@ fun NowPlayingScreen() {
                     detail = { Options(opts, ::change, look) },
                 )
                 AppBar(
-                    buildList { if (media != null) add(AppBarItem(Mark.Open, stringResource(R.string.np_open_source)) { openSource(context, media) }) },
+                    buildList { if (media != null && !(media.packageName == context.packageName && com.metrowin.launcher.player.PlayerEngine.state.item?.video != true)) add(AppBarItem(Mark.Open, stringResource(R.string.np_open_source)) { openSource(context, media) }) },
                     Modifier.background(colors.background),
                     menu = buildList {
                         add(AppBarItem(Mark.Gear, stringResource(R.string.np_options)) { showOptions = !showOptions })

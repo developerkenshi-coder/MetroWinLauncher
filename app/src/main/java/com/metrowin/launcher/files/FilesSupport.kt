@@ -64,11 +64,26 @@ object FilesSupport {
 
     fun open(context: Context, file: File) {
         if (file.extension.equals("apk", true)) { install(context, file); return }
+        if (playHere(context, file)) return
         runCatching {
             val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri(context, file), FileOps.mime(file))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(Intent.createChooser(view, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
+    }
+
+    /**
+     * A song or a video plays in the player of the launcher, with the files of the same kind of its folder after it in name order (the user can turn
+     * this off in the options of the player and get the chooser of Android again). False when the file is not audio or video, or the option is off.
+     */
+    private fun playHere(context: Context, file: File): Boolean {
+        val category = FileKinds.byName(file.name)?.category
+        if (category != Category.Audio && category != Category.Videos) return false
+        if (!com.metrowin.launcher.player.PlayerPrefs(context).filesHere) return false
+        val siblings = file.parentFile?.listFiles { f -> f.isFile && FileKinds.byName(f.name)?.category == category }.orEmpty().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        val list = siblings.ifEmpty { listOf(file) }
+        val items = list.map { com.metrowin.launcher.player.PlayItems.ofFile(context, it) }
+        return runCatching { com.metrowin.launcher.player.PlayItems.open(context, items, list.indexOf(file).coerceAtLeast(0)) }.isSuccess
     }
 
     /** Starts the installer of Android for [file]; when the launcher may not install yet, opens the screen of Android where that is allowed. */

@@ -61,6 +61,16 @@ object MusicLibrary {
 
     fun songs(tracks: List<Track>): List<Track> = tracks.sortedWith(compareBy(byName) { t: Track -> t.title })
 
+    /** The albums with the songs added last, newest first (the "new" page of the hub). */
+    fun newAlbums(tracks: List<Track>, count: Int = 12): List<MusicAlbum> =
+        albums(tracks).sortedByDescending { a -> a.tracks.maxOf { it.addedAt } }.take(count)
+
+    /** The letter a name is listed under in the lists with a jump list: its first letter without accent, in capitals; "#" for a number, a sign or no name. */
+    fun letterOf(name: String): String {
+        val first = fold(name.trim()).firstOrNull() ?: return "#"
+        return if (first.isLetter()) first.uppercaseChar().toString() else "#"
+    }
+
     /** The songs added last, newest first. */
     fun recent(tracks: List<Track>, count: Int = 50): List<Track> = tracks.sortedByDescending { it.addedAt }.take(count)
 

@@ -7,9 +7,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import com.metrowin.launcher.music.MusicAlbum
+import com.metrowin.launcher.music.MusicExtras
 import com.metrowin.launcher.music.MusicPlaylists
 import com.metrowin.launcher.music.MusicScreen
 import com.metrowin.launcher.music.Track
+import com.metrowin.launcher.music.VideoItem
+import com.metrowin.launcher.player.PlayItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,8 +32,14 @@ class MusicUiTest : ScreenshotBase() {
 
     private fun screen(
         tracks: List<Track>? = songs, needsPermission: Boolean = false, onAllow: () -> Unit = {},
-        onPlay: (Track) -> Unit = {}, onPlayAlbum: (MusicAlbum) -> Unit = {},
-    ) = show { MusicScreen(tracks, needsPermission, onAllow, lists, onPlay, onPlayAlbum) }.also { advance(500) }
+        onPlay: (Track, List<Track>) -> Unit = { _, _ -> }, onPlayAlbum: (MusicAlbum) -> Unit = {}, extras: MusicExtras = MusicExtras(),
+    ) = show { MusicScreen(tracks, needsPermission, onAllow, lists, onPlay, onPlayAlbum, extras) }.also { advance(500) }
+
+    /** The pager goes one section to the right: history, new, collection, videos. */
+    private fun sections(count: Int) = repeat(count) {
+        compose.onNodeWithTag("music:pager").performTouchInput { swipeLeft(startX = width * 0.8f, endX = width * 0.3f) }
+        advance(600)
+    }
 
     @Test
     fun withoutThePermissionTheHubSaysWhyAndAsks() {
@@ -48,33 +57,91 @@ class MusicUiTest : ScreenshotBase() {
     }
 
     @Test
-    fun theArtistsComeFirstAndAnArtistOpensItsAlbumsAndAnAlbumItsSongs() {
+    fun theHubHasABigTitleAndStartsWithTheHistory() {
+        screen()
+        compose.onNodeWithTag("music:title").assertIsDisplayed()
+        compose.onNode(hasText("music+videos")).assertIsDisplayed()
+        // Nothing was played yet.
+        compose.onNodeWithTag("music:history:empty").assertIsDisplayed()
+    }
+
+    @Test
+    fun whatWasPlayedIsTilesAndATouchPlaysItWithTheRestOfTheList() {
+        var played: Pair<PlayItem, Int>? = null
+        val history = listOf(PlayItem("content://a", "First", "Beta", mediaId = 1), PlayItem("content://b", "Second", video = true, mediaId = 2))
+        screen(extras = MusicExtras(history = history, onPlayPlayed = { item, list -> played = item to list.size }))
+        compose.onNodeWithTag("music:played:1").assertIsDisplayed()
+        compose.onNodeWithTag("music:played:1").performClick()
+        assertEquals("content://b" to 2, played?.let { it.first.uri to it.second })
+    }
+
+    @Test
+    fun theCollectionOpensArtistsAlbumsAndSongsAndAnAlbumPlaysItsSongsInOrder() {
         var played: Track? = null
+        var queue = 0
         var album: MusicAlbum? = null
-        screen(onPlay = { played = it }, onPlayAlbum = { album = it })
-        compose.onNode(hasText("artists")).assertIsDisplayed()
+        screen(onPlay = { t, list -> played = t; queue = list.size }, onPlayAlbum = { album = it })
+        sections(2)
+        compose.onNodeWithTag("music:collection").assertIsDisplayed()
+        compose.onNodeWithTag("music:collection:Artists").performClick()
+        advance(300)
         compose.onNodeWithTag("music:artist:Beta").performClick()
         advance(300)
         compose.onNodeWithTag("music:album:Second").assertIsDisplayed()
         compose.onNodeWithTag("music:album:Second").performClick()
         advance(300)
         compose.onNodeWithTag("music:album-songs").assertIsDisplayed()
-        // The songs are in track order: Alpha (1) before Zebra (2).
+        // The songs are in track order: Alpha (1) before Zebra (2); a touch plays one with the album as its queue.
         compose.onNodeWithTag("music:song:2").assertIsDisplayed()
         compose.onNodeWithTag("music:song:1").performClick()
         assertEquals(1L, played?.id)
+        assertEquals(2, queue)
         compose.onNodeWithTag("music:play-album").performClick()
         assertEquals("Second", album?.name)
     }
 
     @Test
-    fun theSongsPageListsEverySongAndASearchNarrowsThem() {
-        screen()
-        compose.onNodeWithTag("music:artists").performTouchInput { swipeLeft() }
-        advance(500)
-        compose.onNodeWithTag("music:albums").performTouchInput { swipeLeft() }
-        advance(500)
+    fun theSongsOfTheCollectionAreEverySongAndPlayWithTheWholeListAsQueue() {
+        var queue = 0
+        screen(onPlay = { _, list -> queue = list.size })
+        sections(2)
+        compose.onNodeWithTag("music:collection:Songs").performClick()
+        advance(300)
         compose.onNodeWithTag("music:song:3").assertIsDisplayed()
-        compose.onNodeWithTag("music:song:1").assertIsDisplayed()
+        compose.onNodeWithTag("music:song:1").performClick()
+        assertEquals(3, queue)
+    }
+
+    @Test
+    fun theNewPageShowsTheAlbumsAndTheNewestVideos() {
+        var video: VideoItem? = null
+        val videos = listOf(VideoItem(5, "Clip", 10_000, addedAt = 3))
+        screen(extras = MusicExtras(videos = videos, onPlayVideo = { v, _ -> video = v }))
+        sections(1)
+        compose.onNodeWithTag("music:newalbum:Second").assertIsDisplayed()
+        compose.onNodeWithTag("music:newvideo:5").performClick()
+        assertEquals(5L, video?.id)
+    }
+
+    @Test
+    fun theVideosPageListsTheVideosAndAsksForTheAccessWhenItHasNone() {
+        var asked = false
+        var video: VideoItem? = null
+        screen(extras = MusicExtras(videosAllowed = false, onAllowVideos = { asked = true }))
+        sections(3)
+        compose.onNodeWithTag("music:videos:permission").assertIsDisplayed()
+        compose.onNodeWithTag("music:videos:allow").performClick()
+        assertEquals(true, asked)
+    }
+
+    @Test
+    fun theVideosPageListsEveryVideoAndATouchPlaysIt() {
+        var video: VideoItem? = null
+        val videos = listOf(VideoItem(5, "Clip", 10_000, folder = "Camera", height = 1080), VideoItem(6, "Film", 3_600_000))
+        screen(extras = MusicExtras(videos = videos, onPlayVideo = { v, list -> video = v; assertEquals(2, list.size) }))
+        sections(3)
+        compose.onNodeWithTag("music:video:6").assertIsDisplayed()
+        compose.onNodeWithTag("music:video:5").performClick()
+        assertEquals(5L, video?.id)
     }
 }
