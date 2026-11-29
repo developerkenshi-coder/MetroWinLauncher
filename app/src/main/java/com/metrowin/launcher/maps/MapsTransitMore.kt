@@ -122,14 +122,14 @@ internal object TransitLogic {
     }
 
     /** The zone of a stop as the feed names it; the phone's own when the name is missing or not one. */
-    fun zoneOf(tz: String): ZoneId = runCatching { ZoneId.of(tz) }.getOrElse { ZoneId.systemDefault() }
+    fun zoneOf(tz: String, phone: ZoneId = ZoneId.systemDefault()): ZoneId = runCatching { ZoneId.of(tz) }.getOrElse { phone }
 
     /**
      * How a moment reads at a stop (MT73, MT76): the days after today there (0 today, 1 after midnight) and, when the stop's clock is not the phone's at that moment, the short name of the zone.
      * With no zone given (the feed gave none) the phone's clock is the stop's.
      */
     fun mark(ms: Long, now: Long, tz: String, phone: ZoneId = ZoneId.systemDefault()): Pair<Int, String> {
-        val zone = if (tz.isEmpty()) phone else zoneOf(tz)
+        val zone = if (tz.isEmpty()) phone else zoneOf(tz, phone)
         val days = ChronoUnit.DAYS.between(Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()).toInt()
         val other = zone.rules.getOffset(Instant.ofEpochMilli(ms)) != phone.rules.getOffset(Instant.ofEpochMilli(ms))
         val name = if (other) java.util.TimeZone.getTimeZone(zone).let { it.getDisplayName(it.inDaylightTime(java.util.Date(ms)), java.util.TimeZone.SHORT, Locale.ROOT) } else ""

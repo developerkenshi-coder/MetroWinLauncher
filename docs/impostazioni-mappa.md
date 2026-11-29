@@ -100,6 +100,12 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | tocca l'orologio | `start.clocktaps` | aspetto › barre e orologio | start e tile › orologio e barre |
 | Barra con … | `start.appbar` | aspetto › barre e orologio | start e tile › orologio e barre |
 | Barra delle azioni | `start.actionbar` | aspetto › barre e orologio | start e tile › orologio e barre |
+| Nomi sulla barra Retro | `start.barnames` | — (nuova) | start e tile › orologio e barre |
+| Barra Retro nel colore d'accento | `start.baraccent` | — (nuova) | start e tile › orologio e barre |
+| Barra Super senza nomi | `start.barcompact` | — (nuova) | start e tile › orologio e barre |
+| Grandezza dei pulsanti tondi | `start.barsize` | — (nuova) | start e tile › orologio e barre |
+| Linea dei pulsanti tondi | `start.barstroke` | — (nuova) | start e tile › orologio e barre |
+| Nascondi la barra mentre scorri | `start.barhide` | — (nuova) | start e tile › orologio e barre |
 | Modifiche di Start che puoi annullare | `start.undosteps` | uso › comportamento di start | start e tile › comportamento di start |
 | Annulla l'ultima modifica di Start | `start.undonow` | uso › comportamento di start | start e tile › comportamento di start |
 | città del meteo | `live.city` | app › live tile | start e tile › live tile |
@@ -178,6 +184,44 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | Ordine dei pulsanti | `gest.navorder` | — (nuova) | barre e action center › barra di navigazione |
 | Distanza tra i tasti | `gest.navspacing` | uso › gesti | barre e action center › barra di navigazione |
 | Tempo per le app recenti | `gest.navbarhold` | uso › gesti | barre e action center › barra di navigazione |
+| App recenti di Metro al posto di quelle di Android | `gest.recentsreplace` | — (nuova) | barre e action center › barra di navigazione |
+| Chiedi prima di chiudere una mini app | `gest.miniask` | — (nuova) | barre e action center › barra di navigazione |
+| Numero di pulsanti | `nav.count` | — (nuova) | barre e action center › barra di navigazione |
+| Pulsante 1 | `nav.place` | — (nuova) | barre e action center › barra di navigazione |
+| Mostra il pulsante premuto | `nav.pressfill` | — (nuova) | barre e action center › barra di navigazione |
+| Anello durante la tenuta | `nav.holdring` | — (nuova) | barre e action center › barra di navigazione |
+| Tenuta sul logo | `nav.holdaction` | — (nuova) | barre e action center › barra di navigazione |
+| Tenuta su indietro | `nav.backhold` | — (nuova) | barre e action center › barra di navigazione |
+| Tenuta su cerca | `nav.searchhold` | — (nuova) | barre e action center › barra di navigazione |
+| Doppio tocco sul logo | `nav.doublestart` | — (nuova) | barre e action center › barra di navigazione |
+| Scorri sulla barra per cambiare app | `nav.swipeapps` | — (nuova) | barre e action center › barra di navigazione |
+| Scorri in su dal logo | `nav.swipeup` | — (nuova) | barre e action center › barra di navigazione |
+| Doppio tocco tra i pulsanti blocca | `nav.doubleempty` | — (nuova) | barre e action center › barra di navigazione |
+| Due dita fanno una schermata | `nav.twofingers` | — (nuova) | barre e action center › barra di navigazione |
+| Ignora i tocchi tra i pulsanti | `nav.deadzones` | — (nuova) | barre e action center › barra di navigazione |
+| Ignora un secondo tocco veloce | `nav.debounce` | — (nuova) | barre e action center › barra di navigazione |
+| Tieni tra i pulsanti: impostazioni della barra | `nav.holdempty` | — (nuova) | barre e action center › barra di navigazione |
+| Grandezza dei segni | `nav.glyph` | — (nuova) | barre e action center › barra di navigazione |
+| Linea dei segni | `nav.stroke` | — (nuova) | barre e action center › barra di navigazione |
+| Segni nel colore d'accento | `nav.accentglyphs` | — (nuova) | barre e action center › barra di navigazione |
+| Distanza con il telefono girato | `nav.landscape` | — (nuova) | barre e action center › barra di navigazione |
+| Dove stanno i pulsanti | `nav.align` | — (nuova) | barre e action center › barra di navigazione |
+| Indietro abbassa la tastiera | `nav.imechevron` | — (nuova) | barre e action center › barra di navigazione |
+| Attenua i pulsanti da fermi | `nav.dim` | — (nuova) | barre e action center › barra di navigazione |
+| Fai scorrere i pulsanti ai nuovi posti | `nav.animate` | — (nuova) | barre e action center › barra di navigazione |
+| Velo della barra trasparente | `nav.veil` | — (nuova) | barre e action center › barra di navigazione |
+| Sfocatura della barra trasparente | `nav.blur` | — (nuova) | barre e action center › barra di navigazione |
+| Filo sottile nel colore d'accento | `nav.accentline` | — (nuova) | barre e action center › barra di navigazione |
+| Ore scure | `nav.night` | — (nuova) | barre e action center › barra di navigazione |
+| Colore per un'app | `nav.perapp` | — (nuova) | barre e action center › barra di navigazione |
+| Più grande in auto | `nav.car` | — (nuova) | barre e action center › barra di navigazione |
+| Solo indietro e Start per i bambini | `nav.kids` | — (nuova) | barre e action center › barra di navigazione |
+| Segno per le notifiche | `nav.notifdot` | — (nuova) | barre e action center › barra di navigazione |
+| Segno per batteria scarica | `nav.batterydot` | — (nuova) | barre e action center › barra di navigazione |
+| Verde durante una chiamata | `nav.callgreen` | — (nuova) | barre e action center › barra di navigazione |
+| Striscia delle ultime app | `nav.strip` | — (nuova) | barre e action center › barra di navigazione |
+| Barra sul lato | `nav.side` | — (nuova) | barre e action center › barra di navigazione |
+| Maniglia con la navigazione a gesti | `nav.handle` | — (nuova) | barre e action center › barra di navigazione |
 | Pulsanti di navigazione Windows Phone | `gest.navbar` | uso › gesti | barre e action center › barra di navigazione |
 | azioni rapide | `ac.buttons` | uso › action center | barre e action center › action center |
 | Pulsanti con Shizuku | `ac.shizuku` | uso › action center | barre e action center › action center |
@@ -292,6 +336,10 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | Fai passare i preferiti | `ac.quietpeople` | (nuova) | notifiche › notifiche |
 | Suono del pannello | `ac.panelsounds` | uso › notifiche | notifiche › notifiche |
 | Suoni Metro | `ac.sounds` | uso › notifiche | notifiche › notifiche |
+| Vibrazione delle notifiche | `ac.vib` | — (nuova) | notifiche › notifiche |
+| Intensità della vibrazione | `ac.vibstrength` | — (nuova) | notifiche › notifiche |
+| Durata della vibrazione | `ac.viblength` | — (nuova) | notifiche › notifiche |
+| Suono delle notifiche | `ac.sound` | — (nuova) | notifiche › notifiche |
 | Nascondi la notifica di Android | `ac.hide` | uso › notifiche | notifiche › notifiche |
 | Notifiche app per app | `ac.notifcontrol` | uso › notifiche | notifiche › notifiche |
 | App | `ac.notifapps` | uso › notifiche | notifiche › notifiche |
@@ -385,6 +433,52 @@ Le impostazioni che hanno cambiato categoria o pagina, e perché:
 | Colore della barra (`gest.navstyle`) | uso › gesti | barre e action center › barra di navigazione | sono i pulsanti MetroWin, non un gesto: stanno con le barre |
 | In tinta con le schermate (`gest.navtint`) | uso › gesti | barre e action center › barra di navigazione | sono i pulsanti MetroWin, non un gesto: stanno con le barre |
 | Ordine dei pulsanti (`gest.navorder`) | — (nuova) | barre e action center › barra di navigazione | nuova in 26.10.3S: sta con le altre impostazioni della barra |
+| App recenti di Metro al posto di quelle di Android (`gest.recentsreplace`) | — (nuova) | barre e action center › barra di navigazione | nuova: sta con le altre impostazioni della barra, perché serve il servizio di accessibilità come i pulsanti |
+| Chiedi prima di chiudere una mini app (`gest.miniask`) | — (nuova) | barre e action center › barra di navigazione | nuova: sta accanto a quella dei recenti, di cui dipende (con i recenti di Metro al posto di Android non chiede) |
+| Vibrazione delle notifiche (`ac.vib`, `ac.vibstrength`, `ac.viblength`) | — (nuova) | notifiche › notifiche | nuove: stanno sotto i suoni Metro, di cui dipendono (Metro vibra al posto di Android, che si interrompe quando il launcher porta via la notifica) |
+| Suono delle notifiche (`ac.sound`) | — (nuova) | notifiche › notifiche | nuova: sta sotto i suoni Metro; il suono di una singola app è nell'elenco delle app, in fondo alla stessa pagina |
+| Numero di pulsanti (`nav.count`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Pulsante 1 (`nav.place`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Mostra il pulsante premuto (`nav.pressfill`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Anello durante la tenuta (`nav.holdring`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Tenuta sul logo (`nav.holdaction`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Tenuta su indietro (`nav.backhold`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Tenuta su cerca (`nav.searchhold`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Doppio tocco sul logo (`nav.doublestart`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Scorri sulla barra per cambiare app (`nav.swipeapps`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Scorri in su dal logo (`nav.swipeup`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Doppio tocco tra i pulsanti blocca (`nav.doubleempty`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Due dita fanno una schermata (`nav.twofingers`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Ignora i tocchi tra i pulsanti (`nav.deadzones`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Ignora un secondo tocco veloce (`nav.debounce`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Tieni tra i pulsanti: impostazioni della barra (`nav.holdempty`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Grandezza dei segni (`nav.glyph`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Linea dei segni (`nav.stroke`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Segni nel colore d'accento (`nav.accentglyphs`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Distanza con il telefono girato (`nav.landscape`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Dove stanno i pulsanti (`nav.align`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Indietro abbassa la tastiera (`nav.imechevron`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Attenua i pulsanti da fermi (`nav.dim`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Fai scorrere i pulsanti ai nuovi posti (`nav.animate`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Velo della barra trasparente (`nav.veil`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Sfocatura della barra trasparente (`nav.blur`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Filo sottile nel colore d'accento (`nav.accentline`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Ore scure (`nav.night`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Colore per un'app (`nav.perapp`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Più grande in auto (`nav.car`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Solo indietro e Start per i bambini (`nav.kids`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Segno per le notifiche (`nav.notifdot`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Segno per batteria scarica (`nav.batterydot`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Verde durante una chiamata (`nav.callgreen`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Striscia delle ultime app (`nav.strip`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Barra sul lato (`nav.side`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Maniglia con la navigazione a gesti (`nav.handle`) | — (nuova) | barre e action center › barra di navigazione | nuova: una scelta della barra di navigazione MetroWin, con le altre |
+| Nomi sulla barra Retro (`start.barnames`) | — (nuova) | start e tile › orologio e barre | nuova: sta con la scelta dell'aspetto della barra delle azioni |
+| Barra Retro nel colore d'accento (`start.baraccent`) | — (nuova) | start e tile › orologio e barre | nuova: sta con la scelta dell'aspetto della barra delle azioni |
+| Barra Super senza nomi (`start.barcompact`) | — (nuova) | start e tile › orologio e barre | nuova: sta con la scelta dell'aspetto della barra delle azioni |
+| Grandezza dei pulsanti tondi (`start.barsize`) | — (nuova) | start e tile › orologio e barre | nuova: sta con la scelta dell'aspetto della barra delle azioni |
+| Linea dei pulsanti tondi (`start.barstroke`) | — (nuova) | start e tile › orologio e barre | nuova: sta con la scelta dell'aspetto della barra delle azioni |
+| Nascondi la barra mentre scorri (`start.barhide`) | — (nuova) | start e tile › orologio e barre | nuova: sta con la scelta dell'aspetto della barra delle azioni |
 | Distanza tra i tasti (`gest.navspacing`) | uso › gesti | barre e action center › barra di navigazione | sono i pulsanti MetroWin, non un gesto: stanno con le barre |
 | Tempo per le app recenti (`gest.navbarhold`) | uso › gesti | barre e action center › barra di navigazione | sono i pulsanti MetroWin, non un gesto: stanno con le barre |
 | Icone vetro (`icons.glass`) | aspetto › aspetto | app e icone › icone | le icone sono delle app: stanno con la lista delle app, non con i colori |
