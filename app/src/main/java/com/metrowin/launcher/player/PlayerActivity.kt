@@ -38,6 +38,9 @@ import kotlinx.coroutines.withContext
 class PlayerActivity : ComponentActivity() {
     private lateinit var prefs: PlayerPrefs
     private var inPip by mutableStateOf(false)
+
+    /** The picker of files is on its way: leaving for it is not the user going away, so no small window. */
+    private var internalLaunch = false
     private var orientation by mutableIntStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
     private val pickSubtitle = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { PlayerEngine.addSubtitleFile(this, it) } }
 
@@ -56,7 +59,7 @@ class PlayerActivity : ComponentActivity() {
                     PlayerHooks(
                         prefs = prefs, inPip = inPip, orientation = orientation, close = { finish() }, pip = ::enterPip,
                         cycleOrientation = ::cycleOrientation, brightness = ::brightness, setBrightness = ::setBrightness,
-                        pickSubtitle = { runCatching { pickSubtitle.launch(arrayOf("*/*")) } },
+                        pickSubtitle = { internalLaunch = true; runCatching { pickSubtitle.launch(arrayOf("*/*")) } },
                     ),
                 )
             }
@@ -124,12 +127,17 @@ class PlayerActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         val s = PlayerEngine.state
-        if (prefs.autoPip && s.item?.video == true && s.playing) enterPip()
+        if (prefs.autoPip && !internalLaunch && s.item?.video == true && s.playing) enterPip()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip = isInPictureInPictureMode
+    }
+
+    override fun onResume() {
+        super.onResume()
+        internalLaunch = false
     }
 
     /** Leaving a video pauses it (the sound goes on only when the user asked for that), as every player does. */

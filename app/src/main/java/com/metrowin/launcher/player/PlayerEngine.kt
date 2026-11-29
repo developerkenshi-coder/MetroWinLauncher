@@ -237,7 +237,7 @@ object PlayerEngine {
         state.duration = p.duration.toLong().takeIf { it > 0 } ?: state.item?.durationMs ?: 0L
         state.videoWidth = p.videoWidth
         state.videoHeight = p.videoHeight
-        applySpeed(p, state.speed)
+        if (state.speed != 1f) applySpeed(p, state.speed)
         setupEqualizer(p)
         readTracks(p)
         val item = state.item
