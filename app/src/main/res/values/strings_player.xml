@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the integrated player (player/) and of the pages that the Music hub got with it. -->
+<resources>
+    <string name="pl_channel">Player</string>
+    <string name="pl_shuffle_on">Shuffle: on</string>
+    <string name="pl_shuffle_off">Shuffle: off</string>
+    <string name="pl_repeat_off">Repeat: off</string>
+    <string name="pl_repeat_all">Repeat: all</string>
+    <string name="pl_repeat_one">Repeat: one</string>
+    <string name="pl_equalizer">Equalizer: %1$s</string>
+    <string name="pl_equalizer_title">Equalizer</string>
+    <string name="pl_off">off</string>
+    <string name="pl_back">Back</string>
+    <string name="pl_lock">Lock the screen</string>
+    <string name="pl_unlock">Unlock</string>
+    <string name="pl_pip">Small window</string>
+    <string name="pl_rotate">Orientation: %1$s</string>
+    <string name="pl_or_auto">automatic</string>
+    <string name="pl_or_landscape">landscape</string>
+    <string name="pl_or_portrait">portrait</string>
+    <string name="pl_or_locked">locked</string>
+    <string name="pl_aspect">Picture: %1$s</string>
+    <string name="pl_aspect_fit">whole</string>
+    <string name="pl_aspect_fill">fill</string>
+    <string name="pl_aspect_stretch">stretch</string>
+    <string name="pl_aspect_wide">16:9</string>
+    <string name="pl_aspect_classic">4:3</string>
+    <string name="pl_audio">Audio track</string>
+    <string name="pl_subtitles">Subtitles</string>
+    <string name="pl_subs_off">no subtitles</string>
+    <string name="pl_subs_add">Open a subtitle file…</string>
+    <string name="pl_ab_a">Repeat A–B: mark A</string>
+    <string name="pl_ab_b">Repeat A–B: mark B</string>
+    <string name="pl_ab_clear">Repeat A–B: clear</string>
+    <string name="pl_sleep_title">Sleep timer</string>
+    <string name="pl_queue">Queue</string>
+    <string name="pl_queue_hint">A touch plays it, a long touch takes it out of the queue.</string>
+    <string name="pl_brightness">Brightness %1$d%%</string>
+    <string name="pl_volume">Volume %1$d%%</string>
+    <string name="pl_error">This file cannot be played.</string>
+    <string name="pl_opt_gestures">Swipes on the picture (brightness, volume, seek, double tap)</string>
+    <string name="pl_opt_resume">Go on from where I stopped</string>
+    <string name="pl_opt_pip">Small window when I leave a video</string>
+    <string name="pl_opt_keep_sound">Keep the sound when I leave a video</string>
+    <string name="pl_opt_history">Remember what I played</string>
+    <string name="pl_opt_files_here">Play the audio and video files of Files here</string>
+    <string name="pl_forget">Forget the places and the history</string>
+</resources>

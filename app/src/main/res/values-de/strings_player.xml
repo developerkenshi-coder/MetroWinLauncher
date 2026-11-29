@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the integrated player (player/) and of the pages that the Music hub got with it. -->
+<resources>
+    <string name="pl_channel">Player</string>
+    <string name="pl_shuffle_on">Zufall: an</string>
+    <string name="pl_shuffle_off">Zufall: aus</string>
+    <string name="pl_repeat_off">Wiederholen: aus</string>
+    <string name="pl_repeat_all">Wiederholen: alle</string>
+    <string name="pl_repeat_one">Wiederholen: eins</string>
+    <string name="pl_equalizer">Equalizer: %1$s</string>
+    <string name="pl_equalizer_title">Equalizer</string>
+    <string name="pl_off">aus</string>
+    <string name="pl_back">Zurück</string>
+    <string name="pl_lock">Bildschirm sperren</string>
+    <string name="pl_unlock">Entsperren</string>
+    <string name="pl_pip">Kleines Fenster</string>
+    <string name="pl_rotate">Ausrichtung: %1$s</string>
+    <string name="pl_or_auto">automatisch</string>
+    <string name="pl_or_landscape">quer</string>
+    <string name="pl_or_portrait">hoch</string>
+    <string name="pl_or_locked">gesperrt</string>
+    <string name="pl_aspect">Bild: %1$s</string>
+    <string name="pl_aspect_fit">ganz</string>
+    <string name="pl_aspect_fill">füllen</string>
+    <string name="pl_aspect_stretch">strecken</string>
+    <string name="pl_aspect_wide">16:9</string>
+    <string name="pl_aspect_classic">4:3</string>
+    <string name="pl_audio">Tonspur</string>
+    <string name="pl_subtitles">Untertitel</string>
+    <string name="pl_subs_off">keine Untertitel</string>
+    <string name="pl_subs_add">Untertiteldatei öffnen…</string>
+    <string name="pl_ab_a">A–B-Wiederholung: A setzen</string>
+    <string name="pl_ab_b">A–B-Wiederholung: B setzen</string>
+    <string name="pl_ab_clear">A–B-Wiederholung: löschen</string>
+    <string name="pl_sleep_title">Einschlaf-Timer</string>
+    <string name="pl_queue">Warteschlange</string>
+    <string name="pl_queue_hint">Antippen spielt ab, langes Drücken nimmt aus der Warteschlange.</string>
+    <string name="pl_brightness">Helligkeit %1$d%%</string>
+    <string name="pl_volume">Lautstärke %1$d%%</string>
+    <string name="pl_error">Diese Datei kann nicht abgespielt werden.</string>
+    <string name="pl_opt_gestures">Wischen auf dem Bild (Helligkeit, Lautstärke, Spulen, Doppeltippen)</string>
+    <string name="pl_opt_resume">Dort weitermachen, wo ich aufgehört habe</string>
+    <string name="pl_opt_pip">Kleines Fenster, wenn ich ein Video verlasse</string>
+    <string name="pl_opt_keep_sound">Ton behalten, wenn ich ein Video verlasse</string>
+    <string name="pl_opt_history">Gespieltes merken</string>
+    <string name="pl_opt_files_here">Audio- und Videodateien aus Dateien hier abspielen</string>
+    <string name="pl_forget">Positionen und Verlauf vergessen</string>
+</resources>

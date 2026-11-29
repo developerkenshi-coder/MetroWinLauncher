@@ -38,6 +38,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- A long copy, move or archive of the file manager goes on with the screen off, with a notification that shows how far it is. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- The player of the launcher goes on with the screen off, with the media notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <!-- Only to ask, in the tutorial, that Android does not close the launcher to save battery. -->
@@ -542,6 +544,27 @@
             android:label="@string/stock_musichub"
             android:launchMode="singleTask" />
 
+        <!-- The integrated video player. It is also what the audio and video files of other apps are opened with (a song is handed on to Now Playing). -->
+        <activity
+            android:name=".player.PlayerActivity"
+            android:taskAffinity="${applicationId}.mini.player"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="true"
+            android:label="@string/pl_channel"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".photos.PhotosActivity"
             android:taskAffinity="${applicationId}.mini.photos"
@@ -606,6 +629,7 @@
                 android:value="Keeps an IMAP IDLE connection open to the user's mail servers so that new mail is told at once; off by default, stopped from its notification." />
         </service>
         <service android:name=".recorder.RecorderService" android:exported="false" android:foregroundServiceType="microphone" />
+        <service android:name=".player.PlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".files.FilesWorkService" android:exported="false" android:foregroundServiceType="dataSync" />
         <!-- The downloads of the F-Droid mini app go on with the screen closed; it stops itself when none is under way. -->
         <service android:name=".fdroid.FdDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />

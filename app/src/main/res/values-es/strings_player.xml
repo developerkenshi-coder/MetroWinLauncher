@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the integrated player (player/) and of the pages that the Music hub got with it. -->
+<resources>
+    <string name="pl_channel">Reproductor</string>
+    <string name="pl_shuffle_on">Aleatorio: sí</string>
+    <string name="pl_shuffle_off">Aleatorio: no</string>
+    <string name="pl_repeat_off">Repetir: no</string>
+    <string name="pl_repeat_all">Repetir: todo</string>
+    <string name="pl_repeat_one">Repetir: uno</string>
+    <string name="pl_equalizer">Ecualizador: %1$s</string>
+    <string name="pl_equalizer_title">Ecualizador</string>
+    <string name="pl_off">no</string>
+    <string name="pl_back">Atrás</string>
+    <string name="pl_lock">Bloquear la pantalla</string>
+    <string name="pl_unlock">Desbloquear</string>
+    <string name="pl_pip">Ventana pequeña</string>
+    <string name="pl_rotate">Orientación: %1$s</string>
+    <string name="pl_or_auto">automática</string>
+    <string name="pl_or_landscape">horizontal</string>
+    <string name="pl_or_portrait">vertical</string>
+    <string name="pl_or_locked">bloqueada</string>
+    <string name="pl_aspect">Imagen: %1$s</string>
+    <string name="pl_aspect_fit">entera</string>
+    <string name="pl_aspect_fill">rellenar</string>
+    <string name="pl_aspect_stretch">estirar</string>
+    <string name="pl_aspect_wide">16:9</string>
+    <string name="pl_aspect_classic">4:3</string>
+    <string name="pl_audio">Pista de audio</string>
+    <string name="pl_subtitles">Subtítulos</string>
+    <string name="pl_subs_off">sin subtítulos</string>
+    <string name="pl_subs_add">Abrir un archivo de subtítulos…</string>
+    <string name="pl_ab_a">Repetir A–B: marcar A</string>
+    <string name="pl_ab_b">Repetir A–B: marcar B</string>
+    <string name="pl_ab_clear">Repetir A–B: quitar</string>
+    <string name="pl_sleep_title">Temporizador de apagado</string>
+    <string name="pl_queue">Cola</string>
+    <string name="pl_queue_hint">Un toque lo reproduce, un toque largo lo quita de la cola.</string>
+    <string name="pl_brightness">Brillo %1$d%%</string>
+    <string name="pl_volume">Volumen %1$d%%</string>
+    <string name="pl_error">Este archivo no se puede reproducir.</string>
+    <string name="pl_opt_gestures">Deslizar sobre la imagen (brillo, volumen, avance, doble toque)</string>
+    <string name="pl_opt_resume">Seguir por donde lo dejé</string>
+    <string name="pl_opt_pip">Ventana pequeña al salir de un vídeo</string>
+    <string name="pl_opt_keep_sound">Mantener el sonido al salir de un vídeo</string>
+    <string name="pl_opt_history">Recordar lo que reproduje</string>
+    <string name="pl_opt_files_here">Reproducir aquí los archivos de audio y vídeo de Archivos</string>
+    <string name="pl_forget">Olvidar los puntos y el historial</string>
+</resources>
