@@ -10,7 +10,7 @@ import java.io.File
  * character the font may not have; and the same name always has the same sign, whichever app it is in.
  */
 class AppBarSourcesTest {
-    private val sources = File("src/main/java").walkTopDown().filter { it.extension == "kt" && "ui/components" !in it.path }.toList()
+    private val sources = File("src/main/java").walkTopDown().filter { it.extension == "kt" && "ui/components" !in it.invariantSeparatorsPath }.toList()
 
     /** The characters that stay as text on purpose: letters and operators of the calculator, typography of the editors. */
     private val textSigns = setOf("#", "A+", "A-", "¶", "ƒ", "∑", "−", "≈", "≡", "⊕", "⊘", "⋯", "◎", "⧉")
