@@ -47,10 +47,13 @@ object HubAlbums {
     }
 
     private fun resolve(ref: PhotoRef, byKey: Map<Long, Photo>, byPath: Map<String, Photo>): Photo? {
-        val same = byKey[ref.key]
-        // The number can mean another picture now; the path tells.
-        if (same != null && (ref.path.isEmpty() || pathOf(same).isEmpty() || pathOf(same) == ref.path)) return same
-        return ref.path.takeIf { it.isNotEmpty() }?.let(byPath::get)
+        // The exact file first; then the same number when it is still the same file moved to another folder or renamed in its folder (the gallery apps do both). A picture of another folder and
+        // another name under that number is not it: MediaStore numbers again after its database was wiped.
+        ref.path.takeIf { it.isNotEmpty() }?.let(byPath::get)?.let { return it }
+        val same = byKey[ref.key] ?: return null
+        val now = pathOf(same)
+        if (ref.path.isEmpty() || now.isEmpty() || now == ref.path) return same
+        return same.takeIf { now.substringBeforeLast('/') == ref.path.substringBeforeLast('/') || now.substringAfterLast('/') == ref.path.substringAfterLast('/') }
     }
 
     /**

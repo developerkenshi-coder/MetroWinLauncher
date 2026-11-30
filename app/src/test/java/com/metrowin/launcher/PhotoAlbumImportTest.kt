@@ -170,6 +170,17 @@ class PhotoAlbumImportTest {
     }
 
     @Test
+    fun aMemberMovedToAnotherFolderOrRenamedByAGalleryAppIsStillInTheAlbum() {
+        val old = photo("Pictures/Trip/", name = "a.jpg")
+        val album = HubAlbums.add(HubAlbum("m", "Mine"), listOf(old))
+        val moved = old.copy(path = "Pictures/Moved/")
+        val renamed = old.copy(name = "b.jpg")
+        assertEquals(listOf(moved), HubAlbums.photos(album, listOf(moved)))
+        assertEquals(listOf(renamed), HubAlbums.photos(album, listOf(renamed)))
+        assertEquals("the reference follows the picture", HubAlbums.pathOf(moved), HubAlbums.reconcile(album, listOf(moved)).members.single().path)
+    }
+
+    @Test
     fun picturesOfACategoryLeaveTheOtherPages() {
         val a = photo("Pictures/One/"); val b = photo("Pictures/Two/")
         val category = HubAlbums.add(HubAlbum("c", "Receipts", AlbumKind.Category), listOf(a))

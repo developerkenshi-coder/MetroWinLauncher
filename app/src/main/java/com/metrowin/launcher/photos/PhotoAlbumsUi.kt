@@ -183,7 +183,7 @@ internal fun AlbumsPage(
         items(hub.albums, key = { "hub:${it.id}" }) { album ->
             val list = remember(album, pool) { HubAlbums.photos(album, pool) }
             AlbumTile(
-                album.name, count(list.size) + if (album.kind == AlbumKind.Category) " · $category" else "", list, prefs, "album:${album.name}", 1,
+                album.name, count(list.size) + if (album.kind == AlbumKind.Category) " · $category" else "", list, prefs, "hub-album:${album.name}", 1,
                 onClick = { onAlbum("hub:${album.id}") }, onLongClick = { onMenu(album) }, longLabel = longLabel,
             )
         }
