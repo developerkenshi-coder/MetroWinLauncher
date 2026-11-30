@@ -78,6 +78,12 @@ class PhotoPrefs(context: Context) {
         set(v) { granularityState = v; prefs.edit().putString("granularity", v.name).apply() }
     private var granularityState by androidx.compose.runtime.mutableStateOf(runCatching { Granularity.valueOf(prefs.getString("granularity", null).orEmpty()) }.getOrDefault(Granularity.Day))
 
+    /** What the hub shows: everything, or only pictures, only videos, only GIFs. */
+    var category: PhotoCategory
+        get() = categoryState
+        set(v) { categoryState = v; prefs.edit().putString("category", v.name).apply() }
+    private var categoryState by androidx.compose.runtime.mutableStateOf(runCatching { PhotoCategory.valueOf(prefs.getString("category", null).orEmpty()) }.getOrDefault(PhotoCategory.All))
+
     /** True once the hint on the gestures was shown. */
     var hintSeen: Boolean
         get() = prefs.getBoolean("hint_seen", false)

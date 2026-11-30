@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 
 /** The signs of the Photo hub, drawn as paths (no emoji, no font that may lack them); they take the colour of the text. */
-enum class PhotoIcon { Share, Trash, Info, Heart, HeartFilled, Check, Select, Play, Wallpaper, Compare, Zoom, Search, Options }
+enum class PhotoIcon { Share, Trash, Info, Heart, HeartFilled, Check, Select, Play, Wallpaper, Compare, Zoom, Search, Options, Add, Album, Lock, Restore, Folder, Import, Remove }
 
 @Composable
 fun PhotoIconView(icon: PhotoIcon, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = LocalMetroColors.current.foreground) {
@@ -77,6 +77,27 @@ private fun DrawScope.drawIcon(icon: PhotoIcon, color: Color) {
             drawCircle(color, 6.5f * u, p(10f, 10f), style = line); drawLine(color, p(15f, 15f), p(21f, 21f), 2f * u, StrokeCap.Round)
         }
         PhotoIcon.Options -> listOf(5f, 12f, 19f).forEach { drawCircle(color, 1.8f * u, p(it, 12f)) }
+        PhotoIcon.Add -> { drawLine(color, p(12f, 4.5f), p(12f, 19.5f), 2.2f * u, StrokeCap.Round); drawLine(color, p(4.5f, 12f), p(19.5f, 12f), 2.2f * u, StrokeCap.Round) }
+        PhotoIcon.Album -> {
+            drawRect(color, p(6f, 3.5f), Size(14.5f * u, 14.5f * u), style = line)
+            drawPath(path { moveTo(3.5f * u, 7f * u); lineTo(3.5f * u, 20.5f * u); lineTo(17f * u, 20.5f * u) }, color, style = line)
+        }
+        PhotoIcon.Lock -> {
+            drawRect(color, p(5f, 10.5f), Size(14f * u, 10f * u), style = line)
+            drawPath(path { moveTo(8f * u, 10.5f * u); lineTo(8f * u, 7.5f * u); cubicTo(8f * u, 2.5f * u, 16f * u, 2.5f * u, 16f * u, 7.5f * u); lineTo(16f * u, 10.5f * u) }, color, style = line)
+            drawCircle(color, 1.4f * u, p(12f, 15.5f))
+        }
+        PhotoIcon.Restore -> {
+            drawPath(path { moveTo(5f * u, 12f * u); cubicTo(5f * u, 7f * u, 9f * u, 4.5f * u, 13f * u, 5f * u); cubicTo(17.5f * u, 5.5f * u, 20f * u, 9.5f * u, 19f * u, 13.5f * u); cubicTo(18f * u, 17.5f * u, 14f * u, 19.5f * u, 10f * u, 18.5f * u) }, color, style = line)
+            drawPath(path { moveTo(1.5f * u, 9f * u); lineTo(5f * u, 12.5f * u); lineTo(8.5f * u, 9f * u) }, color, style = line)
+        }
+        PhotoIcon.Remove -> drawLine(color, p(4.5f, 12f), p(19.5f, 12f), 2.2f * u, StrokeCap.Round)
+        PhotoIcon.Folder -> drawPath(path { moveTo(3f * u, 6f * u); lineTo(10f * u, 6f * u); lineTo(12f * u, 8.5f * u); lineTo(21f * u, 8.5f * u); lineTo(21f * u, 19f * u); lineTo(3f * u, 19f * u); close() }, color, style = line)
+        PhotoIcon.Import -> {
+            drawLine(color, p(12f, 3.5f), p(12f, 15f), 2f * u, StrokeCap.Round)
+            drawPath(path { moveTo(7f * u, 10.5f * u); lineTo(12f * u, 15.5f * u); lineTo(17f * u, 10.5f * u) }, color, style = line)
+            drawPath(path { moveTo(4f * u, 16f * u); lineTo(4f * u, 20f * u); lineTo(20f * u, 20f * u); lineTo(20f * u, 16f * u) }, color, style = line)
+        }
     }
 }
 

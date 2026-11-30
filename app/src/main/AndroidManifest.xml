@@ -573,6 +573,12 @@
             android:label="@string/stock_photohub"
             android:launchMode="singleTask" />
 
+        <!-- The trash of the Photo hub: what was deleted from it a month ago goes for good, once a day. -->
+        <service
+            android:name=".photos.PhotoTrashJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <activity
             android:name=".files.FilesActivity"
             android:taskAffinity="${applicationId}.mini.files"

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the Photo hub: albums, import, trash, vault, categories (photos/). -->
+<resources>
+    <string name="hf_copy_needs_10">Copiare gli album richiede Android 10 o successivo.</string>
+    <string name="hf_copy_partial">Alcuni file non si sono potuti copiare.</string>
+    <string name="hf_trash_partial">Alcune foto non si sono potute mettere nel cestino e sono rimaste dove erano.</string>
+    <string name="hf_restore_failed">Alcuni file non si sono potuti rimettere a posto.</string>
+    <string name="hf_vault_no_lock">Imposta un PIN, una sequenza o una password sul telefono per usare la cassaforte: senza blocco schermo resta chiusa.</string>
+    <string name="hf_vault_partial">Alcune foto non si sono potute cifrare e sono rimaste dove erano.</string>
+    <string name="hf_vault_not_moved">Non spostata: l\'originale non è stato eliminato, quindi non è nella cassaforte.</string>
+    <string name="hf_name_hint">Nome</string>
+    <string name="hf_ok">ok</string>
+    <string name="hf_new_album">Nuovo album</string>
+    <string name="hf_new_category">Nuova categoria</string>
+    <string name="hf_category_tag">categoria</string>
+    <string name="hf_add_to">Aggiungi a…</string>
+    <string name="hf_pick_more">Aggiungi foto</string>
+    <string name="hf_album_empty_followed">Ora questa cartella è vuota. Le foto che arrivano compariranno qui.</string>
+    <string name="hf_album_empty">Ancora nessuna foto. Seleziona delle foto e scegli “album”, oppure aggiungile dal selettore di sistema.</string>
+    <string name="hf_album_commands">album</string>
+    <string name="hf_on_phone">sul telefono</string>
+    <string name="hf_import_title">importa album</string>
+    <string name="hf_import_intro">Gli album delle altre app (la galleria del telefono, WhatsApp, Instagram…) sono cartelle del telefono. Spunta quelli che vuoi nel hub: ognuno diventa un album che segue la sua cartella, senza copiare nulla.</string>
+    <string name="hf_import_partial">Android dà al hub solo le foto che hai scelto, quindi sono elencate solo le loro cartelle.</string>
+    <string name="hf_cloud_title">Album solo su Google Foto</string>
+    <string name="hf_cloud_note">Gli album che esistono solo nel cloud non hanno file su questo telefono e Android non permette alle app di elencarli. Scegli invece le foto con il selettore di sistema: verranno copiate in un album del hub.</string>
+    <string name="hf_cloud_pick">Scegli foto…</string>
+    <string name="hf_import_none">Nessuna cartella con foto trovata.</string>
+    <string name="hf_import_done">già un album</string>
+    <string name="hf_import_copy">Copia i file invece di seguire la cartella</string>
+    <string name="hf_import_pick_some">Spunta le cartelle da importare.</string>
+    <string name="hf_src_camera">Fotocamera</string>
+    <string name="hf_src_screenshots">Schermate</string>
+    <string name="hf_src_downloads">Download</string>
+    <string name="hf_src_other">Cartella del telefono</string>
+    <string name="hf_from_app">Da %1$s</string>
+    <string name="hf_folders_title">cartelle</string>
+    <string name="hf_folders_intro">Disattiva una cartella e il hub non la mostra né la legge: le sue foto spariscono da ogni pagina. Le foto non vengono toccate.</string>
+    <string name="hf_trash_title">cestino</string>
+    <string name="hf_trash_info">Ciò che elimini dal hub resta qui per %1$d giorni, poi viene eliminato per sempre.</string>
+    <string name="hf_trash_empty">Il cestino è vuoto.</string>
+    <string name="hf_restore">rimetti</string>
+    <string name="hf_delete_forever">elimina per sempre</string>
+    <string name="hf_select_all">seleziona tutto</string>
+    <string name="hf_empty_trash">svuota cestino</string>
+    <string name="hf_vault_title">cassaforte</string>
+    <string name="hf_vault_intro">Un posto privato per foto e video. Si apre con il blocco schermo del telefono (impronta, volto, PIN, sequenza o password).</string>
+    <string name="hf_vault_lost">La chiave della cassaforte non si legge (il telefono è stato ripristinato o il suo archivio chiavi azzerato). I file cifrati sono intatti e conservati; nulla è stato eliminato.</string>
+    <string name="hf_vault_unavailable">Ora non si può preparare la cassaforte (l\'archivio chiavi del telefono ha rifiutato). Riprova più tardi.</string>
+    <string name="hf_vault_unlock">Apri la cassaforte</string>
+    <string name="hf_vault_note">I file qui sono cifrati sul telefono e escono dalla galleria. La cassaforte si chiude quando esci dall\'app o lo schermo si spegne e blocca gli screenshot finché è aperta. Cambiare il blocco schermo non li fa perdere; se lo togli, la cassaforte resta chiusa finché non ne imposti uno.</string>
+    <string name="hf_vault_empty">La cassaforte è vuota. Seleziona delle foto nel hub e scegli “cassaforte” per spostarle qui.</string>
+    <string name="hf_vault_lock_now">chiudi ora</string>
+    <string name="hf_vault_video_note">Un video nella cassaforte è cifrato e non si può riprodurre da qui. Rimetterlo nella galleria per guardarlo?</string>
+    <string name="hf_cat_all">tutto</string>
+    <string name="hf_cat_photos">foto</string>
+    <string name="hf_cat_videos">video</string>
+    <string name="hf_cat_gifs">GIF</string>
+    <string name="hf_copying">Copia di %1$d su %2$d…</string>
+    <string name="hf_add_short">album</string>
+    <string name="hf_remove_short">togli</string>
+    <string name="hf_vault_short">cassaforte</string>
+    <string name="hf_menu_new_album">nuovo album</string>
+    <string name="hf_menu_new_category">nuova categoria</string>
+    <string name="hf_menu_import">importa album</string>
+    <string name="hf_menu_folders">cartelle da escludere</string>
+    <string name="hf_menu_trash">cestino (%1$d)</string>
+    <string name="hf_menu_vault">cassaforte</string>
+    <string name="hf_rename">Rinomina</string>
+    <string name="hf_album_delete">Elimina album</string>
+    <string name="hf_album_delete_ask">Eliminare “%1$s”? Le foto restano sul telefono.</string>
+    <string name="hf_import_skipped">%1$d già importati.</string>
+    <string name="hf_vault_auth_title">Cassaforte</string>
+    <string name="hf_vault_auth_subtitle">Conferma che sei tu</string>
+    <plurals name="hf_videos_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d video</item>
+    </plurals>
+    <plurals name="hf_import_n">
+        <item quantity="one">Importa %d album</item>
+        <item quantity="other">Importa %d album</item>
+    </plurals>
+    <plurals name="hf_days_left">
+        <item quantity="one">%d giorno</item>
+        <item quantity="other">%d giorni</item>
+    </plurals>
+    <plurals name="hf_confirm_forever">
+        <item quantity="one">Eliminare %d elemento per sempre? Non si può annullare.</item>
+        <item quantity="other">Eliminare %d elementi per sempre? Non si può annullare.</item>
+    </plurals>
+    <plurals name="hf_added_to">
+        <item quantity="one">%1$d aggiunta a %2$s</item>
+        <item quantity="other">%1$d aggiunte a %2$s</item>
+    </plurals>
+    <plurals name="hf_imported">
+        <item quantity="one">%d album aggiunto</item>
+        <item quantity="other">%d album aggiunti</item>
+    </plurals>
+</resources>

@@ -56,11 +56,11 @@ internal fun PhotoBar(items: List<BarItem>, modifier: Modifier = Modifier, veil:
         horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEach { item ->
-            Column(Modifier.metroPress(onClick = item.onClick).padding(horizontal = 8.dp).let { if (item.tag != null) it.androidx_testTag(item.tag) else it }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).metroPress(onClick = item.onClick).padding(horizontal = 2.dp).let { if (item.tag != null) it.androidx_testTag(item.tag) else it }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(40.dp).border(2.dp, colors.foreground, CircleShape).clip(CircleShape), contentAlignment = Alignment.Center) {
                     PhotoIconView(if (item.on) item.icon.filled() else item.icon, size = 20.dp)
                 }
-                MetroText(item.label, size = 11.sp, color = colors.subtle, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                MetroText(item.label, size = 11.sp, color = colors.subtle, maxLines = 1, minScale = 0.8f, modifier = Modifier.padding(top = 2.dp))
             }
         }
     }

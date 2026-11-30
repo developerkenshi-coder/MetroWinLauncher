@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 object PhotoThumbs {
     private const val SIDE = 256
 
-    private data class Key(val id: Long, val modified: Long)
+    private data class Key(val id: Long, val modified: Long, val video: Boolean = false)
 
     internal fun budget(maxMemory: Long): Int = minOf(24L * 1024 * 1024, maxMemory / 8).toInt()
 
@@ -39,21 +39,22 @@ object PhotoThumbs {
     }
 
     @Suppress("DEPRECATION")
-    private fun decode(context: Context, id: Long): ImageBitmap? = runCatching {
+    private fun decode(context: Context, key: Key): ImageBitmap? = runCatching {
         val bitmap: Bitmap? =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) context.contentResolver.loadThumbnail(PhotoReader.uriOf(id), Size(SIDE, SIDE), null)
-            else MediaStore.Images.Thumbnails.getThumbnail(context.contentResolver, id, MediaStore.Images.Thumbnails.MINI_KIND, null)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) context.contentResolver.loadThumbnail(PhotoReader.uriOf(Photo(key.id, "", 0, false, video = key.video)), Size(SIDE, SIDE), null)
+            else if (key.video) MediaStore.Video.Thumbnails.getThumbnail(context.contentResolver, key.id, MediaStore.Video.Thumbnails.MINI_KIND, null)
+            else MediaStore.Images.Thumbnails.getThumbnail(context.contentResolver, key.id, MediaStore.Images.Thumbnails.MINI_KIND, null)
         bitmap?.asImageBitmap()
     }.getOrNull()
 
-    fun cached(photo: Photo): ImageBitmap? = cache.get(Key(photo.id, photo.modified))
+    fun cached(photo: Photo): ImageBitmap? = cache.get(Key(photo.id, photo.modified, photo.video))
 
     @Composable
     fun load(photo: Photo): ImageBitmap? {
         val context = LocalContext.current.applicationContext
-        val key = Key(photo.id, photo.modified)
+        val key = Key(photo.id, photo.modified, photo.video)
         val bitmap by produceState(cache.get(key), key) {
-            if (value == null) value = withContext(Dispatchers.IO) { decode(context, key.id) }?.also { cache.put(key, it) }
+            if (value == null) value = withContext(Dispatchers.IO) { decode(context, key) }?.also { cache.put(key, it) }
         }
         return bitmap
     }

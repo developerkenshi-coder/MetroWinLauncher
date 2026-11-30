@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the Photo hub: albums, import, trash, vault, categories (photos/). -->
+<resources>
+    <string name="hf_copy_needs_10">Alben kopieren braucht Android 10 oder neuer.</string>
+    <string name="hf_copy_partial">Einige Dateien konnten nicht kopiert werden.</string>
+    <string name="hf_trash_partial">Einige Bilder konnten nicht in den Papierkorb gelegt werden und bleiben, wo sie sind.</string>
+    <string name="hf_restore_failed">Einige Dateien konnten nicht zurückgelegt werden.</string>
+    <string name="hf_vault_no_lock">Richte auf dem Telefon eine PIN, ein Muster oder ein Passwort ein, um den Tresor zu nutzen: ohne Sperrbildschirm bleibt er zu.</string>
+    <string name="hf_vault_partial">Einige Bilder konnten nicht verschlüsselt werden und bleiben, wo sie sind.</string>
+    <string name="hf_vault_not_moved">Nicht verschoben: das Original wurde nicht gelöscht, daher ist es nicht im Tresor.</string>
+    <string name="hf_name_hint">Name</string>
+    <string name="hf_ok">ok</string>
+    <string name="hf_new_album">Neues Album</string>
+    <string name="hf_new_category">Neue Kategorie</string>
+    <string name="hf_category_tag">Kategorie</string>
+    <string name="hf_add_to">Hinzufügen zu…</string>
+    <string name="hf_pick_more">Fotos hinzufügen</string>
+    <string name="hf_album_empty_followed">Der Ordner ist gerade leer. Neue Bilder erscheinen hier.</string>
+    <string name="hf_album_empty">Noch keine Bilder. Wähle Bilder aus und tippe auf „Album“, oder füge sie mit der Systemauswahl hinzu.</string>
+    <string name="hf_album_commands">Album</string>
+    <string name="hf_on_phone">auf dem Telefon</string>
+    <string name="hf_import_title">Alben importieren</string>
+    <string name="hf_import_intro">Alben anderer Apps (die Galerie des Telefons, WhatsApp, Instagram…) sind Ordner auf dem Telefon. Hake an, was in den Hub soll: jedes wird ein Album, das seinem Ordner folgt, ohne etwas zu kopieren.</string>
+    <string name="hf_import_partial">Android gibt dem Hub nur die gewählten Fotos, daher sind nur deren Ordner aufgelistet.</string>
+    <string name="hf_cloud_title">Alben nur in Google Fotos</string>
+    <string name="hf_cloud_note">Alben, die nur in der Cloud liegen, haben keine Dateien auf diesem Telefon, und Android lässt Apps sie nicht auflisten. Wähle die Fotos stattdessen mit der Systemauswahl: Sie werden in ein Album des Hubs kopiert.</string>
+    <string name="hf_cloud_pick">Fotos wählen…</string>
+    <string name="hf_import_none">Keine Ordner mit Bildern gefunden.</string>
+    <string name="hf_import_done">schon ein Album</string>
+    <string name="hf_import_copy">Dateien kopieren statt dem Ordner zu folgen</string>
+    <string name="hf_import_pick_some">Hake die Ordner zum Importieren an.</string>
+    <string name="hf_src_camera">Kamera</string>
+    <string name="hf_src_screenshots">Screenshots</string>
+    <string name="hf_src_downloads">Downloads</string>
+    <string name="hf_src_other">Ordner des Telefons</string>
+    <string name="hf_from_app">Von %1$s</string>
+    <string name="hf_folders_title">Ordner</string>
+    <string name="hf_folders_intro">Schalte einen Ordner aus, und der Hub zeigt und liest ihn nicht mehr: seine Bilder verschwinden von allen Seiten. Die Bilder bleiben unberührt.</string>
+    <string name="hf_trash_title">Papierkorb</string>
+    <string name="hf_trash_info">Was du im Hub löschst, bleibt hier %1$d Tage und wird dann endgültig gelöscht.</string>
+    <string name="hf_trash_empty">Der Papierkorb ist leer.</string>
+    <string name="hf_restore">zurücklegen</string>
+    <string name="hf_delete_forever">endgültig löschen</string>
+    <string name="hf_select_all">alle wählen</string>
+    <string name="hf_empty_trash">Papierkorb leeren</string>
+    <string name="hf_vault_title">Tresor</string>
+    <string name="hf_vault_intro">Ein privater Ort für Bilder und Videos. Er öffnet sich mit der Displaysperre des Telefons (Fingerabdruck, Gesicht, PIN, Muster oder Passwort).</string>
+    <string name="hf_vault_lost">Der Schlüssel des Tresors lässt sich nicht lesen (das Telefon wurde wiederhergestellt oder sein Schlüsselspeicher zurückgesetzt). Die verschlüsselten Dateien sind unberührt und bleiben erhalten; nichts wurde gelöscht.</string>
+    <string name="hf_vault_unavailable">Der Tresor lässt sich gerade nicht einrichten (der Schlüsselspeicher des Telefons hat abgelehnt). Versuche es später erneut.</string>
+    <string name="hf_vault_unlock">Tresor öffnen</string>
+    <string name="hf_vault_note">Dateien hier sind auf dem Telefon verschlüsselt und verlassen die Galerie. Der Tresor schließt sich, wenn du die App verlässt oder der Bildschirm ausgeht, und blockiert Screenshots, solange er offen ist. Eine geänderte Displaysperre verliert nichts; ohne Sperre bleibt der Tresor zu, bis du wieder eine einrichtest.</string>
+    <string name="hf_vault_empty">Der Tresor ist leer. Wähle Bilder im Hub und tippe auf „Tresor“, um sie hierher zu verschieben.</string>
+    <string name="hf_vault_lock_now">jetzt sperren</string>
+    <string name="hf_vault_video_note">Ein Video im Tresor ist verschlüsselt und lässt sich dort nicht abspielen. In die Galerie zurücklegen, um es anzusehen?</string>
+    <string name="hf_cat_all">alle</string>
+    <string name="hf_cat_photos">Fotos</string>
+    <string name="hf_cat_videos">Videos</string>
+    <string name="hf_cat_gifs">GIFs</string>
+    <string name="hf_copying">Kopiere %1$d von %2$d…</string>
+    <string name="hf_add_short">Album</string>
+    <string name="hf_remove_short">entfernen</string>
+    <string name="hf_vault_short">Tresor</string>
+    <string name="hf_menu_new_album">neues Album</string>
+    <string name="hf_menu_new_category">neue Kategorie</string>
+    <string name="hf_menu_import">Alben importieren</string>
+    <string name="hf_menu_folders">Ordner ausschließen</string>
+    <string name="hf_menu_trash">Papierkorb (%1$d)</string>
+    <string name="hf_menu_vault">Tresor</string>
+    <string name="hf_rename">Umbenennen</string>
+    <string name="hf_album_delete">Album löschen</string>
+    <string name="hf_album_delete_ask">„%1$s“ löschen? Die Bilder bleiben auf dem Telefon.</string>
+    <string name="hf_import_skipped">%1$d schon importiert.</string>
+    <string name="hf_vault_auth_title">Tresor</string>
+    <string name="hf_vault_auth_subtitle">Bestätige, dass du es bist</string>
+    <plurals name="hf_videos_count">
+        <item quantity="one">%d Video</item>
+        <item quantity="other">%d Videos</item>
+    </plurals>
+    <plurals name="hf_import_n">
+        <item quantity="one">%d Album importieren</item>
+        <item quantity="other">%d Alben importieren</item>
+    </plurals>
+    <plurals name="hf_days_left">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="hf_confirm_forever">
+        <item quantity="one">%d Element endgültig löschen? Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">%d Elemente endgültig löschen? Das lässt sich nicht rückgängig machen.</item>
+    </plurals>
+    <plurals name="hf_added_to">
+        <item quantity="one">%1$d zu %2$s hinzugefügt</item>
+        <item quantity="other">%1$d zu %2$s hinzugefügt</item>
+    </plurals>
+    <plurals name="hf_imported">
+        <item quantity="one">%d Album hinzugefügt</item>
+        <item quantity="other">%d Alben hinzugefügt</item>
+    </plurals>
+</resources>

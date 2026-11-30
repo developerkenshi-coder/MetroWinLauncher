@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the Photo hub: albums, import, trash, vault, categories (photos/). -->
+<resources>
+    <string name="hf_copy_needs_10">Copier des albums demande Android 10 ou plus.</string>
+    <string name="hf_copy_partial">Certains fichiers n\'ont pas pu être copiés.</string>
+    <string name="hf_trash_partial">Certaines photos n\'ont pas pu aller dans la corbeille et sont restées en place.</string>
+    <string name="hf_restore_failed">Certains fichiers n\'ont pas pu être remis en place.</string>
+    <string name="hf_vault_no_lock">Définissez un code, un schéma ou un mot de passe sur le téléphone pour utiliser le coffre : sans verrouillage d\'écran, il reste fermé.</string>
+    <string name="hf_vault_partial">Certaines photos n\'ont pas pu être chiffrées et sont restées en place.</string>
+    <string name="hf_vault_not_moved">Non déplacée : l\'original n\'a pas été supprimé, elle n\'est donc pas dans le coffre.</string>
+    <string name="hf_name_hint">Nom</string>
+    <string name="hf_ok">ok</string>
+    <string name="hf_new_album">Nouvel album</string>
+    <string name="hf_new_category">Nouvelle catégorie</string>
+    <string name="hf_category_tag">catégorie</string>
+    <string name="hf_add_to">Ajouter à…</string>
+    <string name="hf_pick_more">Ajouter des photos</string>
+    <string name="hf_album_empty_followed">Ce dossier est vide pour l\'instant. Les photos qui y arrivent apparaîtront ici.</string>
+    <string name="hf_album_empty">Pas encore de photos. Sélectionnez des photos et choisissez « album », ou ajoutez-en avec le sélecteur du système.</string>
+    <string name="hf_album_commands">album</string>
+    <string name="hf_on_phone">sur le téléphone</string>
+    <string name="hf_import_title">importer des albums</string>
+    <string name="hf_import_intro">Les albums des autres applications (la galerie du téléphone, WhatsApp, Instagram…) sont des dossiers du téléphone. Cochez ceux que vous voulez dans le hub : chacun devient un album qui suit son dossier, sans rien copier.</string>
+    <string name="hf_import_partial">Android ne donne au hub que les photos choisies, seuls leurs dossiers sont donc listés.</string>
+    <string name="hf_cloud_title">Albums seulement dans Google Photos</string>
+    <string name="hf_cloud_note">Les albums qui n\'existent que dans le cloud n\'ont pas de fichiers sur ce téléphone et Android ne permet pas aux applications de les lister. Choisissez plutôt les photos avec le sélecteur du système : elles seront copiées dans un album du hub.</string>
+    <string name="hf_cloud_pick">Choisir des photos…</string>
+    <string name="hf_import_none">Aucun dossier avec des photos trouvé.</string>
+    <string name="hf_import_done">déjà un album</string>
+    <string name="hf_import_copy">Copier les fichiers au lieu de suivre le dossier</string>
+    <string name="hf_import_pick_some">Cochez les dossiers à importer.</string>
+    <string name="hf_src_camera">Appareil photo</string>
+    <string name="hf_src_screenshots">Captures d\'écran</string>
+    <string name="hf_src_downloads">Téléchargements</string>
+    <string name="hf_src_other">Dossier du téléphone</string>
+    <string name="hf_from_app">De %1$s</string>
+    <string name="hf_folders_title">dossiers</string>
+    <string name="hf_folders_intro">Désactivez un dossier et le hub ne l\'affiche ni ne le lit : ses photos disparaissent de toutes les pages. Les photos ne sont pas touchées.</string>
+    <string name="hf_trash_title">corbeille</string>
+    <string name="hf_trash_info">Ce que vous supprimez du hub reste ici %1$d jours, puis est supprimé définitivement.</string>
+    <string name="hf_trash_empty">La corbeille est vide.</string>
+    <string name="hf_restore">remettre</string>
+    <string name="hf_delete_forever">supprimer</string>
+    <string name="hf_select_all">tout sélectionner</string>
+    <string name="hf_empty_trash">vider la corbeille</string>
+    <string name="hf_vault_title">coffre</string>
+    <string name="hf_vault_intro">Un endroit privé pour photos et vidéos. Il s\'ouvre avec le verrouillage d\'écran du téléphone (empreinte, visage, code, schéma ou mot de passe).</string>
+    <string name="hf_vault_lost">La clé du coffre est illisible (le téléphone a été restauré ou son stockage de clés réinitialisé). Les fichiers chiffrés sont intacts et conservés ; rien n\'a été supprimé.</string>
+    <string name="hf_vault_unavailable">Le coffre ne peut pas être préparé maintenant (le stockage de clés du téléphone a refusé). Réessayez plus tard.</string>
+    <string name="hf_vault_unlock">Ouvrir le coffre</string>
+    <string name="hf_vault_note">Les fichiers ici sont chiffrés sur le téléphone et quittent la galerie. Le coffre se ferme quand vous quittez l\'application ou que l\'écran s\'éteint, et bloque les captures d\'écran tant qu\'il est ouvert. Changer le verrouillage d\'écran ne les perd pas ; sans verrouillage, le coffre reste fermé jusqu\'à ce que vous en remettiez un.</string>
+    <string name="hf_vault_empty">Le coffre est vide. Sélectionnez des photos dans le hub et choisissez « coffre » pour les déplacer ici.</string>
+    <string name="hf_vault_lock_now">verrouiller</string>
+    <string name="hf_vault_video_note">Une vidéo du coffre est chiffrée et ne peut pas être lue depuis celui-ci. La remettre dans la galerie pour la lire ?</string>
+    <string name="hf_cat_all">tout</string>
+    <string name="hf_cat_photos">photos</string>
+    <string name="hf_cat_videos">vidéos</string>
+    <string name="hf_cat_gifs">GIF</string>
+    <string name="hf_copying">Copie de %1$d sur %2$d…</string>
+    <string name="hf_add_short">album</string>
+    <string name="hf_remove_short">retirer</string>
+    <string name="hf_vault_short">coffre</string>
+    <string name="hf_menu_new_album">nouvel album</string>
+    <string name="hf_menu_new_category">nouvelle catégorie</string>
+    <string name="hf_menu_import">importer des albums</string>
+    <string name="hf_menu_folders">dossiers à exclure</string>
+    <string name="hf_menu_trash">corbeille (%1$d)</string>
+    <string name="hf_menu_vault">coffre</string>
+    <string name="hf_rename">Renommer</string>
+    <string name="hf_album_delete">Supprimer l\'album</string>
+    <string name="hf_album_delete_ask">Supprimer « %1$s » ? Les photos restent sur le téléphone.</string>
+    <string name="hf_import_skipped">%1$d déjà importés.</string>
+    <string name="hf_vault_auth_title">Coffre</string>
+    <string name="hf_vault_auth_subtitle">Confirmez que c\'est vous</string>
+    <plurals name="hf_videos_count">
+        <item quantity="one">%d vidéo</item>
+        <item quantity="other">%d vidéos</item>
+    </plurals>
+    <plurals name="hf_import_n">
+        <item quantity="one">Importer %d album</item>
+        <item quantity="other">Importer %d albums</item>
+    </plurals>
+    <plurals name="hf_days_left">
+        <item quantity="one">%d jour</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <plurals name="hf_confirm_forever">
+        <item quantity="one">Supprimer %d élément définitivement ? Action irréversible.</item>
+        <item quantity="other">Supprimer %d éléments définitivement ? Action irréversible.</item>
+    </plurals>
+    <plurals name="hf_added_to">
+        <item quantity="one">%1$d ajoutée à %2$s</item>
+        <item quantity="other">%1$d ajoutées à %2$s</item>
+    </plurals>
+    <plurals name="hf_imported">
+        <item quantity="one">%d album ajouté</item>
+        <item quantity="other">%d albums ajoutés</item>
+    </plurals>
+</resources>

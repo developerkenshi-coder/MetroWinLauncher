@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the Photo hub: albums, import, trash, vault, categories (photos/). -->
+<resources>
+    <string name="hf_copy_needs_10">Copiar álbuns requer Android 10 ou posterior.</string>
+    <string name="hf_copy_partial">Alguns ficheiros não puderam ser copiados.</string>
+    <string name="hf_trash_partial">Algumas fotos não puderam ir para o lixo e ficaram onde estavam.</string>
+    <string name="hf_restore_failed">Alguns ficheiros não puderam ser repostos.</string>
+    <string name="hf_vault_no_lock">Defina um PIN, padrão ou palavra-passe no telefone para usar o cofre: sem bloqueio de ecrã fica fechado.</string>
+    <string name="hf_vault_partial">Algumas fotos não puderam ser cifradas e ficaram onde estavam.</string>
+    <string name="hf_vault_not_moved">Não movida: o original não foi apagado, por isso não está no cofre.</string>
+    <string name="hf_name_hint">Nome</string>
+    <string name="hf_ok">ok</string>
+    <string name="hf_new_album">Novo álbum</string>
+    <string name="hf_new_category">Nova categoria</string>
+    <string name="hf_category_tag">categoria</string>
+    <string name="hf_add_to">Adicionar a…</string>
+    <string name="hf_pick_more">Adicionar fotos</string>
+    <string name="hf_album_empty_followed">Esta pasta está vazia por agora. As fotos que chegarem aparecem aqui.</string>
+    <string name="hf_album_empty">Ainda sem fotos. Selecione fotos e escolha «álbum», ou adicione-as com o seletor do sistema.</string>
+    <string name="hf_album_commands">álbum</string>
+    <string name="hf_on_phone">no telefone</string>
+    <string name="hf_import_title">importar álbuns</string>
+    <string name="hf_import_intro">Os álbuns de outras apps (a galeria do telefone, WhatsApp, Instagram…) são pastas do telefone. Marque os que quer no hub: cada um passa a ser um álbum que segue a sua pasta, sem copiar nada.</string>
+    <string name="hf_import_partial">O Android só dá ao hub as fotos escolhidas, por isso só aparecem as suas pastas.</string>
+    <string name="hf_cloud_title">Álbuns só no Google Fotos</string>
+    <string name="hf_cloud_note">Os álbuns que só existem na nuvem não têm ficheiros neste telefone e o Android não deixa as apps listá-los. Escolha as fotos com o seletor do sistema: serão copiadas para um álbum do hub.</string>
+    <string name="hf_cloud_pick">Escolher fotos…</string>
+    <string name="hf_import_none">Não foram encontradas pastas com fotos.</string>
+    <string name="hf_import_done">já é um álbum</string>
+    <string name="hf_import_copy">Copiar os ficheiros em vez de seguir a pasta</string>
+    <string name="hf_import_pick_some">Marque as pastas a importar.</string>
+    <string name="hf_src_camera">Câmara</string>
+    <string name="hf_src_screenshots">Capturas de ecrã</string>
+    <string name="hf_src_downloads">Transferências</string>
+    <string name="hf_src_other">Pasta do telefone</string>
+    <string name="hf_from_app">De %1$s</string>
+    <string name="hf_folders_title">pastas</string>
+    <string name="hf_folders_intro">Desligue uma pasta e o hub não a mostra nem a lê: as suas fotos saem de todas as páginas. As fotos não são tocadas.</string>
+    <string name="hf_trash_title">lixo</string>
+    <string name="hf_trash_info">O que apaga do hub fica aqui %1$d dias e depois é apagado para sempre.</string>
+    <string name="hf_trash_empty">O lixo está vazio.</string>
+    <string name="hf_restore">repor</string>
+    <string name="hf_delete_forever">apagar para sempre</string>
+    <string name="hf_select_all">selecionar tudo</string>
+    <string name="hf_empty_trash">esvaziar lixo</string>
+    <string name="hf_vault_title">cofre</string>
+    <string name="hf_vault_intro">Um lugar privado para fotos e vídeos. Abre-se com o bloqueio de ecrã do telefone (impressão digital, rosto, PIN, padrão ou palavra-passe).</string>
+    <string name="hf_vault_lost">A chave do cofre não pode ser lida (o telefone foi restaurado ou o seu armazém de chaves reposto). Os ficheiros cifrados estão intactos e guardados; nada foi apagado.</string>
+    <string name="hf_vault_unavailable">Não é possível preparar o cofre agora (o armazém de chaves do telefone recusou). Tente mais tarde.</string>
+    <string name="hf_vault_unlock">Abrir o cofre</string>
+    <string name="hf_vault_note">Os ficheiros aqui estão cifrados no telefone e saem da galeria. O cofre fecha quando sai da app ou o ecrã se apaga e bloqueia capturas enquanto está aberto. Mudar o bloqueio de ecrã não os perde; se o retirar, o cofre fica fechado até definir outro.</string>
+    <string name="hf_vault_empty">O cofre está vazio. Selecione fotos no hub e escolha «cofre» para as mover para aqui.</string>
+    <string name="hf_vault_lock_now">fechar já</string>
+    <string name="hf_vault_video_note">Um vídeo no cofre está cifrado e não pode ser reproduzido a partir dele. Repô-lo na galeria para o ver?</string>
+    <string name="hf_cat_all">tudo</string>
+    <string name="hf_cat_photos">fotos</string>
+    <string name="hf_cat_videos">vídeos</string>
+    <string name="hf_cat_gifs">GIF</string>
+    <string name="hf_copying">A copiar %1$d de %2$d…</string>
+    <string name="hf_add_short">álbum</string>
+    <string name="hf_remove_short">remover</string>
+    <string name="hf_vault_short">cofre</string>
+    <string name="hf_menu_new_album">novo álbum</string>
+    <string name="hf_menu_new_category">nova categoria</string>
+    <string name="hf_menu_import">importar álbuns</string>
+    <string name="hf_menu_folders">pastas a excluir</string>
+    <string name="hf_menu_trash">lixo (%1$d)</string>
+    <string name="hf_menu_vault">cofre</string>
+    <string name="hf_rename">Mudar nome</string>
+    <string name="hf_album_delete">Eliminar álbum</string>
+    <string name="hf_album_delete_ask">Eliminar «%1$s»? As fotos ficam no telefone.</string>
+    <string name="hf_import_skipped">%1$d já importados.</string>
+    <string name="hf_vault_auth_title">Cofre</string>
+    <string name="hf_vault_auth_subtitle">Confirme que é você</string>
+    <plurals name="hf_videos_count">
+        <item quantity="one">%d vídeo</item>
+        <item quantity="other">%d vídeos</item>
+    </plurals>
+    <plurals name="hf_import_n">
+        <item quantity="one">Importar %d álbum</item>
+        <item quantity="other">Importar %d álbuns</item>
+    </plurals>
+    <plurals name="hf_days_left">
+        <item quantity="one">%d dia</item>
+        <item quantity="other">%d dias</item>
+    </plurals>
+    <plurals name="hf_confirm_forever">
+        <item quantity="one">Apagar %d item para sempre? Não se pode desfazer.</item>
+        <item quantity="other">Apagar %d itens para sempre? Não se pode desfazer.</item>
+    </plurals>
+    <plurals name="hf_added_to">
+        <item quantity="one">%1$d adicionada a %2$s</item>
+        <item quantity="other">%1$d adicionadas a %2$s</item>
+    </plurals>
+    <plurals name="hf_imported">
+        <item quantity="one">%d álbum adicionado</item>
+        <item quantity="other">%d álbuns adicionados</item>
+    </plurals>
+</resources>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the Photo hub: albums, import, trash, vault, categories (photos/). -->
+<resources>
+    <string name="hf_copy_needs_10">Copying albums needs Android 10 or later.</string>
+    <string name="hf_copy_partial">Some files could not be copied.</string>
+    <string name="hf_trash_partial">Some pictures could not be put in the trash and were kept.</string>
+    <string name="hf_restore_failed">Some files could not be put back.</string>
+    <string name="hf_vault_no_lock">Set a PIN, pattern or password on the phone to use the vault: without a lock screen it stays shut.</string>
+    <string name="hf_vault_partial">Some pictures could not be sealed and were left where they are.</string>
+    <string name="hf_vault_not_moved">Not moved: the original was not deleted, so it is not in the vault.</string>
+    <string name="hf_name_hint">Name</string>
+    <string name="hf_ok">ok</string>
+    <string name="hf_new_album">New album</string>
+    <string name="hf_new_category">New category</string>
+    <string name="hf_category_tag">category</string>
+    <string name="hf_add_to">Add to…</string>
+    <string name="hf_pick_more">Add photos</string>
+    <string name="hf_album_empty_followed">Nothing in this folder now. Pictures that come into it show here.</string>
+    <string name="hf_album_empty">No pictures yet. Select pictures and choose “album”, or add them from the system picker.</string>
+    <string name="hf_album_commands">album</string>
+    <string name="hf_on_phone">on the phone</string>
+    <string name="hf_import_title">import albums</string>
+    <string name="hf_import_intro">Albums of other apps (the gallery of the phone, WhatsApp, Instagram…) are folders on the phone. Tick the ones you want in the hub: each becomes an album that follows its folder, with nothing copied.</string>
+    <string name="hf_import_partial">Android gives the hub only the photos you picked, so only their folders are listed.</string>
+    <string name="hf_cloud_title">Albums only in Google Photos</string>
+    <string name="hf_cloud_note">Albums that live only in the cloud have no files on this phone, and Android gives apps no way to list them. Choose the photos with the system picker instead: they are copied into an album of the hub.</string>
+    <string name="hf_cloud_pick">Choose photos…</string>
+    <string name="hf_import_none">No folders with pictures were found.</string>
+    <string name="hf_import_done">already an album</string>
+    <string name="hf_import_copy">Copy the files instead of following the folder</string>
+    <string name="hf_import_pick_some">Tick the folders to import.</string>
+    <string name="hf_src_camera">Camera</string>
+    <string name="hf_src_screenshots">Screenshots</string>
+    <string name="hf_src_downloads">Downloads</string>
+    <string name="hf_src_other">Folder of the phone</string>
+    <string name="hf_from_app">From %1$s</string>
+    <string name="hf_folders_title">folders</string>
+    <string name="hf_folders_intro">Switch a folder off and the hub does not show it or read it: its pictures leave every page. The pictures are not touched.</string>
+    <string name="hf_trash_title">trash</string>
+    <string name="hf_trash_info">What you delete from the hub stays here for %1$d days, then it is deleted for good.</string>
+    <string name="hf_trash_empty">The trash is empty.</string>
+    <string name="hf_restore">put back</string>
+    <string name="hf_delete_forever">delete for good</string>
+    <string name="hf_select_all">select all</string>
+    <string name="hf_empty_trash">empty trash</string>
+    <string name="hf_vault_title">vault</string>
+    <string name="hf_vault_intro">A private place for pictures and videos. It opens with the lock screen of the phone (fingerprint, face, PIN, pattern or password).</string>
+    <string name="hf_vault_lost">The key of the vault cannot be read (the phone was restored or its key store was reset). The sealed files are untouched and kept; nothing was deleted.</string>
+    <string name="hf_vault_unavailable">The vault cannot be set up now (the key store of the phone refused). Try again later.</string>
+    <string name="hf_vault_unlock">Open the vault</string>
+    <string name="hf_vault_note">Files here are encrypted on the phone and leave the gallery. The vault shuts when you leave the app or the screen turns off, and it blocks screenshots while open. Changing your lock screen does not lose them; removing the lock screen keeps the vault shut until you set one again.</string>
+    <string name="hf_vault_empty">The vault is empty. Select pictures in the hub and choose “vault” to move them here.</string>
+    <string name="hf_vault_lock_now">lock now</string>
+    <string name="hf_vault_video_note">A video in the vault is sealed and cannot be played from it. Put it back in the gallery to play it?</string>
+    <string name="hf_cat_all">all</string>
+    <string name="hf_cat_photos">photos</string>
+    <string name="hf_cat_videos">videos</string>
+    <string name="hf_cat_gifs">GIFs</string>
+    <string name="hf_copying">Copying %1$d of %2$d…</string>
+    <string name="hf_add_short">album</string>
+    <string name="hf_remove_short">remove</string>
+    <string name="hf_vault_short">vault</string>
+    <string name="hf_menu_new_album">new album</string>
+    <string name="hf_menu_new_category">new category</string>
+    <string name="hf_menu_import">import albums</string>
+    <string name="hf_menu_folders">folders to leave out</string>
+    <string name="hf_menu_trash">trash (%1$d)</string>
+    <string name="hf_menu_vault">vault</string>
+    <string name="hf_rename">Rename</string>
+    <string name="hf_album_delete">Delete album</string>
+    <string name="hf_album_delete_ask">Delete “%1$s”? The pictures stay on the phone.</string>
+    <string name="hf_import_skipped">%1$d already imported.</string>
+    <string name="hf_vault_auth_title">Vault</string>
+    <string name="hf_vault_auth_subtitle">Confirm it is you</string>
+    <plurals name="hf_videos_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="hf_import_n">
+        <item quantity="one">Import %d album</item>
+        <item quantity="other">Import %d albums</item>
+    </plurals>
+    <plurals name="hf_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <plurals name="hf_confirm_forever">
+        <item quantity="one">Delete %d item for good? This cannot be undone.</item>
+        <item quantity="other">Delete %d items for good? This cannot be undone.</item>
+    </plurals>
+    <plurals name="hf_added_to">
+        <item quantity="one">%1$d added to %2$s</item>
+        <item quantity="other">%1$d added to %2$s</item>
+    </plurals>
+    <plurals name="hf_imported">
+        <item quantity="one">%d album added</item>
+        <item quantity="other">%d albums added</item>
+    </plurals>
+</resources>

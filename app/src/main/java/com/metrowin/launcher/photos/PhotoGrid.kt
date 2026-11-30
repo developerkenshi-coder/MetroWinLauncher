@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
@@ -101,11 +102,23 @@ internal fun Thumb(photo: Photo, modifier: Modifier = Modifier, prefs: PhotoPref
         if (photo.favorite && prefs?.get(PhotoOption.FavoriteMark) == true) {
             PhotoIconView(PhotoIcon.HeartFilled, Modifier.align(Alignment.BottomEnd).padding(4.dp), 14.dp, androidx.compose.ui.graphics.Color.White)
         }
+        if (photo.video) {
+            Row(Modifier.align(Alignment.BottomStart).padding(4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                PhotoIconView(PhotoIcon.Play, size = 14.dp, color = androidx.compose.ui.graphics.Color.White)
+                if (photo.durationMs > 0) MetroText(duration(photo.durationMs), size = 11.sp, weight = FontWeight.Normal, color = androidx.compose.ui.graphics.Color.White, maxLines = 1)
+            }
+        }
         if (selected) {
             Box(Modifier.fillMaxSize().background(LocalAccent.current.copy(alpha = 0.35f)).border(3.dp, LocalAccent.current))
             PhotoIconView(PhotoIcon.Check, Modifier.align(Alignment.TopEnd).padding(4.dp), 18.dp, androidx.compose.ui.graphics.Color.White)
         }
     }
+}
+
+/** 1:05 or 1:02:03 for a length in milliseconds. */
+internal fun duration(ms: Long): String {
+    val s = ms / 1000
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
 
 private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
@@ -184,7 +197,7 @@ internal fun PhotoSections(sections: List<GridSection>, tag: String, ctx: GridCo
                 sections.forEach { section ->
                     if (section.title != null) add(Entry("h:${section.key}", section.title, true))
                     PhotoRows.layout(section.photos.map { it.ratio }, widthPx, cellPx, gapPx, square = !keepRatio).forEach { row ->
-                        add(Entry("r:${section.key}:${section.photos[row.first].id}", section.title, false, section.photos.subList(row.first, row.first + row.fractions.size), row))
+                        add(Entry("r:${section.key}:${section.photos[row.first].key}", section.title, false, section.photos.subList(row.first, row.first + row.fractions.size), row))
                     }
                 }
             }
@@ -220,14 +233,14 @@ private fun PhotoCell(photo: Photo, width: androidx.compose.ui.unit.Dp, height: 
     val selection = ctx.selection
     val selectLabel = stringResource(R.string.ph_select_toggle)
     var rect by remember { mutableStateOf(Rect.Zero) }
-    DisposableEffect(photo.id) { onDispose { bounds.remove(photo.id) } }
-    val picked = photo.id in selection.ids
+    DisposableEffect(photo.key) { onDispose { bounds.remove(photo.key) } }
+    val picked = photo.key in selection.ids
     Thumb(
         photo,
-        Modifier.size(width, height).testTag("photo:${photo.id}")
-            .semantics { contentDescription = description; selected = picked; if (ctx.prefs[PhotoOption.Select]) customActions = listOf(CustomAccessibilityAction(selectLabel) { selection.mode = true; selection.toggle(photo.id); true }) }
-            .onGloballyPositioned { rect = it.boundsInWindow(); bounds[photo.id] = rect }
-            .metroPress(onClick = { if (selection.mode) selection.toggle(photo.id) else ctx.onOpen(photo, rect) }),
+        Modifier.size(width, height).testTag("photo:${photo.key}")
+            .semantics { contentDescription = description; selected = picked; if (ctx.prefs[PhotoOption.Select]) customActions = listOf(CustomAccessibilityAction(selectLabel) { selection.mode = true; selection.toggle(photo.key); true }) }
+            .onGloballyPositioned { rect = it.boundsInWindow(); bounds[photo.key] = rect }
+            .metroPress(onClick = { if (selection.mode) selection.toggle(photo.key) else ctx.onOpen(photo, rect) }),
         prefs = ctx.prefs, selected = picked, fill = true,
     )
 }
