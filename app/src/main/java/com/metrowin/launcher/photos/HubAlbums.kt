@@ -1,0 +1,148 @@
+package com.metrowin.launcher.photos
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Where a picture of an album is looked for again when MediaStore gives it another number (the storage was scanned anew, the picture was
+ * restored from the trash): [key] is [Photo.key], [path] the storage, folder and file name in lowercase.
+ */
+data class PhotoRef(val key: Long, val path: String)
+
+/**
+ * An album the user made in the hub, or a category. The pictures stay where they are on the phone: an album only lists them. [follows] are folders
+ * (see [Folders.key]) whose pictures belong to it, whatever they hold now (that is the import of an album of another app); [members] are pictures put in by
+ * hand; [hidden] are pictures of a followed folder the user took out (they are not deleted). A category ([AlbumKind.Category]) is an album whose pictures
+ * leave the date page and the albums by folder: they were moved there.
+ */
+data class HubAlbum(
+    val id: String,
+    val name: String,
+    val kind: AlbumKind = AlbumKind.Album,
+    val follows: Set<String> = emptySet(),
+    val members: List<PhotoRef> = emptyList(),
+    val hidden: Set<Long> = emptySet(),
+    val created: Long = 0,
+)
+
+enum class AlbumKind { Album, Category }
+
+/** What an import did: [albums] is the new list, [created] the albums made, [skipped] the names of folders that an album followed already. */
+data class ImportResult(val albums: List<HubAlbum>, val created: List<HubAlbum>, val skipped: List<String>)
+
+/** The albums of the hub as plain functions, so that what is in an album, what an import makes and how an album follows its folder are tested without a phone. */
+object HubAlbums {
+    fun pathOf(photo: Photo): String = if (photo.name.isEmpty()) "" else "${photo.volume}:${photo.path}${photo.name}".lowercase()
+
+    fun refOf(photo: Photo) = PhotoRef(photo.key, pathOf(photo))
+
+    /** The pictures of [album] among [all], newest first, each once: the ones of the folders it follows (less the hidden ones) and the members that are still on the phone. */
+    fun photos(album: HubAlbum, all: List<Photo>): List<Photo> {
+        val byKey = all.associateBy { it.key }
+        val byPath by lazy(LazyThreadSafetyMode.NONE) { all.filter { pathOf(it).isNotEmpty() }.associateBy(::pathOf) }
+        val out = LinkedHashMap<Long, Photo>()
+        if (album.follows.isNotEmpty()) all.forEach { if (it.key !in album.hidden && Folders.key(it) in album.follows) out[it.key] = it }
+        album.members.forEach { ref -> resolve(ref, byKey, byPath)?.let { out[it.key] = it } }
+        return out.values.sortedByDescending { it.takenAt }
+    }
+
+    private fun resolve(ref: PhotoRef, byKey: Map<Long, Photo>, byPath: Map<String, Photo>): Photo? {
+        val same = byKey[ref.key]
+        // The number can mean another picture now; the path tells.
+        if (same != null && (ref.path.isEmpty() || pathOf(same).isEmpty() || pathOf(same) == ref.path)) return same
+        return ref.path.takeIf { it.isNotEmpty() }?.let(byPath::get)
+    }
+
+    /**
+     * [album] with the references of its members brought up to date: a picture that came back under another number is written under it. A member that is not found stays
+     * (the card may be out, the picture may be in the trash of the app and come back).
+     */
+    fun reconcile(album: HubAlbum, all: List<Photo>): HubAlbum {
+        if (album.members.isEmpty()) return album
+        val byKey = all.associateBy { it.key }
+        val byPath = all.filter { pathOf(it).isNotEmpty() }.associateBy(::pathOf)
+        val now = album.members.map { ref -> resolve(ref, byKey, byPath)?.let(::refOf) ?: ref }.distinctBy { it.key }
+        return if (now == album.members) album else album.copy(members = now)
+    }
+
+    /** [album] with [photos] added (once each; a hidden one is shown again). */
+    fun add(album: HubAlbum, photos: List<Photo>): HubAlbum {
+        val keys = photos.map { it.key }.toSet()
+        val known = album.members.map { it.key }.toSet()
+        return album.copy(members = album.members + photos.filter { it.key !in known }.distinctBy { it.key }.map(::refOf), hidden = album.hidden - keys)
+    }
+
+    /** [album] without [photos]; one that comes through a followed folder is hidden, not deleted. */
+    fun remove(album: HubAlbum, photos: List<Photo>): HubAlbum {
+        val keys = photos.map { it.key }.toSet()
+        val viaFolder = photos.filter { Folders.key(it) in album.follows }.map { it.key }.toSet()
+        return album.copy(members = album.members.filter { it.key !in keys }, hidden = album.hidden + viaFolder)
+    }
+
+    /** A name not taken by any of [taken] (case ignored): "Trip", "Trip (2)", "Trip (3)". */
+    fun uniqueName(name: String, taken: Collection<String>): String {
+        val clean = name.trim().ifEmpty { "Album" }
+        val used = taken.map { it.lowercase() }.toSet()
+        if (clean.lowercase() !in used) return clean
+        return generateSequence(2) { it + 1 }.map { "$clean ($it)" }.first { it.lowercase() !in used }
+    }
+
+    /**
+     * The albums after importing [folders]: one new album for each, named as the folder and following it. A folder that an album follows already is not imported again
+     * (and nothing is changed) however many times it is chosen. [idOf] makes the id of a new album.
+     */
+    fun import(existing: List<HubAlbum>, folders: List<Folder>, now: Long, idOf: () -> String): ImportResult {
+        var albums = existing
+        val created = ArrayList<HubAlbum>()
+        val skipped = ArrayList<String>()
+        for (folder in folders.distinctBy { it.key }) {
+            if (albums.any { folder.key in it.follows }) { skipped += folder.name; continue }
+            val album = HubAlbum(idOf(), uniqueName(folder.name, albums.map { it.name }), follows = setOf(folder.key), created = now)
+            albums = albums + album
+            created += album
+        }
+        return ImportResult(albums, created, skipped)
+    }
+
+    /** The pictures that are in a category, so that they leave the date page and the albums by folder. */
+    fun moved(albums: List<HubAlbum>, all: List<Photo>): Set<Long> =
+        albums.filter { it.kind == AlbumKind.Category }.flatMapTo(HashSet()) { a -> photos(a, all).map { it.key } }
+}
+
+/** The albums and the excluded folders as text kept in a file of the app. */
+object HubCodec {
+    fun encode(albums: List<HubAlbum>, excluded: Set<String>): String = JSONObject()
+        .put("v", 1)
+        .put("excluded", JSONArray(excluded.sorted()))
+        .put(
+            "albums",
+            JSONArray(
+                albums.map { a ->
+                    JSONObject().put("id", a.id).put("name", a.name).put("kind", a.kind.name).put("created", a.created)
+                        .put("follows", JSONArray(a.follows.sorted()))
+                        .put("hidden", JSONArray(a.hidden.sorted()))
+                        .put("members", JSONArray(a.members.map { JSONObject().put("k", it.key).put("p", it.path) }))
+                },
+            ),
+        ).toString()
+
+    /** What [encode] wrote; text that is not valid gives nothing, and an album that is broken is left out. */
+    fun decode(text: String): Pair<List<HubAlbum>, Set<String>> = runCatching {
+        val root = JSONObject(text)
+        val excluded = root.optJSONArray("excluded")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
+        val list = root.optJSONArray("albums")
+        val albums = (0 until (list?.length() ?: 0)).mapNotNull { i ->
+            runCatching {
+                val o = list!!.getJSONObject(i)
+                HubAlbum(
+                    o.getString("id"), o.getString("name"), runCatching { AlbumKind.valueOf(o.optString("kind")) }.getOrDefault(AlbumKind.Album),
+                    o.optJSONArray("follows")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty(),
+                    o.optJSONArray("members")?.let { a -> (0 until a.length()).map { PhotoRef(a.getJSONObject(it).getLong("k"), a.getJSONObject(it).optString("p")) } }.orEmpty(),
+                    o.optJSONArray("hidden")?.let { a -> (0 until a.length()).map { a.getLong(it) }.toSet() }.orEmpty(),
+                    o.optLong("created"),
+                )
+            }.getOrNull()
+        }
+        albums to excluded
+    }.getOrDefault(emptyList<HubAlbum>() to emptySet())
+}

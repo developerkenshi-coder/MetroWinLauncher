@@ -20,9 +20,34 @@ data class Photo(
     val bytes: Long = 0,
     val mime: String = "",
     val modified: Long = 0,
+    /** A video of the phone; [durationMs] is its length. */
+    val video: Boolean = false,
+    val durationMs: Long = 0,
+    /** MediaStore's number for the folder, its path from the storage root ("DCIM/Camera/", Android 10 and later), the name of the file, and the app that wrote it ("" when not told). */
+    val bucketId: Long = 0,
+    val path: String = "",
+    val name: String = "",
+    val owner: String = "",
 ) {
     /** Width over height, 1 when the size is not known. */
     val ratio: Float get() = if (width > 0 && height > 0) width.toFloat() / height else 1f
+
+    /** Tells this one from every other (MediaStore numbers pictures and videos apart before Android 10, so a video takes the negative number). */
+    val key: Long get() = if (video) -id else id
+
+    val gif: Boolean get() = !video && mime.equals("image/gif", ignoreCase = true)
+}
+
+/** What the hub shows: everything, or only one sort of thing. */
+enum class PhotoCategory {
+    All, Photos, Videos, Gifs;
+
+    fun matches(photo: Photo): Boolean = when (this) {
+        All -> true
+        Photos -> !photo.video && !photo.gif
+        Videos -> photo.video
+        Gifs -> photo.gif
+    }
 }
 
 /** A folder of pictures; [key] tells two folders of the same name on different storages apart. */
@@ -52,6 +77,8 @@ object PhotoLibrary {
             .map { (date, list) -> Section("${granularity.name}:$date", date, list) }
 
     fun favorites(photos: List<Photo>): List<Photo> = newestFirst(photos).filter { it.favorite }
+
+    fun only(photos: List<Photo>, category: PhotoCategory): List<Photo> = if (category == PhotoCategory.All) photos else photos.filter(category::matches)
 
     /** The pictures taken on the day of [today] in earlier years, the nearest year first. */
     fun memories(photos: List<Photo>, today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Pair<Int, List<Photo>>> =
