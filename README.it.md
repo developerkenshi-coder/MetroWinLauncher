@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases/latest"><img alt="Ultima versione" src="https://img.shields.io/github/v/release/developerkenshi-coder/MetroWinLauncher?label=versione&color=1ba1e2"></a>
-  <a href="LICENSE"><img alt="Licenza: GPL-3.0-or-later" src="https://img.shields.io/badge/licenza-GPL--3.0--or--later-1ba1e2"></a>
-  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-1ba1e2">
-  <a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases"><img alt="Download" src="https://img.shields.io/github/downloads/developerkenshi-coder/MetroWinLauncher/total?label=download&color=1ba1e2"></a>
+  <a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases/latest"><img alt="Ultima versione" src="https://img.shields.io/github/v/release/developerkenshi-coder/MetroWinLauncher?label=versione&style=flat-square&labelColor=1f1f1f&color=1ba1e2"></a>
+  <a href="LICENSE"><img alt="Licenza: GPL-3.0-or-later" src="https://img.shields.io/badge/licenza-GPL--3.0--or--later-d80073?style=flat-square&labelColor=1f1f1f"></a>
+  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-a4c400?style=flat-square&labelColor=1f1f1f">
+  <a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases"><img alt="Download" src="https://img.shields.io/github/downloads/developerkenshi-coder/MetroWinLauncher/total?label=download&style=flat-square&labelColor=1f1f1f&color=fa6800"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Italiano</b></p>
