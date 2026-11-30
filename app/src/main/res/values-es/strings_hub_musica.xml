@@ -52,4 +52,14 @@
         <item quantity="one">%d lista</item>
         <item quantity="other">%d listas</item>
     </plurals>
+    <string name="music_folders">carpetas</string>
+    <string name="music_folder_add">Añadir una carpeta</string>
+    <string name="music_folders_hint">Elige las carpetas donde guardas música y vídeos, en el teléfono o en una tarjeta. Se leen donde están: no se copia ni se envía nada.</string>
+    <string name="music_folder_remove_hint">Un toque largo quita una carpeta de la lista; sus archivos siguen donde están.</string>
+    <string name="music_folder_reading">Leyendo la carpeta…</string>
+    <string name="music_folder_empty">No hay música ni vídeos en esta carpeta.</string>
+    <plurals name="music_folders_count">
+        <item quantity="one">%d carpeta</item>
+        <item quantity="other">%d carpetas</item>
+    </plurals>
 </resources>

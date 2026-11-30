@@ -52,4 +52,14 @@
         <item quantity="one">%d lista</item>
         <item quantity="other">%d listas</item>
     </plurals>
+    <string name="music_folders">pastas</string>
+    <string name="music_folder_add">Adicionar uma pasta</string>
+    <string name="music_folders_hint">Escolha as pastas onde guarda música e vídeos, no telemóvel ou num cartão. São lidas onde estão: nada é copiado nem enviado.</string>
+    <string name="music_folder_remove_hint">Um toque longo tira uma pasta da lista; os ficheiros ficam onde estão.</string>
+    <string name="music_folder_reading">A ler a pasta…</string>
+    <string name="music_folder_empty">Sem música nem vídeos nesta pasta.</string>
+    <plurals name="music_folders_count">
+        <item quantity="one">%d pasta</item>
+        <item quantity="other">%d pastas</item>
+    </plurals>
 </resources>

@@ -54,6 +54,18 @@ class MusicActivity : MiniActivity() {
         val prefs = remember { PlayerPrefs(context) }
         var integrated by remember { mutableStateOf(prefs.integrated) }
         var history by remember { mutableStateOf(emptyList<PlayItem>()) }
+        val folderStore = remember { MusicFolders(context) }
+        var folders by remember { mutableStateOf(folderStore.list()) }
+        var openFolder by remember { mutableStateOf<String?>(null) }
+        var folderFiles by remember { mutableStateOf<List<FolderFile>?>(null) }
+        val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null && folderStore.add(uri)) folders = folderStore.list()
+        }
+        // The folder that is open is read (off the main thread) each time another one is opened.
+        LaunchedEffect(openFolder) {
+            folderFiles = null
+            openFolder?.let { tree -> folderFiles = withContext(Dispatchers.IO) { folderStore.scan(tree) } }
+        }
 
         // A song that is added or removed while the hub is open shows up: the observer asks for a new reading, a moment after the last change.
         DisposableEffect(Unit) {
@@ -104,6 +116,11 @@ class MusicActivity : MiniActivity() {
                 onOpenNow = {
                     val target = if (PlayerEngine.state.item?.video == true) com.metrowin.launcher.player.PlayerActivity::class.java else NowPlayingActivity::class.java
                     context.startActivity(Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                },
+                folders = folders, folderFiles = folderFiles, onAddFolder = { pickFolder.launch(null) }, onOpenFolder = { openFolder = it },
+                onRemoveFolder = { folderStore.remove(it); folders = folderStore.list() },
+                onPlayFolderFile = { files, at ->
+                    begin(files.map { PlayItem(it.uri, it.title, album = it.folder.trim('/').substringAfterLast('/'), video = it.video) }, at)
                 },
                 menu = listOf(
                     AppBarItem(Mark.Play, stringResource(if (integrated) R.string.music_player_app else R.string.music_player_here)) { integrated = !integrated; prefs.integrated = integrated },

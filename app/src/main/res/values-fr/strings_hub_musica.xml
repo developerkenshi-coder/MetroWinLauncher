@@ -52,4 +52,14 @@
         <item quantity="one">%d playlist</item>
         <item quantity="other">%d playlists</item>
     </plurals>
+    <string name="music_folders">dossiers</string>
+    <string name="music_folder_add">Ajouter un dossier</string>
+    <string name="music_folders_hint">Choisissez les dossiers où vous gardez musique et vidéos, dans le téléphone ou sur une carte. Ils sont lus là où ils sont : rien n\'est copié ni envoyé.</string>
+    <string name="music_folder_remove_hint">Un appui long retire un dossier de la liste ; ses fichiers restent où ils sont.</string>
+    <string name="music_folder_reading">Lecture du dossier…</string>
+    <string name="music_folder_empty">Aucune musique ni vidéo dans ce dossier.</string>
+    <plurals name="music_folders_count">
+        <item quantity="one">%d dossier</item>
+        <item quantity="other">%d dossiers</item>
+    </plurals>
 </resources>

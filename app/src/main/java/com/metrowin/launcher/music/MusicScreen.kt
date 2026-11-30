@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,7 +27,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -35,6 +38,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import com.metrowin.launcher.player.PlayerPrefs
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -77,7 +85,7 @@ private val SIDE = 24.dp
 private enum class MusicPage { History, New, MusicSection, Videos }
 
 private enum class MusicSection(val title: Int) {
-    Artists(R.string.music_artists), Albums(R.string.music_albums), Songs(R.string.music_songs), Playlists(R.string.music_playlists),
+    Artists(R.string.music_artists), Albums(R.string.music_albums), Songs(R.string.music_songs), Playlists(R.string.music_playlists), Folders(R.string.music_folders),
 }
 
 /** What the hub asks of the activity besides the songs: the videos, what was played, the queue, and the line of what plays now. All empty by default, for the tests. */
@@ -94,6 +102,13 @@ class MusicExtras(
     val onOpenNow: () -> Unit = {},
     /** More entries for the menu of the bar (the way songs are played, forgetting the history). */
     val menu: List<AppBarItem> = emptyList(),
+    /** The folders of the user (addresses), the songs and videos found in the one that is open (null while it is read), and what to do with them. */
+    val folders: List<String> = emptyList(),
+    val folderFiles: List<FolderFile>? = null,
+    val onAddFolder: () -> Unit = {},
+    val onOpenFolder: (String?) -> Unit = {},
+    val onRemoveFolder: (String) -> Unit = {},
+    val onPlayFolderFile: (List<FolderFile>, Int) -> Unit = { _, _ -> },
 )
 
 /**
@@ -126,15 +141,17 @@ internal fun MusicScreen(
     var query by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf<Track?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var folderOpen by remember { mutableStateOf<String?>(null) }
     // The playlists are in a file: this number makes the lists below read it again after a change.
     var version by remember { mutableIntStateOf(0) }
 
     val shown = remember(tracks, query) { tracks?.let { MusicLibrary.search(it, query) } }
     val shownVideos = remember(extras.videos, query) { extras.videos?.let { VideoLibrary.search(it, query) } }
-    BackHandler(enabled = album != null || artist != null || list != null || collection != null || searching) {
+    BackHandler(enabled = album != null || artist != null || list != null || folderOpen != null || collection != null || searching) {
         when {
             album != null -> album = null
             list != null -> list = null
+            folderOpen != null -> { folderOpen = null; extras.onOpenFolder(null) }
             artist != null -> artist = null
             collection != null -> collection = null
             else -> { searching = false; query = "" }
@@ -165,7 +182,7 @@ internal fun MusicScreen(
                             pages[index] == MusicPage.New -> NewPage(shown, shownVideos, onOpenAlbum = { album = it.key; albumPage = pager.currentPage }, onPlayVideo = extras.onPlayVideo)
                             pages[index] == MusicPage.Videos -> VideosPage(shownVideos, extras.videosAllowed, extras.onAllowVideos, extras.onPlayVideo)
                             else -> when (val inside = collection) {
-                                null -> CollectionPage(shown, albumsOf.size, playlists.names().size, extras.onShuffleAll) { collection = it }
+                                null -> CollectionPage(shown, albumsOf.size, playlists.names().size, extras.folders.size, extras.onShuffleAll) { collection = it }
                                 else -> Column(Modifier.fillMaxSize()) {
                                     MetroText(stringResource(inside.title), Modifier.padding(start = SIDE, bottom = 4.dp).testTag("music:collection:title"), size = 27.sp, color = LocalAccent.current)
                                     Box(Modifier.weight(1f)) {
@@ -177,6 +194,10 @@ internal fun MusicScreen(
                                             }
                                             MusicSection.Albums -> AlbumList(albumsOf, "music:albums") { album = it.key; albumPage = pager.currentPage }
                                             MusicSection.Songs -> SongList(MusicLibrary.songs(shown), "music:songs", onPlay, onMore = { adding = it }, letters = true)
+                                            MusicSection.Folders -> FoldersView(
+                                                extras.folders, folderOpen, extras.folderFiles,
+                                                onAdd = extras.onAddFolder, onOpen = { folderOpen = it; extras.onOpenFolder(it) }, onRemove = extras.onRemoveFolder, onPlay = extras.onPlayFolderFile,
+                                            )
                                             MusicSection.Playlists -> PlaylistPage(
                                                 playlists, version, list, all, query, onOpen = { list = it }, onNew = { creating = true },
                                                 onPlay = onPlay, onRemove = { name, track -> playlists.remove(name, track.id); version++ },
@@ -237,9 +258,15 @@ private fun NewPlaylistDialog(onCancel: () -> Unit, onCreate: (String) -> Unit) 
 private fun NowStrip(onOpen: () -> Unit) {
     val state = PlayerEngine.state
     val item = state.item?.takeUnless { state.failed } ?: return
+    var now by remember { mutableLongStateOf(PlayerEngine.positionNow()) }
+    LaunchedEffect(item.uri) { while (true) { now = PlayerEngine.positionNow(); delay(500) } }
+    val fraction = if (state.duration > 0) (now.toFloat() / state.duration).coerceIn(0f, 1f) else 0f
     val accent = LocalAccent.current
     Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp).background(LocalMetroColors.current.background).metroPress(onClick = onOpen).padding(start = SIDE, end = 8.dp)
+        Modifier.fillMaxWidth().padding(top = 4.dp).background(LocalMetroColors.current.background)
+            // A thin line of where the item is, at the top of the strip.
+            .drawBehind { drawRect(accent, Offset.Zero, androidx.compose.ui.geometry.Size(size.width * fraction, 2.dp.toPx())) }
+            .metroPress(onClick = onOpen).padding(start = SIDE, end = 8.dp)
             .semantics { contentDescription = item.title }.testTag("music:now"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -267,11 +294,11 @@ private fun Empty(tag: String, text: Int = R.string.music_empty) {
 private fun name(text: String) = text.ifEmpty { stringResource(R.string.music_unknown) }
 
 @Composable
-private fun Row2(title: String, subtitle: String, modifier: Modifier, lead: @Composable () -> Unit = {}, trail: String = "") {
+private fun Row2(title: String, subtitle: String, modifier: Modifier, lead: @Composable () -> Unit = {}, trail: String = "", accent: Boolean = false) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = SIDE), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         lead()
         Column(Modifier.weight(1f)) {
-            MetroText(title, size = 20.sp, maxLines = 1)
+            MetroText(title, size = 20.sp, maxLines = 1, color = if (accent) LocalAccent.current else LocalMetroColors.current.foreground)
             if (subtitle.isNotEmpty()) MetroText(subtitle, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
         }
         if (trail.isNotEmpty()) MetroText(trail, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, tabular = true)
@@ -347,7 +374,7 @@ private fun NewPage(tracks: List<Track>, videos: List<VideoItem>?, onOpenAlbum: 
 
 /** The collection: the four lists as big words, with how much is in each, and the songs shuffled from the first row. */
 @Composable
-private fun CollectionPage(tracks: List<Track>, albums: Int, playlists: Int, onShuffle: () -> Unit, onOpen: (MusicSection) -> Unit) {
+private fun CollectionPage(tracks: List<Track>, albums: Int, playlists: Int, folders: Int, onShuffle: () -> Unit, onOpen: (MusicSection) -> Unit) {
     val resources = LocalContext.current.resources
     val artists = remember(tracks) { MusicLibrary.artists(tracks).size }
     val sub = mapOf(
@@ -355,6 +382,7 @@ private fun CollectionPage(tracks: List<Track>, albums: Int, playlists: Int, onS
         MusicSection.Albums to resources.getQuantityString(R.plurals.music_albums_count, albums, albums),
         MusicSection.Songs to resources.getQuantityString(R.plurals.music_songs_count, tracks.size, tracks.size),
         MusicSection.Playlists to resources.getQuantityString(R.plurals.music_playlists_count, playlists, playlists),
+        MusicSection.Folders to resources.getQuantityString(R.plurals.music_folders_count, folders, folders),
     )
     LazyColumn(Modifier.fillMaxSize().testTag("music:collection"), contentPadding = PaddingValues(bottom = 16.dp)) {
         if (tracks.isNotEmpty()) item(key = "shuffle") {
@@ -372,8 +400,41 @@ private fun CollectionPage(tracks: List<Track>, albums: Int, playlists: Int, onS
     }
 }
 
+
+/** The folders the user picked, and the songs and videos inside the one that is open; a touch plays from it with the folder as the queue, a long touch takes a folder out of the list. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FoldersView(
+    folders: List<String>, open: String?, files: List<FolderFile>?, onAdd: () -> Unit, onOpen: (String) -> Unit, onRemove: (String) -> Unit, onPlay: (List<FolderFile>, Int) -> Unit,
+) {
+    if (open != null) {
+        when {
+            files == null -> MetroText(stringResource(R.string.music_folder_reading), Modifier.padding(horizontal = SIDE).testTag("music:folder:loading"), size = 18.sp, color = LocalMetroColors.current.subtle)
+            files.isEmpty() -> Empty("music:folder:empty", R.string.music_folder_empty)
+            else -> LazyColumn(Modifier.fillMaxSize().testTag("music:folder-files"), contentPadding = PaddingValues(bottom = 16.dp)) {
+                itemsIndexed(files, key = { _, f -> f.uri }) { i, file ->
+                    Row2(
+                        file.title, file.folder.trim('/'), Modifier.featherIn(i, file.uri).metroPress(onClick = { onPlay(files, i) }).testTag("music:folder-file:$i"),
+                        lead = { Box(Modifier.size(40.dp).background(LocalAccent.current), contentAlignment = Alignment.Center) { MetroText(if (file.video) "▶" else "♪", size = 18.sp) } },
+                    )
+                }
+            }
+        }
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize().testTag("music:folders"), contentPadding = PaddingValues(bottom = 16.dp)) {
+        item { MetroButton(stringResource(R.string.music_folder_add), Modifier.padding(horizontal = SIDE, vertical = 4.dp).fillMaxWidth().testTag("music:folder-add"), onClick = onAdd) }
+        if (folders.isEmpty()) item { MetroText(stringResource(R.string.music_folders_hint), Modifier.padding(horizontal = SIDE, vertical = 8.dp).testTag("music:folders:empty"), size = 16.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = Int.MAX_VALUE) }
+        else item { MetroText(stringResource(R.string.music_folder_remove_hint), Modifier.padding(horizontal = SIDE, vertical = 4.dp), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle) }
+        itemsIndexed(folders, key = { _, f -> f }) { i, tree ->
+            Row2(FolderRules.label(tree), "", Modifier.featherIn(i, tree).metroPress(onClick = { onOpen(tree) }, onLongClick = { onRemove(tree) }).testTag("music:folder:$i"))
+        }
+    }
+}
 @Composable
 private fun VideosPage(videos: List<VideoItem>?, allowed: Boolean, onAllow: () -> Unit, onPlay: (VideoItem, List<VideoItem>) -> Unit) {
+    val context = LocalContext.current
+    val book = remember(videos) { PlayerPrefs(context).resumeBook() }
     when {
         !allowed -> Column(Modifier.fillMaxWidth().padding(horizontal = SIDE).testTag("music:videos:permission"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             MetroText(stringResource(R.string.music_videos_allow_why), size = 18.sp, color = LocalMetroColors.current.subtle)
@@ -387,7 +448,14 @@ private fun VideosPage(videos: List<VideoItem>?, allowed: Boolean, onAllow: () -
                 Row2(
                     video.title.ifEmpty { stringResource(R.string.music_unknown) }, sub,
                     Modifier.featherIn(i, video.id).metroPress(onClick = { onPlay(video, videos) }).testTag("music:video:${video.id}"),
-                    lead = { Art(video.id, Modifier.width(96.dp).aspectRatio(16f / 9f), "▶", 20) { c, px -> VideoThumbs.load(c, video.id, px) } },
+                    lead = {
+                        Box {
+                            Art(video.id, Modifier.width(96.dp).aspectRatio(16f / 9f), "▶", 20) { c, px -> VideoThumbs.load(c, video.id, px) }
+                            // The part already watched, as a thin white line under the picture.
+                            val seen = if (video.durationMs > 0) book[VideoReader.uriOf(video.id).toString()].toFloat() / video.durationMs else 0f
+                            if (seen > 0f) Box(Modifier.align(Alignment.BottomStart).width(96.dp * seen.coerceAtMost(1f)).height(3.dp).background(Color.White))
+                        }
+                    },
                 )
             }
         }
@@ -451,6 +519,8 @@ private fun SongList(
             (if (numbered && track.number > 0) "${track.number}  " else "") + name(track.title), sub,
             Modifier.featherIn(i, track.id).metroPress(onClick = { onPlay(track, tracks) }, onLongClick = { (onLong ?: onMore)(track) }).testTag("music:song:${track.id}"),
             trail = MusicLibrary.duration(track.durationMs),
+            // The song that plays now is in the accent colour.
+            accent = PlayerEngine.state.item?.let { !it.video && it.mediaId == track.id } == true,
         )
     }
     if (letters && tracks.size > LETTERS_FROM) Lettered(tracks.groupBy { MusicLibrary.letterOf(it.title) }.toList(), tag, { it.id }) { t, i -> row(t, i) }

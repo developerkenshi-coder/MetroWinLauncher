@@ -52,4 +52,14 @@
         <item quantity="one">%d playlist</item>
         <item quantity="other">%d playlists</item>
     </plurals>
+    <string name="music_folders">folders</string>
+    <string name="music_folder_add">Add a folder</string>
+    <string name="music_folders_hint">Pick the folders where you keep music and videos, on the phone or on a card. They are read where they are: nothing is copied or sent.</string>
+    <string name="music_folder_remove_hint">A long touch takes a folder out of the list; its files stay where they are.</string>
+    <string name="music_folder_reading">Reading the folder…</string>
+    <string name="music_folder_empty">No music or videos in this folder.</string>
+    <plurals name="music_folders_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
 </resources>

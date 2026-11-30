@@ -52,4 +52,14 @@
         <item quantity="one">%d Playlist</item>
         <item quantity="other">%d Playlists</item>
     </plurals>
+    <string name="music_folders">ordner</string>
+    <string name="music_folder_add">Ordner hinzufügen</string>
+    <string name="music_folders_hint">Wähle die Ordner mit deiner Musik und deinen Videos, im Telefon oder auf einer Karte. Sie werden dort gelesen, wo sie liegen: nichts wird kopiert oder gesendet.</string>
+    <string name="music_folder_remove_hint">Langes Drücken nimmt einen Ordner aus der Liste; seine Dateien bleiben, wo sie sind.</string>
+    <string name="music_folder_reading">Ordner wird gelesen…</string>
+    <string name="music_folder_empty">Keine Musik oder Videos in diesem Ordner.</string>
+    <plurals name="music_folders_count">
+        <item quantity="one">%d Ordner</item>
+        <item quantity="other">%d Ordner</item>
+    </plurals>
 </resources>

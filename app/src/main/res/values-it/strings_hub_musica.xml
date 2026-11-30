@@ -52,4 +52,14 @@
         <item quantity="one">%d playlist</item>
         <item quantity="other">%d playlist</item>
     </plurals>
+    <string name="music_folders">cartelle</string>
+    <string name="music_folder_add">Aggiungi una cartella</string>
+    <string name="music_folders_hint">Scegli le cartelle dove tieni musica e video, nel telefono o su una scheda. Vengono lette dove sono: niente viene copiato o inviato.</string>
+    <string name="music_folder_remove_hint">Un tocco lungo toglie una cartella dall\'elenco; i suoi file restano dove sono.</string>
+    <string name="music_folder_reading">Lettura della cartella…</string>
+    <string name="music_folder_empty">Nessuna musica o video in questa cartella.</string>
+    <plurals name="music_folders_count">
+        <item quantity="one">%d cartella</item>
+        <item quantity="other">%d cartelle</item>
+    </plurals>
 </resources>

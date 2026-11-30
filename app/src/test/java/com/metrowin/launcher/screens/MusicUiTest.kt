@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import com.metrowin.launcher.music.FolderFile
 import com.metrowin.launcher.music.MusicAlbum
 import com.metrowin.launcher.music.MusicExtras
 import com.metrowin.launcher.music.MusicPlaylists
@@ -143,5 +144,39 @@ class MusicUiTest : ScreenshotBase() {
         compose.onNodeWithTag("music:video:6").assertIsDisplayed()
         compose.onNodeWithTag("music:video:5").performClick()
         assertEquals(5L, video?.id)
+    }
+
+    @Test
+    fun theFoldersOfTheUserAreListedAddedOpenedAndTheirFilesPlayWithTheFolderAsQueue() {
+        var added = false
+        var opened: String? = "none"
+        var played: Pair<Int, Int>? = null
+        val files = listOf(FolderFile("content://d/1", "One.mp3", false, "/Sub"), FolderFile("content://d/2", "Two.mp4", true, "/Sub"))
+        screen(
+            extras = MusicExtras(
+                folders = listOf("content://com.android.externalstorage.documents/tree/primary%3AMusic"), folderFiles = files,
+                onAddFolder = { added = true }, onOpenFolder = { opened = it }, onPlayFolderFile = { list, at -> played = list.size to at },
+            ),
+        )
+        sections(2)
+        compose.onNodeWithTag("music:collection:Folders").performClick()
+        advance(300)
+        compose.onNodeWithTag("music:folder:0").assertIsDisplayed()
+        compose.onNodeWithTag("music:folder-add").performClick()
+        assertEquals(true, added)
+        compose.onNodeWithTag("music:folder:0").performClick()
+        advance(300)
+        assertEquals("content://com.android.externalstorage.documents/tree/primary%3AMusic", opened)
+        compose.onNodeWithTag("music:folder-file:1").performClick()
+        assertEquals(2 to 1, played)
+    }
+
+    @Test
+    fun withoutFoldersTheHubSaysHowToAddSome() {
+        screen()
+        sections(2)
+        compose.onNodeWithTag("music:collection:Folders").performClick()
+        advance(300)
+        compose.onNodeWithTag("music:folders:empty").assertIsDisplayed()
     }
 }
