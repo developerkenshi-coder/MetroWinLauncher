@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -118,6 +119,9 @@ internal fun PlayerScreen(hooks: PlayerHooks) {
     var drag by remember { mutableStateOf<Float?>(null) }
     val unlockShown = remember { mutableStateOf(false) }
     val audio = remember { context.getSystemService(AudioManager::class.java) }
+    // The queue ended (or the player was stopped from the notification): the screen has nothing left to show, so it closes.
+    var hadItem by remember { mutableStateOf(false) }
+    LaunchedEffect(item == null) { if (item != null) hadItem = true else if (hadItem) hooks.close() }
 
     fun say(text: String) { hud = text; hudAt = SystemClock.elapsedRealtime() }
     fun touch() { touched++ }
@@ -140,7 +144,7 @@ internal fun PlayerScreen(hooks: PlayerHooks) {
         if (item?.video == true) {
             val (w, h) = fitSize(aspect, state.videoWidth, state.videoHeight, boxW, boxH)
             Video(Modifier.align(Alignment.Center).size(with(LocalDensity.current) { w.toDp() }, with(LocalDensity.current) { h.toDp() }))
-        } else if (item != null) SoundOnly(item, state.art)
+        } else if (item != null) SoundOnly(item, state.art, boxW > boxH)
 
         // The touch layer: one tap shows or hides the controls, two taps skip or pause, a drag seeks (along), or sets brightness and volume (up and down).
         Box(
@@ -319,9 +323,10 @@ private fun Video(modifier: Modifier) {
 
 /** A song in the video player: its cover, if it has one, and the name, on black. */
 @Composable
-private fun SoundOnly(item: PlayItem, art: android.graphics.Bitmap?) {
-    Column(Modifier.fillMaxSize().padding(48.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (art != null) Image(art.asImageBitmap(), null, Modifier.size(220.dp), contentScale = ContentScale.Crop)
+private fun SoundOnly(item: PlayItem, art: android.graphics.Bitmap?, compact: Boolean) {
+    // At the top, clear of the buttons in the middle of the page.
+    Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = if (compact) 16.dp else 88.dp), verticalArrangement = Arrangement.Top, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (art != null && !compact) Image(art.asImageBitmap(), null, Modifier.size(160.dp), contentScale = ContentScale.Crop)
         MetroText(item.title, size = 28.sp, color = INK, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
     }
 }
@@ -391,7 +396,7 @@ private fun Choices(
 ) {
     DialogFrame(onCancel = onClose) {
         MetroText(title, size = 22.sp, maxLines = 2)
-        Column(Modifier.verticalScroll(rememberScrollState()).testTag("player:choices"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).testTag("player:choices"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEachIndexed { i, text ->
                 MetroText(
                     text, Modifier.fillMaxWidth().metroPress(onClick = { onPick(i) }).padding(vertical = 10.dp).testTag("player:choice:$i"),
@@ -436,7 +441,7 @@ private fun OptionsPanel(prefs: PlayerPrefs, gestures: Boolean, onGestures: (Boo
     val context = LocalContext.current
     DialogFrame(onCancel = onClose) {
         MetroText(stringResource(R.string.np_options_title), size = 22.sp)
-        Column(Modifier.verticalScroll(rememberScrollState()).testTag("player:options")) {
+        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).testTag("player:options")) {
             MetroToggle(stringResource(R.string.pl_opt_gestures), gestures, onChange = onGestures)
             MetroToggle(stringResource(R.string.pl_opt_resume), resume, onChange = { resume = it; prefs.resume = it })
             MetroToggle(stringResource(R.string.pl_opt_pip), pip, onChange = { pip = it; prefs.autoPip = it })

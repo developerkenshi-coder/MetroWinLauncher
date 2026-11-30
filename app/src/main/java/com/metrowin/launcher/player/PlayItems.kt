@@ -44,7 +44,7 @@ object PlayItems {
             artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST).orEmpty()
             album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM).orEmpty()
             duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-            hasVideo = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) == "yes"
+            hasVideo = video || retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) == "yes"
         }
         runCatching { retriever.release() }
         val shown = title.ifBlank { (name ?: PlayerEngine.displayName(context, uri) ?: uri.lastPathSegment.orEmpty()).substringBeforeLast('.') }

@@ -6,7 +6,8 @@ class Cue(val startMs: Long, val endMs: Long, val text: String)
 object Subtitles {
     private val time = Regex("""(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[,.](\d{1,3})""")
     private val arrow = Regex("""\s*-->\s*""")
-    private val tags = Regex("""<[^>]*>|\{\\[^}]*}""")
+    // The closing brace is escaped: the regex of Android (ICU) refuses a bare one, which the JVM accepts.
+    private val tags = Regex("""<[^>]*>|\{\\[^}]*\}""")
 
     private fun millis(m: MatchResult): Long {
         val (h, min, s, f) = m.destructured

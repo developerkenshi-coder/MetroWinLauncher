@@ -248,6 +248,13 @@ object PlayerEngine {
     }
 
     private fun onCompleted() {
+        // Repeat one starts the same item again at once, without loading it anew (the screen would flicker on a short clip).
+        if (queue.repeat == Repeat.One) {
+            player?.let { runCatching { it.seekTo(0L, MediaPlayer.SEEK_CLOSEST); it.start() } }
+            state.position = 0
+            state.positionAt = SystemClock.elapsedRealtime()
+            return
+        }
         state.item?.let { book.forget(it.uri); prefs.saveResume(book) }
         // The queue is over: nothing is left to play, so the notification, the session and the line of the hub go away.
         if (queue.next(auto = true)) { syncQueue(); load(true) } else stop()
