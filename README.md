@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/developerkenshi-coder/MetroWinLauncher?label=release&color=1ba1e2"></a>
-  <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-1ba1e2"></a>
-  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-1ba1e2">
-  <a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/developerkenshi-coder/MetroWinLauncher/total?color=1ba1e2"></a>
+  <a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/developerkenshi-coder/MetroWinLauncher?label=release&style=flat-square&labelColor=1f1f1f&color=1ba1e2"></a>
+  <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-d80073?style=flat-square&labelColor=1f1f1f"></a>
+  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-a4c400?style=flat-square&labelColor=1f1f1f">
+  <a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/developerkenshi-coder/MetroWinLauncher/total?style=flat-square&labelColor=1f1f1f&color=fa6800"></a>
 </p>
 
 <p align="center"><b>English</b> · <a href="README.it.md">Italiano</a></p>
@@ -32,12 +32,14 @@
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="24%" alt="Metro lock screen">
 </p>
 
+<img src="docs/readme/en/h-important.svg" alt="important">
+
 > [!CAUTION]
 > **Important Installation Notice:**
 > 
 > In recent versions of Google Play Services / Google Play Store, Google has begun restricting sideloading for apps not distributed through its official store, flagging them as potentially harmful. I am actively working on resolving this issue, and updates will follow soon. If you wish to install the app and are blocked from doing so, you can temporarily disable Google Play Protect in the Google Play Store settings.
 
-## download
+<h2 id="download"><img src="docs/readme/en/h-download.svg" alt="download"></h2>
 
 <p align="center"><a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases/latest"><img src="docs/readme/en/download.svg" width="480" alt="download the latest release"></a></p>
 
@@ -67,7 +69,7 @@ Android keeps the app updatable only with the same signing key, so install updat
 for later; its APKs will be signed by F-Droid, so moving from one to the other will need an uninstall (back up from the launcher's settings first).
 </details>
 
-## what it is
+<h2 id="what-it-is"><img src="docs/readme/en/h-what-it-is.svg" alt="what it is"></h2>
 
 MetroWin Launcher brings the Start screen of Windows Phone (Metro, 8 and 8.1) to Android: flat tiles that flip with live content,
 an alphabetical app list, turnstile and tilt animations, and the system features a launcher can really offer. It has three looks
@@ -84,9 +86,10 @@ an alphabetical app list, turnstile and tilt animations, and the system features
 </p>
 </details>
 
-## features
+<h2 id="features"><img src="docs/readme/en/h-features.svg" alt="features"></h2>
 
-### start screen
+<h3 id="start-screen"><img src="docs/readme/en/h-start-screen.svg" alt="start screen"></h3>
+
 - **Tiles** in small, medium, wide and large sizes on a block grid; the number of columns follows the screen width, so tiles keep the same size in landscape and on tablets.
 - **Up to three Start pages**, **folders** (drop a tile on another, multi-select, or "add to folder" from the app list), drag to reorder, **undo**, and **named layouts** (Home, Work, Travel) you can switch with one tap.
 - **Tile styles**: standard flip, *Iconic* (big number and icon), *Cycle* and *collage* for photos; flip or slide transitions.
@@ -94,54 +97,61 @@ an alphabetical app list, turnstile and tilt animations, and the system features
 - **Your photo behind Start** with parallax, zoom and framing, and the **accent color taken from the photo**; clock and date, a second time zone, titles for groups of tiles.
 - **After the last tile** you choose the round arrow, three plain dots or nothing; **free mode** snaps big tiles to blocks and lets the others flow around the one you drop; the photo of Start stays still between two Starts; **landscape** has six columns on a phone on its side.
 
-### live tiles
+<h3 id="live-tiles"><img src="docs/readme/en/h-live-tiles.svg" alt="live tiles"></h3>
+
 Every one is optional and reads data only while it is pinned to Start.
 - **Calendar**, **Photos** (and single albums), **People** (faces, birthdays, groups), **Phone** (missed calls).
 - **Weather** with rain-soon, hour by hour, temperature chart, air quality and pollen (Open-Meteo), plus **Battery**, **Flashlight**, **Steps**, **Moon phase**, **World clock**, **Storage** and **Alarms**.
 - **News and Finance** (off until you add them): news from Google News or any RSS feed you choose, exchange rates and a few cryptocurrencies.
 - **Music** with cover and controls, and the **live tiles of other apps** (WhatsApp, Telegram, Instagram, Reddit, any app): the tile flips to show the conversation, the picture, the download progress or the song, by reading that app's notifications. Off until you turn it on, with a switch for each app.
 
-### app list and search
+<h3 id="app-list-and-search"><img src="docs/readme/en/h-app-list-and-search.svg" alt="app list and search"></h3>
+
 - All the apps of every profile in alphabetical order, with a jump list, recent apps (★), most used, new apps, **categories**, app shortcuts, rename, hide and **lock an app** behind your screen lock.
 - **Indexed search** that finds apps by name, initials (`gm` for Google Maps), several words in any order, what an app is for, and even typos; it also searches the launcher's settings, what is on Start, contacts, Android settings, calendar events and the web (DuckDuckGo, Google, Bing, Brave, Startpage, Ecosia or Qwant).
 - **Quick answers** while you type: calculator, unit conversions, currencies, dates, time in other cities, timers and alarms, reminders, dice. A T9 dial finds contacts from digits.
 - A **Today** card with the date, weather, next event and reminders.
 
-### action center and notifications
+<h3 id="action-center-and-notifications"><img src="docs/readme/en/h-action-center-and-notifications.svg" alt="action center and notifications"></h3>
+
 - Four quick buttons you choose (eight more behind them): the **Wi-Fi** and **Bluetooth** buttons name the network and the device you are connected to, and a long press lists the networks around you or the paired devices.
 - **Volume, ringer, brightness**, flashlight strength, a timed silent mode and quiet hours.
 - **Notifications** you swipe away, **reply to** from the panel, **group by app**, snooze, silence per app or by keyword, with a short history. Opening an app clears its notifications and the number on its tile.
 - An optional **Metro banner** and an optional **Action Center over other apps** (they use an accessibility service that reads nothing from the screen).
 - **Recent apps** as cards of the launcher: the open mini apps (Notes, Maps, Files and the others) are cards like any app, to open again or to close with the cross; the other apps come from the usage access, and Shizuku (optional) adds real previews and a real stop. An optional switch opens them in place of Android's own (accessibility service, off by default).
 
-### lock screen, voice and gestures
+<h3 id="lock-screen-voice-and-gestures"><img src="docs/readme/en/h-lock-screen-voice-and-gestures.svg" alt="lock screen, voice and gestures"></h3>
+
 - A **Metro lock screen** with photo, big clock, next alarm, notification counts per app, weather and music. Android does not let a launcher replace its lock screen, so it works as the screensaver and has a preview in the launcher.
 - **Voice commands** in English and Italian, recognized on the phone when your language is available: open an app, call someone, set a timer or alarm, flashlight, search, weather, and more.
 - **Gestures** you configure: double tap, two-finger swipes, home pressed twice; predictive back; open-app animations (turnstile or expand).
 - A **Glance screen** as a screensaver (the time and the icons on black, moving every minute) and **charging animations**: a banner when you plug the cable in, inside the launcher and over other apps, and a battery that fills in the status bar and on the lock screen (one switch turns it off).
 
-### looks and colors
+<h3 id="looks-and-colors"><img src="docs/readme/en/h-looks-and-colors.svg" alt="looks and colors"></h3>
+
 - **Classic** (flat Windows Phone), **Modern Glass** (frosted, rounded glass over a glowing backdrop) and **Modern Droid** (Material You), each in dark, light, by-the-hour or sunset-to-sunrise.
 - The **20 Windows Phone colors** or a color of your own, a different accent at night, **OLED black**, text size and weight, icon shape, **icon packs** from the Play Store (ADW, Nova, Apex, Smart, Go) and **theme files** you can share.
 
-### backup, profiles and accessibility
+<h3 id="backup-profiles-and-accessibility"><img src="docs/readme/en/h-backup-profiles-and-accessibility.svg" alt="backup, profiles and accessibility"></h3>
+
 - **Backup** of the layout to a file or a folder (any folder Android can open), by hand or every 1, 7 or 30 days, and **encrypted sync between phones** through that folder (AES-256-GCM, key from your passphrase with PBKDF2-SHA256).
 - **Work profile** and **private space** (Android 15), **Kids Corner**, and accessibility: TalkBack for every tile and row, text size, reduced motion, stronger contrast.
 
-### apps built in
+<h3 id="apps-built-in"><img src="docs/readme/en/h-apps-built-in.svg" alt="apps built in"></h3>
+
 The launcher brings its own apps, in the same look and with the same theme, opening with the turnstile. They need no account of their own.
 - **Phone** (keypad, recent calls, favourites, the photo of the contact on the whole screen during a call), a **People hub** (all, what's new, favourites, a jump list and a card with the history of calls and messages), **Messages** (bubbles with their tail, a pivot for all and unread) and **Mail** (unread in bold, previews, thumbnails of attached pictures, several messages at once).
 - **Calendar** (months as pages you swipe, a day view with the hours and the line of "now"), **Photos** (a hub with albums, dates and favourites, and a full viewer with pinch, double tap, share, delete and info) and **Now Playing** (the cover on the whole page, a seek bar, the controls and the queue).
 - **Notes** (as tiles with colour and date, and sketches with pen, highlighter and eraser), **To do** (drag to reorder), the **Recorder** (the live wave while it records), the **Calculator**, **Wallet** (stacked cards, and scanning a code with the camera: a camera permission, used only there), **News** and **Files** (letters and a jump list).
 - **Shizuku Terminal**, for people who run Shizuku: direct buttons you choose one by one, a battery doctor, sensors and monitor, more information about the phone, a terminal, apps and system pages, and **Metro settings** for Wi-Fi, mobile network, Bluetooth, date and time and sounds.
 
-### for app developers: your own tile on start
+<h3 id="for-app-developers-your-own-tile-on-start"><img src="docs/readme/en/h-for-app-developers-your-own-tile-on-start.svg" alt="for app developers: your own tile on start"></h3>
 
 If you develop an app, it can show a title, a short text and a counter on its own Start tile, like the live tiles of
 Windows Phone. The tile flips to show the text, and the counter appears as a number. An app can only write to **its own**
 tile, never to another app's: the launcher checks which app is actually calling, whatever the call claims.
 
-## privacy and permissions
+<h2 id="privacy-and-permissions"><img src="docs/readme/en/h-privacy-and-permissions.svg" alt="privacy and permissions"></h2>
 
 - **Every permission is optional** and powers one tile or one feature; the tour asks for each one only when you reach that feature.
 - **Network** is used for the weather (Open-Meteo; only the city is sent, over https), and for the news and finance tiles only if you add them. There are no analytics, no ads and no trackers.
@@ -152,7 +162,7 @@ tile, never to another app's: the launcher checks which app is actually calling,
 
 The full table of permissions, with what each one is for, is in the [documentation](docs/DOCUMENTAZIONE.md#permessi).
 
-## build from source
+<h2 id="build-from-source"><img src="docs/readme/en/h-build-from-source.svg" alt="build from source"></h2>
 
 You need JDK 17 or newer and the Android SDK (platform 36).
 
@@ -167,17 +177,17 @@ cd MetroWinLauncher
 `assembleRelease` signs with the key described in `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), which is never
 committed; without that file the release APK is left unsigned, which is what F-Droid needs.
 
-## documentation
+<h2 id="documentation"><img src="docs/readme/en/h-documentation.svg" alt="documentation"></h2>
 
 The complete documentation, in Italian, covers every feature, every setting, the permissions, the architecture and the limits of what a launcher can do on Android:
 **[docs/DOCUMENTAZIONE.md](docs/DOCUMENTAZIONE.md)**. The release history is in [CHANGELOG.md](CHANGELOG.md).
 
-## contributing
+<h2 id="contributing"><img src="docs/readme/en/h-contributing.svg" alt="contributing"></h2>
 
 Bug reports and ideas are welcome in the [issue tracker](https://github.com/developerkenshi-coder/MetroWinLauncher/issues), in English or Italian.
 For a bug, tell us the phone, the Android version and the launcher version (*settings → tools → about*). Pull requests are welcome; please open an issue first for anything big.
 
-## license and credits
+<h2 id="license-and-credits"><img src="docs/readme/en/h-license-and-credits.svg" alt="license and credits"></h2>
 
 Released under the **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)).
 Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed CC BY 4.0. Fonts are Selawik (Microsoft, SIL Open Font License 1.1). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
