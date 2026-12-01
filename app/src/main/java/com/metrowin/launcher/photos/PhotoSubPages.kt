@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -288,6 +289,7 @@ internal fun ZoomImage(bitmap: androidx.compose.ui.graphics.ImageBitmap?, descri
         return Offset(o.x.coerceIn(-x, x), o.y.coerceIn(-y, y))
     }
     fun set(s: Float, o: Offset) {
+        if (!s.isFinite() || !o.isSpecified || !o.x.isFinite() || !o.y.isFinite()) return
         scale = s
         offset = if (s <= 1.001f) Offset.Zero else clamp(o, s)
         onZoomed(s > 1.001f)
@@ -302,9 +304,14 @@ internal fun ZoomImage(bitmap: androidx.compose.ui.graphics.ImageBitmap?, descri
                     do {
                         val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                         if (event.changes.size > 1 || scale > 1.001f) {
-                            val centroid = event.calculateCentroid(useCurrent = false) - Offset(size.width / 2f, size.height / 2f)
-                            val next = (scale * event.calculateZoom()).coerceIn(1f, 6f)
-                            set(next, zoomAbout(offset, centroid, scale, next) + event.calculatePan())
+                            // The event of the finger that is lifted has no centre (Offset.Unspecified): it is not a move.
+                            val centre = event.calculateCentroid(useCurrent = false)
+                            val zoom = event.calculateZoom()
+                            val pan = event.calculatePan()
+                            if (centre.isSpecified && zoom.isFinite() && pan.isSpecified) {
+                                val next = (scale * zoom).coerceIn(1f, 6f)
+                                set(next, zoomAbout(offset, centre - Offset(size.width / 2f, size.height / 2f), scale, next) + pan)
+                            }
                             event.changes.forEach { if (it.position != it.previousPosition) it.consume() }
                         }
                     } while (event.changes.any { it.pressed })
