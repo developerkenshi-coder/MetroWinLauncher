@@ -117,6 +117,11 @@
     <string name="hf_start_bg">Start background</string>
     <string name="hf_start_bg_done">Set as the Start background.</string>
     <string name="hf_trash_channel">Photo hub trash</string>
+    <string name="hf_shoot_photo">photo</string>
+    <string name="hf_shoot_video">video</string>
+    <string name="hf_shoot_failed">The picture could not be put in the vault.</string>
+    <string name="hf_shoot_no_camera">The camera needs its permission to shoot into the vault.</string>
+    <string name="hf_opt_slideshow_music">Slideshow plays the song lined up in the player</string>
     <string name="hf_vault_auth_subtitle">Confirm it is you</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d video</item>

@@ -244,7 +244,7 @@ fun PhotoViewer(
                 )
             }
         }
-        if (playing) Slideshow(photos, pager.currentPage, reduced) { index -> playing = false; scope.launch { pager.scrollToPage(index) } }
+        if (playing) Slideshow(photos, pager.currentPage, reduced, prefs[PhotoOption.SlideshowMusic]) { index -> playing = false; scope.launch { pager.scrollToPage(index) } }
     }
 }
 
@@ -286,9 +286,16 @@ private fun InfoPanel(photo: Photo, prefs: PhotoPrefs, onSlideshow: () -> Unit, 
 
 /** One picture after the other, each melting into the next and drifting slowly closer; a tap (or back) ends it on the picture then on show. */
 @Composable
-private fun Slideshow(photos: List<Photo>, start: Int, reduced: Boolean, onExit: (Int) -> Unit) {
+private fun Slideshow(photos: List<Photo>, start: Int, reduced: Boolean, music: Boolean, onExit: (Int) -> Unit) {
     var index by remember { mutableIntStateOf(start) }
     val view = LocalView.current
+    // The song that is lined up in the player plays under the pictures when the option is on; it was started here, so it is stopped here.
+    DisposableEffect(music) {
+        val state = com.metrowin.launcher.player.PlayerEngine.state
+        val started = music && state.item != null && !state.playing
+        if (started) com.metrowin.launcher.player.PlayerEngine.resume()
+        onDispose { if (started) com.metrowin.launcher.player.PlayerEngine.pause() }
+    }
     DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     LaunchedEffect(Unit) { while (true) { delay(4_500); index = (index + 1) % photos.size } }
     BackHandler { onExit(index) }

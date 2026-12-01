@@ -117,6 +117,11 @@
     <string name="hf_start_bg">Arrière-plan de Start</string>
     <string name="hf_start_bg_done">Définie comme arrière-plan de Start.</string>
     <string name="hf_trash_channel">Corbeille du hub photo</string>
+    <string name="hf_shoot_photo">photo</string>
+    <string name="hf_shoot_video">vidéo</string>
+    <string name="hf_shoot_failed">La prise de vue n\'a pas pu être mise dans le coffre.</string>
+    <string name="hf_shoot_no_camera">L\'appareil photo a besoin de son autorisation pour filmer dans le coffre.</string>
+    <string name="hf_opt_slideshow_music">Le diaporama joue le morceau en file du lecteur</string>
     <string name="hf_vault_auth_subtitle">Confirmez que c\'est vous</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d vidéo</item>

@@ -154,6 +154,28 @@ class PhotosActivity : MiniActivity() {
             passphrase = ""
             if (uri != null) hub.restoreBackup(uri, pass)
         }
+        // The camera writes into a file of the cache of the app, never into the gallery; the file is sealed into the vault and deleted.
+        var shot by remember { mutableStateOf<Pair<java.io.File, Boolean>?>(null) }
+        var afterCamera by remember { mutableStateOf<(() -> Unit)?>(null) }
+        val shotDone = { ok: Boolean ->
+            val taken = shot
+            shot = null
+            if (taken != null) if (ok) hub.sealShot(taken.first, taken.second) else taken.first.delete()
+        }
+        val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { shotDone(it) }
+        val captureVideo = rememberLauncherForActivityResult(ActivityResultContracts.CaptureVideo()) { shotDone(it) }
+        val cameraAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val go = afterCamera
+            afterCamera = null
+            if (granted) go?.invoke() else MetroToast.show(context, R.string.hf_shoot_no_camera)
+        }
+        fun shoot(video: Boolean) {
+            val folder = java.io.File(context.cacheDir, "shared").apply { mkdirs() }
+            val file = java.io.File(folder, "vault-shot-${System.currentTimeMillis()}.${if (video) "mp4" else "jpg"}")
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+            shot = file to video
+            runCatching { if (video) captureVideo.launch(uri) else takePicture.launch(uri) }.onFailure { shot = null; file.delete(); MetroToast.show(context, R.string.hf_shoot_failed) }
+        }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
             val into = pickInto
             pickInto = null
@@ -228,6 +250,10 @@ class PhotosActivity : MiniActivity() {
             selectMore = { ask.launch(permissions()) },
             backup = { pass -> passphrase = pass; saveBackup.launch("metrowin-photos-${java.time.LocalDate.now()}.zip") },
             restoreBackup = { pass -> passphrase = pass; openBackup.launch(arrayOf("application/zip", "application/octet-stream")) },
+            shootToVault = { video ->
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) shoot(video)
+                else { afterCamera = { shoot(video) }; cameraAccess.launch(Manifest.permission.CAMERA) }
+            },
             pickInto = { id ->
                 pickInto = id
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))

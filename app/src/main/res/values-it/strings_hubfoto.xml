@@ -117,6 +117,11 @@
     <string name="hf_start_bg">Sfondo di Start</string>
     <string name="hf_start_bg_done">Impostata come sfondo di Start.</string>
     <string name="hf_trash_channel">Cestino dell\'hub foto</string>
+    <string name="hf_shoot_photo">foto</string>
+    <string name="hf_shoot_video">video</string>
+    <string name="hf_shoot_failed">Non si è riusciti a mettere lo scatto nella cassaforte.</string>
+    <string name="hf_shoot_no_camera">La fotocamera ha bisogno del suo permesso per scattare nella cassaforte.</string>
+    <string name="hf_opt_slideshow_music">La presentazione suona il brano in coda nel player</string>
     <string name="hf_vault_auth_subtitle">Conferma che sei tu</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d video</item>

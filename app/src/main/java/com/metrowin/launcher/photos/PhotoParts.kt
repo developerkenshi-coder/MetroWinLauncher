@@ -170,6 +170,7 @@ internal fun optionLabel(option: PhotoOption): Int = when (option) {
     PhotoOption.Extras -> R.string.ph_opt_extras
     PhotoOption.StripMetadata -> R.string.ph_opt_strip_metadata
     PhotoOption.TrashNotice -> R.string.hf_opt_trash_notice
+    PhotoOption.SlideshowMusic -> R.string.hf_opt_slideshow_music
     PhotoOption.RememberPlace -> R.string.hf_opt_remember_place
     PhotoOption.Duplicates -> R.string.ph_opt_duplicates
     PhotoOption.Hints -> R.string.ph_opt_hints

@@ -36,6 +36,8 @@ enum class PhotoOption(val key: String, val default: Boolean) {
     AdaptiveBackground("adaptive_background", false),
     /** Slideshow and "set as wallpaper" in the viewer. */
     Extras("extras", true),
+    /** The slideshow plays the song that is lined up in the player (it starts it, and stops it when the slideshow ends). */
+    SlideshowMusic("slideshow_music", false),
     /** A notice, three days before, of what the trash is about to delete for good. */
     TrashNotice("trash_notice", true),
     /** The hub opens on the page and the album where it was left. */

@@ -61,6 +61,8 @@ class PhotoActions(
     /** Saves the trash and the vault in a file the person picks, sealed with the passphrase; and puts such a file back. */
     val backup: (String) -> Unit = {},
     val restoreBackup: (String) -> Unit = {},
+    /** Opens the camera to take a picture (false) or a video (true) straight into the vault. */
+    val shootToVault: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -264,7 +266,7 @@ fun PhotosScreen(
                     )
                     SubPage.Folders -> FoldersPage(photos.orEmpty(), hub.excluded) { key, out -> hub.exclude(key, out) }
                     SubPage.Trash -> TrashPage(hub)
-                    SubPage.Vault -> VaultPage(hub, onUnlock = { hub.unlock() })
+                    SubPage.Vault -> VaultPage(hub, onUnlock = { hub.unlock() }, onShoot = actions.shootToVault)
                 }
             },
         )

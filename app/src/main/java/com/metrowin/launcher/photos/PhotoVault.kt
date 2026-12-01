@@ -113,11 +113,25 @@ class PhotoVault(private val context: Context) {
             UUID.randomUUID().toString().replace("-", ""), photo.name.ifEmpty { "${photo.id}.${if (photo.video) "mp4" else "jpg"}" }, photo.mime, photo.path, photo.takenAt, now,
             photo.bytes, photo.video, photo.width, photo.height, photo.durationMs,
         )
+        return seal(state, entry, { context.contentResolver.openInputStream(PhotoReader.uriOf(photo)) }, photo.bytes, onBytes)
+    }
+
+    /**
+     * Seals a file the camera wrote for the vault (never in the gallery) and checks it opens; the caller deletes the file after. Null when it could not be done; nothing is left then.
+     */
+    fun addFile(state: State.Ready, file: File, mime: String, video: Boolean, now: Long = System.currentTimeMillis(), onBytes: (Long) -> Unit = {}): VaultEntry? {
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date(now))
+        val name = (if (video) "VID_" else "IMG_") + stamp + if (video) ".mp4" else ".jpg"
+        val entry = VaultEntry(UUID.randomUUID().toString().replace("-", ""), name, mime, PhotoMedia.defaultPath(video), now, now, file.length(), video)
+        return seal(state, entry, { file.inputStream() }, file.length(), onBytes)
+    }
+
+    private fun seal(state: State.Ready, entry: VaultEntry, source: () -> InputStream?, expected: Long, onBytes: (Long) -> Unit): VaultEntry? {
         val file = fileOf(entry)
         val part = File(dir, "${entry.id}.enc.tmp")
         val ok = runCatching {
-            val plain = context.contentResolver.openInputStream(PhotoReader.uriOf(photo))?.use { input -> part.outputStream().buffered().use { VaultCrypt.encrypt(state.key, CountingInput(input, onBytes), it) } } ?: -1L
-            plain > 0 && (photo.bytes <= 0 || plain == photo.bytes) && part.inputStream().buffered().use { VaultCrypt.verify(state.key, CountingInput(it, onBytes)) } && part.renameTo(file)
+            val plain = source()?.use { input -> part.outputStream().buffered().use { VaultCrypt.encrypt(state.key, CountingInput(input, onBytes), it) } } ?: -1L
+            plain > 0 && (expected <= 0 || plain == expected) && part.inputStream().buffered().use { VaultCrypt.verify(state.key, CountingInput(it, onBytes)) } && part.renameTo(file)
         }.getOrDefault(false)
         if (!ok) { part.delete(); file.delete(); return null }
         synchronized(this) { if (!indexFile(state.key).write(VaultCodec.encode(entries(state) + entry))) { file.delete(); return null } }

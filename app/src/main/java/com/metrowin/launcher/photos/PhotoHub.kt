@@ -342,6 +342,19 @@ class PhotoHub(private val context: Context) {
         }
     }
 
+    /** Seals a picture or a video that the camera wrote for the vault, then deletes the file the camera made. */
+    fun sealShot(file: File, video: Boolean) {
+        val ready = vault.state
+        if (ready == null || !file.isFile) { file.delete(); return }
+        scope.launch {
+            val track = Tracker(WorkKind.Vault, 1, 2 * file.length())
+            val entry = withContext(Dispatchers.IO) { vaultStore.addFile(ready, file, if (video) "video/mp4" else "image/jpeg", video, onBytes = track::bytes).also { file.delete() } }
+            track.end()
+            if (entry == null) say(R.string.hf_shoot_failed)
+            vaultEntries = withContext(Dispatchers.IO) { vaultStore.entries(ready) }
+        }
+    }
+
     fun restoreFromVault(entries: List<VaultEntry>) {
         val ready = vault.state ?: return
         scope.launch {

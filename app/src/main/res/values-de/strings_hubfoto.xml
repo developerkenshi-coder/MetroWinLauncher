@@ -117,6 +117,11 @@
     <string name="hf_start_bg">Start-Hintergrund</string>
     <string name="hf_start_bg_done">Als Start-Hintergrund gesetzt.</string>
     <string name="hf_trash_channel">Papierkorb des Foto-Hubs</string>
+    <string name="hf_shoot_photo">Foto</string>
+    <string name="hf_shoot_video">Video</string>
+    <string name="hf_shoot_failed">Die Aufnahme konnte nicht in den Tresor gelegt werden.</string>
+    <string name="hf_shoot_no_camera">Die Kamera braucht ihre Berechtigung, um in den Tresor aufzunehmen.</string>
+    <string name="hf_opt_slideshow_music">Die Diashow spielt den Titel aus dem Player</string>
     <string name="hf_vault_auth_subtitle">Bestätige, dass du es bist</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d Video</item>

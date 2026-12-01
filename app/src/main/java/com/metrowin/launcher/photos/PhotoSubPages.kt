@@ -353,7 +353,7 @@ private fun VaultFull(hub: PhotoHub, entry: VaultEntry, onZoomed: (Boolean) -> U
 
 /** The private zone: shut until the lock screen of the phone says yes; then the sealed pictures and videos, to look at, put back in the gallery or delete. */
 @Composable
-internal fun VaultPage(hub: PhotoHub, onUnlock: () -> Unit) {
+internal fun VaultPage(hub: PhotoHub, onUnlock: () -> Unit, onShoot: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val session = hub.vault
     var picked by rememberSaveable { mutableStateOf(emptySet<String>()) }
@@ -406,6 +406,10 @@ internal fun VaultPage(hub: PhotoHub, onUnlock: () -> Unit) {
                         if (chosen.isNotEmpty()) {
                             add(BarItem(PhotoIcon.Restore, stringResource(R.string.hf_restore), tag = "photos:vault:restore") { hub.restoreFromVault(chosen); picked = emptySet() })
                             add(BarItem(PhotoIcon.Trash, stringResource(R.string.hf_delete_forever), tag = "photos:vault:delete") { asking = "selected" })
+                        }
+                        if (chosen.isEmpty()) {
+                            add(BarItem(PhotoIcon.Add, stringResource(R.string.hf_shoot_photo), tag = "photos:vault:shoot-photo") { onShoot(false) })
+                            add(BarItem(PhotoIcon.Play, stringResource(R.string.hf_shoot_video), tag = "photos:vault:shoot-video") { onShoot(true) })
                         }
                         add(BarItem(PhotoIcon.Lock, stringResource(R.string.hf_vault_lock_now), tag = "photos:vault:lock") { picked = emptySet(); viewing = null; hub.lock() })
                     },

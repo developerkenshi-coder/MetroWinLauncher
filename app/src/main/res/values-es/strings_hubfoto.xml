@@ -117,6 +117,11 @@
     <string name="hf_start_bg">Fondo de Inicio</string>
     <string name="hf_start_bg_done">Puesta como fondo de Inicio.</string>
     <string name="hf_trash_channel">Papelera del centro de fotos</string>
+    <string name="hf_shoot_photo">foto</string>
+    <string name="hf_shoot_video">vídeo</string>
+    <string name="hf_shoot_failed">No se pudo poner la captura en la caja fuerte.</string>
+    <string name="hf_shoot_no_camera">La cámara necesita su permiso para disparar a la caja fuerte.</string>
+    <string name="hf_opt_slideshow_music">La presentación suena la canción en cola del reproductor</string>
     <string name="hf_vault_auth_subtitle">Confirma que eres tú</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d vídeo</item>
