@@ -70,8 +70,10 @@ internal fun exposureText(fNumber: Double, seconds: Double, iso: Int, focalMm: D
  * The picture itself, as large as the screen can use ([FULL_SIDE] at most), read away from the screen, turned upright by its EXIF orientation.
  * From Android 9 the system decoder does the whole job in one pass over the stream (and reads HEIC too); before it the stream is opened twice.
  */
-internal fun decodeFull(context: Context, id: Long, side: Int = FULL_SIDE): ImageBitmap? = runCatching {
-    val uri = PhotoReader.uriOf(id)
+internal fun decodeFull(context: Context, id: Long, side: Int = FULL_SIDE): ImageBitmap? = decodeFull(context, PhotoReader.uriOf(id), side)
+
+/** The same for any address the launcher is allowed to read (a picture another app asked it to show). */
+internal fun decodeFull(context: Context, uri: Uri, side: Int = FULL_SIDE): ImageBitmap? = runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
             val longest = max(info.size.width, info.size.height)

@@ -40,3 +40,27 @@ class PhotosAppTest {
         assertEquals("the first one keeps its size and place", com.metrowin.launcher.model.TileSize.Wide, tiles[1].size)
     }
 }
+
+/** The hub offered to other apps for opening pictures: off until the user turns it on. */
+class PhotoOpenWithTest {
+    private val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+    private val alias = manifest.substringAfter("<activity-alias", "").substringBefore("</activity-alias>")
+
+    @Test
+    fun theViewFilterIsInAnAliasThatIsDisabledByDefault() {
+        assertTrue("alias is declared", alias.isNotEmpty())
+        assertTrue(alias.contains("android:enabled=\"false\""))
+        assertTrue(alias.contains("android.intent.action.VIEW") && alias.contains("image/*"))
+        // No other component of the hub takes the filter, so nothing offers the hub before the user asks.
+        val hub = manifest.substringAfter("android:name=\".photos.PhotosActivity\"").substringBefore("<activity-alias")
+        assertFalse(hub.contains("intent-filter"))
+    }
+
+    @Test
+    fun aPictureOfTheGalleryIsTakenByItsNumber() {
+        assertEquals(42L, com.metrowin.launcher.photos.PhotoOpenWith.mediaId("content://media/external/images/media/42"))
+        assertEquals(7L, com.metrowin.launcher.photos.PhotoOpenWith.mediaId("content://media/external_primary/images/media/7"))
+        assertNull(com.metrowin.launcher.photos.PhotoOpenWith.mediaId("content://media/external/video/media/42"))
+        assertNull(com.metrowin.launcher.photos.PhotoOpenWith.mediaId("content://com.whatsapp.provider.media/item/42"))
+    }
+}

@@ -266,7 +266,29 @@ private fun VaultThumb(hub: PhotoHub, entry: VaultEntry, modifier: Modifier) {
     }
 }
 
-/** One sealed picture opened whole, in memory only; a double tap zooms in, and a pinch and a drag move it when it is zoomed. */
+/** One picture, fitted to the screen; a double tap zooms in, and a pinch and a drag move it when it is zoomed. [onZoomed] tells a pager around it to let go of the swipe. */
+@Composable
+internal fun ZoomImage(bitmap: androidx.compose.ui.graphics.ImageBitmap?, description: String, onZoomed: (Boolean) -> Unit = {}) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    val zoomed = scale > 1.01f
+    Box(
+        Modifier.fillMaxSize()
+            .pointerInput(zoomed) {
+                if (zoomed) detectTransformGestures { _, pan, zoom, _ ->
+                    scale = (scale * zoom).coerceIn(1f, 6f)
+                    offset = if (scale <= 1.01f) Offset.Zero else offset + pan
+                    if (scale <= 1.01f) onZoomed(false)
+                }
+            }
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { if (scale > 1.01f) { scale = 1f; offset = Offset.Zero; onZoomed(false) } else { scale = 2.5f; onZoomed(true) } }) },
+        contentAlignment = Alignment.Center,
+    ) {
+        bitmap?.let { Image(it, description, Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y }, contentScale = ContentScale.Fit) }
+    }
+}
+
+/** One sealed picture opened whole, in memory only. */
 @Composable
 private fun VaultFull(hub: PhotoHub, entry: VaultEntry, onZoomed: (Boolean) -> Unit) {
     val ready = hub.vault.state
@@ -283,23 +305,7 @@ private fun VaultFull(hub: PhotoHub, entry: VaultEntry, onZoomed: (Boolean) -> U
             }
         }?.asImageBitmap()
     }
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
-    val zoomed = scale > 1.01f
-    Box(
-        Modifier.fillMaxSize()
-            .pointerInput(zoomed) {
-                if (zoomed) detectTransformGestures { _, pan, zoom, _ ->
-                    scale = (scale * zoom).coerceIn(1f, 6f)
-                    offset = if (scale <= 1.01f) Offset.Zero else offset + pan
-                    if (scale <= 1.01f) onZoomed(false)
-                }
-            }
-            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { if (scale > 1.01f) { scale = 1f; offset = Offset.Zero; onZoomed(false) } else { scale = 2.5f; onZoomed(true) } }) },
-        contentAlignment = Alignment.Center,
-    ) {
-        bitmap?.let { Image(it, entry.name, Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y }, contentScale = ContentScale.Fit) }
-    }
+    ZoomImage(bitmap, entry.name, onZoomed)
 }
 
 /** The private zone: shut until the lock screen of the phone says yes; then the sealed pictures and videos, to look at, put back in the gallery or delete. */

@@ -58,8 +58,23 @@ class PhotosActivity : MiniActivity() {
         override fun onReceive(context: Context, intent: Intent) = hub.lock()
     }
 
+    /** A picture another app asked for (when the user turned that on, see [PhotoOpenWith]); shown once the list is read, then forgotten. */
+    private var incoming by mutableStateOf<Uri?>(null)
+
+    /** The hub was started only to show one picture: closing it leaves the hub too. */
+    private var viewOnly = false
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        incoming = PhotoOpenWith.viewed(intent)
+        viewOnly = incoming != null
+    }
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        incoming = PhotoOpenWith.viewed(intent)
+        viewOnly = incoming != null
         hub.scope = lifecycleScope
         ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
@@ -93,6 +108,7 @@ class PhotosActivity : MiniActivity() {
         // Where the small picture of it was, so the viewer grows out of that place.
         var viewingFrom by remember { mutableStateOf<Rect?>(null) }
         var pickInto by remember { mutableStateOf<String?>(null) }
+        var external by remember { mutableStateOf<Uri?>(null) }
 
         // The dialogs of Android: the answer goes to whoever asked.
         var answer by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
@@ -157,8 +173,16 @@ class PhotosActivity : MiniActivity() {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
             },
         )
+        val all = remember(photos) { photos.orEmpty().sortedByDescending { it.takenAt } }
+        LaunchedEffect(incoming, photos, access.any) {
+            val uri = incoming ?: return@LaunchedEffect
+            val id = PhotoOpenWith.mediaId(uri.toString())
+            // A picture of the gallery opens in the viewer, among the others, as soon as the list is read; any other address is shown as it is.
+            if (id != null && access.any && photos == null) return@LaunchedEffect
+            incoming = null
+            if (id != null && all.any { it.id == id && !it.video }) { viewing = id; viewingFrom = null } else external = uri
+        }
         Box(Modifier.fillMaxSize()) {
-            val all = remember(photos) { photos.orEmpty().sortedByDescending { it.takenAt } }
             PhotosScreen(
                 photos, needsPermission = !access.any, onAllow = { ask.launch(permissions()) }, prefs = prefs, actions = actions, hub = hub,
                 onOpen = { photo, from ->
@@ -173,13 +197,14 @@ class PhotosActivity : MiniActivity() {
             val list = remember(all, hub.excluded) { Folders.visible(all, hub.excluded).filter { !it.video } }
             if (viewing != null && list.isNotEmpty()) {
                 PhotoViewer(
-                    list, start = list.indexOfFirst { it.id == viewing }.coerceAtLeast(0), onClose = { viewing = null }, from = viewingFrom, prefs = prefs,
+                    list, start = list.indexOfFirst { it.id == viewing }.coerceAtLeast(0), onClose = { viewing = null; if (viewOnly) finish() }, from = viewingFrom, prefs = prefs,
                     onShare = { actions.share(listOf(it)) },
                     onDelete = { actions.delete(listOf(it)) },
                     onFavorite = { photo, on -> actions.favorite(listOf(photo), on) },
                     onWallpaper = { wallpaper(context, it) },
                 )
             }
+            external?.let { uri -> ExternalImage(uri) { external = null; if (viewOnly) finish() } }
         }
     }
 

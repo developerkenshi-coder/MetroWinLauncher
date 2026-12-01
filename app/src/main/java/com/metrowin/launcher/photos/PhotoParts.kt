@@ -23,6 +23,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -127,6 +128,10 @@ internal fun OptionsPanel(prefs: PhotoPrefs, onClose: () -> Unit) {
         MetroText(stringResource(R.string.ph_options_title), size = 36.sp, modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 8.dp).androidx_testTag("photos:options"))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PhotoOption.entries.forEach { option -> MetroToggle(stringResource(optionLabel(option)), prefs[option], { prefs.set(option, it) }) }
+            val context = androidx.compose.ui.platform.LocalContext.current
+            var openWith by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(PhotoOpenWith.on(context)) }
+            MetroToggle(stringResource(R.string.hf_open_with), openWith, { PhotoOpenWith.set(context, it); openWith = PhotoOpenWith.on(context) }, Modifier.androidx_testTag("photos:open-with"))
+            MetroText(stringResource(R.string.hf_open_with_hint), size = 14.sp, color = LocalMetroColors.current.subtle)
             MetroText(stringResource(R.string.ph_gap), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))
             ChoiceRow(PhotoPrefs.GAPS.map { "$it" }, PhotoPrefs.GAPS.indexOf(prefs.gap).coerceAtLeast(0), { prefs.gap = PhotoPrefs.GAPS[it] })
             MetroText(stringResource(R.string.ph_group), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))

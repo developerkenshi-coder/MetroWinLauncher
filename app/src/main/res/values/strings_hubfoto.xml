@@ -71,6 +71,9 @@
     <string name="hf_album_delete_ask">Delete “%1$s”? The pictures stay on the phone.</string>
     <string name="hf_import_skipped">%1$d already imported.</string>
     <string name="hf_vault_auth_title">Vault</string>
+    <string name="hf_open_with">Offer the Photo hub to open pictures</string>
+    <string name="hf_open_with_hint">Off by default. When on, Android lists the hub among the apps that open a picture from another app; choose it there, once or always. Turn it off to take it away.</string>
+    <string name="hf_open_failed">This picture cannot be opened.</string>
     <string name="hf_vault_auth_subtitle">Confirm it is you</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d video</item>

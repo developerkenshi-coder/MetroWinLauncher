@@ -573,6 +573,22 @@
             android:label="@string/stock_photohub"
             android:launchMode="singleTask" />
 
+        <!-- The Photo hub as an app that opens pictures for other apps. Off: the user turns it on in the options of the hub (PhotoOpenWith), and picks it in the list Android shows. -->
+        <activity-alias
+            android:name=".photos.PhotoViewAlias"
+            android:targetActivity=".photos.PhotosActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/stock_photohub">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- The trash of the Photo hub: what was deleted from it a month ago goes for good, once a day. -->
         <service
             android:name=".photos.PhotoTrashJob"
