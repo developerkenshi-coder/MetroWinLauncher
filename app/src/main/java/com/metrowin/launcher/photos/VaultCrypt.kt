@@ -1,11 +1,13 @@
 package com.metrowin.launcher.photos
 
 import com.metrowin.launcher.notes.NoteCrypt
+import java.io.Closeable
 import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.PushbackInputStream
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
@@ -143,5 +145,66 @@ object VaultCrypt {
     class Text(private val key: SecretKey) : NoteCrypt {
         override fun encrypt(plain: String) = seal(key, plain)
         override fun decrypt(text: String) = open(key, text)
+    }
+
+    /**
+     * A sealed file read at any place, so that a player can seek in a video without the file ever being opened on disk: the blocks that hold the asked bytes are opened (the
+     * last few are kept), nothing else. Same checks as [decrypt]: a block that was changed, moved or cut does not open and the read fails with an [IOException].
+     */
+    class Sealed(private val key: SecretKey, private val file: RandomAccessFile) : Closeable {
+        private val base = ByteArray(NONCE_BYTES)
+        private val blocks: Long
+        private val lastSealed: Int
+
+        /** The bytes of the plain file. */
+        val size: Long
+
+        init {
+            val head = ByteArray(MAGIC.size + NONCE_BYTES)
+            file.seek(0)
+            if (file.length() < head.size + TAG_BYTES || file.read(head) != head.size || !head.copyOf(MAGIC.size).contentEquals(MAGIC)) throw IOException("not a vault file")
+            System.arraycopy(head, MAGIC.size, base, 0, NONCE_BYTES)
+            val body = file.length() - head.size
+            val whole = BLOCK + TAG_BYTES
+            blocks = (body + whole - 1) / whole
+            lastSealed = (body - (blocks - 1) * whole).toInt()
+            if (lastSealed < TAG_BYTES) throw IOException("vault file cut short")
+            size = (blocks - 1) * BLOCK + (lastSealed - TAG_BYTES)
+        }
+
+        private val cache = object : LinkedHashMap<Long, ByteArray>(8, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, ByteArray>?) = size > 4
+        }
+
+        private fun block(index: Long): ByteArray = cache.getOrPut(index) {
+            val last = index == blocks - 1
+            val sealed = ByteArray(if (last) lastSealed else BLOCK + TAG_BYTES)
+            file.seek(MAGIC.size + NONCE_BYTES + index * (BLOCK + TAG_BYTES))
+            file.readFully(sealed)
+            try {
+                cipher(Cipher.DECRYPT_MODE, key, base, index, last).doFinal(sealed)
+            } catch (e: GeneralSecurityException) {
+                throw IOException("vault file does not open", e)
+            }
+        }
+
+        /** Reads up to [length] bytes of the plain file from [offset] into [out]; the bytes read, or -1 at the end. */
+        @Synchronized
+        fun read(offset: Long, out: ByteArray, at: Int, length: Int): Int {
+            if (offset >= size) return -1
+            var done = 0
+            var position = offset
+            while (done < length && position < size) {
+                val plain = block(position / BLOCK)
+                val inside = (position % BLOCK).toInt()
+                val n = minOf(length - done, plain.size - inside)
+                System.arraycopy(plain, inside, out, at + done, n)
+                done += n
+                position += n
+            }
+            return done
+        }
+
+        override fun close() = file.close()
     }
 }

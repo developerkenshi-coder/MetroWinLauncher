@@ -55,7 +55,7 @@ class PhotosActivity : MiniActivity() {
 
     /** The vault shuts when the screen turns off, wherever the hub is. */
     private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = hub.lock()
+        override fun onReceive(context: Context, intent: Intent) { hub.lock(); PhotoVaultProvider.clear() }
     }
 
     /** A picture another app asked for (when the user turned that on, see [PhotoOpenWith]); shown once the list is read, then forgotten. */
@@ -81,6 +81,12 @@ class PhotosActivity : MiniActivity() {
         viewOnly = incoming != null
         hub.scope = lifecycleScope
         ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Back from the player: a video of the vault that was playing stops being readable.
+        PhotoVaultProvider.clear()
     }
 
     override fun onStop() {
@@ -237,6 +243,8 @@ class PhotosActivity : MiniActivity() {
             // From Android 14 the user may share only some pictures and videos: that is access too.
             Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
             Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+            // Before Android 10 deleting a picture of another app takes the permission to write the storage as well.
+            Build.VERSION.SDK_INT <= 28 -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
             else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
 

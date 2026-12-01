@@ -48,19 +48,19 @@ class PhotoTrash(private val context: Context) {
      * Copies [photo] into the trash and notes it as waiting for the delete of the original. Null when it could not be done (no room, the picture cannot be read): then
      * nothing is left and the picture must not be deleted.
      */
-    @Synchronized
-    fun put(photo: Photo, now: Long = System.currentTimeMillis()): TrashEntry? {
+    fun put(photo: Photo, now: Long = System.currentTimeMillis(), onBytes: (Long) -> Unit = {}): TrashEntry? {
         val entry = TrashEntry(
             UUID.randomUUID().toString().replace("-", ""), photo.name.ifEmpty { "${photo.id}.${if (photo.video) "mp4" else "jpg"}" }, photo.mime, photo.path, photo.volume, photo.takenAt, now,
             photo.bytes, photo.video, photo.width, photo.height, photo.durationMs, PhotoReader.uriOf(photo).toString(), pending = true,
         )
         val part = File(dir, "${entry.id}.bin.tmp")
         val ok = runCatching {
-            val copied = context.contentResolver.openInputStream(PhotoReader.uriOf(photo))?.use { input -> part.outputStream().use { PhotoMedia.copy(input, it) } } ?: -1L
+            val copied = context.contentResolver.openInputStream(PhotoReader.uriOf(photo))?.use { input -> part.outputStream().use { PhotoMedia.copy(input, it, onBytes) } } ?: -1L
             copied > 0 && (photo.bytes <= 0 || copied == photo.bytes) && part.renameTo(bin(entry))
         }.getOrDefault(false)
         if (!ok) { part.delete(); bin(entry).delete(); return null }
-        if (!save(list() + entry)) { bin(entry).delete(); return null }
+        // The copy takes as long as the file is big and holds nothing; only the note in the index is made under the lock.
+        synchronized(this) { if (!save(list() + entry)) { bin(entry).delete(); return null } }
         return entry
     }
 
@@ -82,12 +82,11 @@ class PhotoTrash(private val context: Context) {
      * Puts [entry] back in the gallery, where it was; the copy is deleted only after the gallery has it whole. Null when it could not be done (the copy stays).
      * An album that listed the picture finds it again by its path.
      */
-    @Synchronized
-    fun restore(entry: TrashEntry): Uri? {
+    fun restore(entry: TrashEntry, onBytes: (Long) -> Unit = {}): Uri? {
         val source = bin(entry)
-        if (!source.exists()) { save(list().filter { it.id != entry.id }); return null }
-        val uri = PhotoMedia.insert(context, entry.name, entry.mime, entry.path, entry.takenAt, entry.video) { out -> source.inputStream().use { PhotoMedia.copy(it, out) } } ?: return null
-        if (save(list().filter { it.id != entry.id })) source.delete()
+        if (!source.exists()) { synchronized(this) { save(list().filter { it.id != entry.id }) }; return null }
+        val uri = PhotoMedia.insert(context, entry.name, entry.mime, entry.path, entry.takenAt, entry.video) { out -> source.inputStream().use { PhotoMedia.copy(it, out, onBytes) } } ?: return null
+        synchronized(this) { if (save(list().filter { it.id != entry.id })) source.delete() }
         return uri
     }
 

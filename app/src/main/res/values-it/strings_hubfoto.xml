@@ -51,12 +51,10 @@
     <string name="hf_vault_note">I file qui sono cifrati sul telefono e escono dalla galleria. La cassaforte si chiude quando esci dall\'app o lo schermo si spegne e blocca gli screenshot finché è aperta. Cambiare il blocco schermo non li fa perdere; se lo togli, la cassaforte resta chiusa finché non ne imposti uno.</string>
     <string name="hf_vault_empty">La cassaforte è vuota. Seleziona delle foto nel hub e scegli “cassaforte” per spostarle qui.</string>
     <string name="hf_vault_lock_now">chiudi ora</string>
-    <string name="hf_vault_video_note">Un video nella cassaforte è cifrato e non si può riprodurre da qui. Rimetterlo nella galleria per guardarlo?</string>
     <string name="hf_cat_all">tutto</string>
     <string name="hf_cat_photos">foto</string>
     <string name="hf_cat_videos">video</string>
     <string name="hf_cat_gifs">GIF</string>
-    <string name="hf_copying">Copia di %1$d su %2$d…</string>
     <string name="hf_add_short">album</string>
     <string name="hf_remove_short">togli</string>
     <string name="hf_vault_short">cassaforte</string>
@@ -74,6 +72,14 @@
     <string name="hf_open_with">Proponi l\'hub foto per aprire foto e video</string>
     <string name="hf_open_with_hint">Disattivato di default. Se attivo, Android elenca l\'hub tra le app che aprono un\'immagine o un video da un\'altra app; scegli l\'hub lì, una volta o sempre. Disattiva per toglierlo.</string>
     <string name="hf_open_failed">Questa immagine non si può aprire.</string>
+    <string name="hf_work_trash">Sposto nel cestino</string>
+    <string name="hf_work_vault">Cifro nella cassaforte</string>
+    <string name="hf_work_restore">Rimetto a posto</string>
+    <string name="hf_work_copy">Copio</string>
+    <string name="hf_work_forever">Elimino per sempre</string>
+    <string name="hf_work_items">%1$d di %2$d</string>
+    <string name="hf_work_size">%1$s di %2$s</string>
+    <string name="hf_vault_video_title">Video della cassaforte</string>
     <string name="hf_vault_auth_subtitle">Conferma che sei tu</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d video</item>

@@ -316,7 +316,6 @@ internal fun VaultPage(hub: PhotoHub, onUnlock: () -> Unit) {
     var picked by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var viewing by rememberSaveable { mutableStateOf<String?>(null) }
     var asking by rememberSaveable { mutableStateOf<String?>(null) }
-    var videoAsk by remember { mutableStateOf<VaultEntry?>(null) }
     val entries = hub.vaultEntries.sortedByDescending { it.takenAt }
     val chosen = entries.filter { it.id in picked }
     BackHandler(enabled = picked.isNotEmpty() && viewing == null) { picked = emptySet() }
@@ -347,7 +346,7 @@ internal fun VaultPage(hub: PhotoHub, onUnlock: () -> Unit) {
                         val on = entry.id in picked
                         Box(
                             Modifier.aspectRatio(1f).metroPress(
-                                onClick = { if (picked.isNotEmpty()) picked = if (on) picked - entry.id else picked + entry.id else if (entry.video) videoAsk = entry else viewing = entry.id },
+                                onClick = { if (picked.isNotEmpty()) picked = if (on) picked - entry.id else picked + entry.id else if (entry.video) hub.playFromVault(entry) else viewing = entry.id },
                                 onLongClick = { picked = picked + entry.id },
                             ).semantics { selected = on; contentDescription = entry.name }.testTag("vault:${entry.id}"),
                         ) {
@@ -389,9 +388,6 @@ internal fun VaultPage(hub: PhotoHub, onUnlock: () -> Unit) {
         }
         asking?.let {
             ConfirmBox(context.resources.getQuantityString(R.plurals.hf_confirm_forever, chosen.size, chosen.size), stringResource(R.string.hf_delete_forever), { hub.deleteFromVault(chosen); picked = emptySet(); viewing = null; asking = null }, { asking = null })
-        }
-        videoAsk?.let { entry ->
-            ConfirmBox(stringResource(R.string.hf_vault_video_note), stringResource(R.string.hf_restore), { hub.restoreFromVault(listOf(entry)); videoAsk = null }, { videoAsk = null })
         }
     }
 }

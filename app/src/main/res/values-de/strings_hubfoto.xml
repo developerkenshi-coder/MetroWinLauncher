@@ -51,12 +51,10 @@
     <string name="hf_vault_note">Dateien hier sind auf dem Telefon verschlüsselt und verlassen die Galerie. Der Tresor schließt sich, wenn du die App verlässt oder der Bildschirm ausgeht, und blockiert Screenshots, solange er offen ist. Eine geänderte Displaysperre verliert nichts; ohne Sperre bleibt der Tresor zu, bis du wieder eine einrichtest.</string>
     <string name="hf_vault_empty">Der Tresor ist leer. Wähle Bilder im Hub und tippe auf „Tresor“, um sie hierher zu verschieben.</string>
     <string name="hf_vault_lock_now">jetzt sperren</string>
-    <string name="hf_vault_video_note">Ein Video im Tresor ist verschlüsselt und lässt sich dort nicht abspielen. In die Galerie zurücklegen, um es anzusehen?</string>
     <string name="hf_cat_all">alle</string>
     <string name="hf_cat_photos">Fotos</string>
     <string name="hf_cat_videos">Videos</string>
     <string name="hf_cat_gifs">GIFs</string>
-    <string name="hf_copying">Kopiere %1$d von %2$d…</string>
     <string name="hf_add_short">Album</string>
     <string name="hf_remove_short">entfernen</string>
     <string name="hf_vault_short">Tresor</string>
@@ -74,6 +72,14 @@
     <string name="hf_open_with">Foto-Hub zum Öffnen von Bildern und Videos anbieten</string>
     <string name="hf_open_with_hint">Standardmäßig aus. Wenn an, listet Android den Hub unter den Apps, die ein Bild oder Video aus einer anderen App öffnen; wähle ihn dort, einmal oder immer. Zum Entfernen ausschalten.</string>
     <string name="hf_open_failed">Dieses Bild lässt sich nicht öffnen.</string>
+    <string name="hf_work_trash">Verschiebe in den Papierkorb</string>
+    <string name="hf_work_vault">Verschlüssele im Tresor</string>
+    <string name="hf_work_restore">Lege zurück</string>
+    <string name="hf_work_copy">Kopiere</string>
+    <string name="hf_work_forever">Lösche endgültig</string>
+    <string name="hf_work_items">%1$d von %2$d</string>
+    <string name="hf_work_size">%1$s von %2$s</string>
+    <string name="hf_vault_video_title">Tresor-Video</string>
     <string name="hf_vault_auth_subtitle">Bestätige, dass du es bist</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d Video</item>

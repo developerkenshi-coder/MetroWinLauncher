@@ -590,6 +590,12 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- The videos of the vault of the Photo hub, read by the player of the launcher (and only by it) block by block, never as a file on the disk. -->
+        <provider
+            android:name=".photos.PhotoVaultProvider"
+            android:authorities="${applicationId}.photovault"
+            android:exported="false" />
+
         <!-- The trash of the Photo hub: what was deleted from it a month ago goes for good, once a day. -->
         <service
             android:name=".photos.PhotoTrashJob"

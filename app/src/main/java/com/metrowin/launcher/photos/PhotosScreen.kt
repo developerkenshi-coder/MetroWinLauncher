@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
@@ -189,7 +191,6 @@ fun PhotosScreen(
                     if (!needsPermission && photos != null) {
                         if (actions.partial) Notice(stringResource(R.string.ph_partial), stringResource(R.string.ph_partial_more), onAction = actions.selectMore)
                         actions.loadMore?.let { more -> Notice(stringResource(R.string.ph_more_note, photos.size), stringResource(R.string.ph_more), onAction = more) }
-                        hub.progress?.let { (done, total) -> Notice(stringResource(R.string.hf_copying, done, total), "", onAction = {}) }
                         if (hub.justTrashed.isNotEmpty()) {
                             // Seconds to change one's mind; the trash of the hub keeps them for a month in any case.
                             LaunchedEffect(hub.justTrashed) { delay(8_000); hub.justTrashed = emptyList() }
@@ -245,6 +246,7 @@ fun PhotosScreen(
                 }
             },
         )
+        hub.work?.let { WorkBar(it, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 64.dp)) }
         if (menu) HubMenu(
             buildList {
                 add(MenuItem(stringResource(R.string.hf_menu_new_album), "photos:menu:new-album") { naming = Naming.New(AlbumKind.Album) })

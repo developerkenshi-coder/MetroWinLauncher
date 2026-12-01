@@ -1800,9 +1800,6 @@
     <string name="today_parts_hint">Each part of the card can also be switched off by holding it down on the card.</string>
     <string name="today_hidden">Hidden. It comes back in the settings of the search.</string>
     <string name="gallery_heading">Photos tile</string>
-    <string name="gallery_auto">Chosen by the phone</string>
-    <string name="gallery_app">Gallery app</string>
-    <string name="gallery_app_hint">The Photos tile opens this app.</string>
     <string name="gallery_albums_hint">The pictures on the tile come only from the albums ticked here, as in the gallery, and not from the whole memory of the phone.</string>
     <string name="gallery_albums_none">No albums to show: let the tile read the photos first.</string>
     <string name="gallery_source">Pictures come from</string>

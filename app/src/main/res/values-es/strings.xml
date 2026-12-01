@@ -1817,9 +1817,6 @@
     <string name="today_parts_hint">Cada parte de la tarjeta también se puede desactivar manteniéndola pulsada en la tarjeta.</string>
     <string name="today_hidden">Oculta. Vuelve en los ajustes de la búsqueda.</string>
     <string name="gallery_heading">Mosaico Fotos</string>
-    <string name="gallery_auto">Elegida por el teléfono</string>
-    <string name="gallery_app">App de galería</string>
-    <string name="gallery_app_hint">El mosaico Fotos abre esta app.</string>
     <string name="gallery_albums_hint">Las imágenes del mosaico vienen solo de los álbumes marcados aquí, como en la galería, y no de toda la memoria del teléfono.</string>
     <string name="gallery_albums_none">No hay álbumes que mostrar: deja primero que el mosaico lea las fotos.</string>
     <string name="gallery_source">Las imágenes vienen de</string>

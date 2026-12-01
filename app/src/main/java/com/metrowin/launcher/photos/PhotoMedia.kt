@@ -64,8 +64,8 @@ object PhotoMedia {
         }
     }
 
-    /** Copies [input] to [output]; returns the bytes copied. */
-    fun copy(input: InputStream, output: OutputStream): Long {
+    /** Copies [input] to [output]; returns the bytes copied. [onBytes] hears each piece as it goes, for a bar of progress. */
+    fun copy(input: InputStream, output: OutputStream, onBytes: (Long) -> Unit = {}): Long {
         val buffer = ByteArray(64 * 1024)
         var total = 0L
         while (true) {
@@ -73,6 +73,7 @@ object PhotoMedia {
             if (n < 0) return total
             output.write(buffer, 0, n)
             total += n
+            onBytes(n.toLong())
         }
     }
 
@@ -80,4 +81,10 @@ object PhotoMedia {
     fun exists(context: Context, uri: Uri): Boolean = runCatching {
         context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)?.use { it.moveToFirst() } == true
     }.getOrDefault(false)
+}
+
+/** An input that tells how much was read from it, for a bar of progress. */
+class CountingInput(input: InputStream, private val onBytes: (Long) -> Unit) : java.io.FilterInputStream(input) {
+    override fun read(): Int = super.read().also { if (it >= 0) onBytes(1) }
+    override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) onBytes(it.toLong()) }
 }

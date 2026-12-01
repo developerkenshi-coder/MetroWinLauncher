@@ -1810,9 +1810,6 @@
     <string name="today_parts_hint">Ogni parte della scheda si spegne anche tenendola premuta sulla scheda.</string>
     <string name="today_hidden">Nascosto. Torna nelle impostazioni della ricerca.</string>
     <string name="gallery_heading">Riquadro foto</string>
-    <string name="gallery_auto">Scelta del telefono</string>
-    <string name="gallery_app">App galleria</string>
-    <string name="gallery_app_hint">Il riquadro Foto apre questa app.</string>
     <string name="gallery_albums_hint">Le immagini del riquadro vengono solo dagli album spuntati qui, come nella galleria, e non da tutta la memoria del telefono.</string>
     <string name="gallery_albums_none">Nessun album da mostrare: prima fai leggere le foto al riquadro.</string>
     <string name="gallery_source">Le immagini vengono da</string>

@@ -48,7 +48,7 @@ object SectionReset {
         ),
         "LiveTiles" to setOf(
             "liveHideText", "liveMessages", "liveNowPlaying", "liveOffApps", "livePictures", "liveProgress", "thirdPartyTiles",
-            "galleryAlbums", "galleryApp", "gallerySource", "galleryPhotos", "weatherBlocks", "weatherFahrenheit",
+            "galleryAlbums", "gallerySource", "galleryPhotos", "weatherBlocks", "weatherFahrenheit",
         ),
         "Apps" to setOf("appLabels", "compactList", "showCategories", "showFrequentApps", "showNewApps", "showRecentApps", "hiddenAppsLock"),
         "Screen" to setOf("highRefreshRate", "launchAnimation", "orientation", "pagePadding"),

@@ -1817,9 +1817,6 @@
     <string name="today_parts_hint">Cada parte do cartão também pode ser desativada mantendo-a pressionada no cartão.</string>
     <string name="today_hidden">Oculto. Volta nas configurações da pesquisa.</string>
     <string name="gallery_heading">Bloco Fotos</string>
-    <string name="gallery_auto">Escolhido pelo telefone</string>
-    <string name="gallery_app">App de galeria</string>
-    <string name="gallery_app_hint">O bloco Fotos abre este app.</string>
     <string name="gallery_albums_hint">As imagens no bloco vêm só dos álbuns marcados aqui, como na galeria, e não de toda a memória do telefone.</string>
     <string name="gallery_albums_none">Nenhum álbum para mostrar: deixe antes o bloco ler as fotos.</string>
     <string name="gallery_source">As imagens vêm de</string>

@@ -51,12 +51,10 @@
     <string name="hf_vault_note">Les fichiers ici sont chiffrés sur le téléphone et quittent la galerie. Le coffre se ferme quand vous quittez l\'application ou que l\'écran s\'éteint, et bloque les captures d\'écran tant qu\'il est ouvert. Changer le verrouillage d\'écran ne les perd pas ; sans verrouillage, le coffre reste fermé jusqu\'à ce que vous en remettiez un.</string>
     <string name="hf_vault_empty">Le coffre est vide. Sélectionnez des photos dans le hub et choisissez « coffre » pour les déplacer ici.</string>
     <string name="hf_vault_lock_now">verrouiller</string>
-    <string name="hf_vault_video_note">Une vidéo du coffre est chiffrée et ne peut pas être lue depuis celui-ci. La remettre dans la galerie pour la lire ?</string>
     <string name="hf_cat_all">tout</string>
     <string name="hf_cat_photos">photos</string>
     <string name="hf_cat_videos">vidéos</string>
     <string name="hf_cat_gifs">GIF</string>
-    <string name="hf_copying">Copie de %1$d sur %2$d…</string>
     <string name="hf_add_short">album</string>
     <string name="hf_remove_short">retirer</string>
     <string name="hf_vault_short">coffre</string>
@@ -74,6 +72,14 @@
     <string name="hf_open_with">Proposer le hub photo pour ouvrir photos et vidéos</string>
     <string name="hf_open_with_hint">Désactivé par défaut. Activé, Android liste le hub parmi les applications qui ouvrent une image ou une vidéo venant d\'une autre application ; choisissez-le là, une fois ou toujours. Désactivez pour le retirer.</string>
     <string name="hf_open_failed">Cette image ne peut pas être ouverte.</string>
+    <string name="hf_work_trash">Déplacement vers la corbeille</string>
+    <string name="hf_work_vault">Chiffrement dans le coffre</string>
+    <string name="hf_work_restore">Remise en place</string>
+    <string name="hf_work_copy">Copie</string>
+    <string name="hf_work_forever">Suppression définitive</string>
+    <string name="hf_work_items">%1$d sur %2$d</string>
+    <string name="hf_work_size">%1$s sur %2$s</string>
+    <string name="hf_vault_video_title">Vidéo du coffre</string>
     <string name="hf_vault_auth_subtitle">Confirmez que c\'est vous</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d vidéo</item>

@@ -81,7 +81,7 @@ class PhotoVault(private val context: Context) {
         object Unavailable : State
     }
 
-    private fun fileOf(entry: VaultEntry) = File(dir, "${entry.id}.enc")
+    fun fileOf(entry: VaultEntry) = File(dir, "${entry.id}.enc")
 
     private fun indexFile(key: SecretKey) = AtomicEncryptedFile(File(dir, "index.dat"), VaultCrypt.Text(key))
 
@@ -108,8 +108,7 @@ class PhotoVault(private val context: Context) {
      * Seals the picture at [uri] into the vault and checks that the sealed file opens whole before it is noted in the index. The caller deletes the original only after this
      * returns an entry. Null when it could not be done; nothing is left then.
      */
-    @Synchronized
-    fun add(state: State.Ready, photo: Photo, now: Long = System.currentTimeMillis()): VaultEntry? {
+    fun add(state: State.Ready, photo: Photo, now: Long = System.currentTimeMillis(), onBytes: (Long) -> Unit = {}): VaultEntry? {
         val entry = VaultEntry(
             UUID.randomUUID().toString().replace("-", ""), photo.name.ifEmpty { "${photo.id}.${if (photo.video) "mp4" else "jpg"}" }, photo.mime, photo.path, photo.takenAt, now,
             photo.bytes, photo.video, photo.width, photo.height, photo.durationMs,
@@ -117,11 +116,11 @@ class PhotoVault(private val context: Context) {
         val file = fileOf(entry)
         val part = File(dir, "${entry.id}.enc.tmp")
         val ok = runCatching {
-            val plain = context.contentResolver.openInputStream(PhotoReader.uriOf(photo))?.use { input -> part.outputStream().buffered().use { VaultCrypt.encrypt(state.key, input, it) } } ?: -1L
-            plain > 0 && (photo.bytes <= 0 || plain == photo.bytes) && part.inputStream().buffered().use { VaultCrypt.verify(state.key, it) } && part.renameTo(file)
+            val plain = context.contentResolver.openInputStream(PhotoReader.uriOf(photo))?.use { input -> part.outputStream().buffered().use { VaultCrypt.encrypt(state.key, CountingInput(input, onBytes), it) } } ?: -1L
+            plain > 0 && (photo.bytes <= 0 || plain == photo.bytes) && part.inputStream().buffered().use { VaultCrypt.verify(state.key, CountingInput(it, onBytes)) } && part.renameTo(file)
         }.getOrDefault(false)
         if (!ok) { part.delete(); file.delete(); return null }
-        if (!indexFile(state.key).write(VaultCodec.encode(entries(state) + entry))) { file.delete(); return null }
+        synchronized(this) { if (!indexFile(state.key).write(VaultCodec.encode(entries(state) + entry))) { file.delete(); return null } }
         return entry
     }
 
@@ -144,10 +143,9 @@ class PhotoVault(private val context: Context) {
     }
 
     /** Puts [entry] back in the gallery where it was and removes it from the vault, in that order. */
-    @Synchronized
-    fun restore(state: State.Ready, entry: VaultEntry): Uri? {
-        val uri = PhotoMedia.insert(context, entry.name, entry.mime, entry.path, entry.takenAt, entry.video) { out -> stream(state, entry).use { PhotoMedia.copy(it, out) } } ?: return null
-        if (indexFile(state.key).write(VaultCodec.encode(entries(state).filter { it.id != entry.id }))) fileOf(entry).delete()
+    fun restore(state: State.Ready, entry: VaultEntry, onBytes: (Long) -> Unit = {}): Uri? {
+        val uri = PhotoMedia.insert(context, entry.name, entry.mime, entry.path, entry.takenAt, entry.video) { out -> stream(state, entry).use { PhotoMedia.copy(it, out, onBytes) } } ?: return null
+        synchronized(this) { if (indexFile(state.key).write(VaultCodec.encode(entries(state).filter { it.id != entry.id }))) fileOf(entry).delete() }
         return uri
     }
 

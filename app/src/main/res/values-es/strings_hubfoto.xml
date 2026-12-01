@@ -51,12 +51,10 @@
     <string name="hf_vault_note">Los archivos de aquí están cifrados en el teléfono y salen de la galería. La caja fuerte se cierra al salir de la app o apagarse la pantalla y bloquea las capturas mientras está abierta. Cambiar el bloqueo de pantalla no los pierde; si lo quitas, la caja fuerte sigue cerrada hasta que pongas uno.</string>
     <string name="hf_vault_empty">La caja fuerte está vacía. Selecciona fotos en el hub y elige «caja fuerte» para moverlas aquí.</string>
     <string name="hf_vault_lock_now">cerrar ya</string>
-    <string name="hf_vault_video_note">Un vídeo de la caja fuerte está cifrado y no se puede reproducir desde ella. ¿Devolverlo a la galería para verlo?</string>
     <string name="hf_cat_all">todo</string>
     <string name="hf_cat_photos">fotos</string>
     <string name="hf_cat_videos">vídeos</string>
     <string name="hf_cat_gifs">GIF</string>
-    <string name="hf_copying">Copiando %1$d de %2$d…</string>
     <string name="hf_add_short">álbum</string>
     <string name="hf_remove_short">quitar</string>
     <string name="hf_vault_short">caja</string>
@@ -74,6 +72,14 @@
     <string name="hf_open_with">Ofrecer el centro de fotos para abrir fotos y vídeos</string>
     <string name="hf_open_with_hint">Desactivado por defecto. Si está activo, Android lista el centro entre las apps que abren una imagen o un vídeo de otra app; elígelo ahí, una vez o siempre. Desactívalo para quitarlo.</string>
     <string name="hf_open_failed">No se puede abrir esta imagen.</string>
+    <string name="hf_work_trash">Moviendo a la papelera</string>
+    <string name="hf_work_vault">Cifrando en la caja fuerte</string>
+    <string name="hf_work_restore">Devolviendo</string>
+    <string name="hf_work_copy">Copiando</string>
+    <string name="hf_work_forever">Borrando para siempre</string>
+    <string name="hf_work_items">%1$d de %2$d</string>
+    <string name="hf_work_size">%1$s de %2$s</string>
+    <string name="hf_vault_video_title">Vídeo de la caja fuerte</string>
     <string name="hf_vault_auth_subtitle">Confirma que eres tú</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d vídeo</item>

@@ -78,7 +78,7 @@ object MetroCatalog {
         ),
         // The Photos app is the hub of the launcher itself (a mini app): the pictures and videos by album, date and favourites. It takes the place of the gallery the phone has;
         // that gallery stays in the app list as an app, and its tile turns the pictures too (see GalleryApps.matches).
-        StockApp("photos", R.string.stock_photos, Glyph.Photos, live = LiveKind.Photos),
+        StockApp("photos", R.string.stock_photohub, Glyph.Photos, live = LiveKind.Photos),
         // The hub of the launcher itself (a mini app): the songs by artist, album and title, and playlists; "music" above stays the player the phone has.
         StockApp("musichub", R.string.stock_musichub, Glyph.MusicHub),
         // The song that plays in any app, across the page (a mini app); "music" above stays the player the phone has.

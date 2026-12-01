@@ -681,8 +681,6 @@ data class LauncherSettings(
     val todayNear: Boolean = true,
     val todayDate: Boolean = true,
     val todayAlarm: Boolean = true,
-    /** The gallery app the Photos tile opens ("" leaves the choice to the phone). */
-    val galleryApp: String = "",
     /** The albums (ids of the folders of the phone) the Photos tile takes its pictures from; none chosen: every album. */
     val galleryAlbums: Set<String> = emptySet(),
     /** Where the Photos tile takes its pictures from (see [GallerySource]); [galleryAlbums] counts only for Albums. */

@@ -24,6 +24,13 @@ class PhotosAppTest {
     }
 
     @Test
+    fun choicesMadeForTheOldHubTileFollowToThePhotosApp() {
+        val json = org.json.JSONObject(com.metrowin.launcher.data.SettingsCodec.encode(com.metrowin.launcher.data.LauncherSettings())).put("miniAccents", org.json.JSONObject().put("photohub", 3).put("notes", 5)).toString()
+        val back = com.metrowin.launcher.data.SettingsCodec.decode(json)!!
+        assertEquals(mapOf("photos" to 3, "notes" to 5), back.miniAccents)
+    }
+
+    @Test
     fun galleryAppsOfTheMakersAreRecognised() {
         listOf(
             "com.google.android.apps.photos", "com.sec.android.gallery3d", "com.vivo.gallery", "com.android.bbkgallery", "com.miui.gallery", "com.oneplus.gallery",

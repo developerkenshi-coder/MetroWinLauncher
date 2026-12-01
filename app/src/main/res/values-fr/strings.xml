@@ -1817,9 +1817,6 @@
     <string name="today_parts_hint">Chaque élément de la carte peut aussi être désactivé en appuyant longuement dessus sur la carte.</string>
     <string name="today_hidden">Masquée. Elle revient dans les paramètres de la recherche.</string>
     <string name="gallery_heading">Tuile Photos</string>
-    <string name="gallery_auto">Choisie par le téléphone</string>
-    <string name="gallery_app">Application Galerie</string>
-    <string name="gallery_app_hint">La tuile Photos ouvre cette application.</string>
     <string name="gallery_albums_hint">Les images de la tuile viennent uniquement des albums cochés ici, comme dans la galerie, et non de toute la mémoire du téléphone.</string>
     <string name="gallery_albums_none">Aucun album à afficher : laissez d\'abord la tuile lire les photos.</string>
     <string name="gallery_source">Les images viennent de</string>

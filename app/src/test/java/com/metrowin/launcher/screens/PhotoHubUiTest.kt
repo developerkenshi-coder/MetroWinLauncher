@@ -132,3 +132,16 @@ class PhotoHubUiTest : ScreenshotBase() {
         capture("photos_vault_locked")
     }
 }
+
+/** The bar of progress of a long job. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w360dp-h760dp-xxhdpi")
+class PhotoWorkUiTest : ScreenshotBase() {
+    @Test
+    fun theBarSaysWhatIsDoneAndHowFarItIs() {
+        show { com.metrowin.launcher.photos.WorkBar(com.metrowin.launcher.photos.Work(com.metrowin.launcher.photos.WorkKind.Vault, 1, 3, 500_000_000, 1_000_000_000)) }
+        advance(600)
+        compose.onNodeWithTag("photos:work").assertIsDisplayed()
+        capture("photos_work")
+    }
+}

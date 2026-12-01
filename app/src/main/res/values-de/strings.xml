@@ -1800,9 +1800,6 @@
     <string name="today_parts_hint">Jeder Teil der Karte lässt sich auch ausschalten, indem man ihn auf der Karte gedrückt hält.</string>
     <string name="today_hidden">Ausgeblendet. Sie kommt in den Sucheinstellungen zurück.</string>
     <string name="gallery_heading">Fotos-Kachel</string>
-    <string name="gallery_auto">Vom Handy gewählt</string>
-    <string name="gallery_app">Galerie-App</string>
-    <string name="gallery_app_hint">Die Fotos-Kachel öffnet diese App.</string>
     <string name="gallery_albums_hint">Die Bilder auf der Kachel stammen nur aus den hier angehakten Alben, wie in der Galerie, und nicht aus dem gesamten Speicher des Handys.</string>
     <string name="gallery_albums_none">Keine Alben zum Anzeigen: Lass die Kachel zuerst die Fotos lesen.</string>
     <string name="gallery_source">Die Bilder stammen aus</string>

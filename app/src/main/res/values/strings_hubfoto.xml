@@ -51,12 +51,10 @@
     <string name="hf_vault_note">Files here are encrypted on the phone and leave the gallery. The vault shuts when you leave the app or the screen turns off, and it blocks screenshots while open. Changing your lock screen does not lose them; removing the lock screen keeps the vault shut until you set one again.</string>
     <string name="hf_vault_empty">The vault is empty. Select pictures in the hub and choose “vault” to move them here.</string>
     <string name="hf_vault_lock_now">lock now</string>
-    <string name="hf_vault_video_note">A video in the vault is sealed and cannot be played from it. Put it back in the gallery to play it?</string>
     <string name="hf_cat_all">all</string>
     <string name="hf_cat_photos">photos</string>
     <string name="hf_cat_videos">videos</string>
     <string name="hf_cat_gifs">GIFs</string>
-    <string name="hf_copying">Copying %1$d of %2$d…</string>
     <string name="hf_add_short">album</string>
     <string name="hf_remove_short">remove</string>
     <string name="hf_vault_short">vault</string>
@@ -74,6 +72,14 @@
     <string name="hf_open_with">Offer the Photo hub to open pictures and videos</string>
     <string name="hf_open_with_hint">Off by default. When on, Android lists the hub among the apps that open a picture or a video from another app; choose it there, once or always. Turn it off to take it away.</string>
     <string name="hf_open_failed">This picture cannot be opened.</string>
+    <string name="hf_work_trash">Moving to the trash</string>
+    <string name="hf_work_vault">Sealing in the vault</string>
+    <string name="hf_work_restore">Putting back</string>
+    <string name="hf_work_copy">Copying</string>
+    <string name="hf_work_forever">Deleting for good</string>
+    <string name="hf_work_items">%1$d of %2$d</string>
+    <string name="hf_work_size">%1$s of %2$s</string>
+    <string name="hf_vault_video_title">Vault video</string>
     <string name="hf_vault_auth_subtitle">Confirm it is you</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d video</item>
