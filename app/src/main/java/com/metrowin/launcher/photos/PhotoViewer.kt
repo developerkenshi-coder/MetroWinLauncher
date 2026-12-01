@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -263,6 +264,7 @@ private fun Filmstrip(photos: List<Photo>, pager: PagerState, prefs: PhotoPrefs)
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun InfoPanel(photo: Photo, prefs: PhotoPrefs, onSlideshow: () -> Unit, onWallpaper: ((Photo) -> Unit)?, onStartBackground: ((Photo) -> Unit)?, onEdit: ((Photo) -> Unit)?, modifier: Modifier) {
     val context = LocalContext.current
@@ -277,7 +279,8 @@ private fun InfoPanel(photo: Photo, prefs: PhotoPrefs, onSlideshow: () -> Unit, 
         }
         data?.camera?.takeIf { it.isNotEmpty() }?.let { MetroText(it, size = 16.sp, color = colors.subtle, maxLines = 1) }
         data?.exposure?.takeIf { it.isNotEmpty() }?.let { MetroText(it, size = 16.sp, color = colors.subtle, maxLines = 1) }
-        if (prefs[PhotoOption.Extras]) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The commands wrap to a second line when they do not fit side by side (in a language with longer words, or on a narrow screen).
+        if (prefs[PhotoOption.Extras]) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroText(stringResource(R.string.ph_slideshow), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = onSlideshow).padding(8.dp).testTag("photoviewer:slideshow"))
             if (onEdit != null) MetroText(stringResource(R.string.hf_edit), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { onEdit(photo) }).padding(8.dp).testTag("photoviewer:edit"))
             if (onStartBackground != null) MetroText(stringResource(R.string.hf_start_bg), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { onStartBackground(photo) }).padding(8.dp).testTag("photoviewer:startbg"))
