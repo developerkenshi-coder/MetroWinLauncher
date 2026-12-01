@@ -280,8 +280,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val settings: StateFlow<LauncherSettings> = _settings.asStateFlow()
 
     /** The icon packs installed on the phone. */
-    private val _galleryApps = MutableStateFlow<List<IconPackInfo>>(emptyList())
-    val galleryApps: StateFlow<List<IconPackInfo>> = _galleryApps.asStateFlow()
     private val _iconPacks = MutableStateFlow<List<IconPackInfo>>(emptyList())
     val installedIconPacks: StateFlow<List<IconPackInfo>> = _iconPacks.asStateFlow()
 
@@ -808,7 +806,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         TileFeed.load(application)
         applyIconPack(_settings.value.iconPack, _settings.value.iconPicks)
         icons.useGlass(_settings.value.glassIcons)
-        apps.galleryApp = _settings.value.galleryApp
         NotificationHub.clearOnOpen = _settings.value.clearOnOpen
         NotificationHub.actionCenterOn = _settings.value.actionCenterEnabled
         UpdateCheckJob.schedule(application, _settings.value.updateAuto)
@@ -1386,7 +1383,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val found = withContext(Dispatchers.IO) { runCatching { iconPacks.installed() }.getOrDefault(emptyList()) }
             _iconPacks.value = found
-            _galleryApps.value = withContext(Dispatchers.IO) { runCatching { GalleryApps.installed(getApplication()) }.getOrDefault(emptyList()) }
             packCache.clear()
             // A pack that was uninstalled: back to the icons of the apps, and the apps that had a choice in it to the default pack.
             val chosen = _settings.value.iconPack
@@ -1597,10 +1593,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (updated.iconPack != previous.iconPack || updated.iconPicks != previous.iconPicks) applyIconPack(updated.iconPack, updated.iconPicks)
             icons.useGlass(updated.glassIcons)
             if (updated.updateAuto != previous.updateAuto) UpdateCheckJob.schedule(getApplication(), updated.updateAuto)
-            if (updated.galleryApp != previous.galleryApp) {
-                apps.galleryApp = updated.galleryApp
-                reloadApps()
-            }
             if (updated.galleryAlbums != previous.galleryAlbums || updated.gallerySource != previous.gallerySource || updated.galleryPhotos != previous.galleryPhotos) refreshLive(force = true)
             if (updated.startPages != previous.startPages && tilesReady) {
                 updatePages { StartPages.resize(it, updated.startPages) }

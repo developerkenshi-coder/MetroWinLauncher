@@ -76,14 +76,9 @@ object MetroCatalog {
             listOf(Target.Action(MediaStore.ACTION_IMAGE_CAPTURE)) +
                 pkg("com.google.android.GoogleCamera", "com.sec.android.app.camera", "com.android.camera2"),
         ),
-        StockApp(
-            "photos", R.string.stock_photos, Glyph.Photos,
-            listOf(category(Intent.CATEGORY_APP_GALLERY)) +
-                pkg("com.google.android.apps.photos", "com.sec.android.gallery3d", "com.miui.gallery"),
-            live = LiveKind.Photos,
-        ),
-        // The hub of the launcher itself (a mini app): the pictures by album, date and favourites. "photos" above stays the gallery the phone has.
-        StockApp("photohub", R.string.stock_photohub, Glyph.PhotoHub, live = LiveKind.Photos),
+        // The Photos app is the hub of the launcher itself (a mini app): the pictures and videos by album, date and favourites. It takes the place of the gallery the phone has;
+        // that gallery stays in the app list as an app, and its tile turns the pictures too (see GalleryApps.matches).
+        StockApp("photos", R.string.stock_photos, Glyph.Photos, live = LiveKind.Photos),
         // The hub of the launcher itself (a mini app): the songs by artist, album and title, and playlists; "music" above stays the player the phone has.
         StockApp("musichub", R.string.stock_musichub, Glyph.MusicHub),
         // The song that plays in any app, across the page (a mini app); "music" above stays the player the phone has.

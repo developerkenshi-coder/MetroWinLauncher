@@ -39,7 +39,7 @@ object MiniApps {
         "files" to FilesActivity::class.java,
         "fdroid" to FdroidActivity::class.java,
         "maps" to MapsActivity::class.java,
-        "photohub" to PhotosActivity::class.java,
+        "photos" to PhotosActivity::class.java,
         "musichub" to MusicActivity::class.java,
         "nowplaying" to NowPlayingActivity::class.java,
         "shizukuterminal" to ShizukuTerminalActivity::class.java,

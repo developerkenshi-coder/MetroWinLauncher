@@ -239,8 +239,6 @@ class SettingsEnv(
     val update: com.metrowin.launcher.data.UpdateState = com.metrowin.launcher.data.UpdateState.Idle,
     val onCheckUpdate: () -> Unit = {},
     val onInstallUpdate: () -> Unit = {},
-    /** The gallery apps of the phone (package and name), for the app the Photos tile opens, and the albums its pictures come from. */
-    val galleryApps: List<IconPackInfo> = emptyList(),
     val loadAlbums: suspend () -> List<com.metrowin.launcher.data.AlbumInfo> = { emptyList() },
     val onExportTheme: (Uri) -> Unit = {},
     val onImportTheme: (Uri) -> Unit = {},

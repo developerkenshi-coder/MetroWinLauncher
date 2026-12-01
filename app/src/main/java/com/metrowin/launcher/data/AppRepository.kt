@@ -44,10 +44,6 @@ class AppRepository(private val context: Context) {
     private val owner = Process.myUserHandle()
     private val profiles = ProfilesController(context)
 
-    /** The gallery the Photos tile opens (see [LauncherSettings.galleryApp]); empty leaves the choice to the phone. */
-    @Volatile
-    var galleryApp: String = ""
-
     /** Blocking, call it off the main thread. Returns the list in alphabetical order. */
     fun load(): List<AppItem> {
         val own = context.packageName
@@ -150,7 +146,12 @@ class AppRepository(private val context: Context) {
             category = AppCategory.fromAndroid(info.applicationInfo.category),
             installedAt = info.firstInstallTime,
             // Whichever weather app is pinned, its tile shows the forecast of the launcher.
-            live = if (isOwner && WeatherApps.matches(component.packageName)) LiveKind.Weather else null,
+            live = when {
+                isOwner && WeatherApps.matches(component.packageName) -> LiveKind.Weather
+                // Any gallery app (Samsung Gallery, Google Photos, the album of vivo...) shows the same turning pictures as the Photos tile.
+                isOwner && GalleryApps.matches(component.packageName) -> LiveKind.Photos
+                else -> null
+            },
         )
     }
 
@@ -297,9 +298,6 @@ class AppRepository(private val context: Context) {
         byPackage: Map<String, List<LauncherActivityInfo>>,
         claimed: Set<ComponentName>,
     ): LauncherActivityInfo? {
-        if (stock.id == PHOTOS_STOCK && galleryApp.isNotEmpty()) {
-            byPackage[galleryApp]?.firstOrNull { it.componentName !in claimed }?.let { return it }
-        }
         // Once the launcher is the phone app of the phone, the Phone tile opens its own dialer.
         if (stock.id == "phone" && DialerRole.isDefault(context)) {
             byPackage[context.packageName]?.firstOrNull { it.name == DialerActivity::class.java.name }?.let { return it }
@@ -396,7 +394,6 @@ class AppRepository(private val context: Context) {
         const val ROUTE_USAGE = "usage"
         const val ROUTE_MONITOR = "monitor"
         const val WEATHER_ID = "launcher:weather"
-        private const val PHOTOS_STOCK = "photos"
         const val ROUTE_WEATHER = "weather"
     }
 }

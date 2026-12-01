@@ -376,7 +376,6 @@ fun LauncherApp(vm: LauncherViewModel) {
     val profiles by vm.profiles.collectAsStateWithLifecycle()
     val publishedTiles by vm.publishedTiles.collectAsStateWithLifecycle()
     val installedIconPacks by vm.installedIconPacks.collectAsStateWithLifecycle()
-    val galleryApps by vm.galleryApps.collectAsStateWithLifecycle()
     val updateState by vm.update.collectAsStateWithLifecycle()
     val backupFolderName by vm.backupFolderName.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
@@ -2178,7 +2177,6 @@ fun LauncherApp(vm: LauncherViewModel) {
                             update = updateState,
                             onCheckUpdate = vm::checkForUpdate,
                             onInstallUpdate = vm::installUpdate,
-                            galleryApps = galleryApps,
                             loadAlbums = vm::albums,
                             onExportTheme = vm::exportTheme,
                             onImportTheme = vm::importTheme,

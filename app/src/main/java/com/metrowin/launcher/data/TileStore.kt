@@ -41,15 +41,19 @@ object TileCodec {
         val array = JSONArray(json)
         val entries = List(array.length()) { i ->
             val obj = array.getJSONObject(i)
+            // The photo hub was a tile of its own before it became the Photos app.
+            if (obj.optString("id") == "stock:photohub") obj.put("id", "stock:photos")
             val size = TileSize.fromCode(obj.optString("size"))
             if (obj.optString("type") == "folder") {
                 val children = obj.getJSONArray("children")
-                Folder(obj.getString("id"), obj.optString("name"), size, List(children.length()) { children.getString(it) }, colorOf(obj), obj.optString("group"), obj.optInt("col", -1), obj.optInt("row", -1))
+                Folder(obj.getString("id"), obj.optString("name"), size, List(children.length()) { children.getString(it).let { id -> if (id == "stock:photohub") "stock:photos" else id } }, colorOf(obj), obj.optString("group"), obj.optInt("col", -1), obj.optInt("row", -1))
             } else {
                 Tile(obj.getString("id"), size, TileStyle.fromCode(obj.optString("style")), colorOf(obj), obj.optString("group"), obj.optInt("col", -1), obj.optInt("row", -1))
             }
         }
-        tidy(entries)
+        // Both tiles of the hub and of the Photos app, if the user had both on Start, are one now.
+        var photos = false
+        tidy(entries.filter { !(it is Tile && it.id == "stock:photos") || !photos.also { _ -> photos = true } })
     }.getOrNull()
 
     /**
