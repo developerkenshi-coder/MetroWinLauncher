@@ -133,6 +133,18 @@ class PhotosActivity : MiniActivity() {
         }
         // The lock screen, on a phone before Android 10 (later ones have the dialog of the platform).
         val keyguard = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { VaultAuth.legacyResult(it.resultCode == Activity.RESULT_OK) }
+        // The passphrase waits here while the person picks the file of the backup (the system screen that picks it comes back with the address only).
+        var passphrase by remember { mutableStateOf("") }
+        val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+            val pass = passphrase
+            passphrase = ""
+            if (uri != null) hub.backup(uri, pass)
+        }
+        val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val pass = passphrase
+            passphrase = ""
+            if (uri != null) hub.restoreBackup(uri, pass)
+        }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
             val into = pickInto
             pickInto = null
@@ -205,6 +217,8 @@ class PhotosActivity : MiniActivity() {
             loadMore = if (more) ({ extra += base }) else null,
             partial = access.partial,
             selectMore = { ask.launch(permissions()) },
+            backup = { pass -> passphrase = pass; saveBackup.launch("metrowin-photos-${java.time.LocalDate.now()}.zip") },
+            restoreBackup = { pass -> passphrase = pass; openBackup.launch(arrayOf("application/zip", "application/octet-stream")) },
             pickInto = { id ->
                 pickInto = id
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))

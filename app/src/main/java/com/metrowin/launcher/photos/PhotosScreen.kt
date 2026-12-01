@@ -58,6 +58,9 @@ class PhotoActions(
     val selectMore: () -> Unit = {},
     /** Opens the system picker of photos; what is chosen is copied into the album with this id. */
     val pickInto: (String) -> Unit = {},
+    /** Saves the trash and the vault in a file the person picks, sealed with the passphrase; and puts such a file back. */
+    val backup: (String) -> Unit = {},
+    val restoreBackup: (String) -> Unit = {},
 )
 
 @Composable
@@ -75,6 +78,9 @@ private sealed interface Naming {
     class New(val kind: AlbumKind) : Naming
     class Rename(val album: HubAlbum) : Naming
 }
+
+/** The passphrase being asked, and for what. */
+private enum class Pass { Backup, Restore }
 
 /** What the album chosen in the box of albums is for. */
 private sealed interface Target {
@@ -120,6 +126,7 @@ fun PhotosScreen(
     var target by remember { mutableStateOf<Target?>(null) }
     var commands by remember { mutableStateOf<HubAlbum?>(null) }
     var forgetting by remember { mutableStateOf<HubAlbum?>(null) }
+    var asking by remember { mutableStateOf<Pass?>(null) }
     val selection = remember { Selection() }
     var comparing by remember { mutableStateOf<Pair<Photo, Photo>?>(null) }
     val context = LocalContext.current
@@ -266,6 +273,8 @@ fun PhotosScreen(
                 add(MenuItem(stringResource(R.string.hf_menu_folders), "photos:menu:folders") { sub = SubPage.Folders.name })
                 add(MenuItem(stringResource(R.string.hf_menu_trash, hub.trash.size), "photos:menu:trash") { sub = SubPage.Trash.name })
                 add(MenuItem(stringResource(R.string.hf_menu_vault), "photos:menu:vault") { sub = SubPage.Vault.name })
+                add(MenuItem(stringResource(R.string.hf_menu_backup), "photos:menu:backup") { asking = Pass.Backup })
+                add(MenuItem(stringResource(R.string.hf_menu_restore), "photos:menu:restore") { asking = Pass.Restore })
                 add(MenuItem(stringResource(R.string.ph_options), "photos:menu:options") { options = true })
             },
             onDismiss = { menu = false },
@@ -306,6 +315,14 @@ fun PhotosScreen(
         }
         forgetting?.let { a ->
             ConfirmBox(stringResource(R.string.hf_album_delete_ask, a.name), stringResource(R.string.hf_album_delete), { hub.remove(a.id); if (album == "hub:${a.id}") album = null; forgetting = null }, { forgetting = null })
+        }
+        asking?.let { what ->
+            PassBox(
+                stringResource(if (what == Pass.Backup) R.string.hf_pass_title_backup else R.string.hf_pass_title_restore),
+                stringResource(if (what == Pass.Backup) R.string.hf_pass_note_backup else R.string.hf_pass_note_restore),
+                onOk = { pass -> asking = null; if (what == Pass.Backup) actions.backup(pass) else actions.restoreBackup(pass) },
+                onCancel = { asking = null },
+            )
         }
         if (options) OptionsPanel(prefs) { options = false }
         comparing?.let { (a, b) -> PhotoCompare(a, b) { comparing = null } }

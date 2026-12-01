@@ -13,6 +13,7 @@ object BackupExtrasStore {
         layouts = LayoutStore(context).load(),
         car = ParkedCarStore(context).load(),
         prefs = BackupPrefs.read(context),
+        photoHub = com.metrowin.launcher.photos.PhotoHubFile.read(context),
         wallet = if (withWallet) WalletVault(context).load() else null,
     )
 
@@ -27,6 +28,8 @@ object BackupExtrasStore {
         LayoutStore(context).save(extras.layouts)
         ParkedCarStore(context).save(extras.car)
         BackupPrefs.apply(context, extras.prefs)
+        // A backup from before the albums were kept leaves the albums of the phone alone.
+        extras.photoHub?.let { com.metrowin.launcher.photos.PhotoHubFile.write(context, it) }
         // A phone that cannot write the vault keeps its own cards; a backup without the wallet leaves them alone.
         extras.wallet?.let { WalletVault(context).save(it) }
     }

@@ -90,6 +90,17 @@ class PhotoTrash(private val context: Context) {
         return uri
     }
 
+    /** A file of a backup into the trash, under its own number; nothing changes when that number is in the trash already. False when it could not be kept. */
+    fun adopt(entry: TrashEntry, data: java.io.InputStream): Boolean {
+        if (!PhotoBackup.validId(entry.id)) return false
+        if (synchronized(this) { list().any { it.id == entry.id } }) return true
+        val part = File(dir, "${entry.id}.bin.tmp")
+        val ok = runCatching { part.outputStream().use { PhotoMedia.copy(data, it) } > 0 && part.renameTo(bin(entry)) }.getOrDefault(false)
+        if (!ok) { part.delete(); bin(entry).delete(); return false }
+        synchronized(this) { if (!save(list() + entry.copy(pending = false))) { bin(entry).delete(); return false } }
+        return true
+    }
+
     /** Deletes [entries] for good. */
     @Synchronized
     fun delete(entries: List<TrashEntry>) {

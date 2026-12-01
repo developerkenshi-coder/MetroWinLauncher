@@ -124,6 +124,23 @@ class PhotoVault(private val context: Context) {
         return entry
     }
 
+    /** Whether the vault has anything to lose: a key or a sealed file is there. */
+    fun exists(): Boolean = keyFile.exists() || dir.list { _, n -> n.endsWith(".enc") }.orEmpty().isNotEmpty()
+
+    /** A file of a backup, in the clear, sealed with the key of this vault under its own number; nothing changes when that number is in the vault already. False when it could not be kept. */
+    fun adopt(state: State.Ready, entry: VaultEntry, plain: InputStream): Boolean {
+        if (!PhotoBackup.validId(entry.id)) return false
+        if (synchronized(this) { entries(state).any { it.id == entry.id } }) return true
+        val file = fileOf(entry)
+        val part = File(dir, "${entry.id}.enc.tmp")
+        val ok = runCatching {
+            part.outputStream().buffered().use { VaultCrypt.encrypt(state.key, plain, it) } > 0 || entry.bytes == 0L
+        }.getOrDefault(false) && runCatching { part.inputStream().buffered().use { VaultCrypt.verify(state.key, it) } && part.renameTo(file) }.getOrDefault(false)
+        if (!ok) { part.delete(); file.delete(); return false }
+        synchronized(this) { if (!indexFile(state.key).write(VaultCodec.encode(entries(state) + entry))) { file.delete(); return false } }
+        return true
+    }
+
     /** The list after [add]: read again, so the screen shows what is on disk. */
     @Synchronized
     fun entries(state: State.Ready): List<VaultEntry> = indexFile(state.key).read()?.let(VaultCodec::decode).orEmpty()

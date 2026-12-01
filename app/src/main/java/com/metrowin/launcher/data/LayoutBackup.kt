@@ -29,6 +29,8 @@ data class BackupExtras(
     val wallet: List<Card>? = null,
     /** The choices of the small apps in their own preference files, see [BackupPrefs]; empty for a file from before they were kept. */
     val prefs: Map<String, Any> = emptyMap(),
+    /** The albums and categories of the Photo hub and the folders it leaves out (see `HubCodec`); null for a file from before they were kept. Not the pictures: those are on the phone. */
+    val photoHub: String? = null,
 )
 
 /**
@@ -58,6 +60,7 @@ object LayoutBackupCodec {
         put("layouts", JSONArray(Layouts.encode(e.layouts)))
         e.car?.let { put("car", JSONObject(ParkedCarStore.encode(it))) }
         if (e.prefs.isNotEmpty()) put("prefs", BackupPrefs.encode(e.prefs))
+        e.photoHub?.let { runCatching { JSONObject(it) }.getOrNull()?.let { json -> put("photohub", json) } }
         if (secret) e.wallet?.let { put("wallet", JSONArray(Wallet.encode(it))) }
     }
 
@@ -68,6 +71,7 @@ object LayoutBackupCodec {
         car = o.optJSONObject("car")?.let { ParkedCarStore.decode(it.toString()) },
         wallet = o.optJSONArray("wallet")?.let { Wallet.decode(it.toString()) },
         prefs = o.optJSONObject("prefs")?.let(BackupPrefs::decode).orEmpty(),
+        photoHub = o.optJSONObject("photohub")?.toString(),
     )
 
     /**

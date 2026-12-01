@@ -31,6 +31,10 @@ object BackupPrefs {
     private val NAV_INTS = listOf("glyphScale", "stroke", "spacingLandscape", "veil", "blur", "nightFrom", "nightTo", "align")
     private val NAV_TEXTS = listOf("holdAction", "backHold", "searchHold", "doubleStart", "perApp")
 
+    /** The switches and sizes of the Photo hub (not the hint that was shown): its options are part of how the user set the launcher up. */
+    private val PHOTOS = com.metrowin.launcher.photos.PhotoOption.entries.map { Key(com.metrowin.launcher.photos.PhotoPrefs.FILE, it.key, Kind.Bool) } +
+        listOf("cell", "gap", "max_items").map { Key(com.metrowin.launcher.photos.PhotoPrefs.FILE, it, Kind.Int) } + listOf("granularity", "category").map { Key(com.metrowin.launcher.photos.PhotoPrefs.FILE, it, Kind.Text) }
+
     private val choices = listOf(
         Key(Prefs.SHIZUKU, "buttons", Kind.Set),
         Key(Prefs.SHIZUKU, "watch", Kind.Bool),
@@ -47,7 +51,7 @@ object BackupPrefs {
         listOf(Key("metrowin_notif_alert", "vib", Kind.Bool)) + listOf("vibStrength", "vibLength").map { Key("metrowin_notif_alert", it, Kind.Int) } + listOf("sound", "apps").map { Key("metrowin_notif_alert", it, Kind.Text) } +
         com.metrowin.launcher.fdroid.FdOption.entries.map { Key(com.metrowin.launcher.fdroid.FdStore.PREFS, "opt_" + it.key, Kind.Bool) } +
         // What the user keeps in F-Droid: lists, favourites, labels, notes, saved filters (F340, F380). Not the searches, the viewed apps or the log of downloads.
-        listOf("lists", "favorites", "to_try", "ignored", "ratings", "labels", "label_colors", "saved", "important", "beta").map { Key(com.metrowin.launcher.fdroid.FdStore.PREFS, it, Kind.Text) }
+        listOf("lists", "favorites", "to_try", "ignored", "ratings", "labels", "label_colors", "saved", "important", "beta").map { Key(com.metrowin.launcher.fdroid.FdStore.PREFS, it, Kind.Text) } + PHOTOS
 
     /** The choices that are set on this phone, by `file:name`. */
     fun read(context: Context): Map<String, Any> = buildMap {

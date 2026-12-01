@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import java.io.InputStream
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +32,7 @@ class CopyItem(val uri: Uri, val name: String, val mime: String, val video: Bool
  * apps. The state is read in composition and changes on the spot. What needs the system (the dialogs that delete, the lock screen) is given by the activity ([system], [authenticate]).
  */
 class PhotoHub(private val context: Context) {
-    private val file = AtomicEncryptedFile(File(context.filesDir, "photo_hub.json"), PlainText)
+    private val file = PhotoHubFile.of(context)
     val trashStore = PhotoTrash(context)
     val vaultStore = PhotoVault(context)
     val vault = VaultSession()
@@ -364,6 +365,67 @@ class PhotoHub(private val context: Context) {
         com.metrowin.launcher.player.PlayItems.open(context, items, videos.indexOfFirst { it.id == entry.id }.coerceAtLeast(0))
     }
 
+    // ---- backup of the trash and the vault ------------------------------------------------------------------------------------------
+
+    /**
+     * Writes the trash and the vault into the file at [uri] (see [PhotoBackup]), the vault key sealed with [passphrase]. A vault that has things in it is opened first, with the lock screen
+     * of the phone: its key is needed to seal the key of the backup.
+     */
+    fun backup(uri: Uri, passphrase: String) {
+        fun go(ready: PhotoVault.State.Ready?) {
+            scope.launch {
+                val trashList = withContext(Dispatchers.IO) { trashStore.list().filter { !it.pending } }
+                val vaultList = ready?.let { withContext(Dispatchers.IO) { vaultStore.entries(it) } }.orEmpty()
+                val source = PhotoBackup.Source(trashList, trashStore::file, vaultList, vaultStore::fileOf, ready?.key)
+                if (source.files == 0) { say(R.string.hf_backup_empty); if (!onVaultPage) lock(); return@launch }
+                val track = Tracker(WorkKind.Backup, source.files, source.bytes)
+                val done = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.openOutputStream(uri)?.use { PhotoBackup.write(source, passphrase, it, System.currentTimeMillis(), track::bytes) } }.getOrNull()
+                }
+                track.end()
+                if (done == null) say(R.string.hf_backup_failed)
+                else MetroToast.show(context, context.getString(R.string.hf_backup_done, done.first, done.second))
+                if (!onVaultPage) lock()
+            }
+        }
+        if (vaultStore.exists()) unlock { go(vault.state) } else go(null)
+    }
+
+    /** Puts the backup at [uri] back: the trash as it was, the vault sealed again with the key of this phone. */
+    fun restoreBackup(uri: Uri, passphrase: String) {
+        scope.launch {
+            val peek = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(uri)?.use(PhotoBackup::peek) }.getOrNull() }
+            if (peek == null) return@launch say(R.string.hf_backup_not)
+            val size = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else 0L } }.getOrNull() ?: 0L
+            }
+            fun go(ready: PhotoVault.State.Ready?) {
+                scope.launch {
+                    val track = Tracker(WorkKind.RestoreBackup, 0, size)
+                    val sink = object : PhotoBackup.Sink {
+                        override fun trash(entry: TrashEntry, data: InputStream) = trashStore.adopt(entry, data)
+                        override fun vaultKey() = ready?.key
+                        override fun vault(entry: VaultEntry, plain: InputStream) = ready != null && vaultStore.adopt(ready, entry, plain)
+                    }
+                    val result = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(uri)?.use { PhotoBackup.read(it, passphrase, sink, track::bytes) } }.getOrNull() }
+                    track.end()
+                    when (result) {
+                        is PhotoBackup.Result.Done -> {
+                            MetroToast.show(context, context.getString(R.string.hf_restore_done, result.trash, result.vault) + if (result.failed > 0) " " + context.getString(R.string.hf_restore_failed) else "")
+                            refreshTrash()
+                            ready?.let { vaultEntries = withContext(Dispatchers.IO) { vaultStore.entries(it) } }
+                            onChanged()
+                        }
+                        PhotoBackup.Result.WrongPassphrase -> say(R.string.hf_backup_wrong_pass)
+                        else -> say(R.string.hf_backup_not)
+                    }
+                    if (!onVaultPage) lock()
+                }
+            }
+            if (peek.vault > 0) unlock { go(vault.state) } else go(null)
+        }
+    }
+
     fun deleteFromVault(entries: List<VaultEntry>) {
         val ready = vault.state ?: return
         scope.launch {
@@ -387,8 +449,21 @@ private object RecoverableDelete {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is android.app.RecoverableSecurityException) e.userAction.actionIntent.intentSender else null
 }
 
+/** The file of the albums, the categories and the folders left out: the hub keeps it, and the backup of the launcher carries it to another phone and back. */
+object PhotoHubFile {
+    fun of(context: Context) = AtomicEncryptedFile(File(context.filesDir, "photo_hub.json"), PlainText)
+
+    fun read(context: Context): String? = of(context).takeIf { it.exists() }?.read()
+
+    /** Puts [text] (what [HubCodec.encode] wrote) in place of the albums of the phone; text that is not that is refused. */
+    fun write(context: Context, text: String): Boolean {
+        val (albums, excluded) = HubCodec.decode(text)
+        return of(context).write(HubCodec.encode(albums, excluded))
+    }
+}
+
 /** What a long job is. */
-enum class WorkKind { Trash, Vault, Restore, Copy, Forever }
+enum class WorkKind { Trash, Vault, Restore, Copy, Forever, Backup, RestoreBackup }
 
 /**
  * A long job as the bar of progress shows it: [item] of [items] done, [done] of [total] bytes (no [total]: the items are what counts).

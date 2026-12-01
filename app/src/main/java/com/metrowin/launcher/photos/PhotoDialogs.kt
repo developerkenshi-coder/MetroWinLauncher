@@ -76,6 +76,21 @@ internal fun NameBox(title: String, initial: String, onOk: (String) -> Unit, onC
     }
 }
 
+/** A passphrase to type, not kept anywhere (it is not saved with the screen) and shown as dots. */
+@Composable
+internal fun PassBox(title: String, note: String, onOk: (String) -> Unit, onCancel: () -> Unit) {
+    var pass by androidx.compose.runtime.remember { mutableStateOf("") }
+    HubDialog(onCancel, "photos:pass") {
+        MetroText(title, size = 22.sp)
+        MetroText(note, size = 14.sp, color = LocalMetroColors.current.subtle)
+        MetroTextField(pass, { pass = it }, stringResource(R.string.hf_pass_hint), Modifier.testTag("photos:pass:field"), password = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetroButton(stringResource(R.string.hf_ok), Modifier.testTag("photos:pass:ok")) { if (pass.length >= 4) onOk(pass) }
+            MetroButton(stringResource(R.string.ph_cancel), onClick = onCancel)
+        }
+    }
+}
+
 /** The albums and categories to put pictures in, and a way to make a new album on the spot. */
 @Composable
 internal fun TargetBox(albums: List<HubAlbum>, onChosen: (HubAlbum) -> Unit, onNew: (String, AlbumKind) -> Unit, onCancel: () -> Unit) {

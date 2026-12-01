@@ -50,6 +50,8 @@ internal fun workLabel(kind: WorkKind): Int = when (kind) {
     WorkKind.Restore -> R.string.hf_work_restore
     WorkKind.Copy -> R.string.hf_work_copy
     WorkKind.Forever -> R.string.hf_work_forever
+    WorkKind.Backup -> R.string.hf_work_backup
+    WorkKind.RestoreBackup -> R.string.hf_work_restore_backup
 }
 
 /**
