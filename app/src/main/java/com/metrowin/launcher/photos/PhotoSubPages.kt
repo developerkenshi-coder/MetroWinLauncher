@@ -7,7 +7,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -266,22 +271,53 @@ private fun VaultThumb(hub: PhotoHub, entry: VaultEntry, modifier: Modifier) {
     }
 }
 
-/** One picture, fitted to the screen; a double tap zooms in, and a pinch and a drag move it when it is zoomed. [onZoomed] tells a pager around it to let go of the swipe. */
+/**
+ * One picture, fitted to the screen. A pinch zooms about the fingers, a drag moves it when it is zoomed, a double tap zooms in about the touch and out again. The picture can never be moved
+ * further than its own edges (the same limits as the viewer of the hub): beyond them there is only black. One finger on a picture at its own size is left to the pager around it.
+ * [onZoomed] tells that pager to let go of the swipe.
+ */
 @Composable
 internal fun ZoomImage(bitmap: androidx.compose.ui.graphics.ImageBitmap?, description: String, onZoomed: (Boolean) -> Unit = {}) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
-    val zoomed = scale > 1.01f
+    var box by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    fun clamp(o: Offset, s: Float): Offset {
+        val (w, h) = fitSize(bitmap?.width?.toFloat() ?: 0f, bitmap?.height?.toFloat() ?: 0f, box.width.toFloat(), box.height.toFloat())
+        val x = panLimit(box.width.toFloat(), w, s)
+        val y = panLimit(box.height.toFloat(), h, s)
+        return Offset(o.x.coerceIn(-x, x), o.y.coerceIn(-y, y))
+    }
+    fun set(s: Float, o: Offset) {
+        scale = s
+        offset = if (s <= 1.001f) Offset.Zero else clamp(o, s)
+        onZoomed(s > 1.001f)
+    }
+    // A new picture starts at its own size.
+    androidx.compose.runtime.LaunchedEffect(bitmap) { set(1f, Offset.Zero) }
     Box(
-        Modifier.fillMaxSize()
-            .pointerInput(zoomed) {
-                if (zoomed) detectTransformGestures { _, pan, zoom, _ ->
-                    scale = (scale * zoom).coerceIn(1f, 6f)
-                    offset = if (scale <= 1.01f) Offset.Zero else offset + pan
-                    if (scale <= 1.01f) onZoomed(false)
+        Modifier.fillMaxSize().clipToBounds().onSizeChanged { box = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    do {
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        if (event.changes.size > 1 || scale > 1.001f) {
+                            val centroid = event.calculateCentroid(useCurrent = false) - Offset(size.width / 2f, size.height / 2f)
+                            val next = (scale * event.calculateZoom()).coerceIn(1f, 6f)
+                            set(next, zoomAbout(offset, centroid, scale, next) + event.calculatePan())
+                            event.changes.forEach { if (it.position != it.previousPosition) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
                 }
             }
-            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { if (scale > 1.01f) { scale = 1f; offset = Offset.Zero; onZoomed(false) } else { scale = 2.5f; onZoomed(true) } }) },
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onDoubleTap = { at ->
+                        if (scale > 1.01f) set(1f, Offset.Zero)
+                        else set(2.5f, zoomAbout(Offset.Zero, at - Offset(size.width / 2f, size.height / 2f), 1f, 2.5f))
+                    },
+                )
+            },
         contentAlignment = Alignment.Center,
     ) {
         bitmap?.let { Image(it, description, Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y }, contentScale = ContentScale.Fit) }
