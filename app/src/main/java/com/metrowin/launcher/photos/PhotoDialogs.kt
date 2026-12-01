@@ -2,6 +2,7 @@ package com.metrowin.launcher.photos
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.metrowin.launcher.ui.components.ChoiceRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -115,6 +119,55 @@ internal fun TargetBox(albums: List<HubAlbum>, onChosen: (HubAlbum) -> Unit, onN
             }
         }
         MetroButton(stringResource(R.string.ph_cancel), onClick = onCancel)
+    }
+}
+
+/** A list of words one of which is chosen, one under the other (for choices whose words are too long to sit side by side). */
+@Composable
+internal fun ChoiceList(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val accent = LocalAccent.current
+    val colors = LocalMetroColors.current
+    Column(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, label ->
+            Row(Modifier.fillMaxWidth().metroPress(onClick = { onSelect(index) }).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(18.dp).border(2.dp, colors.foreground).background(if (index == selected) accent else Color.Transparent))
+                MetroText(label, size = 18.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** The rules of a new smart album: a name, the kind of picture, where it comes from, how recent and how big. */
+@Composable
+internal fun SmartBox(onOk: (String, SmartRule) -> Unit, onCancel: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf(0) }
+    var source by rememberSaveable { mutableStateOf(0) }
+    var days by rememberSaveable { mutableStateOf(0) }
+    var size by rememberSaveable { mutableStateOf(0) }
+    val sources = listOf("", SmartRules.CAMERA, SmartRules.SCREENSHOTS, SmartRules.DOWNLOADS, SmartRules.APPS)
+    val dayChoices = listOf(0, 7, 30, 365)
+    val sizeChoices = listOf(0, 10, 100)
+    HubDialog(onCancel, "photos:smart") {
+        androidx.compose.foundation.layout.Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroText(stringResource(R.string.hf_smart_title), size = 22.sp)
+            MetroText(stringResource(R.string.hf_smart_note), size = 14.sp, color = LocalMetroColors.current.subtle)
+            MetroTextField(name, { name = it.take(60) }, stringResource(R.string.hf_name_hint), Modifier.testTag("photos:smart:name"))
+            MetroText(stringResource(R.string.hf_rule_kind), size = 16.sp, color = LocalMetroColors.current.subtle)
+            ChoiceRow(listOf(R.string.hf_cat_all, R.string.hf_cat_photos, R.string.hf_cat_videos, R.string.hf_cat_gifs).map { stringResource(it) }, category, { category = it })
+            MetroText(stringResource(R.string.hf_rule_source), size = 16.sp, color = LocalMetroColors.current.subtle)
+            ChoiceList(listOf(R.string.hf_rule_any, R.string.hf_src_camera, R.string.hf_src_screenshots, R.string.hf_src_downloads, R.string.hf_src_apps).map { stringResource(it) }, source) { source = it }
+            MetroText(stringResource(R.string.hf_rule_days), size = 16.sp, color = LocalMetroColors.current.subtle)
+            ChoiceRow(listOf(R.string.hf_rule_any_time, R.string.hf_days_7, R.string.hf_days_30, R.string.hf_days_365).map { stringResource(it) }, days, { days = it })
+            MetroText(stringResource(R.string.hf_rule_size), size = 16.sp, color = LocalMetroColors.current.subtle)
+            ChoiceRow(listOf(R.string.hf_rule_any, R.string.hf_mb_10, R.string.hf_mb_100).map { stringResource(it) }, size, { size = it })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetroButton(stringResource(R.string.hf_ok), Modifier.testTag("photos:smart:ok")) {
+                if (name.isNotBlank()) onOk(name.trim(), SmartRule(PhotoCategory.entries[category], sources[source], dayChoices[days], sizeChoices[size]))
+            }
+            MetroButton(stringResource(R.string.ph_cancel), onClick = onCancel)
+        }
     }
 }
 

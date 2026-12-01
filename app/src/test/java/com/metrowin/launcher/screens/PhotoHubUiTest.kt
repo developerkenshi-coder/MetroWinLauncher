@@ -44,7 +44,7 @@ class PhotoHubUiTest : ScreenshotBase() {
         screen()
         compose.onNodeWithTag("photos:bar:options").performClick()
         advance(600)
-        for (item in listOf("new-album", "new-category", "import", "folders", "trash", "vault", "options")) compose.onNodeWithTag("photos:menu:$item").assertIsDisplayed()
+        for (item in listOf("new-album", "new-category", "new-smart", "clean", "similar", "places", "import", "folders", "trash", "vault", "backup", "restore", "options")) compose.onNodeWithTag("photos:menu:$item").assertIsDisplayed()
         capture("photos_menu")
     }
 

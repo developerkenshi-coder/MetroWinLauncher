@@ -63,6 +63,9 @@ class PhotoActions(
     val restoreBackup: (String) -> Unit = {},
     /** Opens the camera to take a picture (false) or a video (true) straight into the vault. */
     val shootToVault: (Boolean) -> Unit = {},
+    /** Scans the pictures for similar ones and places (asks to see the location of the pictures first, on Android 10 and later). */
+    val scan: (List<Photo>) -> Unit = {},
+    val allowLocation: () -> Unit = {},
 )
 
 @Composable
@@ -74,7 +77,7 @@ fun rememberPhotoPrefs(): PhotoPrefs {
 private enum class Page { Albums, Date, Favorites, Memories, Duplicates }
 
 /** The pages that take the place of the hub (they turn in as a page of Windows Phone does). */
-private enum class SubPage { Import, Folders, Trash, Vault }
+private enum class SubPage { Import, Folders, Trash, Vault, Clean, Similar, Places }
 
 private sealed interface Naming {
     class New(val kind: AlbumKind) : Naming
@@ -129,6 +132,7 @@ fun PhotosScreen(
     var commands by remember { mutableStateOf<HubAlbum?>(null) }
     var forgetting by remember { mutableStateOf<HubAlbum?>(null) }
     var asking by remember { mutableStateOf<Pass?>(null) }
+    var smartBox by remember { mutableStateOf(false) }
     val selection = remember { Selection() }
     var comparing by remember { mutableStateOf<Pair<Photo, Photo>?>(null) }
     val context = LocalContext.current
@@ -266,6 +270,15 @@ fun PhotosScreen(
                     )
                     SubPage.Folders -> FoldersPage(photos.orEmpty(), hub.excluded) { key, out -> hub.exclude(key, out) }
                     SubPage.Trash -> TrashPage(hub)
+                    SubPage.Similar -> {
+                        LaunchedEffect(Unit) { hub.loadScan(photos.orEmpty()) }
+                        SimilarPage(photos.orEmpty(), hub.scanned, ctx, onScan = { actions.scan(Folders.visible(photos.orEmpty(), hub.excluded)) }, onDelete = { hub.delete(it) })
+                    }
+                    SubPage.Places -> {
+                        LaunchedEffect(Unit) { hub.loadScan(photos.orEmpty()) }
+                        PlacesPage(hub.scanned, ctx, onScan = { actions.scan(Folders.visible(photos.orEmpty(), hub.excluded)) }, onAllow = actions.allowLocation)
+                    }
+                    SubPage.Clean -> CleanPage(Folders.visible(photos.orEmpty(), hub.excluded)) { hub.delete(it) }
                     SubPage.Vault -> VaultPage(hub, onUnlock = { hub.unlock() }, onShoot = actions.shootToVault)
                 }
             },
@@ -275,6 +288,10 @@ fun PhotosScreen(
             buildList {
                 add(MenuItem(stringResource(R.string.hf_menu_new_album), "photos:menu:new-album") { naming = Naming.New(AlbumKind.Album) })
                 add(MenuItem(stringResource(R.string.hf_menu_new_category), "photos:menu:new-category") { naming = Naming.New(AlbumKind.Category) })
+                add(MenuItem(stringResource(R.string.hf_menu_new_smart), "photos:menu:new-smart") { smartBox = true })
+                add(MenuItem(stringResource(R.string.hf_menu_clean), "photos:menu:clean") { sub = SubPage.Clean.name })
+                add(MenuItem(stringResource(R.string.hf_menu_similar), "photos:menu:similar") { sub = SubPage.Similar.name })
+                add(MenuItem(stringResource(R.string.hf_menu_places), "photos:menu:places") { sub = SubPage.Places.name })
                 add(MenuItem(stringResource(R.string.hf_menu_import), "photos:menu:import") { sub = SubPage.Import.name })
                 add(MenuItem(stringResource(R.string.hf_menu_folders), "photos:menu:folders") { sub = SubPage.Folders.name })
                 add(MenuItem(stringResource(R.string.hf_menu_trash, hub.trash.size), "photos:menu:trash") { sub = SubPage.Trash.name })
@@ -293,7 +310,7 @@ fun PhotosScreen(
         }
         target?.let { use ->
             TargetBox(
-                hub.albums,
+                hub.albums.filter { it.smart == null },
                 onChosen = { chosen ->
                     when (use) {
                         is Target.Photos -> addTo(chosen, use.photos)
@@ -322,6 +339,7 @@ fun PhotosScreen(
         forgetting?.let { a ->
             ConfirmBox(stringResource(R.string.hf_album_delete_ask, a.name), stringResource(R.string.hf_album_delete), { hub.remove(a.id); if (album == "hub:${a.id}") album = null; forgetting = null }, { forgetting = null })
         }
+        if (smartBox) SmartBox({ name, rule -> hub.createSmart(name, rule); smartBox = false }, { smartBox = false })
         asking?.let { what ->
             PassBox(
                 stringResource(if (what == Pass.Backup) R.string.hf_pass_title_backup else R.string.hf_pass_title_restore),

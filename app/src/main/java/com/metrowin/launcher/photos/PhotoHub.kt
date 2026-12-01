@@ -42,6 +42,30 @@ class PhotoHub(private val context: Context) {
     var trash by mutableStateOf(emptyList<TrashEntry>()); private set
     var vaultEntries by mutableStateOf(emptyList<VaultEntry>()); private set
 
+    /** What the last scan of the pictures found (similar pictures, places); null before the first. The scan is made on the phone and keeps what it learned in a file. */
+    var scanned by mutableStateOf<ScanResult?>(null); private set
+
+    /** Reads the pictures that were not read yet and groups them; the pictures already read are not read again. */
+    fun scan(photos: List<Photo>) {
+        val images = photos.filter { !it.video }.sortedByDescending { it.takenAt }
+        scope.launch {
+            val track = Tracker(WorkKind.Scan, images.size, 0)
+            val records = withContext(Dispatchers.IO) { PhotoScanner(context).scan(images, onStep = track::next) }
+            track.end()
+            scanned = withContext(Dispatchers.Default) { ScanResult.of(images, records) }
+        }
+    }
+
+    /** What an earlier scan learned, grouped for the pages, without reading any picture. */
+    fun loadScan(photos: List<Photo>) {
+        if (scanned != null) return
+        scope.launch {
+            val images = photos.filter { !it.video }
+            val records = withContext(Dispatchers.IO) { PhotoScanner(context).load() }
+            if (records.isNotEmpty()) scanned = withContext(Dispatchers.Default) { ScanResult.of(images, records) }
+        }
+    }
+
     /** The vault could not be opened and why (its files are untouched). */
     var vaultProblem by mutableStateOf<PhotoVault.State?>(null); private set
 
@@ -67,7 +91,11 @@ class PhotoHub(private val context: Context) {
             if (now - last >= 80) { last = now; publish() }
         }
 
-        fun next() { item++; publish() }
+        fun next() {
+            item++
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - last >= 80) { last = now; publish() }
+        }
 
         fun end() { work = null }
     }
@@ -98,6 +126,14 @@ class PhotoHub(private val context: Context) {
 
     fun create(name: String, kind: AlbumKind = AlbumKind.Album): HubAlbum {
         val album = HubAlbum(UUID.randomUUID().toString(), HubAlbums.uniqueName(name, albums.map { it.name }), kind, created = System.currentTimeMillis())
+        albums = albums + album
+        save()
+        return album
+    }
+
+    /** A smart album: it holds whatever matches [rule], now and later. */
+    fun createSmart(name: String, rule: SmartRule): HubAlbum {
+        val album = HubAlbum(UUID.randomUUID().toString(), HubAlbums.uniqueName(name, albums.map { it.name }), created = System.currentTimeMillis(), smart = rule)
         albums = albums + album
         save()
         return album
@@ -479,7 +515,7 @@ object PhotoHubFile {
 }
 
 /** What a long job is. */
-enum class WorkKind { Trash, Vault, Restore, Copy, Forever, Backup, RestoreBackup }
+enum class WorkKind { Trash, Vault, Restore, Copy, Forever, Backup, RestoreBackup, Scan }
 
 /**
  * A long job as the bar of progress shows it: [item] of [items] done, [done] of [total] bytes (no [total]: the items are what counts).

@@ -25,9 +25,47 @@ data class HubAlbum(
     val created: Long = 0,
     /** The picture the user chose for the cover ([Photo.key]); 0 for none. */
     val cover: Long = 0,
+    /** The rules of a smart album: it lists what they match, whatever else it holds (no members, no folders). */
+    val smart: SmartRule? = null,
 )
 
 enum class AlbumKind { Album, Category }
+
+/**
+ * What a smart album asks of a picture: the [category] (all, pictures, videos, GIFs), where it [source]s from (see [SmartRules.sourceKey]; empty for anywhere), how recent it is ([days], 0 for any
+ * time) and how big ([minMb], 0 for any size).
+ */
+data class SmartRule(val category: PhotoCategory = PhotoCategory.All, val source: String = "", val days: Int = 0, val minMb: Int = 0)
+
+object SmartRules {
+    const val CAMERA = "camera"
+    const val SCREENSHOTS = "screenshots"
+    const val DOWNLOADS = "downloads"
+    const val APPS = "apps"
+    private const val DAY_MS = 86_400_000L
+
+    /** The word a folder is known by in a rule. */
+    fun sourceKey(info: SourceInfo): String = when (info.kind) {
+        SourceInfo.Kind.Camera -> CAMERA
+        SourceInfo.Kind.Screenshots -> SCREENSHOTS
+        SourceInfo.Kind.Downloads -> DOWNLOADS
+        SourceInfo.Kind.App -> APPS
+        SourceInfo.Kind.Other -> "other"
+    }
+
+    fun matches(photo: Photo, rule: SmartRule, now: Long, sourceOf: (Photo) -> String): Boolean =
+        rule.category.matches(photo) &&
+            (rule.source.isEmpty() || sourceOf(photo) == rule.source) &&
+            (rule.days <= 0 || photo.takenAt >= now - rule.days * DAY_MS) &&
+            (rule.minMb <= 0 || photo.bytes >= rule.minMb * 1024L * 1024L)
+
+    /** The pictures of [pool] that match [rule], newest first. The kind of each folder is told once ([sources] by folder key). */
+    fun photos(rule: SmartRule, pool: List<Photo>, now: Long, sources: Map<String, String>): List<Photo> =
+        pool.filter { matches(it, rule, now) { p -> sources[p.folder].orEmpty() } }.sortedByDescending { it.takenAt }
+
+    /** The kind of every folder of [photos], by folder key. */
+    fun sourcesOf(photos: List<Photo>): Map<String, String> = Folders.list(photos).associate { it.key to sourceKey(it.source) }
+}
 
 /** What an import did: [albums] is the new list, [created] the albums made, [skipped] the names of folders that an album followed already. */
 data class ImportResult(val albums: List<HubAlbum>, val created: List<HubAlbum>, val skipped: List<String>)
@@ -135,6 +173,7 @@ object HubCodec {
             JSONArray(
                 albums.map { a ->
                     JSONObject().put("id", a.id).put("name", a.name).put("kind", a.kind.name).put("created", a.created).put("cover", a.cover)
+                        .also { o -> a.smart?.let { r -> o.put("smart", JSONObject().put("cat", r.category.name).put("src", r.source).put("days", r.days).put("mb", r.minMb)) } }
                         .put("follows", JSONArray(a.follows.sorted()))
                         .put("hidden", JSONArray(a.hidden.sorted()))
                         .put("members", JSONArray(a.members.map { JSONObject().put("k", it.key).put("p", it.path) }))
@@ -156,6 +195,7 @@ object HubCodec {
                     o.optJSONArray("members")?.let { a -> (0 until a.length()).map { PhotoRef(a.getJSONObject(it).getLong("k"), a.getJSONObject(it).optString("p")) } }.orEmpty(),
                     o.optJSONArray("hidden")?.let { a -> (0 until a.length()).map { a.getLong(it) }.toSet() }.orEmpty(),
                     o.optLong("created"), o.optLong("cover"),
+                    o.optJSONObject("smart")?.let { r -> SmartRule(runCatching { PhotoCategory.valueOf(r.optString("cat")) }.getOrDefault(PhotoCategory.All), r.optString("src"), r.optInt("days"), r.optInt("mb")) },
                 )
             }.getOrNull()
         }

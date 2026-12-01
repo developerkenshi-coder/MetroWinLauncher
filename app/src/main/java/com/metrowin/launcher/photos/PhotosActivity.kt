@@ -176,6 +176,13 @@ class PhotosActivity : MiniActivity() {
             shot = file to video
             runCatching { if (video) captureVideo.launch(uri) else takePicture.launch(uri) }.onFailure { shot = null; file.delete(); MetroToast.show(context, R.string.hf_shoot_failed) }
         }
+        // The place of a picture is hidden by Android unless the app may see it; the scan runs after the question either way (without the answer it only finds the looks).
+        var toScan by remember { mutableStateOf<List<Photo>?>(null) }
+        val locationAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            val list = toScan
+            toScan = null
+            if (list != null) hub.scan(list)
+        }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
             val into = pickInto
             pickInto = null
@@ -250,6 +257,11 @@ class PhotosActivity : MiniActivity() {
             selectMore = { ask.launch(permissions()) },
             backup = { pass -> passphrase = pass; saveBackup.launch("metrowin-photos-${java.time.LocalDate.now()}.zip") },
             restoreBackup = { pass -> passphrase = pass; openBackup.launch(arrayOf("application/zip", "application/octet-stream")) },
+            scan = { list ->
+                if (Build.VERSION.SDK_INT >= 29 && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED) { toScan = list; locationAccess.launch(Manifest.permission.ACCESS_MEDIA_LOCATION) }
+                else hub.scan(list)
+            },
+            allowLocation = { if (Build.VERSION.SDK_INT >= 29) locationAccess.launch(Manifest.permission.ACCESS_MEDIA_LOCATION) },
             shootToVault = { video ->
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) shoot(video)
                 else { afterCamera = { shoot(video) }; cameraAccess.launch(Manifest.permission.CAMERA) }

@@ -630,6 +630,8 @@ abstract class TextFitBase(private val scale: Float, private val style: ThemeSty
         com.metrowin.launcher.photos.TargetBox(listOf(com.metrowin.launcher.photos.HubAlbum("1", "Vacanze in Sardegna"), com.metrowin.launcher.photos.HubAlbum("2", "Ricevute", com.metrowin.launcher.photos.AlbumKind.Category)), {}, { _, _ -> }, {})
     }
     @Test fun photoNameBox() = fit("photo_name", fixedHeight = true) { com.metrowin.launcher.photos.NameBox("Nuova categoria", "", {}, {}) }
+    @Test fun photoSmartBox() = fit("photo_smart", fixedHeight = true, scrollable = setOf("Nuovo album intelligente")) { com.metrowin.launcher.photos.SmartBox({ _, _ -> }, {}) }
+    @Test fun photoCleanPage() = fit("photo_clean") { com.metrowin.launcher.photos.CleanPage(hubPhotos) {} }
     @Test fun groupPicker() = fit("group_picker") {
         GroupPicker(listOf(GroupInfo(1, "Famiglia", 5), GroupInfo(2, "Colleghi di lavoro", 1)), permissionMissing = false, onAllow = {}, onPick = {}, onDismiss = {})
     }

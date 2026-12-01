@@ -27,10 +27,13 @@ internal fun derive(
     val base = PhotoLibrary.only(if (moved.isEmpty()) visible else visible.filter { it.key !in moved }, category)
     val shown = PhotoLibrary.search(base, query.trim(), monthName)
     val index = PhotoIndex(PhotoLibrary.only(visible, category))
+    val nowMs = today.plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val sources = if (albums.any { it.smart != null }) SmartRules.sourcesOf(visible) else emptyMap()
     return Derived(
         shown, AlbumSorts.folders(PhotoLibrary.albums(shown, cameraFirst), albumSort, cameraFirst), PhotoLibrary.favorites(shown), PhotoLibrary.sections(shown, granularity),
         if (memoriesOn) PhotoLibrary.memories(shown, today) else emptyList(),
         if (duplicatesOn) PhotoLibrary.duplicates(shown) else emptyList(),
-        albums.associate { it.id to HubAlbums.photos(it, index) },
+        // A smart album lists what its rules match; the others what was put in them or what their folders hold.
+        albums.associate { it.id to (it.smart?.let { rule -> SmartRules.photos(rule, PhotoLibrary.only(visible, category), nowMs, sources) } ?: HubAlbums.photos(it, index)) },
     )
 }

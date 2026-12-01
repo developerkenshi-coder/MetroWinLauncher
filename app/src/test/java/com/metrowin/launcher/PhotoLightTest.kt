@@ -91,4 +91,44 @@ class PhotoLightTest {
         assertEquals(1024, ShareQuality.Small.maxSide)
         assertTrue(ShareQuality.entries.zipWithNext().all { (a, b) -> a.jpeg >= b.jpeg })
     }
+
+    private fun shot(id: Long, at: Long, bytes: Long = 1, video: Boolean = false, path: String = "Pictures/Screenshots/", album: String = "Screenshots") =
+        Photo(id, album, at, false, "v", 100, 100, bytes, if (video) "video/mp4" else "image/png", 0, video, 0, 7, path, "f$id")
+
+    @Test
+    fun theCleanupFindsOldScreenshotsBigVideosAndTheExtraCopies() {
+        val now = 100 * day
+        val oldShot = shot(1, now - 40 * day, 500)
+        val newShot = shot(2, now - 2 * day, 500)
+        val camera = shot(3, now - 90 * day, 500, path = "DCIM/Camera/", album = "Camera")
+        val big = shot(4, now - 5 * day, 200L * 1024 * 1024, video = true, path = "Movies/", album = "Movies")
+        val small = shot(5, now - 5 * day, 10L * 1024 * 1024, video = true, path = "Movies/", album = "Movies")
+        val first = Photo(6, "Camera", now - 50 * day, false, "v", 40, 30, 777, "image/jpeg", 0, false, 0, 9, "DCIM/Camera/", "a.jpg")
+        val copy = first.copy(id = 7, name = "a (1).jpg", modified = 0)
+        val report = com.metrowin.launcher.photos.PhotoCleanup.report(listOf(oldShot, newShot, camera, big, small, first, copy), now)
+        assertEquals(listOf(oldShot), report.shots.photos)
+        assertEquals(listOf(big), report.videos.photos)
+        assertEquals("the pictures are the same file: one stays", 1, report.copies.photos.size)
+        assertEquals(500L, report.shots.bytes)
+    }
+
+    @Test
+    fun aSmartAlbumListsWhatItsRulesMatchAndKeepsItsRulesInTheFile() {
+        val now = 100 * day
+        val photos = listOf(
+            shot(1, now - 1 * day, 5), shot(2, now - 40 * day, 5), shot(3, now - 1 * day, 50L * 1024 * 1024, video = true, path = "Movies/", album = "Movies"),
+            shot(4, now - 2 * day, 5, path = "DCIM/Camera/", album = "Camera"),
+        )
+        val sources = com.metrowin.launcher.photos.SmartRules.sourcesOf(photos)
+        fun ids(rule: com.metrowin.launcher.photos.SmartRule) = com.metrowin.launcher.photos.SmartRules.photos(rule, photos, now, sources).map { it.id }
+        assertEquals(listOf(1L), ids(com.metrowin.launcher.photos.SmartRule(source = com.metrowin.launcher.photos.SmartRules.SCREENSHOTS, days = 7)))
+        assertEquals(listOf(1L, 2L), ids(com.metrowin.launcher.photos.SmartRule(source = com.metrowin.launcher.photos.SmartRules.SCREENSHOTS)).sorted())
+        assertEquals(listOf(3L), ids(com.metrowin.launcher.photos.SmartRule(category = com.metrowin.launcher.photos.PhotoCategory.Videos, minMb = 10)))
+        assertEquals(listOf(4L), ids(com.metrowin.launcher.photos.SmartRule(source = com.metrowin.launcher.photos.SmartRules.CAMERA)))
+        assertEquals(4, ids(com.metrowin.launcher.photos.SmartRule()).size)
+        val rule = com.metrowin.launcher.photos.SmartRule(com.metrowin.launcher.photos.PhotoCategory.Videos, "camera", 30, 100)
+        val back = HubCodec.decode(HubCodec.encode(listOf(HubAlbum("s", "Clips", smart = rule)), emptySet())).first.single()
+        assertEquals(rule, back.smart)
+        assertEquals(null, HubCodec.decode(HubCodec.encode(listOf(HubAlbum("p", "Plain")), emptySet())).first.single().smart)
+    }
 }

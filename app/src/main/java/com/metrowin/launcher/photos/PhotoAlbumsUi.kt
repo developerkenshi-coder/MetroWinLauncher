@@ -182,7 +182,7 @@ internal fun AlbumsPage(
         items(mineSorted, key = { "hub:${it.id}" }) { album ->
             val list = AlbumSorts.coverFirst(derived.albumPhotos[album.id].orEmpty(), album.cover)
             AlbumTile(
-                album.name, count(list.size) + if (album.kind == AlbumKind.Category) " · $category" else "", list, prefs, "hub-album:${album.name}", 1,
+                album.name, count(list.size) + if (album.kind == AlbumKind.Category) " · $category" else if (album.smart != null) " · ${stringResource(R.string.hf_smart_tag)}" else "", list, prefs, "hub-album:${album.name}", 1,
                 onClick = { onAlbum("hub:${album.id}") }, onLongClick = { onMenu(album) }, longLabel = longLabel,
             )
         }
