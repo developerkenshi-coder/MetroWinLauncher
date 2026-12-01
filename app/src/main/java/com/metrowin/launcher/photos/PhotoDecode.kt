@@ -128,7 +128,7 @@ internal fun toneOf(bitmap: ImageBitmap): Color? = runCatching {
  * Copies of the pictures without their metadata (place, camera, date), in the cache folder the launcher shares from, for sharing; the copies of an
  * earlier sharing are removed first. PNG stays PNG (it may be transparent), the rest becomes JPEG. Throws when a copy cannot be made: nothing is shared then.
  */
-internal fun strippedCopies(context: Context, photos: List<Photo>): List<Uri> {
+internal fun strippedCopies(context: Context, photos: List<Photo>, maxSide: Int = 0, jpeg: Int = 95): List<Uri> {
     val folder = File(context.cacheDir, "shared").apply { mkdirs() }
     folder.listFiles { f -> f.name.startsWith("photo-") }?.forEach { it.delete() }
     return photos.map { photo ->
@@ -136,9 +136,14 @@ internal fun strippedCopies(context: Context, photos: List<Photo>): List<Uri> {
         val bitmap = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, _, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
         } else legacyDecode(context, uri, 4096)) ?: error("no picture")
+        // A copy at a size: the longest side is brought down to [maxSide] (never made larger).
+        val sized = if (maxSide > 0 && max(bitmap.width, bitmap.height) > maxSide) {
+            val k = maxSide.toFloat() / max(bitmap.width, bitmap.height)
+            Bitmap.createScaledBitmap(bitmap, (bitmap.width * k).roundToInt().coerceAtLeast(1), (bitmap.height * k).roundToInt().coerceAtLeast(1), true)
+        } else bitmap
         val png = photo.mime == "image/png"
         val file = File(folder, "photo-${photo.id}.${if (png) "png" else "jpg"}")
-        file.outputStream().use { bitmap.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 95, it) }
+        file.outputStream().use { sized.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, jpeg, it) }
         FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     }
 }

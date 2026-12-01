@@ -121,6 +121,9 @@ class PhotoHub(private val context: Context) {
         if (now != albums) { albums = now; save() }
     }
 
+    /** The picture [key] becomes the cover of the album [id]. */
+    fun setCover(id: String, key: Long) { albums = albums.map { if (it.id == id) it.copy(cover = key) else it }; save() }
+
     fun exclude(key: String, on: Boolean) { excluded = if (on) excluded + key else excluded - key; save() }
 
     // ---- import of albums of other apps ----------------------------------------------------------------------------------------

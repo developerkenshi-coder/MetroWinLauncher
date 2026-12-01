@@ -64,6 +64,8 @@ data class Section(val key: String, val date: LocalDate, val photos: List<Photo>
 object PhotoLibrary {
     private val cameraNames = setOf("camera", "100andro", "dcim")
 
+    internal fun isCamera(name: String) = name.lowercase() in cameraNames
+
     /** The albums by storage and name (the nameless ones last), each with its pictures; with [cameraFirst] the camera folder leads. */
     fun albums(photos: List<Photo>, cameraFirst: Boolean = false): List<Album> =
         newestFirst(photos).groupBy { it.volume to it.album }.map { (k, list) -> Album("${k.first}/${k.second}", k.second, k.first, list) }
@@ -98,7 +100,9 @@ object PhotoLibrary {
         if (words.isEmpty()) return photos
         return photos.filter { photo ->
             val day = dayOf(photo, zone)
-            val text = "${photo.album} ${monthName(day.monthValue)} ${day.year} $day ${day.dayOfMonth}".lowercase()
+            // The kind of picture is a word too ("video", "gif", "photo"), and so is the name of the file.
+            val kind = if (photo.video) "video" else if (photo.gif) "gif animated" else "photo picture"
+            val text = "${photo.album} ${monthName(day.monthValue)} ${day.year} $day ${day.dayOfMonth} ${photo.name} $kind".lowercase()
             words.all { it in text }
         }
     }

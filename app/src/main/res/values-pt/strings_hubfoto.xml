@@ -98,6 +98,25 @@
     <string name="hf_backup_not">Este ficheiro não é uma cópia do hub de fotos.</string>
     <string name="hf_backup_empty">Nada a guardar: o lixo e o cofre estão vazios.</string>
     <string name="hf_backup_wrong_pass">Frase de acesso errada.</string>
+    <string name="hf_opt_trash_notice">Avisar antes de o lixo apagar fotos</string>
+    <string name="hf_opt_remember_place">Abrir onde fiquei</string>
+    <string name="hf_album_sort">Ordem dos álbuns</string>
+    <string name="hf_sort_name">nome</string>
+    <string name="hf_sort_recent">recentes</string>
+    <string name="hf_sort_size">tamanho</string>
+    <string name="hf_share_quality">Tamanho das fotos partilhadas</string>
+    <string name="hf_q_original">original</string>
+    <string name="hf_q_medium">média</string>
+    <string name="hf_q_small">pequena</string>
+    <string name="hf_vault_grace">Cofre aberto depois de sair</string>
+    <string name="hf_grace_now">não</string>
+    <string name="hf_grace_30">30 s</string>
+    <string name="hf_grace_60">1 min</string>
+    <string name="hf_grace_screen">ecrã apagado</string>
+    <string name="hf_cover_short">capa</string>
+    <string name="hf_start_bg">Fundo do Início</string>
+    <string name="hf_start_bg_done">Definida como fundo do Início.</string>
+    <string name="hf_trash_channel">Lixo do hub de fotos</string>
     <string name="hf_vault_auth_subtitle">Confirme que é você</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d vídeo</item>
@@ -118,6 +137,10 @@
     <plurals name="hf_added_to">
         <item quantity="one">%1$d adicionada a %2$s</item>
         <item quantity="other">%1$d adicionadas a %2$s</item>
+    </plurals>
+    <plurals name="hf_trash_notice">
+        <item quantity="one">%1$d foto será apagada para sempre em %2$d dias</item>
+        <item quantity="other">%1$d fotos serão apagadas para sempre em %2$d dias</item>
     </plurals>
     <plurals name="hf_imported">
         <item quantity="one">%d álbum adicionado</item>

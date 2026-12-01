@@ -150,10 +150,39 @@ class PhotoTrashJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         thread(name = "photo-trash-purge") {
             runCatching { PhotoTrash(applicationContext).purge() }
+            runCatching { PhotoTrashNotice.run(applicationContext) }
             jobFinished(params, false)
         }
         return true
     }
 
     override fun onStopJob(params: JobParameters): Boolean = true
+}
+
+/** The notice, once for each picture, of what the trash is about to delete (three days before): a quiet notification that opens the hub. */
+object PhotoTrashNotice {
+    private const val CHANNEL = "photo_trash"
+    private const val ID = 0x5054
+
+    fun run(context: Context, now: Long = System.currentTimeMillis()) {
+        if (!context.getSharedPreferences(PhotoPrefs.FILE, Context.MODE_PRIVATE).getBoolean(PhotoOption.TrashNotice.key, true)) return
+        if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val seen = context.getSharedPreferences("photo_trash_notice", Context.MODE_PRIVATE)
+        val told = seen.getStringSet("told", emptySet()).orEmpty()
+        val soon = TrashPolicy.expiring(PhotoTrash(context).list(), now)
+        val fresh = soon.filter { it.id !in told }
+        // What is gone from the trash is forgotten here too.
+        seen.edit().putStringSet("told", (told + fresh.map { it.id }).intersect(PhotoTrash(context).list().map { it.id }.toSet())).apply()
+        if (fresh.isEmpty()) return
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel(CHANNEL, context.getString(com.metrowin.launcher.R.string.hf_trash_channel), android.app.NotificationManager.IMPORTANCE_LOW))
+        val open = android.app.PendingIntent.getActivity(context, 0, android.content.Intent(context, PhotosActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        val days = soon.minOf { TrashPolicy.daysLeft(it, now) }.coerceAtLeast(1)
+        manager.notify(
+            ID,
+            androidx.core.app.NotificationCompat.Builder(context, CHANNEL).setSmallIcon(com.metrowin.launcher.R.drawable.ic_stat_metro)
+                .setContentTitle(context.resources.getQuantityString(com.metrowin.launcher.R.plurals.hf_trash_notice, soon.size, soon.size, days))
+                .setContentIntent(open).setAutoCancel(true).build(),
+        )
+    }
 }

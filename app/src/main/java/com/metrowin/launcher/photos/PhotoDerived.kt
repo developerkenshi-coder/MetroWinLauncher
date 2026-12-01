@@ -20,7 +20,7 @@ internal class Derived(
  */
 internal fun derive(
     photos: List<Photo>, excluded: Set<String>, albums: List<HubAlbum>, category: PhotoCategory, query: String, today: LocalDate,
-    memoriesOn: Boolean, duplicatesOn: Boolean, cameraFirst: Boolean, granularity: Granularity, monthName: (Int) -> String,
+    memoriesOn: Boolean, duplicatesOn: Boolean, cameraFirst: Boolean, granularity: Granularity, albumSort: AlbumSort = AlbumSort.Name, monthName: (Int) -> String,
 ): Derived {
     val visible = Folders.visible(photos, excluded)
     val moved = HubAlbums.moved(albums, visible)
@@ -28,7 +28,7 @@ internal fun derive(
     val shown = PhotoLibrary.search(base, query.trim(), monthName)
     val index = PhotoIndex(PhotoLibrary.only(visible, category))
     return Derived(
-        shown, PhotoLibrary.albums(shown, cameraFirst), PhotoLibrary.favorites(shown), PhotoLibrary.sections(shown, granularity),
+        shown, AlbumSorts.folders(PhotoLibrary.albums(shown, cameraFirst), albumSort, cameraFirst), PhotoLibrary.favorites(shown), PhotoLibrary.sections(shown, granularity),
         if (memoriesOn) PhotoLibrary.memories(shown, today) else emptyList(),
         if (duplicatesOn) PhotoLibrary.duplicates(shown) else emptyList(),
         albums.associate { it.id to HubAlbums.photos(it, index) },

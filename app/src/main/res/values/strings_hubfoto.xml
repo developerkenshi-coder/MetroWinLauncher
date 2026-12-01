@@ -98,6 +98,25 @@
     <string name="hf_backup_not">This file is not a backup of the photo hub.</string>
     <string name="hf_backup_empty">Nothing to back up: the trash and the vault are empty.</string>
     <string name="hf_backup_wrong_pass">Wrong passphrase.</string>
+    <string name="hf_opt_trash_notice">Tell me before the trash deletes pictures</string>
+    <string name="hf_opt_remember_place">Open where I left off</string>
+    <string name="hf_album_sort">Order of albums</string>
+    <string name="hf_sort_name">name</string>
+    <string name="hf_sort_recent">recent</string>
+    <string name="hf_sort_size">size</string>
+    <string name="hf_share_quality">Size of shared pictures</string>
+    <string name="hf_q_original">original</string>
+    <string name="hf_q_medium">medium</string>
+    <string name="hf_q_small">small</string>
+    <string name="hf_vault_grace">Vault stays open after leaving</string>
+    <string name="hf_grace_now">no</string>
+    <string name="hf_grace_30">30 s</string>
+    <string name="hf_grace_60">1 min</string>
+    <string name="hf_grace_screen">screen off</string>
+    <string name="hf_cover_short">cover</string>
+    <string name="hf_start_bg">Start background</string>
+    <string name="hf_start_bg_done">Set as the Start background.</string>
+    <string name="hf_trash_channel">Photo hub trash</string>
     <string name="hf_vault_auth_subtitle">Confirm it is you</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d video</item>
@@ -118,6 +137,10 @@
     <plurals name="hf_added_to">
         <item quantity="one">%1$d added to %2$s</item>
         <item quantity="other">%1$d added to %2$s</item>
+    </plurals>
+    <plurals name="hf_trash_notice">
+        <item quantity="one">%1$d picture will be deleted for good in %2$d days</item>
+        <item quantity="other">%1$d pictures will be deleted for good in %2$d days</item>
     </plurals>
     <plurals name="hf_imported">
         <item quantity="one">%d album added</item>

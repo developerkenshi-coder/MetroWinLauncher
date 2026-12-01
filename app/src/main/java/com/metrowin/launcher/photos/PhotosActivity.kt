@@ -55,7 +55,7 @@ class PhotosActivity : MiniActivity() {
 
     /** The vault shuts when the screen turns off, wherever the hub is. */
     private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) { hub.lock(); PhotoVaultProvider.clear() }
+        override fun onReceive(context: Context, intent: Intent) { handler.removeCallbacks(shutLater); hub.lock(); PhotoVaultProvider.clear() }
     }
 
     /** A picture another app asked for (when the user turned that on, see [PhotoOpenWith]); shown once the list is read, then forgotten. */
@@ -83,19 +83,28 @@ class PhotosActivity : MiniActivity() {
         ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val shutLater = Runnable { hub.lock() }
+
     override fun onStart() {
         super.onStart()
+        handler.removeCallbacks(shutLater)
         // Back from the player: a video of the vault that was playing stops being readable.
         PhotoVaultProvider.clear()
     }
 
     override fun onStop() {
         super.onStop()
-        // Leaving the screen (the home button, another app, the recents) shuts the vault.
-        hub.lock()
+        // Leaving the screen (the home button, another app, the recents) shuts the vault: at once, after the time the user chose, or only when the screen turns off.
+        val grace = getSharedPreferences(PhotoPrefs.FILE, MODE_PRIVATE).getInt("vault_grace", 0)
+        when {
+            grace == 0 -> hub.lock()
+            grace > 0 -> handler.postDelayed(shutLater, grace * 1000L)
+        }
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(shutLater)
         runCatching { unregisterReceiver(screenOff) }
         hub.lock()
         super.onDestroy()
@@ -211,7 +220,7 @@ class PhotosActivity : MiniActivity() {
         }
 
         val actions = PhotoActions(
-            share = { list -> scope.launch { share(context, list, prefs[PhotoOption.StripMetadata]) } },
+            share = { list -> scope.launch { share(context, list, prefs[PhotoOption.StripMetadata], prefs.shareQuality) } },
             delete = { list -> hub.delete(list) },
             favorite = { list, on -> favorite(context, list, on) { sender -> answer = {}; system.launch(IntentSenderRequest.Builder(sender).build()) } },
             loadMore = if (more) ({ extra += base }) else null,
@@ -264,6 +273,7 @@ class PhotosActivity : MiniActivity() {
                     onDelete = { actions.delete(listOf(it)) },
                     onFavorite = { photo, on -> actions.favorite(listOf(photo), on) },
                     onWallpaper = { wallpaper(context, it) },
+                    onStartBackground = { com.metrowin.launcher.data.StartBackgroundRequest.uri.value = PhotoReader.uriOf(it); MetroToast.show(context, R.string.hf_start_bg_done) },
                 )
             }
             external?.let { uri -> ExternalImage(uri) { external = null; if (viewOnly) finish() } }
@@ -301,9 +311,9 @@ class PhotosActivity : MiniActivity() {
         fun uris(list: List<Photo>) = list.map { PhotoReader.uriOf(it) }
 
         /** The system share sheet; with [strip] the pictures go as copies without metadata (made away from the screen); videos go as they are. */
-        suspend fun share(context: Context, list: List<Photo>, strip: Boolean) {
-            val streams: List<Uri> = if (strip && list.any { !it.video }) {
-                val copies = withContext(Dispatchers.IO) { runCatching { strippedCopies(context, list.filter { !it.video }) }.getOrNull() }
+        suspend fun share(context: Context, list: List<Photo>, strip: Boolean, quality: ShareQuality = ShareQuality.Original) {
+            val streams: List<Uri> = if ((strip || quality != ShareQuality.Original) && list.any { !it.video }) {
+                val copies = withContext(Dispatchers.IO) { runCatching { strippedCopies(context, list.filter { !it.video }, quality.maxSide, quality.jpeg) }.getOrNull() }
                     ?: return MetroToast.show(context, R.string.ph_strip_failed)
                 copies + uris(list.filter { it.video })
             } else uris(list)

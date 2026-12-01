@@ -135,6 +135,13 @@ internal fun OptionsPanel(prefs: PhotoPrefs, onClose: () -> Unit) {
             MetroText(stringResource(R.string.hf_max_items), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))
             ChoiceRow(PhotoPaging.CHOICES.map { if (it == 0) context.getString(R.string.hf_max_auto) else "${it / 1000}k" }, PhotoPaging.CHOICES.indexOf(prefs.maxItems).coerceAtLeast(0), { prefs.maxItems = PhotoPaging.CHOICES[it] }, Modifier.androidx_testTag("photos:max-items"))
             MetroText(stringResource(R.string.hf_max_items_hint), size = 14.sp, color = LocalMetroColors.current.subtle)
+            MetroText(stringResource(R.string.hf_album_sort), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))
+            ChoiceRow(listOf(R.string.hf_sort_name, R.string.hf_sort_recent, R.string.hf_sort_size).map { stringResource(it) }, prefs.albumSort.ordinal, { prefs.albumSort = AlbumSort.entries[it] }, Modifier.androidx_testTag("photos:album-sort"))
+            MetroText(stringResource(R.string.hf_share_quality), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))
+            ChoiceRow(listOf(R.string.hf_q_original, R.string.hf_q_medium, R.string.hf_q_small).map { stringResource(it) }, prefs.shareQuality.ordinal, { prefs.shareQuality = ShareQuality.entries[it] }, Modifier.androidx_testTag("photos:share-quality"))
+            MetroText(stringResource(R.string.hf_vault_grace), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))
+            val graces = listOf(0, 30, 60, -1)
+            ChoiceRow(listOf(R.string.hf_grace_now, R.string.hf_grace_30, R.string.hf_grace_60, R.string.hf_grace_screen).map { stringResource(it) }, graces.indexOf(prefs.vaultGrace).coerceAtLeast(0), { prefs.vaultGrace = graces[it] }, Modifier.androidx_testTag("photos:vault-grace"))
             MetroText(stringResource(R.string.ph_gap), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))
             ChoiceRow(PhotoPrefs.GAPS.map { "$it" }, PhotoPrefs.GAPS.indexOf(prefs.gap).coerceAtLeast(0), { prefs.gap = PhotoPrefs.GAPS[it] })
             MetroText(stringResource(R.string.ph_group), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))
@@ -162,6 +169,8 @@ internal fun optionLabel(option: PhotoOption): Int = when (option) {
     PhotoOption.AdaptiveBackground -> R.string.ph_opt_adaptive_background
     PhotoOption.Extras -> R.string.ph_opt_extras
     PhotoOption.StripMetadata -> R.string.ph_opt_strip_metadata
+    PhotoOption.TrashNotice -> R.string.hf_opt_trash_notice
+    PhotoOption.RememberPlace -> R.string.hf_opt_remember_place
     PhotoOption.Duplicates -> R.string.ph_opt_duplicates
     PhotoOption.Hints -> R.string.ph_opt_hints
     PhotoOption.FavoriteMark -> R.string.ph_opt_favorite_mark

@@ -98,6 +98,25 @@
     <string name="hf_backup_not">Questo file non è un backup dell\'hub foto.</string>
     <string name="hf_backup_empty">Niente da salvare: cestino e cassaforte sono vuoti.</string>
     <string name="hf_backup_wrong_pass">Frase d\'accesso sbagliata.</string>
+    <string name="hf_opt_trash_notice">Avvisa prima che il cestino elimini le foto</string>
+    <string name="hf_opt_remember_place">Riapri dove ero rimasto</string>
+    <string name="hf_album_sort">Ordine degli album</string>
+    <string name="hf_sort_name">nome</string>
+    <string name="hf_sort_recent">recenti</string>
+    <string name="hf_sort_size">dimensione</string>
+    <string name="hf_share_quality">Dimensione delle foto condivise</string>
+    <string name="hf_q_original">originale</string>
+    <string name="hf_q_medium">media</string>
+    <string name="hf_q_small">piccola</string>
+    <string name="hf_vault_grace">Cassaforte aperta dopo l\'uscita</string>
+    <string name="hf_grace_now">no</string>
+    <string name="hf_grace_30">30 s</string>
+    <string name="hf_grace_60">1 min</string>
+    <string name="hf_grace_screen">schermo spento</string>
+    <string name="hf_cover_short">copertina</string>
+    <string name="hf_start_bg">Sfondo di Start</string>
+    <string name="hf_start_bg_done">Impostata come sfondo di Start.</string>
+    <string name="hf_trash_channel">Cestino dell\'hub foto</string>
     <string name="hf_vault_auth_subtitle">Conferma che sei tu</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d video</item>
@@ -118,6 +137,10 @@
     <plurals name="hf_added_to">
         <item quantity="one">%1$d aggiunta a %2$s</item>
         <item quantity="other">%1$d aggiunte a %2$s</item>
+    </plurals>
+    <plurals name="hf_trash_notice">
+        <item quantity="one">%1$d foto verrà eliminata per sempre tra %2$d giorni</item>
+        <item quantity="other">%1$d foto verranno eliminate per sempre tra %2$d giorni</item>
     </plurals>
     <plurals name="hf_imported">
         <item quantity="one">%d album aggiunto</item>

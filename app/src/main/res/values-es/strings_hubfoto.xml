@@ -98,6 +98,25 @@
     <string name="hf_backup_not">Este archivo no es una copia del centro de fotos.</string>
     <string name="hf_backup_empty">Nada que guardar: la papelera y la caja fuerte están vacías.</string>
     <string name="hf_backup_wrong_pass">Frase de acceso incorrecta.</string>
+    <string name="hf_opt_trash_notice">Avisar antes de que la papelera borre fotos</string>
+    <string name="hf_opt_remember_place">Abrir donde lo dejé</string>
+    <string name="hf_album_sort">Orden de los álbumes</string>
+    <string name="hf_sort_name">nombre</string>
+    <string name="hf_sort_recent">recientes</string>
+    <string name="hf_sort_size">tamaño</string>
+    <string name="hf_share_quality">Tamaño de las fotos compartidas</string>
+    <string name="hf_q_original">original</string>
+    <string name="hf_q_medium">media</string>
+    <string name="hf_q_small">pequeña</string>
+    <string name="hf_vault_grace">Caja fuerte abierta tras salir</string>
+    <string name="hf_grace_now">no</string>
+    <string name="hf_grace_30">30 s</string>
+    <string name="hf_grace_60">1 min</string>
+    <string name="hf_grace_screen">pantalla apagada</string>
+    <string name="hf_cover_short">portada</string>
+    <string name="hf_start_bg">Fondo de Inicio</string>
+    <string name="hf_start_bg_done">Puesta como fondo de Inicio.</string>
+    <string name="hf_trash_channel">Papelera del centro de fotos</string>
     <string name="hf_vault_auth_subtitle">Confirma que eres tú</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d vídeo</item>
@@ -118,6 +137,10 @@
     <plurals name="hf_added_to">
         <item quantity="one">%1$d añadida a %2$s</item>
         <item quantity="other">%1$d añadidas a %2$s</item>
+    </plurals>
+    <plurals name="hf_trash_notice">
+        <item quantity="one">%1$d foto se borrará para siempre en %2$d días</item>
+        <item quantity="other">%1$d fotos se borrarán para siempre en %2$d días</item>
     </plurals>
     <plurals name="hf_imported">
         <item quantity="one">%d álbum añadido</item>

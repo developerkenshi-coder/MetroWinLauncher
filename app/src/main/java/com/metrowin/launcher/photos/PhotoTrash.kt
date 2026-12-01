@@ -40,6 +40,10 @@ object TrashPolicy {
     /** What was kept and what was dropped: [dropped] are the entries whose original was still there, so the copy has no use. */
     data class Settled(val kept: List<TrashEntry>, val dropped: List<TrashEntry>)
 
+    /** The entries that will be deleted for good within [withinDays] days (and are not yet): what the notice speaks of. */
+    fun expiring(entries: List<TrashEntry>, now: Long, withinDays: Int = 3): List<TrashEntry> =
+        entries.filter { !it.pending && now < expiresAt(it) && expiresAt(it) - now <= withinDays * DAY_MS }
+
     /** After a start: entries that were [TrashEntry.pending] become real when [original] says the picture is gone, and are dropped when it is still there. */
     fun settle(entries: List<TrashEntry>, original: (TrashEntry) -> Boolean): Settled {
         val dropped = entries.filter { it.pending && original(it) }

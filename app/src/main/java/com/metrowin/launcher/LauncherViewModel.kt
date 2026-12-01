@@ -813,6 +813,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         updates.checkIfDue(_settings.value.updateAuto)
         restoreStart()
         reloadApps()
+        viewModelScope.launch { com.metrowin.launcher.data.StartBackgroundRequest.uri.collect { picked -> if (picked != null) { com.metrowin.launcher.data.StartBackgroundRequest.uri.value = null; setStartBackground(picked) } } }
         keepStartCache()
         if (_settings.value.hasStartBackground) loadBackground()
         if (_settings.value.hasLockPhoto) loadLockPhoto()

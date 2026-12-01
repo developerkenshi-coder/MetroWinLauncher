@@ -33,7 +33,7 @@ object BackupPrefs {
 
     /** The switches and sizes of the Photo hub (not the hint that was shown): its options are part of how the user set the launcher up. */
     private val PHOTOS = com.metrowin.launcher.photos.PhotoOption.entries.map { Key(com.metrowin.launcher.photos.PhotoPrefs.FILE, it.key, Kind.Bool) } +
-        listOf("cell", "gap", "max_items").map { Key(com.metrowin.launcher.photos.PhotoPrefs.FILE, it, Kind.Int) } + listOf("granularity", "category").map { Key(com.metrowin.launcher.photos.PhotoPrefs.FILE, it, Kind.Text) }
+        listOf("cell", "gap", "max_items", "vault_grace").map { Key(com.metrowin.launcher.photos.PhotoPrefs.FILE, it, Kind.Int) } + listOf("granularity", "category", "album_sort", "share_quality").map { Key(com.metrowin.launcher.photos.PhotoPrefs.FILE, it, Kind.Text) }
 
     private val choices = listOf(
         Key(Prefs.SHIZUKU, "buttons", Kind.Set),

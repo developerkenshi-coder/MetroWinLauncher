@@ -195,7 +195,7 @@ internal fun PhotoSections(sections: List<GridSection>, tag: String, ctx: GridCo
             val cellPx = with(density) { cell.dp.toPx() }
             buildList {
                 sections.forEach { section ->
-                    if (section.title != null) add(Entry("h:${section.key}", section.title, true))
+                    if (section.title != null) add(Entry("h:${section.key}", section.title, true, section.photos))
                     PhotoRows.layout(section.photos.map { it.ratio }, widthPx, cellPx, gapPx, square = !keepRatio).forEach { row ->
                         add(Entry("r:${section.key}:${section.photos[row.first].key}", section.title, false, section.photos.subList(row.first, row.first + row.fractions.size), row))
                     }
@@ -203,11 +203,17 @@ internal fun PhotoSections(sections: List<GridSection>, tag: String, ctx: GridCo
             }
         }
         val background = LocalMetroColors.current.background.copy(alpha = 0.92f)
+        // A touch on a heading picks every picture under it; once they are all picked, it lets them go.
+        fun toggleSection(list: List<Photo>) {
+            val keys = list.map { it.key }.toSet()
+            selection.mode = true
+            selection.ids = if (selection.ids.containsAll(keys)) selection.ids - keys else selection.ids + keys
+        }
         LazyColumn(Modifier.fillMaxSize().scrollIndicator(state), state, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = SIDE, end = SIDE, bottom = 16.dp)) {
             entries.forEachIndexed { index, entry ->
                 if (entry.header) {
                     val header: @Composable () -> Unit = {
-                        MetroText(entry.title.orEmpty(), size = 20.sp, color = LocalAccent.current, maxLines = 1, modifier = Modifier.fillMaxWidth().then(if (sticky) Modifier.background(background) else Modifier).padding(top = 12.dp, bottom = 4.dp).testTag("day:${entry.key.removePrefix("h:")}"))
+                        MetroText(entry.title.orEmpty(), size = 20.sp, color = LocalAccent.current, maxLines = 1, modifier = Modifier.fillMaxWidth().then(if (sticky) Modifier.background(background) else Modifier).then(if (prefs[PhotoOption.Select]) Modifier.metroPress(onClick = { toggleSection(entry.photos) }) else Modifier).padding(top = 12.dp, bottom = 4.dp).testTag("day:${entry.key.removePrefix("h:")}"))
                     }
                     if (sticky) stickyHeader(key = entry.key) { header() } else item(key = entry.key) { header() }
                 } else item(key = entry.key) {

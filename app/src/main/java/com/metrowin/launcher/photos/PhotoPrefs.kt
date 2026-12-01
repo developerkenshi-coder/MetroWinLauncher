@@ -36,6 +36,10 @@ enum class PhotoOption(val key: String, val default: Boolean) {
     AdaptiveBackground("adaptive_background", false),
     /** Slideshow and "set as wallpaper" in the viewer. */
     Extras("extras", true),
+    /** A notice, three days before, of what the trash is about to delete for good. */
+    TrashNotice("trash_notice", true),
+    /** The hub opens on the page and the album where it was left. */
+    RememberPlace("remember_place", true),
     /** A shared picture goes without its metadata (place, camera, date): a copy is made in the cache of the app. */
     StripMetadata("strip_metadata", false),
     /** Pictures of the same size and moment are listed together, to delete the extra ones. */
@@ -77,6 +81,32 @@ class PhotoPrefs(context: Context) {
         get() = granularityState
         set(v) { granularityState = v; prefs.edit().putString("granularity", v.name).apply() }
     private var granularityState by androidx.compose.runtime.mutableStateOf(runCatching { Granularity.valueOf(prefs.getString("granularity", null).orEmpty()) }.getOrDefault(Granularity.Day))
+
+    /** The order of the albums. */
+    var albumSort: AlbumSort
+        get() = albumSortState
+        set(v) { albumSortState = v; prefs.edit().putString("album_sort", v.name).apply() }
+    private var albumSortState by androidx.compose.runtime.mutableStateOf(runCatching { AlbumSort.valueOf(prefs.getString("album_sort", null).orEmpty()) }.getOrDefault(AlbumSort.Name))
+
+    /** The size of the pictures that are shared. */
+    var shareQuality: ShareQuality
+        get() = shareQualityState
+        set(v) { shareQualityState = v; prefs.edit().putString("share_quality", v.name).apply() }
+    private var shareQualityState by androidx.compose.runtime.mutableStateOf(runCatching { ShareQuality.valueOf(prefs.getString("share_quality", null).orEmpty()) }.getOrDefault(ShareQuality.Original))
+
+    /** How long the vault stays open after the hub is left, in seconds: 0 shuts it at once, a negative number keeps it open until the screen turns off. */
+    var vaultGrace: Int
+        get() = vaultGraceState
+        set(v) { vaultGraceState = v; prefs.edit().putInt("vault_grace", v).apply() }
+    private var vaultGraceState by androidx.compose.runtime.mutableIntStateOf(prefs.getInt("vault_grace", 0))
+
+    /** Where the hub was left: the page of the pivot and the album (see [PhotoOption.RememberPlace]). */
+    var lastPage: Int
+        get() = prefs.getInt("last_page", 0)
+        set(v) { prefs.edit().putInt("last_page", v).apply() }
+    var lastAlbum: String?
+        get() = prefs.getString("last_album", null)
+        set(v) { prefs.edit().putString("last_album", v).apply() }
 
     /** The most pictures the hub holds (one of [PhotoPaging.CHOICES]); 0 leaves it to the memory of the phone. */
     var maxItems: Int

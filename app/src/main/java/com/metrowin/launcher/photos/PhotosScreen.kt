@@ -116,7 +116,7 @@ fun PhotosScreen(
     hub: PhotoHub = rememberPhotoHub(),
 ) {
     // The open album is kept here, not in the page: the pager drops the page that is swiped away.
-    var album by rememberSaveable { mutableStateOf<String?>(null) }
+    var album by rememberSaveable { mutableStateOf(if (prefs[PhotoOption.RememberPlace]) prefs.lastAlbum else null) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
     var options by rememberSaveable { mutableStateOf(false) }
@@ -141,13 +141,14 @@ fun PhotosScreen(
     val duplicatesOn = prefs[PhotoOption.Duplicates]
     val cameraFirst = prefs[PhotoOption.CameraFirst]
     val granularity = prefs.granularity
+    val albumSort = prefs.albumSort
     val derived: Derived? = if (photos == null) null else if (photos.size <= PhotoPaging.SYNC_MAX) {
-        remember(photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity) {
-            derive(photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity, ::monthName)
+        remember(photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity, albumSort) {
+            derive(photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity, albumSort, ::monthName)
         }
     } else {
-        val made by produceState<Derived?>(null, photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity) {
-            value = withContext(Dispatchers.Default) { derive(photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity, ::monthName) }
+        val made by produceState<Derived?>(null, photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity, albumSort) {
+            value = withContext(Dispatchers.Default) { derive(photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity, albumSort, ::monthName) }
         }
         made
     }
@@ -166,7 +167,9 @@ fun PhotosScreen(
             Page.Memories -> stringResource(R.string.ph_memories); Page.Duplicates -> stringResource(R.string.ph_duplicates)
         }
     }
-    val pager = rememberPagerState { pages.size }
+    val pager = rememberPagerState(if (prefs[PhotoOption.RememberPlace]) prefs.lastPage.coerceIn(0, pages.lastIndex) else 0) { pages.size }
+    // Where the hub was left is kept, so that it opens there again.
+    LaunchedEffect(pager.currentPage, album) { if (prefs[PhotoOption.RememberPlace]) { prefs.lastPage = pager.currentPage; prefs.lastAlbum = album } }
     val ctx = GridContext(prefs, selection, onOpen)
     val picked = remember(photos, selection.ids) { photos.orEmpty().filter { it.key in selection.ids } }
     val mine = album?.takeIf { it.startsWith("hub:") }?.let { key -> hub.albums.firstOrNull { it.id == key.removePrefix("hub:") } }
@@ -228,6 +231,7 @@ fun PhotosScreen(
                                         add(BarItem(PhotoIcon.Heart, stringResource(if (unmark) R.string.ph_fav_remove else R.string.ph_fav_add), on = !unmark) { actions.favorite(picked, !unmark); selection.clear() })
                                     }
                                     if (picked.isNotEmpty()) add(BarItem(PhotoIcon.Album, stringResource(R.string.hf_add_short), tag = "photos:bar:album") { target = Target.Photos(picked) })
+                                    if (picked.size == 1 && mine != null) add(BarItem(PhotoIcon.Album, stringResource(R.string.hf_cover_short), tag = "photos:bar:cover") { hub.setCover(mine.id, picked.first().key); selection.clear() })
                                     if (picked.isNotEmpty() && mine != null) add(BarItem(PhotoIcon.Remove, stringResource(R.string.hf_remove_short), tag = "photos:bar:remove") { hub.removeFrom(mine.id, picked); selection.clear() })
                                     if (picked.isNotEmpty()) add(BarItem(PhotoIcon.Lock, stringResource(R.string.hf_vault_short), tag = "photos:bar:vault") { hub.moveToVault(picked); selection.clear() })
                                     if (picked.size == 2 && picked.none { it.video }) add(BarItem(PhotoIcon.Compare, stringResource(R.string.ph_compare)) { comparing = picked[0] to picked[1]; selection.clear() })

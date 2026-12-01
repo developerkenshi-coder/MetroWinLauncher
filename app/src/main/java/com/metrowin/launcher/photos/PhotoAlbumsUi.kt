@@ -173,13 +173,14 @@ internal fun AlbumsPage(
     // Two albums of the same name on different storages keep the storage in the label.
     val repeated = remember(folders) { folders.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys }
     val category = stringResource(R.string.hf_category_tag)
+    val mineSorted = remember(hub.albums, derived, prefs.albumSort) { AlbumSorts.hub(hub.albums, derived.albumPhotos, prefs.albumSort) }
     LazyVerticalGrid(
         GridCells.Adaptive(130.dp), Modifier.fillMaxSize().testTag("photos:albums"), contentPadding = PaddingValues(start = SIDE, end = SIDE, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "new") { NewAlbumTile(0, onNew) }
-        items(hub.albums, key = { "hub:${it.id}" }) { album ->
-            val list = derived.albumPhotos[album.id].orEmpty()
+        items(mineSorted, key = { "hub:${it.id}" }) { album ->
+            val list = AlbumSorts.coverFirst(derived.albumPhotos[album.id].orEmpty(), album.cover)
             AlbumTile(
                 album.name, count(list.size) + if (album.kind == AlbumKind.Category) " · $category" else "", list, prefs, "hub-album:${album.name}", 1,
                 onClick = { onAlbum("hub:${album.id}") }, onLongClick = { onMenu(album) }, longLabel = longLabel,

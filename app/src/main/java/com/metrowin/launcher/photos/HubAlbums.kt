@@ -23,6 +23,8 @@ data class HubAlbum(
     val members: List<PhotoRef> = emptyList(),
     val hidden: Set<Long> = emptySet(),
     val created: Long = 0,
+    /** The picture the user chose for the cover ([Photo.key]); 0 for none. */
+    val cover: Long = 0,
 )
 
 enum class AlbumKind { Album, Category }
@@ -132,7 +134,7 @@ object HubCodec {
             "albums",
             JSONArray(
                 albums.map { a ->
-                    JSONObject().put("id", a.id).put("name", a.name).put("kind", a.kind.name).put("created", a.created)
+                    JSONObject().put("id", a.id).put("name", a.name).put("kind", a.kind.name).put("created", a.created).put("cover", a.cover)
                         .put("follows", JSONArray(a.follows.sorted()))
                         .put("hidden", JSONArray(a.hidden.sorted()))
                         .put("members", JSONArray(a.members.map { JSONObject().put("k", it.key).put("p", it.path) }))
@@ -153,7 +155,7 @@ object HubCodec {
                     o.optJSONArray("follows")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty(),
                     o.optJSONArray("members")?.let { a -> (0 until a.length()).map { PhotoRef(a.getJSONObject(it).getLong("k"), a.getJSONObject(it).optString("p")) } }.orEmpty(),
                     o.optJSONArray("hidden")?.let { a -> (0 until a.length()).map { a.getLong(it) }.toSet() }.orEmpty(),
-                    o.optLong("created"),
+                    o.optLong("created"), o.optLong("cover"),
                 )
             }.getOrNull()
         }

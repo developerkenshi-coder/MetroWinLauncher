@@ -98,6 +98,25 @@
     <string name="hf_backup_not">Ce fichier n\'est pas une sauvegarde du hub photo.</string>
     <string name="hf_backup_empty">Rien à sauvegarder : la corbeille et le coffre sont vides.</string>
     <string name="hf_backup_wrong_pass">Phrase secrète incorrecte.</string>
+    <string name="hf_opt_trash_notice">Prévenir avant que la corbeille supprime des photos</string>
+    <string name="hf_opt_remember_place">Rouvrir là où je me suis arrêté</string>
+    <string name="hf_album_sort">Ordre des albums</string>
+    <string name="hf_sort_name">nom</string>
+    <string name="hf_sort_recent">récents</string>
+    <string name="hf_sort_size">taille</string>
+    <string name="hf_share_quality">Taille des photos partagées</string>
+    <string name="hf_q_original">original</string>
+    <string name="hf_q_medium">moyenne</string>
+    <string name="hf_q_small">petite</string>
+    <string name="hf_vault_grace">Coffre ouvert après la sortie</string>
+    <string name="hf_grace_now">non</string>
+    <string name="hf_grace_30">30 s</string>
+    <string name="hf_grace_60">1 min</string>
+    <string name="hf_grace_screen">écran éteint</string>
+    <string name="hf_cover_short">couverture</string>
+    <string name="hf_start_bg">Arrière-plan de Start</string>
+    <string name="hf_start_bg_done">Définie comme arrière-plan de Start.</string>
+    <string name="hf_trash_channel">Corbeille du hub photo</string>
     <string name="hf_vault_auth_subtitle">Confirmez que c\'est vous</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d vidéo</item>
@@ -118,6 +137,10 @@
     <plurals name="hf_added_to">
         <item quantity="one">%1$d ajoutée à %2$s</item>
         <item quantity="other">%1$d ajoutées à %2$s</item>
+    </plurals>
+    <plurals name="hf_trash_notice">
+        <item quantity="one">%1$d photo sera supprimée définitivement dans %2$d jours</item>
+        <item quantity="other">%1$d photos seront supprimées définitivement dans %2$d jours</item>
     </plurals>
     <plurals name="hf_imported">
         <item quantity="one">%d album ajouté</item>

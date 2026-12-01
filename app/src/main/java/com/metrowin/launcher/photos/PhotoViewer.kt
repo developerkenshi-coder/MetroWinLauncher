@@ -144,6 +144,7 @@ fun PhotoViewer(
     prefs: PhotoPrefs = rememberPhotoPrefs(),
     onFavorite: ((Photo, Boolean) -> Unit)? = null,
     onWallpaper: ((Photo) -> Unit)? = null,
+    onStartBackground: ((Photo) -> Unit)? = null,
 ) {
     if (photos.isEmpty()) {
         LaunchedEffect(Unit) { onClose() }
@@ -226,9 +227,9 @@ fun PhotoViewer(
         )
         if (hint && !playing) MetroText(stringResource(R.string.ph_hint), size = 16.sp, modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 44.dp, start = 24.dp, end = 24.dp).background(Color.Black.copy(alpha = 0.6f)).padding(10.dp).testTag("photoviewer:hint"))
         if (chromeAlpha > 0f) {
-            if (info && wide) InfoPanel(current, prefs, { playing = true }, onWallpaper, Modifier.align(Alignment.CenterEnd).width(320.dp).graphicsLayer { alpha = chromeAlpha })
+            if (info && wide) InfoPanel(current, prefs, { playing = true }, onWallpaper, onStartBackground, Modifier.align(Alignment.CenterEnd).width(320.dp).graphicsLayer { alpha = chromeAlpha })
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().graphicsLayer { alpha = chromeAlpha }) {
-                if (info && !wide) InfoPanel(current, prefs, { playing = true }, onWallpaper, Modifier)
+                if (info && !wide) InfoPanel(current, prefs, { playing = true }, onWallpaper, onStartBackground, Modifier)
                 if (prefs[PhotoOption.Filmstrip]) Filmstrip(photos, pager, prefs)
                 PhotoBar(
                     buildList {
@@ -262,7 +263,7 @@ private fun Filmstrip(photos: List<Photo>, pager: PagerState, prefs: PhotoPrefs)
 }
 
 @Composable
-private fun InfoPanel(photo: Photo, prefs: PhotoPrefs, onSlideshow: () -> Unit, onWallpaper: ((Photo) -> Unit)?, modifier: Modifier) {
+private fun InfoPanel(photo: Photo, prefs: PhotoPrefs, onSlideshow: () -> Unit, onWallpaper: ((Photo) -> Unit)?, onStartBackground: ((Photo) -> Unit)?, modifier: Modifier) {
     val context = LocalContext.current
     val data by produceState<PhotoInfo?>(null, photo.id) { value = withContext(Dispatchers.IO) { details(context, photo.id) } }
     val colors = LocalMetroColors.current
@@ -277,6 +278,7 @@ private fun InfoPanel(photo: Photo, prefs: PhotoPrefs, onSlideshow: () -> Unit, 
         data?.exposure?.takeIf { it.isNotEmpty() }?.let { MetroText(it, size = 16.sp, color = colors.subtle, maxLines = 1) }
         if (prefs[PhotoOption.Extras]) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroText(stringResource(R.string.ph_slideshow), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = onSlideshow).padding(8.dp).testTag("photoviewer:slideshow"))
+            if (onStartBackground != null) MetroText(stringResource(R.string.hf_start_bg), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { onStartBackground(photo) }).padding(8.dp).testTag("photoviewer:startbg"))
             if (onWallpaper != null) MetroText(stringResource(R.string.ph_wallpaper), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { onWallpaper(photo) }).padding(8.dp))
         }
     }
