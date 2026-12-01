@@ -85,6 +85,20 @@ internal fun decodeFull(context: Context, uri: Uri, side: Int = FULL_SIDE): Imag
     } else legacyDecode(context, uri, side)?.asImageBitmap()
 }.getOrNull()
 
+/** The picture as a bitmap that can be worked on (not a hardware one), turned upright, its longest side at most [side]. Null when it cannot be read. */
+internal fun decodeSoft(context: Context, uri: Uri, side: Int): Bitmap? = runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val longest = max(info.size.width, info.size.height)
+            if (longest > side) {
+                val k = side.toFloat() / longest
+                decoder.setTargetSize((info.size.width * k).roundToInt().coerceAtLeast(1), (info.size.height * k).roundToInt().coerceAtLeast(1))
+            }
+        }
+    } else legacyDecode(context, uri, side)
+}.getOrNull()
+
 private fun legacyDecode(context: Context, uri: Uri, side: Int): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }

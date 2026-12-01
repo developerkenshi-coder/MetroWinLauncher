@@ -133,6 +133,7 @@ fun PhotosScreen(
     var forgetting by remember { mutableStateOf<HubAlbum?>(null) }
     var asking by remember { mutableStateOf<Pass?>(null) }
     var smartBox by remember { mutableStateOf(false) }
+    var trimming by remember { mutableStateOf<Photo?>(null) }
     val selection = remember { Selection() }
     var comparing by remember { mutableStateOf<Pair<Photo, Photo>?>(null) }
     val context = LocalContext.current
@@ -236,6 +237,7 @@ fun PhotosScreen(
                                         val unmark = picked.all { it.favorite }
                                         add(BarItem(PhotoIcon.Heart, stringResource(if (unmark) R.string.ph_fav_remove else R.string.ph_fav_add), on = !unmark) { actions.favorite(picked, !unmark); selection.clear() })
                                     }
+                                    if (picked.size == 1 && picked.first().video) add(BarItem(PhotoIcon.Play, stringResource(R.string.hf_trim_short), tag = "photos:bar:trim") { trimming = picked.first(); selection.clear() })
                                     if (picked.isNotEmpty()) add(BarItem(PhotoIcon.Album, stringResource(R.string.hf_add_short), tag = "photos:bar:album") { target = Target.Photos(picked) })
                                     if (picked.size == 1 && mine != null) add(BarItem(PhotoIcon.Album, stringResource(R.string.hf_cover_short), tag = "photos:bar:cover") { hub.setCover(mine.id, picked.first().key); selection.clear() })
                                     if (picked.isNotEmpty() && mine != null) add(BarItem(PhotoIcon.Remove, stringResource(R.string.hf_remove_short), tag = "photos:bar:remove") { hub.removeFrom(mine.id, picked); selection.clear() })
@@ -339,6 +341,7 @@ fun PhotosScreen(
         forgetting?.let { a ->
             ConfirmBox(stringResource(R.string.hf_album_delete_ask, a.name), stringResource(R.string.hf_album_delete), { hub.remove(a.id); if (album == "hub:${a.id}") album = null; forgetting = null }, { forgetting = null })
         }
+        trimming?.let { VideoTrimBox(it) { trimming = null } }
         if (smartBox) SmartBox({ name, rule -> hub.createSmart(name, rule); smartBox = false }, { smartBox = false })
         asking?.let { what ->
             PassBox(

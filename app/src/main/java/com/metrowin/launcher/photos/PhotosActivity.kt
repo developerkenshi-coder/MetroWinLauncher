@@ -132,6 +132,7 @@ class PhotosActivity : MiniActivity() {
         var viewingFrom by remember { mutableStateOf<Rect?>(null) }
         var pickInto by remember { mutableStateOf<String?>(null) }
         var external by remember { mutableStateOf<Uri?>(null) }
+        var editing by remember { mutableStateOf<Photo?>(null) }
 
         // The dialogs of Android: the answer goes to whoever asked.
         var answer by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
@@ -311,9 +312,11 @@ class PhotosActivity : MiniActivity() {
                     onDelete = { actions.delete(listOf(it)) },
                     onFavorite = { photo, on -> actions.favorite(listOf(photo), on) },
                     onWallpaper = { wallpaper(context, it) },
+                    onEdit = { editing = it },
                     onStartBackground = { com.metrowin.launcher.data.StartBackgroundRequest.uri.value = PhotoReader.uriOf(it); MetroToast.show(context, R.string.hf_start_bg_done) },
                 )
             }
+            editing?.let { photo -> PhotoEditor(photo) { editing = null } }
             external?.let { uri -> ExternalImage(uri) { external = null; if (viewOnly) finish() } }
         }
     }
