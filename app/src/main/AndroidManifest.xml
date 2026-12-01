@@ -592,6 +592,19 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- The widget of the Photo hub for the home screen of Android: a recent picture. -->
+        <receiver
+            android:name=".photos.PhotoWidget"
+            android:exported="true"
+            android:label="@string/stock_photohub">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/photo_widget_info" />
+        </receiver>
+
         <!-- The videos of the vault of the Photo hub, read by the player of the launcher (and only by it) block by block, never as a file on the disk. -->
         <provider
             android:name=".photos.PhotoVaultProvider"

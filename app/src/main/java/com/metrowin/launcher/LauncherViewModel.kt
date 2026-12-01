@@ -2040,6 +2040,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * Keeps on Start what a mini app asked for: a note ([MiniLink] address) or a contact (its lookup address, read for the name and the photo).
      * A note already there is not pinned twice.
      */
+    /** Pins a tile that turns the photos of one album of the phone (an info tile with only the photos face, its album chosen), named like the album. */
+    fun pinAlbum(bucketId: String, name: String) {
+        val id = ShortcutDef.newId(ShortcutKind.Info, "info")
+        val config = com.metrowin.launcher.model.InfoConfig(parts = listOf(com.metrowin.launcher.model.InfoPart.Photos), album = bucketId, albumName = name)
+        addShortcut(ShortcutDef(id, ShortcutKind.Info, name.ifBlank { getApplication<Application>().getString(R.string.info_default_label) }, text = config.encode()), 0, TileSize.Medium)
+        tell(R.string.pin_done)
+    }
+
     fun pinFromApp(uri: String, label: String, photoOf: String? = null) {
         val kind = MiniLink.parse(uri)?.first
         val dial = PhoneCalls.numberOf(uri)

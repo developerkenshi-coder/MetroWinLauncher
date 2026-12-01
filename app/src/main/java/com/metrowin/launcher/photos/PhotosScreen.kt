@@ -180,6 +180,17 @@ fun PhotosScreen(
     val ctx = GridContext(prefs, selection, onOpen)
     val picked = remember(photos, selection.ids) { photos.orEmpty().filter { it.key in selection.ids } }
     val mine = album?.takeIf { it.startsWith("hub:") }?.let { key -> hub.albums.firstOrNull { it.id == key.removePrefix("hub:") } }
+    // A folder of the phone, or an album of the hub that follows exactly one folder, can have a tile of its own on Start: the MediaStore number of the folder and its name.
+    val pinTarget: Pair<String, String>? = run {
+        val d = derived ?: return@run null
+        val folder = d.folders.firstOrNull { it.key == album }
+        val list = when {
+            folder != null -> folder.photos
+            mine != null && mine.follows.size == 1 && mine.members.isEmpty() && mine.smart == null -> d.albumPhotos[mine.id]
+            else -> null
+        }
+        list?.firstOrNull { it.bucketId != 0L }?.let { it.bucketId.toString() to (mine?.name ?: folder?.name.orEmpty()) }
+    }
 
     fun said(text: String) = MetroToast.show(context, text)
     fun addTo(into: HubAlbum, list: List<Photo>) {
@@ -251,6 +262,7 @@ fun PhotosScreen(
                                 if (prefs[PhotoOption.Search]) add(BarItem(PhotoIcon.Search, stringResource(R.string.ph_search), on = searching, tag = "photos:bar:search") { searching = !searching; if (!searching) query = "" })
                                 if (prefs[PhotoOption.Select]) add(BarItem(PhotoIcon.Select, stringResource(R.string.ph_select), tag = "photos:bar:select") { selection.mode = true })
                                 if (mine != null) add(BarItem(PhotoIcon.Album, stringResource(R.string.hf_album_commands), tag = "photos:bar:commands") { commands = mine })
+                                if (pinTarget != null) add(BarItem(PhotoIcon.Add, stringResource(R.string.hf_pin_start), tag = "photos:bar:pin") { runCatching { context.startActivity(com.metrowin.launcher.data.StartPin.album(context, pinTarget.first, pinTarget.second)) } })
                                 add(BarItem(PhotoIcon.Options, stringResource(R.string.ph_options), tag = "photos:bar:options") { menu = true })
                             },
                         )

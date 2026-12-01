@@ -185,6 +185,8 @@
     <string name="hf_trim_save">Save the cut</string>
     <string name="hf_trim_saved">Saved as a new video next to the original.</string>
     <string name="hf_trim_failed">The video could not be cut.</string>
+    <string name="hf_pin_start">Start</string>
+    <string name="hf_widget_desc">Photo hub: a recent picture</string>
     <string name="hf_vault_auth_subtitle">Confirm it is you</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d video</item>

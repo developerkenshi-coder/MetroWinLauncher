@@ -185,6 +185,8 @@
     <string name="hf_trim_save">Guardar el recorte</string>
     <string name="hf_trim_saved">Guardado como vídeo nuevo junto al original.</string>
     <string name="hf_trim_failed">No se pudo recortar el vídeo.</string>
+    <string name="hf_pin_start">Inicio</string>
+    <string name="hf_widget_desc">Centro de fotos: una foto reciente</string>
     <string name="hf_vault_auth_subtitle">Confirma que eres tú</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d vídeo</item>

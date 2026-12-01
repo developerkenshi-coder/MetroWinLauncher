@@ -124,6 +124,8 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_SEARCH, false)) viewModel.requestSearch()
         // A note or a contact of a mini app asks to be kept on Start (see [StartPin]).
         intent.getStringExtra(EXTRA_PIN_URI)?.let { viewModel.pinFromApp(it, intent.getStringExtra(EXTRA_PIN_LABEL).orEmpty(), intent.getStringExtra(EXTRA_PIN_PHOTO)) }
+        // An album of the Photo hub asks for a tile of its own: an info tile that turns the photos of that folder.
+        intent.getStringExtra(EXTRA_PIN_ALBUM)?.let { viewModel.pinAlbum(it, intent.getStringExtra(EXTRA_PIN_LABEL).orEmpty()) }
         // An app just installed from a mini app asks to be put on Start (the banner after an install).
         intent.getStringExtra(EXTRA_PIN_PACKAGE)?.let { viewModel.pinPackage(it) }
         // "Share" in any browser lists the launcher: the page is pinned to Start.
@@ -285,6 +287,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_PIN_LABEL = "pin_label"
         const val EXTRA_PIN_PHOTO = "pin_photo"
         const val EXTRA_PIN_PACKAGE = "pin_package"
+        const val EXTRA_PIN_ALBUM = "pin_album"
 
         /** The check for an idle screen comes a moment after the rate would run out. */
         private const val IDLE_SLACK_MS = 100L
