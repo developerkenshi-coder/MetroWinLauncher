@@ -131,8 +131,7 @@ private fun NewAlbumTile(index: Int, onClick: () -> Unit) {
 
 /** The pictures of an album of the hub, with its name over them and a way in for more. */
 @Composable
-private fun HubAlbumPage(album: HubAlbum, pool: List<Photo>, ctx: GridContext, onPick: () -> Unit) {
-    val list = remember(album, pool) { HubAlbums.photos(album, pool) }
+private fun HubAlbumPage(album: HubAlbum, list: List<Photo>, ctx: GridContext, onPick: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = SIDE, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -157,14 +156,13 @@ private fun HubAlbumPage(album: HubAlbum, pool: List<Photo>, ctx: GridContext, o
  */
 @Composable
 internal fun AlbumsPage(
-    photos: List<Photo>, pool: List<Photo>, open: String?, ctx: GridContext, hub: PhotoHub,
+    derived: Derived, open: String?, ctx: GridContext, hub: PhotoHub,
     onAlbum: (String?) -> Unit, onNew: () -> Unit, onMenu: (HubAlbum) -> Unit, onPick: (HubAlbum) -> Unit,
 ) {
     val prefs = ctx.prefs
-    val cameraFirst = prefs[PhotoOption.CameraFirst]
-    val folders = remember(photos, cameraFirst) { PhotoLibrary.albums(photos, cameraFirst) }
+    val folders = derived.folders
     val mine = open?.takeIf { it.startsWith("hub:") }?.let { key -> hub.albums.firstOrNull { it.id == key.removePrefix("hub:") } }
-    if (mine != null) return HubAlbumPage(mine, pool, ctx) { onPick(mine) }
+    if (mine != null) return HubAlbumPage(mine, derived.albumPhotos[mine.id].orEmpty(), ctx) { onPick(mine) }
     val inside = folders.firstOrNull { it.key == open }
     if (inside != null) return PhotoList(inside.photos, ctx, "photos:album")
     if (folders.isEmpty() && hub.albums.isEmpty()) return EmptyNote("photos:albums:empty")
@@ -181,7 +179,7 @@ internal fun AlbumsPage(
     ) {
         item(key = "new") { NewAlbumTile(0, onNew) }
         items(hub.albums, key = { "hub:${it.id}" }) { album ->
-            val list = remember(album, pool) { HubAlbums.photos(album, pool) }
+            val list = derived.albumPhotos[album.id].orEmpty()
             AlbumTile(
                 album.name, count(list.size) + if (album.kind == AlbumKind.Category) " · $category" else "", list, prefs, "hub-album:${album.name}", 1,
                 onClick = { onAlbum("hub:${album.id}") }, onLongClick = { onMenu(album) }, longLabel = longLabel,

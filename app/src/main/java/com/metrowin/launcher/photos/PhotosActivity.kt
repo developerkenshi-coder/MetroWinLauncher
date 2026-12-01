@@ -109,9 +109,13 @@ class PhotosActivity : MiniActivity() {
         var access by remember { mutableStateOf(accessOf(context)) }
         val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { access = accessOf(context) }
         var photos by remember { mutableStateOf<List<Photo>?>(null) }
-        // How many may be read, and whether the last reading was full (so there may be more).
-        var limit by remember { mutableIntStateOf(PhotoReader.LIMIT) }
+        // How many pictures the hub may hold (by the memory of the phone, or what the user chose), what the user asked for beyond that, and whether the cap was reached (so there may be more).
+        val memory = remember { context.getSystemService(android.app.ActivityManager::class.java) }
+        val base = PhotoPaging.cap(prefs.maxItems, memory?.memoryClass ?: 128, memory?.isLowRamDevice == true)
+        var extra by remember { mutableIntStateOf(0) }
+        val cap = base + extra
         var more by remember { mutableStateOf(false) }
+        var lastCap by remember { mutableIntStateOf(0) }
         var reload by remember { mutableIntStateOf(0) }
         // The picture on show in the viewer (by number: the list changes under it when a picture is deleted).
         var viewing by remember { mutableStateOf<Long?>(null) }
@@ -163,19 +167,42 @@ class PhotosActivity : MiniActivity() {
             context.contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer)
             onDispose { context.contentResolver.unregisterContentObserver(observer) }
         }
-        LaunchedEffect(access.any, reload, limit) {
+        // The first piece (a few hundred) is shown as soon as it is read; the rest follows in growing pieces while the page is already in use. A change of the gallery reads again what is held.
+        LaunchedEffect(access.any, reload, cap) {
             if (!access.any) return@LaunchedEffect
             if (reload > 0) delay(400)
-            val read = withContext(Dispatchers.IO) { PhotoReader.read(context, limit) }
-            photos = read
-            more = read.size >= limit
+            val held = photos?.size ?: 0
+            val target = PhotoPaging.target(held, cap, capGrew = cap != lastCap)
+            lastCap = cap
+            val strings = HashMap<String, String>()
+            val seen = HashSet<Long>()
+            val got = ArrayList<Photo>(target)
+            var images = 0
+            var videos = 0
+            var shownAt = 0L
+            while (got.size < target) {
+                val size = PhotoPaging.nextPage(got.size, target)
+                if (size <= 0) break
+                val page = withContext(Dispatchers.IO) { PhotoReader.readPage(context, images, videos, size, strings) }
+                images += page.images
+                videos += page.videos
+                // A picture added while the pieces were read moves the next one: it is not taken twice.
+                page.photos.forEach { if (seen.add(it.key)) got += it }
+                // Nothing is shown that is smaller than what is already on screen, and the list is not rebuilt more than four times a second.
+                val now = android.os.SystemClock.uptimeMillis()
+                if (got.size > held && now - shownAt >= 250) { photos = ArrayList(got); shownAt = now }
+                if (page.images < size && page.videos < size) break
+                kotlinx.coroutines.yield()
+            }
+            photos = got
+            more = got.size >= cap
         }
 
         val actions = PhotoActions(
             share = { list -> scope.launch { share(context, list, prefs[PhotoOption.StripMetadata]) } },
             delete = { list -> hub.delete(list) },
             favorite = { list, on -> favorite(context, list, on) { sender -> answer = {}; system.launch(IntentSenderRequest.Builder(sender).build()) } },
-            loadMore = if (more) ({ limit += PhotoReader.LIMIT }) else null,
+            loadMore = if (more) ({ extra += base }) else null,
             partial = access.partial,
             selectMore = { ask.launch(permissions()) },
             pickInto = { id ->

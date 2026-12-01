@@ -74,7 +74,9 @@ data class Folder(
 
 object Folders {
     /** The folder of [photo]: its storage and path (lowercase), or on a phone that does not tell the path (before Android 10) MediaStore's number for the folder. */
-    fun key(photo: Photo): String {
+    fun key(photo: Photo): String = photo.folder
+
+    internal fun compute(photo: Photo): String {
         val where = if (photo.path.isNotEmpty()) photo.path.trim('/').lowercase() else "#" + (photo.bucketId.takeIf { it != 0L }?.toString() ?: photo.album.lowercase())
         return "${photo.volume}:$where"
     }

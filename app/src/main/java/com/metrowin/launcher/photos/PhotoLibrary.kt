@@ -36,6 +36,10 @@ data class Photo(
     val key: Long get() = if (video) -id else id
 
     val gif: Boolean get() = !video && mime.equals("image/gif", ignoreCase = true)
+
+    /** The folder it is in (see [Folders.key]) and its place by name ([HubAlbums.pathOf]); each worked out once, however many times a page asks (a library has tens of thousands). */
+    val folder: String by lazy(LazyThreadSafetyMode.PUBLICATION) { Folders.compute(this) }
+    val pathKey: String by lazy(LazyThreadSafetyMode.PUBLICATION) { if (name.isEmpty()) "" else "$volume:$path$name".lowercase() }
 }
 
 /** What the hub shows: everything, or only one sort of thing. */

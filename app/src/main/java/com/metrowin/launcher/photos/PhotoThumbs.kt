@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
@@ -26,7 +27,11 @@ object PhotoThumbs {
 
     private data class Key(val id: Long, val modified: Long, val video: Boolean = false)
 
-    internal fun budget(maxMemory: Long): Int = minOf(24L * 1024 * 1024, maxMemory / 8).toInt()
+    /** A sixth of the memory of the app, at least 16 MB and at most 64 MB: a phone that gives more room keeps more small pictures, so a fast scroll back finds them. */
+    internal fun budget(maxMemory: Long): Int = (maxMemory / 6).coerceIn(16L * 1024 * 1024, 64L * 1024 * 1024).toInt()
+
+    /** Only a few thumbnails are made at a time: a fling that goes past a thousand of them must not start a thousand reads. */
+    private val decoders = kotlinx.coroutines.sync.Semaphore(4)
 
     private val cache = object : LruCache<Key, ImageBitmap>(budget(Runtime.getRuntime().maxMemory())) {
         override fun sizeOf(key: Key, value: ImageBitmap): Int = value.width * value.height * 4
@@ -54,7 +59,7 @@ object PhotoThumbs {
         val context = LocalContext.current.applicationContext
         val key = Key(photo.id, photo.modified, photo.video)
         val bitmap by produceState(cache.get(key), key) {
-            if (value == null) value = withContext(Dispatchers.IO) { decode(context, key) }?.also { cache.put(key, it) }
+            if (value == null) value = decoders.withPermit { withContext(Dispatchers.IO) { decode(context, key) } }?.also { cache.put(key, it) }
         }
         return bitmap
     }

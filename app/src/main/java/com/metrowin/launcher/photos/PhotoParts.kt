@@ -132,6 +132,9 @@ internal fun OptionsPanel(prefs: PhotoPrefs, onClose: () -> Unit) {
             var openWith by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(PhotoOpenWith.on(context)) }
             MetroToggle(stringResource(R.string.hf_open_with), openWith, { PhotoOpenWith.set(context, it); openWith = PhotoOpenWith.on(context) }, Modifier.androidx_testTag("photos:open-with"))
             MetroText(stringResource(R.string.hf_open_with_hint), size = 14.sp, color = LocalMetroColors.current.subtle)
+            MetroText(stringResource(R.string.hf_max_items), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))
+            ChoiceRow(PhotoPaging.CHOICES.map { if (it == 0) context.getString(R.string.hf_max_auto) else "${it / 1000}k" }, PhotoPaging.CHOICES.indexOf(prefs.maxItems).coerceAtLeast(0), { prefs.maxItems = PhotoPaging.CHOICES[it] }, Modifier.androidx_testTag("photos:max-items"))
+            MetroText(stringResource(R.string.hf_max_items_hint), size = 14.sp, color = LocalMetroColors.current.subtle)
             MetroText(stringResource(R.string.ph_gap), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))
             ChoiceRow(PhotoPrefs.GAPS.map { "$it" }, PhotoPrefs.GAPS.indexOf(prefs.gap).coerceAtLeast(0), { prefs.gap = PhotoPrefs.GAPS[it] })
             MetroText(stringResource(R.string.ph_group), size = 18.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp))

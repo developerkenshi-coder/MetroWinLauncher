@@ -85,8 +85,9 @@ class PhotoViewerMathTest {
 
     @Test
     fun theThumbnailCacheIsAnEighthOfTheMemoryAtMost24Mb() {
-        assertEquals(24 * 1024 * 1024, PhotoThumbs.budget(1024L * 1024 * 1024))
-        assertEquals(16 * 1024 * 1024, PhotoThumbs.budget(128L * 1024 * 1024))
+        assertEquals(64 * 1024 * 1024, PhotoThumbs.budget(1024L * 1024 * 1024))
+        assertEquals(16 * 1024 * 1024, PhotoThumbs.budget(64L * 1024 * 1024))
+        assertEquals(32 * 1024 * 1024, PhotoThumbs.budget(192L * 1024 * 1024))
         PhotoThumbs.trim(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
     }
 

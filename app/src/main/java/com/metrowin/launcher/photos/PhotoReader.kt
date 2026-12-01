@@ -12,9 +12,6 @@ import com.metrowin.launcher.data.logged
 
 /** Reads the pictures of the phone from MediaStore (read only here; deleting and marking go through the system dialogs). Needs the permission to read images; without it the list is empty. */
 object PhotoReader {
-    /** The most pictures read at once: a phone with a hundred thousand of them must not make the page wait. The rest is read a page at a time ([read] with an offset). */
-    const val LIMIT = 3000
-
     private val images: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
     private val videos: Uri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 
@@ -45,26 +42,32 @@ object PhotoReader {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(MediaStore.MediaColumns.IS_FAVORITE)
     }.toTypedArray()
 
+    /** One piece of the library: [photos] and how many of them were pictures and videos, to know where the next piece starts. */
+    class Page(val photos: List<Photo>, val images: Int, val videos: Int)
+
     /**
-     * Blocking, off the main thread. The pictures and videos added last first, at most [limit] of them after the first [offset]; the caller sorts them by the day taken.
-     * Videos need the permission to read videos (a phone that did not give it simply has none).
+     * Blocking, off the main thread. The next [limit] pictures and [limit] videos, added last first, after the first [imageOffset] pictures and [videoOffset] videos; the caller sorts them
+     * by the day taken. Videos need the permission to read videos (a phone that did not give it simply has none). The words that repeat (the folder, the type) are kept once in [strings].
      */
-    fun read(context: Context, limit: Int = LIMIT, offset: Int = 0): List<Photo> {
-        val both = query(context, images, false, limit + offset) + query(context, videos, true, limit + offset)
-        return both.sortedByDescending { it.takenAt }.drop(offset).take(limit)
+    fun readPage(context: Context, imageOffset: Int, videoOffset: Int, limit: Int, strings: HashMap<String, String> = HashMap()): Page {
+        val pictures = query(context, images, false, limit, imageOffset, strings)
+        val clips = query(context, videos, true, limit, videoOffset, strings)
+        return Page(pictures + clips, pictures.size, clips.size)
     }
 
-    private fun query(context: Context, uri: Uri, video: Boolean, limit: Int): List<Photo> = runCatching {
-        // The limit goes in the query arguments: a "LIMIT" in the sort order is refused by Android 10 and later.
+    private fun query(context: Context, uri: Uri, video: Boolean, limit: Int, offset: Int, strings: HashMap<String, String>): List<Photo> = runCatching {
+        // The limit and the offset go in the query arguments: a "LIMIT" in the sort order is refused by Android 10 and later.
         val args = Bundle().apply {
             putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
-            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaStore.Images.Media.DATE_ADDED} DESC")
+            if (offset > 0) putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
+            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaStore.Images.Media.DATE_ADDED} DESC, ${MediaStore.Images.Media._ID} DESC")
         }
-        context.contentResolver.query(uri, projection(video), args, null)?.use { parse(it, video) }.orEmpty()
+        context.contentResolver.query(uri, projection(video), args, null)?.use { parse(it, video, strings) }.orEmpty()
     }.logged("photos.read", withMessage = false).getOrDefault(emptyList())
 
     /** The rows of [cursor] as pictures; a column that is missing is read as empty. The date taken falls back to the date added (in seconds). */
-    fun parse(cursor: Cursor, video: Boolean = false): List<Photo> {
+    fun parse(cursor: Cursor, video: Boolean = false, strings: HashMap<String, String> = HashMap()): List<Photo> {
+        fun shared(text: String): String = if (text.isEmpty()) text else strings.getOrPut(text) { text }
         val id = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
         val album = cursor.getColumnIndex(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
         val taken = cursor.getColumnIndex(MediaStore.Images.Media.DATE_TAKEN)
@@ -87,21 +90,21 @@ object PhotoReader {
                 ?: added.takeIf { it >= 0 }?.let { cursor.getLong(it) * 1000 } ?: 0L
             out += Photo(
                 id = cursor.getLong(id),
-                album = album.takeIf { it >= 0 }?.let(cursor::getString).orEmpty(),
+                album = shared(album.takeIf { it >= 0 }?.let(cursor::getString).orEmpty()),
                 takenAt = takenAt,
                 favorite = favorite >= 0 && cursor.getInt(favorite) == 1,
-                volume = volume.takeIf { it >= 0 }?.let(cursor::getString).orEmpty(),
+                volume = shared(volume.takeIf { it >= 0 }?.let(cursor::getString).orEmpty()),
                 width = width.takeIf { it >= 0 }?.let(cursor::getInt) ?: 0,
                 height = height.takeIf { it >= 0 }?.let(cursor::getInt) ?: 0,
                 bytes = size.takeIf { it >= 0 }?.let(cursor::getLong) ?: 0L,
-                mime = mime.takeIf { it >= 0 }?.let(cursor::getString).orEmpty(),
+                mime = shared(mime.takeIf { it >= 0 }?.let(cursor::getString).orEmpty()),
                 modified = modified.takeIf { it >= 0 }?.let(cursor::getLong) ?: 0L,
                 video = video,
                 durationMs = if (video) duration.takeIf { it >= 0 }?.let(cursor::getLong) ?: 0L else 0L,
                 bucketId = bucket.takeIf { it >= 0 }?.let(cursor::getLong) ?: 0L,
-                path = path.takeIf { it >= 0 }?.let(cursor::getString).orEmpty(),
+                path = shared(path.takeIf { it >= 0 }?.let(cursor::getString).orEmpty()),
                 name = file.takeIf { it >= 0 }?.let(cursor::getString).orEmpty(),
-                owner = owner.takeIf { it >= 0 }?.let(cursor::getString).orEmpty(),
+                owner = shared(owner.takeIf { it >= 0 }?.let(cursor::getString).orEmpty()),
             )
         }
         return out

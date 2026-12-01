@@ -80,6 +80,9 @@
     <string name="hf_work_items">%1$d de %2$d</string>
     <string name="hf_work_size">%1$s de %2$s</string>
     <string name="hf_vault_video_title">Vídeo do cofre</string>
+    <string name="hf_max_items">Fotos a carregar</string>
+    <string name="hf_max_auto">auto</string>
+    <string name="hf_max_items_hint">Auto segue a memória deste telefone. O primeiro ecrã abre logo e o resto é lido por partes em segundo plano; mais fotos usam mais memória.</string>
     <string name="hf_vault_auth_subtitle">Confirme que é você</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d vídeo</item>

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,7 +37,9 @@ import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.ui.components.PageSwitch
 import com.metrowin.launcher.ui.mini.MiniFrame
 import com.metrowin.launcher.ui.theme.LocalMetroColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -125,13 +128,21 @@ fun PhotosScreen(
     BackHandler(enabled = searching) { searching = false; query = "" }
     BackHandler(enabled = selection.mode) { selection.clear() }
 
-    // What is left out of the scan is never read further; what is in a category is on its own page only; the filter of kinds applies to what is left.
-    val visible = remember(photos, hub.excluded) { photos?.let { Folders.visible(it, hub.excluded) } }
-    val moved = remember(visible, hub.albums) { visible?.let { HubAlbums.moved(hub.albums, it) }.orEmpty() }
+    // The lists of the pages are made once. Up to a few hundred pictures it is done on the spot; with more it is done on another thread, and the page keeps the lists it has until the new ones are ready.
     val category = prefs.category
-    val pool = remember(visible, category) { PhotoLibrary.only(visible.orEmpty(), category) }
-    val shown = remember(visible, moved, category, query) {
-        visible?.let { all -> PhotoLibrary.search(PhotoLibrary.only(all.filter { it.key !in moved }, category), query.trim(), ::monthName) }
+    val memoriesOn = prefs[PhotoOption.Memories]
+    val duplicatesOn = prefs[PhotoOption.Duplicates]
+    val cameraFirst = prefs[PhotoOption.CameraFirst]
+    val granularity = prefs.granularity
+    val derived: Derived? = if (photos == null) null else if (photos.size <= PhotoPaging.SYNC_MAX) {
+        remember(photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity) {
+            derive(photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity, ::monthName)
+        }
+    } else {
+        val made by produceState<Derived?>(null, photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity) {
+            value = withContext(Dispatchers.Default) { derive(photos, hub.excluded, hub.albums, category, query, today, memoriesOn, duplicatesOn, cameraFirst, granularity, ::monthName) }
+        }
+        made
     }
     LaunchedEffect(photos) { photos?.let(hub::reconcile) }
     LaunchedEffect(subPage) {
@@ -139,8 +150,8 @@ fun PhotosScreen(
         if (subPage == SubPage.Trash) hub.refreshTrash()
         if (subPage != SubPage.Vault) hub.lock()
     }
-    val memories = remember(shown, today, prefs[PhotoOption.Memories]) { if (prefs[PhotoOption.Memories]) shown.orEmpty().let { PhotoLibrary.memories(it, today) } else emptyList() }
-    val duplicates = remember(shown, prefs[PhotoOption.Duplicates]) { if (prefs[PhotoOption.Duplicates]) shown.orEmpty().let(PhotoLibrary::duplicates) else emptyList() }
+    val memories = derived?.memories.orEmpty()
+    val duplicates = derived?.duplicates.orEmpty()
     val pages = buildList { add(Page.Albums); add(Page.Date); add(Page.Favorites); if (memories.isNotEmpty()) add(Page.Memories); if (duplicates.isNotEmpty()) add(Page.Duplicates) }
     val titles = pages.map {
         when (it) {
@@ -175,14 +186,14 @@ fun PhotosScreen(
                                 MetroText(stringResource(R.string.photos_allow_why), size = 18.sp, color = LocalMetroColors.current.subtle)
                                 MetroButton(stringResource(R.string.photos_allow), Modifier.testTag("photos:allow"), onClick = onAllow)
                             }
-                            shown == null -> Loading("photos:loading")
+                            derived == null -> Loading("photos:loading")
                             else -> when (pages.getOrElse(page) { Page.Albums }) {
                                 Page.Albums -> AlbumsPage(
-                                    shown, pool, album, ctx, hub, onAlbum = { album = it }, onNew = { naming = Naming.New(AlbumKind.Album) }, onMenu = { commands = it },
+                                    derived, album, ctx, hub, onAlbum = { album = it }, onNew = { naming = Naming.New(AlbumKind.Album) }, onMenu = { commands = it },
                                     onPick = { actions.pickInto(it.id) },
                                 )
-                                Page.Date -> Column(Modifier.fillMaxSize()) { CategoryRow(prefs); Box(Modifier.weight(1f)) { DatePage(shown, ctx) } }
-                                Page.Favorites -> Column(Modifier.fillMaxSize()) { CategoryRow(prefs); Box(Modifier.weight(1f)) { PhotoList(PhotoLibrary.favorites(shown), ctx, "photos:favorites") } }
+                                Page.Date -> Column(Modifier.fillMaxSize()) { CategoryRow(prefs); Box(Modifier.weight(1f)) { DatePage(derived.sections, ctx) } }
+                                Page.Favorites -> Column(Modifier.fillMaxSize()) { CategoryRow(prefs); Box(Modifier.weight(1f)) { PhotoList(derived.favorites, ctx, "photos:favorites") } }
                                 Page.Memories -> MemoriesPage(memories, ctx)
                                 Page.Duplicates -> DuplicatesPage(duplicates, ctx)
                             }
@@ -309,13 +320,13 @@ internal fun PhotoList(photos: List<Photo>, ctx: GridContext, tag: String) {
 }
 
 @Composable
-private fun DatePage(photos: List<Photo>, ctx: GridContext) {
+private fun DatePage(raw: List<Section>, ctx: GridContext) {
     val granularity = ctx.prefs.granularity
     val today = LocalDate.now()
     val todayLabel = stringResource(R.string.ph_today)
     val yesterdayLabel = stringResource(R.string.ph_yesterday)
-    val sections = remember(photos, granularity) {
-        PhotoLibrary.sections(photos, granularity).map { s ->
+    val sections = remember(raw, granularity) {
+        raw.map { s ->
             val title = when (granularity) {
                 Granularity.Day -> when (s.date) { today -> todayLabel; today.minusDays(1) -> yesterdayLabel; else -> day(s.date) }
                 Granularity.Month -> s.date.format(DateTimeFormatter.ofPattern("LLLL yyyy"))

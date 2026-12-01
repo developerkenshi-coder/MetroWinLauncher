@@ -78,6 +78,12 @@ class PhotoPrefs(context: Context) {
         set(v) { granularityState = v; prefs.edit().putString("granularity", v.name).apply() }
     private var granularityState by androidx.compose.runtime.mutableStateOf(runCatching { Granularity.valueOf(prefs.getString("granularity", null).orEmpty()) }.getOrDefault(Granularity.Day))
 
+    /** The most pictures the hub holds (one of [PhotoPaging.CHOICES]); 0 leaves it to the memory of the phone. */
+    var maxItems: Int
+        get() = maxItemsState
+        set(v) { maxItemsState = v; prefs.edit().putInt("max_items", v).apply() }
+    private var maxItemsState by androidx.compose.runtime.mutableIntStateOf(prefs.getInt("max_items", 0).takeIf { it in PhotoPaging.CHOICES } ?: 0)
+
     /** What the hub shows: everything, or only pictures, only videos, only GIFs. */
     var category: PhotoCategory
         get() = categoryState

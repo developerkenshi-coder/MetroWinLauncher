@@ -80,6 +80,9 @@
     <string name="hf_work_items">%1$d von %2$d</string>
     <string name="hf_work_size">%1$s von %2$s</string>
     <string name="hf_vault_video_title">Tresor-Video</string>
+    <string name="hf_max_items">Zu ladende Bilder</string>
+    <string name="hf_max_auto">auto</string>
+    <string name="hf_max_items_hint">Auto richtet sich nach dem Speicher dieses Telefons. Der erste Bildschirm öffnet sofort, der Rest wird im Hintergrund stückweise gelesen; mehr Bilder brauchen mehr Speicher.</string>
     <string name="hf_vault_auth_subtitle">Bestätige, dass du es bist</string>
     <plurals name="hf_videos_count">
         <item quantity="one">%d Video</item>

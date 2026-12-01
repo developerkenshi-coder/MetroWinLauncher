@@ -32,17 +32,18 @@ data class ImportResult(val albums: List<HubAlbum>, val created: List<HubAlbum>,
 
 /** The albums of the hub as plain functions, so that what is in an album, what an import makes and how an album follows its folder are tested without a phone. */
 object HubAlbums {
-    fun pathOf(photo: Photo): String = if (photo.name.isEmpty()) "" else "${photo.volume}:${photo.path}${photo.name}".lowercase()
+    fun pathOf(photo: Photo): String = photo.pathKey
 
     fun refOf(photo: Photo) = PhotoRef(photo.key, pathOf(photo))
 
     /** The pictures of [album] among [all], newest first, each once: the ones of the folders it follows (less the hidden ones) and the members that are still on the phone. */
-    fun photos(album: HubAlbum, all: List<Photo>): List<Photo> {
-        val byKey = all.associateBy { it.key }
-        val byPath by lazy(LazyThreadSafetyMode.NONE) { all.filter { pathOf(it).isNotEmpty() }.associateBy(::pathOf) }
+    fun photos(album: HubAlbum, all: List<Photo>): List<Photo> = photos(album, PhotoIndex(all))
+
+    /** The same with the index of the pictures made once for every album of a page. */
+    fun photos(album: HubAlbum, index: PhotoIndex): List<Photo> {
         val out = LinkedHashMap<Long, Photo>()
-        if (album.follows.isNotEmpty()) all.forEach { if (it.key !in album.hidden && Folders.key(it) in album.follows) out[it.key] = it }
-        album.members.forEach { ref -> resolve(ref, byKey, byPath)?.let { out[it.key] = it } }
+        if (album.follows.isNotEmpty()) index.all.forEach { if (it.key !in album.hidden && it.folder in album.follows) out[it.key] = it }
+        album.members.forEach { ref -> resolve(ref, index.byKey, index.byPath)?.let { out[it.key] = it } }
         return out.values.sortedByDescending { it.takenAt }
     }
 
@@ -108,8 +109,18 @@ object HubAlbums {
     }
 
     /** The pictures that are in a category, so that they leave the date page and the albums by folder. */
-    fun moved(albums: List<HubAlbum>, all: List<Photo>): Set<Long> =
-        albums.filter { it.kind == AlbumKind.Category }.flatMapTo(HashSet()) { a -> photos(a, all).map { it.key } }
+    fun moved(albums: List<HubAlbum>, all: List<Photo>): Set<Long> {
+        val categories = albums.filter { it.kind == AlbumKind.Category }
+        if (categories.isEmpty()) return emptySet()
+        val index = PhotoIndex(all)
+        return categories.flatMapTo(HashSet()) { a -> photos(a, index).map { it.key } }
+    }
+}
+
+/** The pictures looked up by number and by place, made when first asked and then shared by every album of a page. */
+class PhotoIndex(val all: List<Photo>) {
+    val byKey: Map<Long, Photo> by lazy(LazyThreadSafetyMode.NONE) { all.associateBy { it.key } }
+    val byPath: Map<String, Photo> by lazy(LazyThreadSafetyMode.NONE) { all.filter { it.pathKey.isNotEmpty() }.associateBy { it.pathKey } }
 }
 
 /** The albums and the excluded folders as text kept in a file of the app. */
