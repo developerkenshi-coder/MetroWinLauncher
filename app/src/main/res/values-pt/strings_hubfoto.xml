@@ -71,8 +71,8 @@
     <string name="hf_album_delete_ask">Eliminar «%1$s»? As fotos ficam no telefone.</string>
     <string name="hf_import_skipped">%1$d já importados.</string>
     <string name="hf_vault_auth_title">Cofre</string>
-    <string name="hf_open_with">Oferecer o hub de fotos para abrir imagens</string>
-    <string name="hf_open_with_hint">Desativado por defeito. Ativo, o Android lista o hub entre as apps que abrem uma imagem de outra app; escolha-o aí, uma vez ou sempre. Desative para o retirar.</string>
+    <string name="hf_open_with">Oferecer o hub de fotos para abrir fotos e vídeos</string>
+    <string name="hf_open_with_hint">Desativado por defeito. Ativo, o Android lista o hub entre as apps que abrem uma imagem ou um vídeo de outra app; escolha-o aí, uma vez ou sempre. Desative para o retirar.</string>
     <string name="hf_open_failed">Não é possível abrir esta imagem.</string>
     <string name="hf_vault_auth_subtitle">Confirme que é você</string>
     <plurals name="hf_videos_count">

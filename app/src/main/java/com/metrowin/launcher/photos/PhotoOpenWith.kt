@@ -48,6 +48,12 @@ object PhotoOpenWith {
     /** The picture another app asked the hub to show, or null when the hub was started any other way. */
     fun viewed(intent: Intent?): Uri? = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data
 
+    /** The MediaStore number of a video's address ("content://media/external/video/media/42"), or null for any other address. */
+    fun videoId(address: String): Long? = Regex("^content://media/[^/]+/video/media/(\\d+)$").find(address)?.groupValues?.get(1)?.toLongOrNull()
+
+    /** True when what another app asked to open is a video: by its type, or by the address when the type is not told. */
+    fun isVideo(address: String, type: String?): Boolean = type?.startsWith("video/") == true || (type.isNullOrEmpty() && videoId(address) != null)
+
     /** The MediaStore number of a picture's address ("content://media/external/images/media/42"), or null for any other address. */
     fun mediaId(address: String): Long? = Regex("^content://media/[^/]+/images/media/(\\d+)$").find(address)?.groupValues?.get(1)?.toLongOrNull()
 }

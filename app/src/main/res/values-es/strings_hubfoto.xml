@@ -71,8 +71,8 @@
     <string name="hf_album_delete_ask">¿Eliminar «%1$s»? Las fotos se quedan en el teléfono.</string>
     <string name="hf_import_skipped">%1$d ya importados.</string>
     <string name="hf_vault_auth_title">Caja fuerte</string>
-    <string name="hf_open_with">Ofrecer el centro de fotos para abrir imágenes</string>
-    <string name="hf_open_with_hint">Desactivado por defecto. Si está activo, Android lista el centro entre las apps que abren una imagen de otra app; elígelo ahí, una vez o siempre. Desactívalo para quitarlo.</string>
+    <string name="hf_open_with">Ofrecer el centro de fotos para abrir fotos y vídeos</string>
+    <string name="hf_open_with_hint">Desactivado por defecto. Si está activo, Android lista el centro entre las apps que abren una imagen o un vídeo de otra app; elígelo ahí, una vez o siempre. Desactívalo para quitarlo.</string>
     <string name="hf_open_failed">No se puede abrir esta imagen.</string>
     <string name="hf_vault_auth_subtitle">Confirma que eres tú</string>
     <plurals name="hf_videos_count">

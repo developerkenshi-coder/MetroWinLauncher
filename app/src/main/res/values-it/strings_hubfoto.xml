@@ -71,8 +71,8 @@
     <string name="hf_album_delete_ask">Eliminare “%1$s”? Le foto restano sul telefono.</string>
     <string name="hf_import_skipped">%1$d già importati.</string>
     <string name="hf_vault_auth_title">Cassaforte</string>
-    <string name="hf_open_with">Proponi l\'hub foto per aprire le immagini</string>
-    <string name="hf_open_with_hint">Disattivato di default. Se attivo, Android elenca l\'hub tra le app che aprono un\'immagine da un\'altra app; scegli l\'hub lì, una volta o sempre. Disattiva per toglierlo.</string>
+    <string name="hf_open_with">Proponi l\'hub foto per aprire foto e video</string>
+    <string name="hf_open_with_hint">Disattivato di default. Se attivo, Android elenca l\'hub tra le app che aprono un\'immagine o un video da un\'altra app; scegli l\'hub lì, una volta o sempre. Disattiva per toglierlo.</string>
     <string name="hf_open_failed">Questa immagine non si può aprire.</string>
     <string name="hf_vault_auth_subtitle">Conferma che sei tu</string>
     <plurals name="hf_videos_count">

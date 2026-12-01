@@ -61,6 +61,8 @@ class PhotosActivity : MiniActivity() {
     /** A picture another app asked for (when the user turned that on, see [PhotoOpenWith]); shown once the list is read, then forgotten. */
     private var incoming by mutableStateOf<Uri?>(null)
 
+    private var incomingType: String? = null
+
     /** The hub was started only to show one picture: closing it leaves the hub too. */
     private var viewOnly = false
 
@@ -68,12 +70,14 @@ class PhotosActivity : MiniActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         incoming = PhotoOpenWith.viewed(intent)
+        incomingType = intent.type
         viewOnly = incoming != null
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         incoming = PhotoOpenWith.viewed(intent)
+        incomingType = intent.type
         viewOnly = incoming != null
         hub.scope = lifecycleScope
         ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -176,11 +180,22 @@ class PhotosActivity : MiniActivity() {
         val all = remember(photos) { photos.orEmpty().sortedByDescending { it.takenAt } }
         LaunchedEffect(incoming, photos, access.any) {
             val uri = incoming ?: return@LaunchedEffect
-            val id = PhotoOpenWith.mediaId(uri.toString())
+            val video = PhotoOpenWith.isVideo(uri.toString(), incomingType)
+            val id = if (video) PhotoOpenWith.videoId(uri.toString()) else PhotoOpenWith.mediaId(uri.toString())
             // A picture of the gallery opens in the viewer, among the others, as soon as the list is read; any other address is shown as it is.
             if (id != null && access.any && photos == null) return@LaunchedEffect
             incoming = null
-            if (id != null && all.any { it.id == id && !it.video }) { viewing = id; viewingFrom = null } else external = uri
+            if (video) {
+                // A video starts in the player, with the videos of the hub as its queue when it is one of them, alone when it is not.
+                val videos = Folders.visible(all, hub.excluded).filter { it.video }
+                val at = videos.indexOfFirst { it.id == id }
+                if (id != null && at >= 0) PhotoVideo.play(context, videos, at)
+                else {
+                    val item = withContext(Dispatchers.IO) { com.metrowin.launcher.player.PlayItems.of(context, uri, null, true) }
+                    com.metrowin.launcher.player.PlayItems.open(context, listOf(item), 0)
+                }
+                if (viewOnly) finish()
+            } else if (id != null && all.any { it.id == id && !it.video }) { viewing = id; viewingFrom = null } else external = uri
         }
         Box(Modifier.fillMaxSize()) {
             PhotosScreen(

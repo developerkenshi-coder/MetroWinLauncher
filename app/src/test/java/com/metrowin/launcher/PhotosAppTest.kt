@@ -50,10 +50,21 @@ class PhotoOpenWithTest {
     fun theViewFilterIsInAnAliasThatIsDisabledByDefault() {
         assertTrue("alias is declared", alias.isNotEmpty())
         assertTrue(alias.contains("android:enabled=\"false\""))
-        assertTrue(alias.contains("android.intent.action.VIEW") && alias.contains("image/*"))
+        assertTrue(alias.contains("android.intent.action.VIEW") && alias.contains("image/*") && alias.contains("video/*"))
         // No other component of the hub takes the filter, so nothing offers the hub before the user asks.
         val hub = manifest.substringAfter("android:name=\".photos.PhotosActivity\"").substringBefore("<activity-alias")
         assertFalse(hub.contains("intent-filter"))
+    }
+
+    @Test
+    fun aVideoIsToldByItsTypeOrItsAddress() {
+        val open = com.metrowin.launcher.photos.PhotoOpenWith
+        assertEquals(9L, open.videoId("content://media/external/video/media/9"))
+        assertNull(open.videoId("content://media/external/images/media/9"))
+        assertTrue(open.isVideo("content://x/y", "video/mp4"))
+        assertTrue(open.isVideo("content://media/external/video/media/9", null))
+        assertFalse(open.isVideo("content://media/external/images/media/9", "image/jpeg"))
+        assertFalse(open.isVideo("content://x/y", null))
     }
 
     @Test
