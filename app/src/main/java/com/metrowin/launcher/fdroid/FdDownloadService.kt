@@ -23,14 +23,24 @@ import com.metrowin.launcher.R
  */
 class FdDownloadService : Service() {
     private val handler = Handler(Looper.getMainLooper())
+    /** What the notification shows now: it is posted again only when this changes, not every second (a job waiting for Android stays the same for long). */
+    private var shown = ""
     private val tick = object : Runnable {
         override fun run() {
-            val live = FdTransfers.jobs.values.filter { it.active }
+            val live = live()
             if (live.isEmpty()) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return }
-            getSystemService(NotificationManager::class.java)?.notify(ID, build(live))
+            val n = build(live)
+            val key = "${n.extras.getCharSequence(Notification.EXTRA_TITLE)}|${n.extras.getCharSequence(Notification.EXTRA_TEXT)}|${n.extras.getInt(Notification.EXTRA_PROGRESS)}"
+            if (key != shown) { shown = key; getSystemService(NotificationManager::class.java)?.notify(ID, n) }
             handler.postDelayed(this, 1000)
         }
     }
+
+    /** From Android 15 the system ends a data sync service after a time limit (about six hours a day): it must stop by itself, or the system stops the app. */
+    override fun onTimeout(startId: Int, fgsType: Int) { handler.removeCallbacks(tick); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+
+    /** Jobs that need the service: an install that waits for the user to confirm in the screen of Android does not, and must not keep it (and the phone) busy for hours. */
+    private fun live() = FdTransfers.jobs.values.filter { it.active && !it.confirming }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -40,8 +50,9 @@ class FdDownloadService : Service() {
             ACTION_CANCEL -> FdTransfers.cancelAll(this)
         }
         getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.fd_notif_channel), NotificationManager.IMPORTANCE_LOW))
-        val live = FdTransfers.jobs.values.filter { it.active }
+        val live = live()
         androidx.core.app.ServiceCompat.startForeground(this, ID, build(live), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        shown = ""
         handler.removeCallbacks(tick)
         handler.post(tick)
         return START_NOT_STICKY

@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• Navigation bar: after the phone changes its theme with the screen off, the bar takes the colour of the phone again (it kept the old one until the switch was turned off and on). It is no longer shown over the lock screen when a setting changes, and it comes back if Android\'s own bar was made again or its window was lost.\n• Bug report: it now carries a timing journal (names of steps and milliseconds, never what you write) to find what makes the launcher slow on some phones.\n• Navigation buttons: when they are on in the launcher but the phone turned off the accessibility service (the switch just showed Off), a note under the switch says so and where to turn it on again.</string>
+    <string name="whatsnew_body">• F-Droid: an install that waits for your confirmation no longer waits for ever. When the launcher is not on screen, a notification says \"Confirm in the screen of Android\"; touch it to confirm.\n• F-Droid: the download service no longer stays on for hours while an install only waits for you, so it no longer drains the battery. Install sessions left behind are closed when F-Droid opens.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>

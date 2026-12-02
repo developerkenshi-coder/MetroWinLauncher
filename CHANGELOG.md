@@ -3,6 +3,18 @@
 The version name is `versionName` in `app/build.gradle.kts`; each release is a tag named `v` plus the version name.
 La storia delle versioni; ogni versione è un tag con il nome `v` più il nome della versione.
 
+## 26.11.3S: 2026-12-02
+
+**English:**
+- **F-Droid, installs that wait for you**: when Android asks you to confirm an install and the launcher is not on screen, the confirmation screen is not opened by the phone (seen on a VIVO with Android 17), and the install used to wait for ever. A notification now says "Confirm in the screen of Android"; touch it to confirm.
+- **F-Droid, battery**: the download service no longer stays on while an install only waits for you. It used to run for hours, posting its notification again every second. The notification is posted again only when it changes, an install that gets no answer from Android at all ends as failed after ten minutes, and the service stops by itself when Android sets its time limit (Android 15 and later).
+- **F-Droid, install sessions left behind**: when F-Droid opens, the sessions Android still holds for an install that no job follows any more are closed.
+
+**Italiano:**
+- **F-Droid, installazioni in attesa di conferma**: quando Android chiede di confermare un'installazione e il launcher non è davanti, il telefono non apre la schermata di conferma (visto su un VIVO con Android 17) e l'installazione restava in attesa per sempre. Ora una notifica dice «Conferma nella schermata di Android»: toccala per confermare.
+- **F-Droid, batteria**: il servizio di scaricamento non resta più acceso mentre un'installazione aspetta solo te. Prima restava attivo per ore, ripubblicando la notifica ogni secondo. La notifica viene ripubblicata solo quando cambia, un'installazione che non riceve alcuna risposta da Android finisce come fallita dopo dieci minuti, e il servizio si ferma da solo quando Android ne fissa il limite di tempo (Android 15 e successivi).
+- **F-Droid, sessioni di installazione rimaste**: all'apertura di F-Droid si chiudono le sessioni che Android tiene ancora per un'installazione che nessun lavoro segue più.
+
 ## 26.11.2S: 2026-11-29
 
 **English:**

@@ -1,6 +1,7 @@
 package com.metrowin.launcher.data
 
 import com.metrowin.launcher.ui.actioncenter.MetroToast
+import android.app.ActivityManager
 import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobParameters
@@ -191,17 +192,34 @@ object UpdateInstaller {
 
 /** The answer of the installer: the confirmation screen to open, or why it did not work. */
 class UpdateResultReceiver : BroadcastReceiver() {
+    private companion object {
+        const val CONFIRM_NOTIF = 7313
+        const val CONFIRM_CHANNEL = "fdroid_confirm"
+        /** A screen of the launcher is in front: only then can this receiver open the screen of Android itself. */
+        fun inFront() = ActivityManager.RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         // An install of the F-Droid mini app: it knows its own and says how it ended; the launcher's own update stays as it was.
         val forApp = intent.getStringExtra(UpdateInstaller.EXTRA_PACKAGE)
         val handled = forApp != null &&
             com.metrowin.launcher.fdroid.FdTransfers.onInstallResult(context, forApp, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+        if (forApp != null && status != PackageInstaller.STATUS_PENDING_USER_ACTION) context.getSystemService(NotificationManager::class.java)?.cancel(forApp, CONFIRM_NOTIF)
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 confirm?.let { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                // With the launcher out of sight Android does not open that screen and says nothing (seen on a VIVO with Android 17): the install then waits for ever.
+                // A notification brings the user to it; it goes away when the install ends.
+                if (handled && confirm != null && forApp != null && !inFront()) runCatching {
+                    val nm = context.getSystemService(NotificationManager::class.java)
+                    nm.createNotificationChannel(NotificationChannel(CONFIRM_CHANNEL, context.getString(R.string.fd_notif_confirm_channel), NotificationManager.IMPORTANCE_HIGH))
+                    val tap = PendingIntent.getActivity(context, forApp.hashCode(), confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    nm.notify(forApp, CONFIRM_NOTIF, NotificationCompat.Builder(context, CONFIRM_CHANNEL).setSmallIcon(R.drawable.ic_stat_fdroid)
+                        .setContentTitle(context.getString(R.string.fd_ph_confirm)).setContentText(forApp).setContentIntent(tap).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_STATUS).build())
+                }
             }
             PackageInstaller.STATUS_SUCCESS -> if (intent.getBooleanExtra(UpdateInstaller.EXTRA_SELF, true)) {
                 UpdateInstaller.cacheFile(context).delete()

@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Barra de navegación: cuando el teléfono cambia de tema con la pantalla apagada, la barra vuelve a tomar el color del teléfono (conservaba el antiguo hasta apagar y encender el interruptor). Ya no se muestra sobre la pantalla de bloqueo cuando cambia un ajuste y vuelve si la barra de Android se rehízo o se perdió su ventana.\n• Informe de error: ahora lleva un diario de tiempos (nombres de los pasos y milisegundos, nunca lo que escribes) para averiguar qué hace lento el launcher en algunos teléfonos.\n• Botones de navegación: si están activados en el launcher pero el teléfono apagó el servicio de accesibilidad (el interruptor solo mostraba Desactivado), una nota bajo el interruptor lo dice y dónde volver a activarlo.</string>
+    <string name="whatsnew_body">• F-Droid: una instalación que espera una confirmación ya no espera para siempre. Cuando el launcher no está en pantalla, una notificación dice «Confirma en la pantalla de Android»; al tocarla se confirma.\n• F-Droid: el servicio de descarga ya no se queda encendido durante horas mientras una instalación solo espera una confirmación, así que no gasta batería. Las sesiones de instalación que quedaron se cierran al abrir F-Droid.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>

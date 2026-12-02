@@ -3375,6 +3375,7 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="fd_no_versions">Não há outras versões guardadas.</string>
     <string name="fd_note_hint">A sua nota privada</string>
     <string name="fd_notif_channel">Transferências do F-Droid</string>
+    <string name="fd_notif_confirm_channel">Instalações do F-Droid</string>
     <string name="fd_notif_done">A terminar…</string>
     <string name="fd_notif_text">%1$s · %2$d%%</string>
     <string name="fd_notif_title">F-Droid · %1$d em curso</string>

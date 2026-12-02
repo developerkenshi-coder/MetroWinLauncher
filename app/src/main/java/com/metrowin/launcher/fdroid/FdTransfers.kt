@@ -397,8 +397,17 @@ object FdTransfers {
             end(ctx, job, "install", FdPhase.Failed)
             return
         }
-        // If no answer ever comes (a screen left alone) the next install is not kept waiting for ever; this one still ends by itself when Android answers.
-        handler.postDelayed({ synchronized(lock) { if (installing === job) installing = null }; pumpInstall(ctx) }, 600_000L)
+        // If no answer ever comes the next install is not kept waiting for ever, and this one ends as failed. One that waits for the user (confirming) stays: a
+        // notification brings the user back to it (see UpdateResultReceiver).
+        handler.postDelayed({
+            synchronized(lock) { if (installing === job) installing = null }
+            if (job.phase == FdPhase.Installing && !job.confirming) {
+                if (job.session >= 0) runCatching { ctx.packageManager.packageInstaller.abandonSession(job.session) }
+                job.reason = R.string.fd_fail_aborted
+                end(ctx, job, "st:" + PackageInstaller.STATUS_FAILURE_ABORTED, FdPhase.Failed)
+            }
+            pumpInstall(ctx)
+        }, 600_000L)
     }
 
     private fun queueOut(job: FdJob) = synchronized(lock) { if (installing === job) installing = null; installQueue.remove(job) }
@@ -458,6 +467,10 @@ object FdTransfers {
         val ctx = context.applicationContext
         val store = FdStore(ctx)
         val db = FdDb.of(ctx)
+        // A session Android still holds for an app with no job behind it (the process ended while it waited for the user) is never closed by anyone: it goes.
+        // The launcher's own update is another session and stays.
+        val own = jobs.values.map { it.session }.toSet()
+        runCatching { ctx.packageManager.packageInstaller.mySessions.filter { it.sessionId !in own && it.appPackageName != ctx.packageName }.forEach { ctx.packageManager.packageInstaller.abandonSession(it.sessionId) } }
         for (p in store.pending()) {
             if (jobs.containsKey(p.id)) continue
             val have = FdInstall.installed(ctx, p.id)?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0L

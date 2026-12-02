@@ -1,0 +1,1 @@
+Corretto: un'installazione F-Droid in attesa di conferma non attende più per sempre (una notifica porta alla schermata di Android) e il servizio di scaricamento non resta più acceso per ore consumando batteria. Le sessioni di installazione rimaste si chiudono.

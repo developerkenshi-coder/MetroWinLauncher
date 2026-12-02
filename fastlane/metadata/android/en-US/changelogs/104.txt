@@ -1,0 +1,1 @@
+Fixed: an F-Droid install that waits for your confirmation no longer waits for ever (a notification now brings you to Android's screen), and the download service no longer stays on for hours draining the battery. Install sessions left behind are closed.
