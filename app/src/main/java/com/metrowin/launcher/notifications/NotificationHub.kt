@@ -1,5 +1,6 @@
 package com.metrowin.launcher.notifications
 
+import com.metrowin.launcher.gestures.LockAccessibilityService
 import android.app.Notification
 import android.app.ActivityOptions
 import android.app.PendingIntent
@@ -66,6 +67,11 @@ data class NotificationEntry(
     /** The group the app put it in, and whether it is the heading of that group ("5 new messages"). */
     val group: String? = null,
     val summary: Boolean = false,
+    /**
+     * Which app's icon and name stand for it (see [NotificationHub.appKeyOf]): the package, except for the news of the launcher's own mini apps, which all share
+     * the launcher's package and would otherwise take the icon of whichever mini app comes first (the calculator, for a new mail).
+     */
+    val appKey: String = packageName,
 )
 
 /** What a tile shows when it flips to the latest notification of its app. */
@@ -109,6 +115,12 @@ object NotificationHub {
     /** The launcher's own screen is on: it draws its banners itself, so none is drawn over it. Not set by the bars and overlays that only read the notifications. */
     @Volatile
     var launcherShown = false
+
+    /**
+     * Whether the launcher draws the banners itself now. [launcherShown] is "the launcher is started", which stays true while an app is over it without stopping it (a
+     * split screen, a floating window, a transparent screen): the banner of the launcher is then under that app and nothing is drawn over it. The launcher counts only while it is also in front ([launcherInFront]).
+     */
+    fun launcherDrawsBanners(shown: Boolean = launcherShown, inFront: Boolean = LockAccessibilityService.launcherInFront) = shown && inFront
 
     /** A screen that shows the notifications came on (the launcher, the screen saver). Pair it with [stopWatching]. */
     fun startWatching() {
@@ -368,6 +380,17 @@ object NotificationHub {
     fun isOwn(packageName: String, ownPackage: String, channelId: String?): Boolean =
         packageName == ownPackage && channelId !in NEWS_CHANNELS
 
+    /** The mini app a news channel of the launcher itself is about (the stock id of [com.metrowin.launcher.data.MetroCatalog]). */
+    private val OWN_APPS = mapOf(
+        com.metrowin.launcher.messages.SmsReceiver.CHANNEL to "messaging", com.metrowin.launcher.mail.MailSync.CHANNEL to "mail",
+        com.metrowin.launcher.datasense.DataLimitWatch.CHANNEL to "datasense",
+        com.metrowin.launcher.fdroid.FdBackground.CHANNEL to "fdroid", com.metrowin.launcher.fdroid.FdBackground.CHANNEL_IMPORTANT to "fdroid",
+    )
+
+    /** The key of the app a notification is shown with: its package, or for the launcher's own news `package#mini app` (see [NotificationEntry.appKey]). */
+    fun appKeyOf(packageName: String, ownPackage: String, channelId: String?): String =
+        if (packageName == ownPackage) OWN_APPS[channelId]?.let { "$packageName#$it" } ?: packageName else packageName
+
     private val NEWS_CHANNELS = setOf(
         com.metrowin.launcher.messages.SmsReceiver.CHANNEL, com.metrowin.launcher.mail.MailSync.CHANNEL, com.metrowin.launcher.datasense.DataLimitWatch.CHANNEL,
         Alerts.CHANNEL_TIMER, Alerts.CHANNEL_REMINDER,
@@ -393,6 +416,9 @@ object NotificationHub {
         Notification.CATEGORY_CALL, Notification.CATEGORY_ALARM, Notification.CATEGORY_NAVIGATION, Notification.CATEGORY_TRANSPORT,
         Notification.CATEGORY_PROGRESS, Notification.CATEGORY_SERVICE, Notification.CATEGORY_STOPWATCH,
     )
+
+    /** A notification that is a call or asks for the whole screen (an incoming call of another app, an alarm): no banner of the launcher goes over it, or over its buttons. */
+    fun takesScreen(category: String?, fullScreen: Boolean): Boolean = fullScreen || category == Notification.CATEGORY_CALL
 
     /** The notice Android posts while an app has a window over the others. It cannot be dismissed and comes back with every banner. */
     fun isOverlayNotice(packageName: String, tag: String?, channelId: String?): Boolean {
@@ -443,6 +469,14 @@ object NotificationHub {
     }
 
     /** The accessibility service came or went: the strip of the Action Center over other apps needs it. */
+    /** True when the Action Center went up over the app in front; false when it cannot (the panel is off, or the listener or the accessibility service is not there). */
+    fun openActionCenter(): Boolean {
+        val s = service ?: return false
+        if (!actionCenterOn || com.metrowin.launcher.gestures.LockAccessibilityService.host() == null) return false
+        s.openActionCenter()
+        return true
+    }
+
     fun edgeChanged() {
         service?.syncEdge()
     }

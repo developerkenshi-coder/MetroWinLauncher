@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
@@ -418,6 +419,9 @@ private fun ThreadPage(
     LaunchedEffect(address) { if (text.isEmpty()) text = withContext(Dispatchers.IO) { repository.draft(address) } }
     var failed by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
+    // One file goes with a message (a picture, a document); it is read and made to fit as soon as it is picked, so the preview is what is sent.
+    var attachment by remember { mutableStateOf<MmsAttachment?>(null) }
+    var attachNote by remember { mutableStateOf<String?>(null) }
     var viewing by remember { mutableStateOf<android.net.Uri?>(null) }
     var deleting by remember { mutableStateOf<Sms?>(null) }
     // Two SIMs: the one picked in this conversation, else the one kept for the contact, else the default for texts, else the user is asked.
@@ -437,6 +441,17 @@ private fun ThreadPage(
         ?: SimRouting.choose(sims, simPrefs.forContact(SimUse.Sms, address), simPrefs.default(SimUse.Sms))
     val sub = (choice as? SimChoice.Use)?.sim?.subId ?: -1
     val report = options.on(MessagesOptions.Key.Delivery)
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val max = MmsLimits.max(sub)
+            val outcome = withContext(Dispatchers.IO) { MmsPrepare.read(context, uri, MmsLimits.budget(max, text.toByteArray().size)) }
+            attachNote = when (outcome) {
+                is MmsPrepare.Result.Ready -> { attachment = outcome.attachment; null }
+                MmsPrepare.Result.TooBig -> context.getString(R.string.messages_attach_big, android.text.format.Formatter.formatShortFileSize(context, max.toLong()))
+                MmsPrepare.Result.Unreadable -> context.getString(R.string.messages_attach_unreadable)
+            }
+        }
+    }
     val menu = LocalRowMenu.current
     val retryText = stringResource(R.string.messages_retry)
     val copyText = stringResource(R.string.messages_copy)
@@ -478,13 +493,13 @@ private fun ThreadPage(
                         onOpenPicture = { viewing = it },
                         onFixed = {
                             when {
-                                sms.failed -> scope.launch { failed = !withContext(Dispatchers.IO) { repository.retry(address, sms, sub, report) }; version++; onChanged() }
+                                sms.failed && !sms.mms -> scope.launch { failed = !withContext(Dispatchers.IO) { repository.retry(address, sms, sub, report) }; version++; onChanged() }
                                 sms.pending -> scope.launch { withContext(Dispatchers.IO) { repository.redownload(sms.id) } }
                             }
                         },
                     ) {
                         val actions = buildList {
-                            if (sms.failed) add(MenuAction(retryText) { scope.launch { failed = !withContext(Dispatchers.IO) { repository.retry(address, sms, sub, report) }; version++; onChanged() } })
+                            if (sms.failed && !sms.mms) add(MenuAction(retryText) { scope.launch { failed = !withContext(Dispatchers.IO) { repository.retry(address, sms, sub, report) }; version++; onChanged() } })
                             if (sms.body.isNotEmpty()) {
                                 add(MenuAction(copyText) { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("sms", sms.body)) })
                                 add(MenuAction(forwardText) { onForward(sms.body) })
@@ -509,23 +524,25 @@ private fun ThreadPage(
             // The top of the list is the oldest message read so far: reaching it reads the next page.
             if (ordered.size >= limit) item(key = "more") { LaunchedEffect(limit) { limit += PAGE } }
         }
-        if (failed) PageNote(stringResource(R.string.messages_failed), Modifier.padding(horizontal = 24.dp))
+        if (failed) PageNote(stringResource(if (attachment != null) R.string.messages_attach_failed else R.string.messages_failed), Modifier.padding(horizontal = 24.dp))
+        attachNote?.let { PageNote(it, Modifier.padding(horizontal = 24.dp)) }
         // A group is read here: writing to it is a multimedia message, which this app does not send.
         if (',' !in address) {
             fun deliver(body: String, subId: Int) {
-                if (body.isEmpty() || sending) return
+                if (body.isEmpty() && attachment == null || sending) return
                 sending = true
                 scope.launch {
-                    val ok = withContext(Dispatchers.IO) { repository.send(address, body, subId, report) }
+                    val file = attachment
+                    val ok = withContext(Dispatchers.IO) { if (file != null) repository.sendMms(address, body, file, subId) else repository.send(address, body, subId, report) }
                     sending = false
                     failed = !ok
-                    if (ok) { text = ""; version++; onChanged() }
+                    if (ok) { text = ""; attachment = null; version++; onChanged() }
                 }
             }
             // Two SIMs and no SIM said for this contact: the text waits for the answer, then goes.
             fun send() {
                 val body = text.trim()
-                if (body.isEmpty() || sending) return
+                if (body.isEmpty() && attachment == null || sending) return
                 if (choice == SimChoice.Ask) choosing = body else deliver(body, sub)
             }
             choosing?.let { body ->
@@ -540,6 +557,7 @@ private fun ThreadPage(
                     { choosing = null },
                 )
             }
+            attachment?.let { file -> AttachmentPreview(file) { attachment = null } }
             if (options.on(MessagesOptions.Key.Quick)) QuickReplies { text = if (text.isBlank()) it else "${text.trimEnd()} $it" }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
@@ -553,6 +571,10 @@ private fun ThreadPage(
                         modifier = Modifier.padding(start = 8.dp).testTag("messages:sim").metroPress(onClick = { choosing = "" }).padding(8.dp),
                     )
                 }
+                MetroText(
+                    stringResource(R.string.messages_attach), size = 12.sp, weight = FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp).testTag("messages:attach").metroPress(onClick = { attachNote = null; pickFile.launch(arrayOf("*/*")) }).padding(8.dp),
+                )
                 if (!classic) MetroButton(stringResource(R.string.messages_send), Modifier.padding(start = 8.dp).testTag("messages:send"), onClick = ::send)
             }
             // In Windows Phone sending is a button of the application bar, an arrow.
@@ -663,7 +685,7 @@ private fun BubbleRow(
     val tail = if (classic) BubbleShape.TAIL else 0.dp
     val time = if (rich) DateFormat.getTimeFormat(context).format(Date(sms.date)) else whenText(sms.date)
     val state = when {
-        sms.failed -> stringResource(R.string.messages_failed)
+        sms.failed -> stringResource(if (sms.mms) R.string.messages_attach_failed else R.string.messages_failed)
         sms.pending -> stringResource(R.string.messages_mms_pending)
         else -> time + if (sms.delivered) " ✓" else ""
     }
@@ -683,7 +705,7 @@ private fun BubbleRow(
             sms.attachment?.let { MetroText(stringResource(R.string.messages_attachment, it), size = 14.sp, weight = FontWeight.Normal, color = textColor) }
             if (sms.body.isNotBlank()) BubbleText(sms.body, textColor, rich)
             if (showTime || sms.failed || sms.pending || !rich) MetroText(state, size = 11.sp, weight = FontWeight.Normal, color = faint)
-            if (sms.failed) MetroText(stringResource(R.string.messages_retry), size = 12.sp, weight = FontWeight.SemiBold, color = textColor, modifier = Modifier.padding(top = 2.dp))
+            if (sms.failed && !sms.mms) MetroText(stringResource(R.string.messages_retry), size = 12.sp, weight = FontWeight.SemiBold, color = textColor, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -712,6 +734,26 @@ private fun BubbleText(text: String, color: Color, links: Boolean) {
         }
     }
     BasicText(annotated, style = TextStyle(color = color, fontSize = 18.sp, fontWeight = style.weight(FontWeight.Normal), fontFamily = style.font))
+}
+
+/** The file that goes with the message, before it is sent: a small picture or its name, how big it is, and a cross that takes it away. */
+@Composable
+private fun AttachmentPreview(file: MmsAttachment, onRemove: () -> Unit) {
+    val context = LocalContext.current
+    val thumb = remember(file) {
+        if (file.type.startsWith("image/")) runCatching {
+            android.graphics.BitmapFactory.decodeByteArray(file.data, 0, file.data.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap()
+        }.getOrNull() else null
+    }
+    val removeText = stringResource(R.string.messages_attach_remove)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("messages:preview"), verticalAlignment = Alignment.CenterVertically) {
+        thumb?.let { Image(it, stringResource(R.string.messages_image), Modifier.size(56.dp), contentScale = ContentScale.Crop) }
+        Column(Modifier.weight(1f).padding(start = if (thumb != null) 8.dp else 0.dp)) {
+            MetroText(file.name, size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1)
+            MetroText("${file.type} · ${android.text.format.Formatter.formatShortFileSize(context, file.data.size.toLong())}", size = 11.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
+        }
+        MetroText("✕", size = 18.sp, weight = FontWeight.SemiBold, modifier = Modifier.semantics { contentDescription = removeText }.metroPress(onClick = onRemove).padding(8.dp))
+    }
 }
 
 /** A picture of a multimedia message, read down to the size of a bubble; its place has the proportions of the picture from the start. */

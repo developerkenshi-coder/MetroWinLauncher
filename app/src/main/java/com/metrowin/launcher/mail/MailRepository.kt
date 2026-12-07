@@ -57,18 +57,24 @@ class MailRepository(context: Context) {
             json.getJSONObject(i).let {
                 MailMessage(
                     it.getString("id"), accountId, it.getString("name"), it.getString("address"), it.getString("subject"), it.optString("snippet"),
-                    it.getLong("time"), it.getBoolean("unread"), it.optBoolean("flagged"), "", it.optBoolean("att"),
+                    it.getLong("time"), it.getBoolean("unread"), it.optBoolean("flagged"), "", it.optBoolean("att"), it.optString("mid"), it.optString("refs"),
                 )
             }
         }
     }.getOrNull()
 
-    fun cache(accountId: String, folder: String, messages: List<MailMessage>) {
+    /** The UIDVALIDITY of the folder the kept list was made at (0: not known): the UIDs in it mean something only to a server that still has it. */
+    fun cachedValidity(accountId: String, folder: String): Long = prefs.getLong(KEY_CACHE + accountId + folder + VALIDITY, 0L)
+
+    fun cache(accountId: String, folder: String, messages: List<MailMessage>, validity: Long = 0L) {
+        prefs.edit { putLong(KEY_CACHE + accountId + folder + VALIDITY, validity) }
         val json = JSONArray()
         messages.forEach {
             json.put(JSONObject().apply {
                 put("id", it.id); put("name", it.senderName); put("address", it.senderAddress); put("subject", it.subject)
                 put("snippet", it.snippet); put("time", it.timestamp); put("unread", it.isUnread); put("flagged", it.isFlagged); put("att", it.hasAttachments)
+                // What puts the messages of a conversation together stays with the list: a message that is not fetched again must keep it.
+                put("mid", it.messageId); put("refs", it.refs)
             })
         }
         SecureStore.putSecure(prefs, KEY_CACHE + accountId + folder, json.toString())
@@ -103,5 +109,6 @@ class MailRepository(context: Context) {
         const val KEY_ACCOUNTS = "accounts_data"
         const val KEY_PASSWORD = "password_"
         const val KEY_CACHE = "cache_"
+        const val VALIDITY = "#validity"
     }
 }

@@ -1,5 +1,12 @@
 package com.metrowin.launcher.ui.settings
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.AppSearch
 import com.metrowin.launcher.data.NavBarOptions
@@ -39,6 +48,19 @@ private fun actionName(code: Char): String = when (code) {
     NavBarOpts.LAST_APP -> stringResource(R.string.nav_act_last)
     NavBarOpts.CLOSE_APP -> stringResource(R.string.nav_act_close)
     else -> NavButtons.Kind.of(code)?.let { navKindName(it) }.orEmpty()
+}
+
+/**
+ * Where the phone was last known to be, rounded to a tenth of a degree (about ten kilometres: plenty for the sun, and no street). It is read here, at
+ * the user's asking, and kept in the preferences of the bar on this phone only (see [NavBarOpts.sunLat]); it is not in the backup and goes when the switch goes.
+ */
+@SuppressLint("MissingPermission")
+private fun lastPlace(context: Context): Pair<Double, Double>? {
+    if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
+    val manager = context.getSystemService(LocationManager::class.java) ?: return null
+    val here = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+        .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time } ?: return null
+    return Math.round(here.latitude * 10) / 10.0 to Math.round(here.longitude * 10) / 10.0
 }
 
 /** The hours the bar is dark, in the lists: none chosen (it follows the phone) or a night from one hour to another. */
@@ -61,6 +83,15 @@ fun NavBarMoreSettings(env: SettingsEnv) {
     fun toggle(title: Int, hint: Int, id: String, value: Boolean, write: (NavBarOpts, Boolean) -> NavBarOpts) = @Composable {
         ToggleSetting(stringResource(title), value, onChange = { v -> set { write(it, v) } }, hint = stringResource(hint), tag = "gestures:$id", id = "nav.$id")
     }
+    // The sun: asked once, when the switch goes on; read again, quietly, whenever this page opens with it on and the permission given.
+    val place = { lastPlace(context) }
+    val sunOn = {
+        val here = place()
+        if (here == null) com.metrowin.launcher.ui.actioncenter.MetroToast.show(context, R.string.nav_sun_nolocation)
+        else set { it.copy(sunNight = true, sunLat = here.first, sunLon = here.second) }
+    }
+    val askPlace = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) sunOn() }
+    LaunchedEffect(Unit) { if (o.sunNight) place()?.let { here -> set { it.copy(sunLat = here.first, sunLon = here.second) } } }
     val actions = NavBarOpts.ACTIONS
     val actionNames = actions.map { actionName(it) }
     @Composable
@@ -76,13 +107,25 @@ fun NavBarMoreSettings(env: SettingsEnv) {
         actionList(R.string.nav_backhold_t, R.string.nav_backhold_h, "backhold", o.backHold) { x, v -> x.copy(backHold = v) }
         actionList(R.string.nav_searchhold_t, R.string.nav_searchhold_h, "searchhold", o.searchHold) { x, v -> x.copy(searchHold = v) }
         actionList(R.string.nav_doublestart_t, R.string.nav_doublestart_h, "doublestart", o.doubleStart) { x, v -> x.copy(doubleStart = v) }
+        actionList(R.string.nav_triplestart_t, R.string.nav_triplestart_h, "triplestart", o.tripleStart) { x, v -> x.copy(tripleStart = v) }
         toggle(R.string.nav_swipeapps_t, R.string.nav_swipeapps_h, "swipeapps", o.swipeApps) { x, v -> x.copy(swipeApps = v) }()
         toggle(R.string.nav_swipeup_t, R.string.nav_swipeup_h, "swipeup", o.swipeUp) { x, v -> x.copy(swipeUp = v) }()
+        ToggleSetting(
+            stringResource(R.string.nav_swipehide_t), o.swipeHide,
+            onChange = { v ->
+                if (v && !com.metrowin.launcher.data.ShizukuShell.ready()) com.metrowin.launcher.ui.actioncenter.MetroToast.show(context, R.string.nav_hide_no_shizuku)
+                else set { it.copy(swipeHide = v) }
+            },
+            hint = stringResource(R.string.nav_swipehide_h), tag = "gestures:swipehide", id = "nav.swipehide",
+        )
         toggle(R.string.nav_doubleempty_t, R.string.nav_doubleempty_h, "doubleempty", o.doubleEmpty) { x, v -> x.copy(doubleEmpty = v) }()
         toggle(R.string.nav_twofingers_t, R.string.nav_twofingers_h, "twofingers", o.twoFingers) { x, v -> x.copy(twoFingers = v) }()
         toggle(R.string.nav_deadzones_t, R.string.nav_deadzones_h, "deadzones", o.deadZones) { x, v -> x.copy(deadZones = v) }()
         toggle(R.string.nav_debounce_t, R.string.nav_debounce_h, "debounce", o.debounce) { x, v -> x.copy(debounce = v) }()
         toggle(R.string.nav_holdempty_t, R.string.nav_holdempty_h, "holdempty", o.holdEmpty) { x, v -> x.copy(holdEmpty = v) }()
+        toggle(R.string.nav_finger_t, R.string.nav_finger_h, "finger", o.fingerprint) { x, v -> x.copy(fingerprint = v) }()
+        if (o.fingerprint && LockAccessibilityService.fingerprintReady() == false) SettingHint(stringResource(R.string.nav_finger_unavailable))
+        actionList(R.string.nav_fingerup_t, R.string.nav_fingerup_h, "fingerup", o.fingerUp) { x, v -> x.copy(fingerUp = v) }
 
         SettingHeading(stringResource(R.string.nav_h_buttons))
         StepperSetting(
@@ -128,6 +171,15 @@ fun NavBarMoreSettings(env: SettingsEnv) {
             stringResource(R.string.nav_night_t), NIGHTS.map { (from, to) -> if (from < 0) phone else "%02d:00 – %02d:00".format(from, to) },
             NIGHTS.indexOf(o.nightFrom to o.nightTo).coerceAtLeast(0), { i -> set { it.copy(nightFrom = NIGHTS[i].first, nightTo = NIGHTS[i].second) } },
             hint = stringResource(R.string.nav_night_h), tag = "gestures:night", id = "nav.night",
+        )
+        ToggleSetting(
+            stringResource(R.string.nav_sun_t), o.sunNight,
+            onChange = { v ->
+                if (!v) set { it.copy(sunNight = false, sunLat = Double.NaN, sunLon = Double.NaN) }
+                else if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) sunOn()
+                else askPlace.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            },
+            hint = stringResource(R.string.nav_sun_h), tag = "gestures:sun", id = "nav.sun",
         )
         PerAppColours(env, o) { f -> set(f) }
         toggle(R.string.nav_car_t, R.string.nav_car_h, "car", o.carBig) { x, v -> x.copy(carBig = v) }()

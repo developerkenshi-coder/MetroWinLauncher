@@ -167,4 +167,83 @@ class MailClientServerTest {
         assertEquals(1, inbox.unread)
         assertFalse(client.hasTrash("INBOX"))
     }
+
+    // --- the list seen again (MailClient.sync)
+
+    private fun markOnServer(subject: String, flag: Flags.Flag, on: Boolean, expunge: Boolean = false) {
+        val props = Properties().apply { put("mail.imap.starttls.enable", "false") }
+        val store: Store = Session.getInstance(props).getStore("imap")
+        store.connect("127.0.0.1", green.imap.port, address, "pw")
+        try {
+            val folder = store.getFolder("INBOX")
+            folder.open(Folder.READ_WRITE)
+            folder.messages.first { it.subject == subject }.setFlag(flag, on)
+            folder.close(expunge)
+        } finally {
+            store.close()
+        }
+    }
+
+    @Test fun seenAgainTheListBringsTheNewAndTheFlagsOfTheOthersAndDropsWhatIsGone() {
+        (1..30).forEach { deliver("old $it") }
+        val first = client.sync("INBOX", emptyList(), 0L, 50)
+        assertEquals(30, first.messages.size)
+        assertEquals("old 30", first.messages.first().subject)
+        assertTrue(first.messages.all { it.isUnread })
+        deliver("new 1"); deliver("new 2")
+        markOnServer("old 5", Flags.Flag.SEEN, true)
+        markOnServer("old 6", Flags.Flag.DELETED, true, expunge = true)
+        val kept = first.messages.map { it.copy(snippet = "line ${it.id}") }
+        val again = client.sync("INBOX", kept, first.validity, 50)
+        assertEquals(listOf("new 2", "new 1", "old 30"), again.messages.take(3).map { it.subject })
+        assertEquals(31, again.messages.size)
+        assertFalse("old 6 is gone", again.messages.any { it.subject == "old 6" })
+        assertFalse("old 5 is read now", again.messages.first { it.subject == "old 5" }.isUnread)
+        assertEquals("the line of a message that is not fetched again stays", "line ${kept.first { it.subject == "old 30" }.id}", again.messages.first { it.subject == "old 30" }.snippet)
+        assertEquals(first.validity, again.validity)
+    }
+
+    @Test fun aFolderWithAnotherUidValidityIsReadInFull() {
+        (1..5).forEach { deliver("m $it") }
+        val first = client.sync("INBOX", emptyList(), 0L, 50)
+        val stale = first.messages.map { it.copy(subject = "stale") }
+        val again = client.sync("INBOX", stale, first.validity + 1, 50)
+        assertEquals((5 downTo 1).map { "m $it" }, again.messages.map { it.subject })
+    }
+
+    @Test fun aPageThatLostMessagesWhileTheFolderHasMoreIsFilledAgain() {
+        (1..8).forEach { deliver("m $it") }
+        val first = client.sync("INBOX", emptyList(), 0L, 5)
+        assertEquals(listOf("m 8", "m 7", "m 6", "m 5", "m 4"), first.messages.map { it.subject })
+        markOnServer("m 8", Flags.Flag.DELETED, true, expunge = true)
+        val again = client.sync("INBOX", first.messages, first.validity, 5)
+        assertEquals(listOf("m 7", "m 6", "m 5", "m 4", "m 3"), again.messages.map { it.subject })
+    }
+
+    /** What an opening of the inbox costs on the wire: the commands sent and the characters of the dialogue, full against incremental (printed; the bound is on the incremental one). */
+    @Test fun anIncrementalLookCostsAFractionOfTheFullPage() {
+        (1..50).forEach { n -> deliver("with a long enough subject to count, number $n") { it.setContent(javax.mail.internet.MimeMultipart("alternative").apply { addBodyPart(javax.mail.internet.MimeBodyPart().apply { setText("plain $n " + "x".repeat(400)) }); addBodyPart(javax.mail.internet.MimeBodyPart().apply { setContent("<p>html $n</p>" + "y".repeat(400), "text/html") }) }) } }
+        fun trace(account: MailAccount, block: (MailClient) -> Unit): Pair<Int, Int> {
+            val plain = Properties().apply {
+                put("mail.imap.starttls.enable", "false"); put("mail.imap.starttls.required", "false"); put("mail.imap.ssl.checkserveridentity", "false"); put("mail.debug", "true")
+            }
+            val traced = MailClient(account, plain) { "pw" }
+            val out = java.io.ByteArrayOutputStream()
+            val old = System.out
+            // The dialogue is written to the standard output when the login is made, so the output is taken before it; the login itself is taken off the count.
+            System.setOut(java.io.PrintStream(out, true))
+            var loginBytes = 0
+            var loginCommands = 0
+            fun commands() = out.toString().lines().count { Regex("^A\\d+ ").containsMatchIn(it) }
+            try { traced.connect(); loginBytes = out.size(); loginCommands = commands(); block(traced) } finally { System.setOut(old); traced.close() }
+            return (commands() - loginCommands) to (out.size() - loginBytes)
+        }
+        val account = MailAccount("t", address, "Test", "127.0.0.1", green.imap.port, "127.0.0.1", green.smtp.port, requiresAppPassword = false)
+        val seed = client.sync("INBOX", emptyList(), 0L, 50)
+        val full = trace(account) { it.messages("INBOX", 50) }
+        deliver("one more")
+        val incremental = trace(account) { it.sync("INBOX", seed.messages, seed.validity, 50) }
+        println("mail look of 50 messages: full = ${full.first} commands, ${full.second} bytes; incremental = ${incremental.first} commands, ${incremental.second} bytes")
+        assertTrue("the incremental look sends fewer bytes than the full page (${incremental.second} against ${full.second})", incremental.second < full.second)
+    }
 }

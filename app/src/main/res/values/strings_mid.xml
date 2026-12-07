@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_label_compact">close gaps</string>
+    <string name="edit_compact">Close the gaps: the tiles move up in reading order</string>
+    <string name="layouts_snapshots_title">Earlier Starts</string>
+    <string name="layouts_snapshots_hint">Start is kept by itself, at most every half hour, before a change: the last five stay here. Restoring one can be undone.</string>
+    <string name="layouts_snapshot_restore">Restore</string>
+    <string name="gact_next_layout">switch to the next saved Start layout</string>
+    <string name="layouts_none_saved">No saved layout of Start yet</string>
+</resources>

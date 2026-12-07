@@ -149,6 +149,49 @@ internal object MmsPdu {
         Retrieved(from, to, subject, id, date, parts)
     }.getOrNull()
 
+    private const val SEND_REQ = 0x80
+
+    /**
+     * The message to send to [to] (a number or an e-mail address) as an M-Send.req: the headers the network needs, then the body as a
+     * multipart with [parts] in order. The reverse of what [retrieved] reads; [from] is left to the network ("insert-address").
+     */
+    fun send(to: String, parts: List<Part>, transactionId: String): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fun text(s: String) { out.write(s.toByteArray(Charsets.UTF_8)); out.write(0) }
+        fun uintvar(n: Int, into: java.io.ByteArrayOutputStream = out) {
+            val groups = generateSequence(n) { (it ushr 7).takeIf { rest -> rest > 0 } }.map { it and 0x7F }.toList().asReversed()
+            groups.forEachIndexed { i, g -> into.write(if (i < groups.lastIndex) g or 0x80 else g) }
+        }
+        out.write(MSG_TYPE); out.write(SEND_REQ)
+        out.write(0x98); text(transactionId)
+        out.write(0x8D); out.write(0x92) // MMS 1.2
+        out.write(0x89); out.write(1); out.write(0x81) // from: the network fills it in
+        out.write(0x97); text(if ('@' in to) to else "$to/TYPE=PLMN")
+        out.write(0x8A); out.write(0x80) // class: personal
+        out.write(0x8F); out.write(0x81) // priority: normal
+        out.write(0x84); out.write(0xA3) // content type: multipart/mixed
+        uintvar(parts.size)
+        parts.forEach { part ->
+            val head = java.io.ByteArrayOutputStream()
+            val code = TYPES.entries.firstOrNull { it.value == part.type }?.key
+            when {
+                part.type == "text/plain" -> head.write(byteArrayOf(3, 0x83.toByte(), 0x81.toByte(), 0xEA.toByte())) // text/plain; charset=utf-8
+                code != null -> head.write(0x80 or code)
+                else -> { head.write(part.type.toByteArray(Charsets.UTF_8)); head.write(0) }
+            }
+            part.name?.let { name -> head.write(0x8E); head.write(safeName(name).toByteArray(Charsets.UTF_8)); head.write(0) }
+            part.contentId?.let { id -> head.write(0xC0); head.write(0x22); head.write(id.toByteArray(Charsets.UTF_8)); head.write(0) }
+            uintvar(head.size())
+            uintvar(part.data.size)
+            out.write(head.toByteArray())
+            out.write(part.data)
+        }
+        return out.toByteArray()
+    }
+
+    /** A file name a network takes: letters, digits and a few signs; the rest becomes an underscore. */
+    internal fun safeName(name: String): String = name.map { if (it.isLetterOrDigit() && it.code < 0x80 || it in "._- ") it else '_' }.joinToString("").take(60).ifBlank { "file" }
+
     /** The media type of a part, and through [charset] its character set (an IANA number) when it says one. */
     private fun contentType(v: Value, charset: (Int) -> Unit): String = when (v) {
         is Short -> TYPES[v.n] ?: "application/octet-stream"

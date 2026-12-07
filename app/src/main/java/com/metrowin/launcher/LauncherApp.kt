@@ -275,6 +275,7 @@ fun LauncherApp(vm: LauncherViewModel) {
     val startBackground by vm.background.collectAsStateWithLifecycle()
     val pageBackgrounds by vm.pageBackgrounds.collectAsStateWithLifecycle()
     val layouts by vm.layouts.collectAsStateWithLifecycle()
+    val snapshots by vm.snapshots.collectAsStateWithLifecycle()
     val backupCopies by vm.backupCopies.collectAsStateWithLifecycle()
     val syncOthers by vm.syncOthers.collectAsStateWithLifecycle()
     val pendingRestore by vm.pendingRestore.collectAsStateWithLifecycle()
@@ -409,7 +410,17 @@ fun LauncherApp(vm: LauncherViewModel) {
     val kidsScroll = rememberScrollState()
 
     val appsByPackage = remember(items) {
-        buildMap { items.forEach { item -> item.packageName?.let { putIfAbsent(it, item) } } }
+        // The mini apps all have the launcher's package: each is kept under `package#stock id` (what a notification of its own says, see NotificationEntry.appKey),
+        // and the package alone stands for the launcher (its settings), never for whichever mini app is first.
+        val own = appContext.packageName
+        buildMap {
+            items.forEach { item ->
+                val pkg = item.packageName ?: return@forEach
+                if (pkg != own) putIfAbsent(pkg, item)
+                else if (item.id.startsWith("stock:")) putIfAbsent("$pkg#${item.id.removePrefix("stock:")}", item)
+                else if (item.id == AppRepository.SETTINGS_ID) putIfAbsent(pkg, item)
+            }
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -1090,6 +1101,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                 val app = items.firstOrNull { it.id == appId }
                 if (app != null) open(app, null) else MetroToast.show(appContext, R.string.gest_app_none)
             }
+            GestureAction.NextLayout -> vm.nextLayout()?.let { MetroToast.show(appContext, it) } ?: MetroToast.show(appContext, R.string.layouts_none_saved)
             // Done by the service above.
             GestureAction.Screenshot, GestureAction.PowerMenu, GestureAction.SplitScreen,
             GestureAction.AndroidNotifications, GestureAction.AndroidQuickSettings -> Unit
@@ -1249,6 +1261,12 @@ fun LauncherApp(vm: LauncherViewModel) {
         voiceRequest++
         vm.voiceRequestMet()
     }
+    val actionCenterAsked by vm.actionCenterRequests.collectAsStateWithLifecycle()
+    LaunchedEffect(actionCenterAsked) {
+        if (actionCenterAsked == 0) return@LaunchedEffect
+        if (settings.actionCenterEnabled) panel.open()
+        vm.actionCenterRequestMet()
+    }
     // Voice is asked for by a gesture, the microphone in the search box, or the "try again" of its screen.
     LaunchedEffect(voiceRequest) {
         if (voiceRequest == 0) return@LaunchedEffect
@@ -1348,13 +1366,15 @@ fun LauncherApp(vm: LauncherViewModel) {
                 }
             }
         },
+        onLayout = { vm.startCells = vm.startCells + it },
         onTileBounds = { bounds ->
             tapBounds = android.graphics.Rect(bounds.left.toInt(), bounds.top.toInt(), bounds.right.toInt(), bounds.bottom.toInt())
         },
         onDoubleTap = when {
             settings.doubleTapAction != GestureAction.None -> ({ perform(settings.doubleTapAction, settings.doubleTapApp) })
             settings.doubleTapSleep -> ({ perform(GestureAction.LockScreen) })
-            else -> null
+            // No action chosen: a double tap on an empty place takes Start back to the top.
+            else -> ({ scope.launch { startScrolls[pagerState.currentPage.coerceIn(0, pages.size - 1)].animateScrollTo(0) } })
         },
         onNextPage = { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(appsPage)) } },
     )
@@ -1528,7 +1548,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                             live = liveNow,
                             badges = badges,
                             peeks = peeks,
-                            columns = TileGrid.columnsFor(startWidthDp, settings.moreTiles, TileGrid.sidesFor(settings.pagePadding, startWidthDp), settings.tileColumns, screenHeightDp),
+                            columns = TileGrid.columnsFor(startWidthDp, settings.moreTiles, TileGrid.sidesFor(settings.pagePadding, startWidthDp), settings.tileColumns, screenHeightDp).also { vm.startColumns = it },
                             background = pageBackgrounds[page] ?: startBackground,
                             enterToken = enterToken,
                             exitRequest = exitRequest,
@@ -1937,6 +1957,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                             style = (cell as? AppCell)?.tile?.style,
                             sizes = TileSize.allowed(settings.largeTiles, (cell as? AppCell)?.item?.data is TileData.WeatherPlus),
                             onGroup = if (settings.groupTitles) ({ naming.groupEditingId = cell.entryId }) else null,
+                            onCompact = if (settings.freeLayout) ({ vm.compactStart(cell.entryId) }) else null,
                             onStyle = {
                                 val tile = cell as? AppCell ?: return@EditBar
                                 val pictures = tile.item.live == LiveKind.Photos || tile.item.live == LiveKind.Album
@@ -2141,6 +2162,8 @@ fun LauncherApp(vm: LauncherViewModel) {
                             onImportApps = vm::importApps,
                             layouts = layouts,
                             quickProfiles = profileState, onSaveProfile = vm::saveProfile, onForgetProfile = vm::forgetProfile,
+                            snapshots = snapshots,
+                            onRestoreSnapshot = vm::restoreSnapshot,
                             onSaveLayout = vm::saveLayout,
                             onApplyLayout = vm::applyLayout,
                             onResaveLayout = vm::resaveLayout,
@@ -2206,7 +2229,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                 banner?.let { entry ->
                     if (!panel.isShown && !lockPreviewOpen && !tutorialVisible && !voice.isOpen) {
                         AccentScope(settings.accentPanel) { ToastBanner(
-                            entry = entry, app = appsByPackage[entry.packageName], hideText = settings.liveHideText,
+                            entry = entry, app = appsByPackage[entry.appKey], hideText = settings.liveHideText,
                             onOpen = {
                                 banner = null
                                 vm.openNotification(entry)

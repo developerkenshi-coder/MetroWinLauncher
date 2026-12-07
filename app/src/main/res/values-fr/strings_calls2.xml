@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stock_callhistory">Historique des appels</string>
+    <string name="minilive_call_in">Entrant, %1$s</string>
+    <string name="minilive_call_out">Sortant, %1$s</string>
+    <string name="minilive_call_missed">Manqué, %1$s</string>
+    <string name="infom_live_callhistory">La vignette Journal d\'appels sur l\'écran d\'accueil fait tourner ses faces : les appels manqués (un nombre qui monte), les derniers appels avec la photo du contact, les minutes de conversation d\'aujourd\'hui et la personne que vous appelez le plus. Un toucher ouvre le journal. Il faut l\'autorisation de lire le journal d\'appels : tant qu\'elle manque, la vignette le dit et un toucher la demande.</string>
+</resources>

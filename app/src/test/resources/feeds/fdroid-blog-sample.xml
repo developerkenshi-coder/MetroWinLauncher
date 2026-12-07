@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+	<title>F-Droid - Free and Open Source Android App Repository</title>
+	<subtitle>F-Droid is the app distribution ecosystem for Android where your user freedom comes first. Discover our app store, explore the world of free and open source (FOSS) apps and [learn](https://f-droid.org/about/) about our app distribution tools.</subtitle>
+	<link href="https://f-droid.org/feed.xml" rel="self" />
+	<link href="https://f-droid.org/en/" />
+	<id>https://f-droid.org/</id>
+	<updated>2026-12-04T23:25:59+00:00</updated>
+    <generator version="4.3.1">Jekyll</generator>
+    <icon>https://f-droid.org/assets/favicon.png</icon>
+    <logo>https://f-droid.org/assets/fdroid-logo.svg</logo>
+
+    
+	<entry>
+		<title>F-Droid at Droidcon Uganda 2026</title>
+		<link href="https://f-droid.org/en/2026/12/03/fdroid-at-droidcon-uganda.html" />
+		<link rel="alternate" type="text/html" href="https://f-droid.org/en/2026/12/03/fdroid-at-droidcon-uganda.html"/>
+		<id>https://f-droid.org/2026/12/03/fdroid-at-droidcon-uganda.html</id>
+		<published>2026-12-03T00:00:00+00:00</published>
+		<updated>2026-12-03T00:00:00+00:00</updated>
+		<content type="html">
+            &lt;p&gt;&lt;img src=&quot;/assets/droidcon-voulnteers-who-helped-run-the-booth_AjCLNRxJGbtjgN_5x6YHpqO1teQfnOD9OIcCt9Ptlbk=.jpg&quot; alt=&quot;&quot; /&gt;&lt;br /&gt;
+&lt;em&gt;Volunteers who helped to run the F-droid booth&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://archive.ph/Ptz1F&quot;&gt;Droidcon Uganda 2026&lt;/a&gt; took place on the 28th and the
+29th of October 2026. It was a two-day event filled with learning, networking and
+conversations around the Android ecosystem. This was my second time attending
+Droidcon Uganda, having participated in the previous year’s event as a speaker.&lt;/p&gt;
+
+&lt;p&gt;In 2025, I had the opportunity
+to speak about &lt;a href=&quot;https://speakerdeck.com/ta2464666/distribute-your-own-apps-with-f-droid&quot;&gt;Distributing your own apps with F-Droid and Repomaker&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;This year, the organizers were
+kind enough to offer F-Droid a booth in addition to the speaking opportunity -
+&lt;a href=&quot;https://archive.ph/T92f0&quot;&gt;Running Android on your Raspberry Pi&lt;/a&gt;.&lt;/p&gt;
+
+&lt;h1 id=&quot;running-android-on-your-raspberry-pi&quot;&gt;Running Android on your Raspberry Pi&lt;/h1&gt;
+
+&lt;p&gt;Android is an &lt;a href=&quot;https://source.android.com/&quot;&gt;open-source operating system&lt;/a&gt; that
+can run on multiple devices. Currently, Android has been ported to run on a
+variety of devices such as smartphones, tablets, smart watches,
+fitness trackers, televisions, streaming boxes,automotive systems, smart glasses,
+E-readers, Point of Sale terminals, digital cameras, media players,
+smart home displays and industrial rugged tools. There is a pretty good chance that
+you are reading this on an Android device.&lt;/p&gt;
+
+&lt;p&gt;The purpose of the talk was to explain how Android can be ported to a
+new device such as a Raspberry Pi based on the available documentation.
+Challenges being faced during porting were also mentioned. Also, available
+alternatives were highlighted.&lt;/p&gt;
+
+&lt;p&gt;Porting Android to Raspberry Pi is a cool project. Making a custom build
+is a bit hectic given the requirements needed to make a custom
+build of AOSP. The &lt;a href=&quot;https://source.android.com/docs/setup/start/requirements&quot;&gt;Official documentation&lt;/a&gt;
+mentions that Google uses a computer with 72 CPUs, 400GB of Hard Disk and 64 GB
+of RAM which takes about 40 minutes to build AOSP for a custom device.&lt;/p&gt;
+
+&lt;p&gt;If those requirements are a bit too much, there are a number of alternatives
+available. There is &lt;a href=&quot;https://emteria.com/&quot;&gt;
+        </content>
+        
+        <author>
+			<name>paulali</name>
+			
+		</author>
+		
+	</entry>
+    
+	<entry>
+		<title>fdroid dot link</title>
+		<link href="https://f-droid.org/en/2026/12/01/twif.html" />
+		<link rel="alternate" type="text/html" href="https://f-droid.org/en/2026/12/01/twif.html"/>
+		<id>https://f-droid.org/2026/12/01/twif.html</id>
+		<published>2026-12-01T00:00:00+00:00</published>
+		<updated>2026-12-01T00:00:00+00:00</updated>
+		<content type="html">
+            &lt;h3 id=&quot;this-week-in-f-droid&quot;&gt;This Week in F-Droid&lt;/h3&gt;
+
+&lt;h3 id=&quot;twif-curated-on-tuesday-01-dec-2026-week-49&quot;&gt;TWIF curated on Tuesday, 01 Dec 2026, Week 49&lt;/h3&gt;
+
+&lt;h4 id=&quot;f-droid-core&quot;&gt;F-Droid core&lt;/h4&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://gitlab.com/uniqx&quot;&gt;@uniqx&lt;/a&gt; shares an update of &lt;a href=&quot;https://fdroid.link/&quot;&gt;fdroid.link&lt;/a&gt;:&lt;/p&gt;
+
+&lt;p&gt;It’s a website that enables users to share and open F-Droid-compatible package repositories. We’ve simplified the user experience and added some convenient features. It displays a QR code that lets users add a repository directly to their F-Droid client app, when displayed on a desktop screen. On Android, we’ve added a button that’s clearly labeled “Add to F-Droid” that will trigger a locally installed client directly.&lt;/p&gt;
+
+&lt;h4 id=&quot;community-news&quot;&gt;Community News&lt;/h4&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://gitlab.com/licaon-kter&quot;&gt;@Licaon_Kter&lt;/a&gt; reports some big updates:&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;&lt;a href=&quot;https://f-droid.org/packages/org.liberty.android.freeotpplus&quot;&gt;FreeOTP+&lt;/a&gt;&lt;/strong&gt; was updated to &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;3.7&lt;/code&gt;, it now drops the INTERNET permission and includes more than 400 icons for popular services.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;&lt;a href=&quot;https://f-droid.org/packages/com.nvllz.stepsy&quot;&gt;Stepsy: Step Counter&lt;/a&gt;&lt;/strong&gt; was updated to &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;2.0.0&lt;/code&gt; with a big interface rework! See more details in the &lt;a href=&quot;https://github.com/nvllz/stepsy/releases/tag/2.0.0&quot;&gt;changelog&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;&lt;a href=&quot;https://f-droid.org/packages/com.shatteredpixel.shatteredpixeldungeon&quot;&gt;Shattered Pixel Dungeon&lt;/a&gt;&lt;/strong&gt; was updated to &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;4.0.3&lt;/code&gt;, with backup and restore functions so you can save your hero or… switch stores.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://gitlab.com/linsui&quot;&gt;@linsui&lt;/a&gt; brings back Krita after 3 years:&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;&lt;a href=&quot;https://f-droid.org/packages/org.krita&quot;&gt;Krita&lt;/a&gt;&lt;/strong&gt; was updated to &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;
+        </content>
+        
+        <author>
+			<name>linsui</name>
+			
+		</author>
+		
+	</entry>
+    
+	<entry>
+		<title>Small batch cleanup</title>
+		<link href="https://f-droid.org/en/2026/11/24/twif.html" />
+		<link rel="alternate" type="text/html" href="https://f-droid.org/en/2026/11/24/twif.html"/>
+		<id>https://f-droid.org/2026/11/24/twif.html</id>
+		<published>2026-11-24T00:00:00+00:00</published>
+		<updated>2026-11-24T00:00:00+00:00</updated>
+		<content type="html">
+            &lt;h3 id=&quot;this-week-in-f-droid&quot;&gt;This Week in F-Droid&lt;/h3&gt;
+
+&lt;h3 id=&quot;twif-curated-on-tuesday-24-nov-2026-week-48&quot;&gt;TWIF curated on Tuesday, 24 Nov 2026, Week 48&lt;/h3&gt;
+
+&lt;h4 id=&quot;community-news&quot;&gt;Community News&lt;/h4&gt;
+
+&lt;p&gt;Back &lt;a href=&quot;https://f-droid.org/2026/02/20/twif.html#community-news&quot;&gt;in February&lt;/a&gt; we wondered if &lt;strong&gt;&lt;a href=&quot;https://f-droid.org/packages/eu.siacs.conversations&quot;&gt;Conversations&lt;/a&gt;&lt;/strong&gt; will finally unify its two store versions. Four things have happened since then. First, &lt;strong&gt;Quicksy&lt;/strong&gt; has been &lt;a href=&quot;https://f-droid.org/2026/07/16/twif.html#community-news&quot;&gt;deprecated&lt;/a&gt;, as the developer pockets got abused &lt;em&gt;(those login SMSes cost too)&lt;/em&gt;. Second, the &lt;a href=&quot;https://f-droid.org/2026/09/18/twif.html#f-droid-core&quot;&gt;app was added as reproducible&lt;/a&gt; in F-Droid too, signed by the developer, so you can switch stores easily. Third, the app is now &lt;a href=&quot;https://f-droid.org/2026/10/16/twif.html#community-news&quot;&gt;free in all stores&lt;/a&gt;. And finally fourth, since this week, with update &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;2.21.4+free&lt;/code&gt;, you can &lt;strong&gt;opt-in&lt;/strong&gt; &lt;em&gt;(before you jump screaming, it means: ONLY IF YOU WANT IT!)&lt;/em&gt; into getting Push notification from Google too, if you have Google Services or &lt;a href=&quot;https://github.com/microg/GmsCore/wiki&quot;&gt;microG&lt;/a&gt; on your device &lt;em&gt;(and an account set up)&lt;/em&gt;. &lt;em&gt;This opens a can of FLOSS ‘worms’ that might ‘eat’ other apps too, finally erasing the need for separate builds/flavors/packages for each store.&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;Due to trademark issue, DeepLAndroid was removed and the app comes back as &lt;strong&gt;&lt;a href=&quot;https://f-droid.org/packages/com.sakusaku3939.datranslator&quot;&gt;DA Translator&lt;/a&gt;&lt;/strong&gt;. The users of the old app need to switch to the new one manually since it uses a different application id.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;&lt;a href=&quot;https://f-droid.org/packages/io.github.gplaider.keliboard&quot;&gt;KeliBoard&lt;/a&gt;&lt;/strong&gt; changes the signing key because the old key is lost. Please reinstall it to get updates.&lt;/p&gt;
+
+&lt;p&gt;Many updates failed due to the ONNX Runtime repo being down caused by &lt;a href=&quot;https://www.ox.security/blog/breaking-hijacked-releases-of-microsofts-official-agent-framework-steals-azure-and-ci-credentials/&quot;&gt;
+        </content>
+        
+        <author>
+			<name>Licaon_Kter</name>
+			
+		</author>
+		
+	</entry>
+</feed>

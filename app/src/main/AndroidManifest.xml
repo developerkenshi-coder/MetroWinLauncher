@@ -527,6 +527,15 @@
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <activity
+            android:name=".dialer.CallHistoryActivity"
+            android:taskAffinity="${applicationId}.mini.callhistory"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="false"
+            android:label="@string/stock_callhistory"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <activity
             android:name=".music.NowPlayingActivity"
             android:taskAffinity="${applicationId}.mini.nowplaying"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"

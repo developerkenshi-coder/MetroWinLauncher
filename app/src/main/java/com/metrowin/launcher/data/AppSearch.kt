@@ -103,6 +103,7 @@ object SearchAliases {
         Glyph.Phone -> listOf("phone", "dialer", "call", "calls", "telefono", "chiama", "chiamate", "tastierino")
         Glyph.PhotoHub -> listOf("photos", "hub", "gallery", "albums", "foto", "galleria", "album")
         Glyph.MusicHub -> listOf("music", "hub", "songs", "albums", "musica", "canzoni", "album")
+        Glyph.CallHistory -> listOf("call history", "recent calls", "calls", "log", "cronologia chiamate", "chiamate", "registro chiamate")
         Glyph.NowPlaying -> listOf("now playing", "player", "music", "in riproduzione", "riproduzione", "musica")
         Glyph.Photos -> listOf("photos", "gallery", "pictures", "images", "foto", "galleria", "immagini")
         Glyph.Podcasts -> listOf("podcasts", "radio", "audio")

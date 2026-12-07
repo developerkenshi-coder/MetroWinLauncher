@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="messages_attach">Allega</string>
+    <string name="messages_attach_remove">Togli il file</string>
+    <string name="messages_attach_big">Il file è troppo grande: questa rete accetta messaggi fino a %1$s.</string>
+    <string name="messages_attach_unreadable">Non è stato possibile leggere il file.</string>
+    <string name="messages_attach_failed">Il messaggio con il file non è stato inviato. La rete potrebbe non accettare questo tipo di file o questa dimensione.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stock_callhistory">Histórico de chamadas</string>
+    <string name="minilive_call_in">Recebida, %1$s</string>
+    <string name="minilive_call_out">Efetuada, %1$s</string>
+    <string name="minilive_call_missed">Perdida, %1$s</string>
+    <string name="infom_live_callhistory">O mosaico Histórico de chamadas no Início roda as suas faces: as chamadas perdidas (um número que sobe), as últimas chamadas com a foto do contacto, os minutos de conversa de hoje e quem mais chama. Um toque abre o histórico. Precisa da permissão para ler o registo de chamadas: enquanto faltar, o mosaico di-lo e um toque pede-a.</string>
+</resources>

@@ -274,7 +274,7 @@ internal class OverlayActionCenter(context: Context, private val host: () -> Con
             val detailed by NotificationHub.apps.collectAsState()
             val lines = remember(detailed) { detailed.filter { it.messages.size > 1 }.associate { it.key to it.messages } }
             val notifications = remember(all, settings) { NotificationControl.forActionCenter(all, settings) }
-            val apps = remember(notifications) { notifications.map { it.packageName }.distinct().associateWith(::overlayAppItem) }
+            val apps = remember(notifications) { notifications.distinctBy { it.appKey }.associate { it.appKey to overlayAppItem(it.packageName) } }
 
             AccentScope(settings.accentPanel) { ActionCenter(
                 slots = QuickAction.slots(settings.quickActions),

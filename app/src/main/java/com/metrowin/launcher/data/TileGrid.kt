@@ -159,6 +159,25 @@ object TileGrid {
     }
 
     /**
+     * Free mode: the nearest free cell to ([col], [row]) for a tile of [size], among the cells that [taken] leaves empty. A tile pushed out by another stays close to where it
+     * was (same row first, then the rows below, then above) instead of flowing back to the first free place of the grid. Small tiles sit on any cell, the others on blocks of two.
+     */
+    fun nearestFree(taken: List<Placement>, size: TileSize, col: Int, row: Int, columns: Int): Pair<Int, Int> {
+        val align = if (size == TileSize.Small) 1 else BLOCK
+        val bottom = (taken.maxOfOrNull { it.row + it.rows } ?: 0) + BLOCK
+        fun free(c: Int, r: Int) = taken.none { c < it.col + it.cols && it.col < c + size.cols && r < it.row + it.rows && it.row < r + size.rows }
+        var best: Pair<Int, Int>? = null
+        var bestScore = Int.MAX_VALUE
+        for (r in 0..minOf(bottom, MAX_FREE_ROW) step align) for (c in 0..columns - size.cols step align) {
+            if (!free(c, r)) continue
+            // Rows weigh double, and a row above costs a little more than the same row below: the tile slides aside before it jumps rows.
+            val score = Math.abs(c - col) + Math.abs(r - row) * 2 + if (r < row) 1 else 0
+            if (score < bestScore) { bestScore = score; best = c to r }
+        }
+        return best ?: (0 to bottom)
+    }
+
+    /**
      * Where each tile goes. A tile that is a start of a group ([breaks]) goes on a row of blocks that nothing before it uses, so a
      * title can be written above the row; the others follow as they always did.
      */

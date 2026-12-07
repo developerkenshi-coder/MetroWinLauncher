@@ -28,8 +28,45 @@ data class CallStats(
     val top: List<Pair<String, Int>>,
 )
 
+/** One day of the page of statistics: how many calls and how many seconds of talk. */
+data class DayTotal(val day: LocalDate, val calls: Int, val seconds: Long)
+
 /** Pure parts of the history: statistics, the days of the headings, the file of the backup. */
 object CallHistory {
+    /** The [days] days that end with [today], oldest first, each with its calls and seconds of talk; a day without calls is there with zeros. */
+    fun perDay(calls: List<RecentCall>, days: Int, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): List<DayTotal> {
+        val byDay = calls.groupBy { dayOf(it.date, zone) }
+        return (days - 1 downTo 0).map { back ->
+            val day = today.minusDays(back.toLong())
+            val of = byDay[day].orEmpty()
+            DayTotal(day, of.size, of.sumOf { it.duration.toLong() })
+        }
+    }
+
+    /** How many calls there are in each hour of the day (24 numbers, hour 0 first). */
+    fun byHour(calls: List<RecentCall>, zone: ZoneId = ZoneId.systemDefault()): IntArray {
+        val hours = IntArray(24)
+        for (call in calls) hours[Instant.ofEpochMilli(call.date).atZone(zone).hour]++
+        return hours
+    }
+
+    /** The hour of the day with most calls (the earliest when two tie); null when there are no calls. */
+    fun busiestHour(hours: IntArray): Int? = hours.indices.maxByOrNull { hours[it] * 100 - it }?.takeIf { hours[it] > 0 }
+
+    /** Seconds of talk of the calls of the day of [now]. */
+    fun talkSecondsToday(calls: List<RecentCall>, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): Long {
+        val today = dayOf(now, zone)
+        return calls.filter { dayOf(it.date, zone) == today }.sumOf { it.duration.toLong() }
+    }
+
+    /** The calls whose name has [query] in it, or whose number has its digits; a blank [query] keeps all of them. */
+    fun search(calls: List<RecentCall>, query: String): List<RecentCall> {
+        val text = query.trim()
+        if (text.isEmpty()) return calls
+        val digits = text.filter { it.isDigit() }
+        return calls.filter { it.name.contains(text, ignoreCase = true) || (digits.length >= 2 && PhoneCalls.clean(it.number).contains(digits)) }
+    }
+
     /** The statistics of the calls of [calls] that are not older than [since] (epoch milliseconds). */
     fun stats(calls: List<RecentCall>, since: Long = 0, top: Int = 3): CallStats {
         val inRange = calls.filter { it.date >= since }

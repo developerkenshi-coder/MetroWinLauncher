@@ -66,4 +66,50 @@ class CallHistoryTest {
         assertTrue(numberSize(5) > numberSize(15))
         assertTrue(numberSize(15) > numberSize(32))
     }
+
+    private val utc = ZoneOffset.UTC
+    private fun at(day: LocalDate, hour: Int) = day.atTime(hour, 30).toInstant(utc).toEpochMilli()
+
+    @Test
+    fun perDayHasTheLastDaysOldestFirstWithZerosForQuietOnes() {
+        val today = LocalDate.of(2026, 12, 7)
+        val calls = listOf(
+            call(CallLog.Calls.INCOMING_TYPE, at(today, 9), seconds = 60),
+            call(CallLog.Calls.OUTGOING_TYPE, at(today, 8), seconds = 30),
+            call(CallLog.Calls.MISSED_TYPE, at(today.minusDays(2), 20)),
+            call(CallLog.Calls.MISSED_TYPE, at(today.minusDays(30), 20)),
+        )
+        val days = CallHistory.perDay(calls, 7, today, utc)
+        assertEquals(7, days.size)
+        assertEquals(today.minusDays(6), days.first().day)
+        assertEquals(today, days.last().day)
+        assertEquals(listOf(0, 0, 0, 0, 1, 0, 2), days.map { it.calls })
+        assertEquals(90L, days.last().seconds)
+    }
+
+    @Test
+    fun hoursCountCallsAndTheBusiestIsTheEarliestOfATie() {
+        val day = LocalDate.of(2026, 12, 7)
+        val hours = CallHistory.byHour(listOf(call(1, at(day, 18)), call(1, at(day.minusDays(1), 18)), call(1, at(day, 7)), call(1, at(day, 7))), utc)
+        assertEquals(24, hours.size)
+        assertEquals(2, hours[18])
+        assertEquals(7, CallHistory.busiestHour(hours))
+        assertEquals(null, CallHistory.busiestHour(IntArray(24)))
+    }
+
+    @Test
+    fun talkTodayCountsOnlyTheDayOfNow() {
+        val day = LocalDate.of(2026, 12, 7)
+        val calls = listOf(call(1, at(day, 10), seconds = 100), call(1, at(day, 11), seconds = 20), call(1, at(day.minusDays(1), 23), seconds = 500))
+        assertEquals(120L, CallHistory.talkSecondsToday(calls, at(day, 23), utc))
+    }
+
+    @Test
+    fun searchFindsANameOrTheDigitsOfANumberAndKeepsAllForABlankQuery() {
+        val calls = listOf(call(1, 3, "+39 333 111 2222", "Anna"), call(1, 2, "0382 5551234", "Bruno"), call(1, 1, "112", "112"))
+        assertEquals(3, CallHistory.search(calls, "  ").size)
+        assertEquals(listOf("Anna"), CallHistory.search(calls, "ann").map { it.name })
+        assertEquals(listOf("Bruno"), CallHistory.search(calls, "555 12").map { it.name })
+        assertEquals(emptyList<RecentCall>(), CallHistory.search(calls, "zzz"))
+    }
 }

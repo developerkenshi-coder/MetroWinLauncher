@@ -349,6 +349,7 @@ private fun build(glyph: Glyph): Spec = when (glyph) {
     Glyph.MusicHub -> spec(stroke(circle(32f, 40f, 10f), "M42 40V12", "M42 12C52 15 62 18 60 28", rect(14f, 62f, 32f, 26f, 2f), rect(54f, 62f, 32f, 26f, 2f), circle(70f, 75f, 6f)))
     // Now playing: a circle with the play triangle and the sound waves around it.
     Glyph.NowPlaying -> spec(stroke(circle(50f, 50f, 20f), "M44 40V60L60 50Z", "M20 34A38 38 0 0 0 20 66", "M80 34A38 38 0 0 1 80 66"))
+    Glyph.CallHistory -> spec(stroke(circle(50f, 50f, 36f), "M50 28V50L66 60"))
     Glyph.Terminal -> spec(stroke(rect(8f, 16f, 84f, 68f, 6f), "M24 38L40 50L24 62", "M48 64H72"))
     Glyph.Hourglass -> spec(stroke("M26 10H74", "M26 90H74", "M30 10C30 38 50 42 50 50C50 58 30 62 30 90", "M70 10C70 38 50 42 50 50C50 58 70 62 70 90"), fill("M38 82C42 70 58 70 62 82Z"))
     Glyph.Stopwatch -> spec(stroke(circle(50f, 56f, 32f), "M40 10H60", "M50 10V24", "M50 56V38", "M74 26L82 18"))

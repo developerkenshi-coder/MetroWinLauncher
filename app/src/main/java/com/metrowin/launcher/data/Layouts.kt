@@ -51,6 +51,11 @@ class LayoutStore(context: Context) {
 
     fun save(layouts: List<SavedLayout>) = prefs.edit { putString(KEY, Layouts.encode(layouts)) }
 
+    /** The copies of Start kept by themselves before a change (see LayoutController.snapshotBeforeChange): the newest first; the id of each is the time it was made, in ms. */
+    fun loadSnapshots(): List<SavedLayout> = Layouts.decode(prefs.getString(KEY_SNAPSHOTS, null))
+
+    fun saveSnapshots(list: List<SavedLayout>) = prefs.edit { putString(KEY_SNAPSHOTS, Layouts.encode(list)) }
+
     /** The layout the schedule asked for last, so a layout chosen by hand is not taken back at the next return to Start. */
     var lastScheduled: String
         get() = prefs.getString(KEY_LAST, "").orEmpty()
@@ -59,5 +64,6 @@ class LayoutStore(context: Context) {
     private companion object {
         const val KEY = "layouts"
         const val KEY_LAST = "layouts_last_scheduled"
+        const val KEY_SNAPSHOTS = "start_snapshots"
     }
 }

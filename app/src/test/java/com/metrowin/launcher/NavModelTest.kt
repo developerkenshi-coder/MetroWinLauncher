@@ -54,8 +54,8 @@ class NavModelTest {
 
     private fun touch(
         deadRadius: Float? = null, debounceMs: Long = 0, doubleOn: Set<Char> = emptySet(), swipeApps: Boolean = false, swipeUp: Boolean = false,
-        doubleEmpty: Boolean = false, twoFingers: Boolean = false, emptyTap: Boolean = false,
-    ) = NavTouch(NavTouch.Config(360f, 100, "012", 0, 16f, deadRadius, debounceMs, doubleOn, 300, swipeApps, swipeUp, doubleEmpty, twoFingers, emptyTap))
+        doubleEmpty: Boolean = false, twoFingers: Boolean = false, emptyTap: Boolean = false, tripleOn: Set<Char> = emptySet(), swipeDown: Boolean = false,
+    ) = NavTouch(NavTouch.Config(360f, 100, "012", 0, 16f, deadRadius, debounceMs, doubleOn, 300, swipeApps, swipeUp, doubleEmpty, twoFingers, emptyTap, tripleOn, swipeDown))
 
     private fun NavTouch.tap(x: Float, at: Long): Out? { down(x, 0f); return up(x, 0f, at) }
 
@@ -86,6 +86,59 @@ class NavModelTest {
         assertEquals(Out.Press('1'), t.tap(180f, 900))
         assertEquals(Out.Press('0'), t.tap(40f, 1000))
         assertEquals(Out.Press('0'), t.tap(40f, 1100))
+    }
+
+    @Test
+    fun threeQuickPressesAreATriplePressForTheButtonsThatHaveOne() {
+        val t = touch(tripleOn = setOf('1'))
+        assertEquals(Out.Press('1'), t.tap(180f, 0))
+        assertEquals(Out.Press('1'), t.tap(180f, 200))
+        assertEquals(Out.Triple('1'), t.tap(180f, 400))
+        // The fourth begins again.
+        assertEquals(Out.Press('1'), t.tap(180f, 500))
+        // Too slow for the third, or another button in between: no triple.
+        assertEquals(Out.Press('1'), t.tap(180f, 600))
+        assertEquals(Out.Press('1'), t.tap(180f, 1200))
+        assertEquals(Out.Press('0'), t.tap(40f, 1300))
+        assertEquals(Out.Press('0'), t.tap(40f, 1400))
+        assertEquals(Out.Press('1'), t.tap(180f, 1500))
+    }
+
+    @Test
+    fun aDoubleAndATripleCanLiveOnTheSameButton() {
+        val t = touch(doubleOn = setOf('1'), tripleOn = setOf('1'))
+        assertEquals(Out.Press('1'), t.tap(180f, 0))
+        assertEquals(Out.Double('1'), t.tap(180f, 200))
+        assertEquals(Out.Triple('1'), t.tap(180f, 400))
+    }
+
+    @Test
+    fun aSwipeDownOnTheBarPutsItAwayOnlyWhenAskedFor() {
+        val t = touch(swipeDown = true)
+        t.down(180f, 10f); t.move(180f, 70f)
+        assertEquals(Out.SwipeDown, t.up(180f, 70f, 0))
+        // Sideways wins over down, a short move is nothing, and with the switch off it is nothing.
+        t.down(180f, 10f); t.move(260f, 40f)
+        assertNull(t.up(260f, 40f, 10))
+        assertNull(touch().run { down(180f, 10f); move(180f, 70f); up(180f, 70f, 20) })
+    }
+
+    @Test
+    fun theWayToTheGesturesIsTheOverlayThenTheSetting() {
+        val on = com.metrowin.launcher.data.ShizukuNavMode.commands(true)
+        assertEquals(listOf("cmd", "overlay", "enable-exclusive", "--category", "com.android.internal.systemui.navbar.gestural"), on[0].toList())
+        assertEquals(listOf("settings", "put", "secure", "navigation_mode", "2"), on[1].toList())
+        val off = com.metrowin.launcher.data.ShizukuNavMode.commands(false)
+        assertEquals("com.android.internal.systemui.navbar.threebutton", off[0].last())
+        assertEquals("0", off[1].last())
+    }
+
+    @Test
+    fun theActionCenterIsAButtonOfItsOwnThatCanBeInTheOrder() {
+        assertTrue(NavButtons.valid("01c"))
+        assertEquals(NavButtons.Kind.ActionCenter, NavButtons.Kind.of('c'))
+        assertTrue(NavGlyphs.of(NavButtons.Kind.ActionCenter).isNotEmpty())
+        assertTrue('c' in com.metrowin.launcher.data.NavBarOpts.ACTIONS)
     }
 
     @Test
@@ -161,7 +214,7 @@ class NavModelTest {
             // The lens of search reaches a little beyond (as it always did): 1.06.
             assertTrue("$kind stays in the square", xs.all { it in -1.06f..1.06f })
         }
-        assertEquals(10, NavButtons.Kind.entries.size)
+        assertEquals(11, NavButtons.Kind.entries.size)
         assertEquals(4, NavGlyphs.of(NavButtons.Kind.Start).size)
     }
 

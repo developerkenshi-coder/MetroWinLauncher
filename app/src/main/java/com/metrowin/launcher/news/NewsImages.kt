@@ -40,7 +40,7 @@ class NewsImages(context: Context) : NewsPictures {
 
     private fun download(address: String, target: File): Boolean {
         // A picture comes from a public https address only, also after a redirect: a feed must not make the phone reach into the local network.
-        val request = HttpRequest(address, { NewsHttp.isPublicHost(it.host) }, accepts = { it?.startsWith("image/") == true })
+        val request = HttpRequest(address, { NewsHttp.isPublicHost(it.host) }, accepts = { type -> type?.lowercase()?.let { it.startsWith("image/") || it.startsWith("application/octet-stream") || it.startsWith("binary/octet-stream") } == true })
         if (Http.download(request, target, MAX_PICTURE.toLong()) !is HttpReply.Body) return false
         trim()
         return true

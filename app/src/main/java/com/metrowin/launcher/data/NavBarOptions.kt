@@ -16,8 +16,21 @@ data class NavBarOpts(
     val backHold: Char = NOTHING,
     val searchHold: Char = NOTHING,
     val doubleStart: Char = NOTHING,
+    /** Three quick presses of the logo. */
+    val tripleStart: Char = NOTHING,
     val swipeApps: Boolean = false,
     val swipeUp: Boolean = false,
+    /** A swipe on the fingerprint sensor: down opens the Action Center of the launcher in place of the shade of the phone; up does [fingerUp]. */
+    val fingerprint: Boolean = false,
+    /** A swipe down on the bar puts it away, and Android's own with it (Shizuku switches the phone to the gestures); a swipe up on the handle brings both back. */
+    val swipeHide: Boolean = false,
+    /** The bar is away now (the phone is on the gestures because of it). Kept, so a restart still knows the handle has to undo it. */
+    val hidden: Boolean = false,
+    val fingerUp: Char = NOTHING,
+    /** The dark bar from sunset to sunrise, at the place [sunLat], [sunLon] (NaN: not known yet). The place is kept on the phone only. */
+    val sunNight: Boolean = false,
+    val sunLat: Double = Double.NaN,
+    val sunLon: Double = Double.NaN,
     val doubleEmpty: Boolean = false,
     val twoFingers: Boolean = false,
     val deadZones: Boolean = false,
@@ -79,7 +92,7 @@ data class NavBarOpts(
         const val BLUR_MAX = 200
 
         /** What a long or double press may do, in the order the lists show them. */
-        val ACTIONS: List<Char> = listOf(NOTHING, '3', '1', '7', '5', '6', '8', '4', '9', LAST_APP, CLOSE_APP)
+        val ACTIONS: List<Char> = listOf(NOTHING, '3', 'c', '1', '7', '5', '6', '8', '4', '9', LAST_APP, CLOSE_APP)
 
         /** Whether [hour] (0 to 23) is in the night that goes from [from] to [to], either of which may be past midnight; false with no night chosen. */
         fun inNight(hour: Int, from: Int, to: Int): Boolean = when {
@@ -98,8 +111,9 @@ class NavBarOptions private constructor(context: Context) {
         val d = NavBarOpts()
         return NavBarOpts(
             pressFill = prefs.getBoolean("pressFill", d.pressFill), holdRing = prefs.getBoolean("holdRing", d.holdRing),
-            holdAction = action("holdAction", d.holdAction), backHold = action("backHold", d.backHold), searchHold = action("searchHold", d.searchHold), doubleStart = action("doubleStart", d.doubleStart),
-            swipeApps = prefs.getBoolean("swipeApps", d.swipeApps), swipeUp = prefs.getBoolean("swipeUp", d.swipeUp), doubleEmpty = prefs.getBoolean("doubleEmpty", d.doubleEmpty),
+            holdAction = action("holdAction", d.holdAction), backHold = action("backHold", d.backHold), searchHold = action("searchHold", d.searchHold), doubleStart = action("doubleStart", d.doubleStart), tripleStart = action("tripleStart", d.tripleStart), fingerUp = action("fingerUp", d.fingerUp),
+            swipeApps = prefs.getBoolean("swipeApps", d.swipeApps), swipeUp = prefs.getBoolean("swipeUp", d.swipeUp), fingerprint = prefs.getBoolean("fingerprint", d.fingerprint), swipeHide = prefs.getBoolean("swipeHide", d.swipeHide), hidden = prefs.getBoolean("hidden", d.hidden),
+            sunNight = prefs.getBoolean("sunNight", d.sunNight), sunLat = prefs.getFloat("sunLat", Float.NaN).toDouble(), sunLon = prefs.getFloat("sunLon", Float.NaN).toDouble(), doubleEmpty = prefs.getBoolean("doubleEmpty", d.doubleEmpty),
             twoFingers = prefs.getBoolean("twoFingers", d.twoFingers), deadZones = prefs.getBoolean("deadZones", d.deadZones), debounce = prefs.getBoolean("debounce", d.debounce),
             glyphScale = prefs.getInt("glyphScale", d.glyphScale).coerceIn(NavBarOpts.GLYPH_MIN, NavBarOpts.GLYPH_MAX),
             stroke = prefs.getInt("stroke", d.stroke).coerceIn(NavBarOpts.STROKE_MIN, NavBarOpts.STROKE_MAX),
@@ -127,8 +141,9 @@ class NavBarOptions private constructor(context: Context) {
     fun save(o: NavBarOpts) {
         prefs.edit()
             .putBoolean("pressFill", o.pressFill).putBoolean("holdRing", o.holdRing)
-            .putString("holdAction", o.holdAction.toString()).putString("backHold", o.backHold.toString()).putString("searchHold", o.searchHold.toString()).putString("doubleStart", o.doubleStart.toString())
-            .putBoolean("swipeApps", o.swipeApps).putBoolean("swipeUp", o.swipeUp).putBoolean("doubleEmpty", o.doubleEmpty).putBoolean("twoFingers", o.twoFingers)
+            .putString("holdAction", o.holdAction.toString()).putString("backHold", o.backHold.toString()).putString("searchHold", o.searchHold.toString()).putString("doubleStart", o.doubleStart.toString()).putString("tripleStart", o.tripleStart.toString()).putString("fingerUp", o.fingerUp.toString())
+            .putBoolean("swipeApps", o.swipeApps).putBoolean("swipeUp", o.swipeUp).putBoolean("fingerprint", o.fingerprint).putBoolean("swipeHide", o.swipeHide).putBoolean("hidden", o.hidden).putBoolean("sunNight", o.sunNight)
+            .putFloat("sunLat", o.sunLat.toFloat()).putFloat("sunLon", o.sunLon.toFloat()).putBoolean("doubleEmpty", o.doubleEmpty).putBoolean("twoFingers", o.twoFingers)
             .putBoolean("deadZones", o.deadZones).putBoolean("debounce", o.debounce).putInt("glyphScale", o.glyphScale).putInt("stroke", o.stroke)
             .putBoolean("accentGlyphs", o.accentGlyphs).putInt("spacingLandscape", o.spacingLandscape).putBoolean("imeChevron", o.imeChevron).putBoolean("dim", o.dim)
             .putInt("veil", o.veil).putInt("blur", o.blur).putBoolean("accentLine", o.accentLine).putBoolean("batteryDot", o.batteryDot)

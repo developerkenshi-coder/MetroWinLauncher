@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calls3_tab_recent">recenti</string>
+    <string name="calls3_tab_missed">perse</string>
+    <string name="calls3_tab_stats">statistiche</string>
+    <string name="calls3_search_hint">Cerca nome o numero</string>
+    <string name="calls3_empty_missed">Nessuna chiamata persa. Bene così.</string>
+    <string name="calls3_no_match">Nessuna chiamata corrisponde alla ricerca.</string>
+    <string name="calls3_loading">Leggo il registro chiamate…</string>
+    <string name="calls3_app_settings">Impostazioni dell\'app</string>
+    <string name="calls3_call">Chiama</string>
+    <string name="calls3_open_contact">Apri contatto</string>
+    <string name="calls3_copy">Copia numero</string>
+    <string name="calls3_copied">Numero copiato</string>
+    <string name="calls3_total">totali</string>
+    <string name="calls3_talk">Tempo di conversazione</string>
+    <string name="calls3_talk_today">Oggi: %1$s</string>
+    <string name="calls3_talk_week">Ultimi 7 giorni: %1$s</string>
+    <string name="calls3_per_day">Chiamate al giorno</string>
+    <string name="calls3_busiest">Ora più attiva</string>
+    <string name="calls3_top">Più chiamati</string>
+    <string name="minilive_calls_allow">Cronologia chiamate</string>
+    <string name="minilive_calls_allow_text">Tocca per consentire la lettura del registro chiamate</string>
+    <plurals name="calls3_n_calls">
+        <item quantity="one">%d chiamata</item>
+        <item quantity="other">%d chiamate</item>
+    </plurals>
+    <plurals name="minilive_calls_missed">
+        <item quantity="one">chiamata persa</item>
+        <item quantity="other">chiamate perse</item>
+    </plurals>
+    <plurals name="minilive_calls_talk">
+        <item quantity="one">minuto di conversazione oggi</item>
+        <item quantity="other">minuti di conversazione oggi</item>
+    </plurals>
+</resources>

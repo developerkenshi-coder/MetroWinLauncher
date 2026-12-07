@@ -161,4 +161,48 @@ class MiniTilesTest {
         MailSync.forget(context, "acc")
         assertNull(MailSync.last(context, Fake))
     }
+
+    private val callWords = MiniWords(
+        { "" }, { "" }, { "" }, "", "", "", callLine = { type, at -> "$type@$at" },
+        callsMissed = { "$it missed" }, callsTalk = { "$it min" }, callsTop = { "$it calls" }, callsAllow = "allow", callsAllowText = "touch",
+    )
+
+    private fun call(name: String, number: String, type: Int, date: Long, seconds: Int = 0) = com.metrowin.launcher.data.RecentCall(name, number, type, date, duration = seconds)
+
+    @Test fun callHistoryListsTheLastCallsByNameOrNumberAndSkipsAnEmptyOne() {
+        val calls = listOf(
+            call("Anna", "1", android.provider.CallLog.Calls.INCOMING_TYPE, 10),
+            call("", "222", android.provider.CallLog.Calls.OUTGOING_TYPE, 9),
+            call("", "", android.provider.CallLog.Calls.INCOMING_TYPE, 8),
+        )
+        assertEquals(listOf(LiveCard.Digest("Anna", "1@10"), LiveCard.Digest("222", "2@9")), MiniTiles.calls(callWords, calls, now = 1_000_000_000_000))
+        assertTrue(MiniTiles.calls(callWords, emptyList()).isEmpty())
+        assertEquals(2, MiniTiles.calls(callWords, List(9) { call("N$it", "$it", 1, it.toLong()) }, now = 1_000_000_000_000).size)
+        assertTrue(com.metrowin.launcher.data.DataChanges.Source.Calls in MiniTiles.sources(setOf("callhistory")))
+    }
+
+    @Test fun callHistoryPutsTheUnseenMissedCallsFirstWithADotOnTheirFace() {
+        val missed = android.provider.CallLog.Calls.MISSED_TYPE
+        val calls = listOf(call("Bob", "5", missed, 300), call("Bob", "5", missed, 200), call("Eve", "6", missed, 50))
+        val faces = MiniTiles.calls(callWords, calls, missedSince = 100, now = 1_000_000_000_000)
+        assertEquals(LiveCard.Count(2, "2 missed", "Bob", alert = true), faces.first())
+        // The face of a missed call carries the dot, a call that was answered does not.
+        assertTrue((faces[1] as LiveCard.Digest).live)
+        assertTrue(MiniTiles.calls(callWords, calls, missedSince = 500, now = 1_000_000_000_000).none { it is LiveCard.Count && it.alert })
+    }
+
+    @Test fun callHistoryCountsTheMinutesOfTalkOfTodayAndNamesTheContactCalledMost() {
+        val now = 1_700_000_000_000
+        val out = android.provider.CallLog.Calls.OUTGOING_TYPE
+        val calls = listOf(call("Zoe", "9", out, now - 1_000, 61), call("Zoe", "9", out, now - 2_000, 30), call("Max", "8", out, now - 3 * 86_400_000L, 600))
+        val faces = MiniTiles.calls(callWords, calls, now = now)
+        // 91 seconds today are two minutes begun; Zoe was called twice, Max once (not enough to be "most called").
+        assertTrue(LiveCard.Count(2, "2 min") in faces)
+        assertEquals(LiveCard.Digest("Zoe", "2 calls"), faces.last())
+        assertTrue(faces.size <= 5)
+    }
+
+    @Test fun callHistoryWithoutThePermissionAsksForIt() {
+        assertEquals(listOf<LiveCard>(LiveCard.Digest("allow", "touch")), MiniTiles.callsAllow(callWords))
+    }
 }

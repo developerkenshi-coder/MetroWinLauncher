@@ -25,6 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,9 +55,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
-/** The sizes of the apps, kept for five minutes: one call to Android for each app is slow, and the list changes little. */
+/** How old a reading may be before the page reads again by itself: one call to Android for each app is slow, and the list changes little. */
+internal object ScanAge {
+    const val MAX_MS = 60_000L
+
+    /** True when a reading taken at [at] (0: never) is too old at [now] to be shown without reading again. */
+    fun due(at: Long, now: Long = System.currentTimeMillis()): Boolean = at <= 0L || now - at >= MAX_MS
+}
+
+/**
+ * The last readings of the page, kept while the app lives: they are shown at once when the page opens (even old ones), and read again in the background
+ * when [ScanAge.due]. Each is the moment it was taken and what was read.
+ */
 private var sizesCache: Pair<Long, List<AppSize>>? = null
-private const val SIZES_KEEP_MS = 5 * 60_000L
+private var filesCache: Pair<Long, Pair<List<BigFile>, List<List<BigFile>>>>? = null
+private var memoryCache: MemoryStats? = null
 
 private fun openAppInfo(context: android.content.Context, packageName: String) {
     val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -78,25 +93,39 @@ private fun openFile(context: android.content.Context, file: BigFile) {
 internal fun StoragePage(reader: UsageReader, allowed: Boolean, refresh: Int) {
     val context = LocalContext.current
     val options = LocalDsOptions.current
-    val memory by produceState<MemoryStats?>(null, refresh, allowed) {
-        value = withContext(Dispatchers.IO) { MemoryStats.read(context).also { m -> m?.let { DataHistory.recordFree(context, it.storage.freeBytes) } } }
+    // What is being read now: the page shows the last readings and a thin bar while the new ones come, and never waits for them.
+    var scanning by remember { mutableIntStateOf(0) }
+    val memory by produceState<MemoryStats?>(memoryCache, refresh, allowed) {
+        scanning++
+        try {
+            value = withContext(Dispatchers.IO) { MemoryStats.read(context).also { m -> m?.let { DataHistory.recordFree(context, it.storage.freeBytes) } } }?.also { memoryCache = it }
+        } finally { scanning-- }
     }
     val sizes by produceState<List<AppSize>?>(sizesCache?.second, refresh, allowed) {
         if (!allowed) { value = emptyList(); return@produceState }
         val kept = sizesCache
-        if (kept != null && System.currentTimeMillis() - kept.first < SIZES_KEEP_MS && refresh == 0) { value = kept.second; return@produceState }
-        value = withContext(Dispatchers.IO) {
-            reader.appSizes(active = { isActive }).also { if (it.isNotEmpty()) sizesCache = System.currentTimeMillis() to it }
-        }
+        if (kept != null && !ScanAge.due(kept.first) && refresh == 0) { value = kept.second; return@produceState }
+        scanning++
+        try {
+            value = withContext(Dispatchers.IO) {
+                reader.appSizes(active = { isActive }).also { if (it.isNotEmpty()) sizesCache = System.currentTimeMillis() to it }
+            }
+        } finally { scanning-- }
     }
-    val files by produceState<Pair<List<BigFile>, List<List<BigFile>>>?>(null, refresh, options[Opt.BigFiles]) {
-        value = if (options[Opt.BigFiles]) withContext(Dispatchers.IO) { StorageScan.read(context) } else null
+    val files by produceState<Pair<List<BigFile>, List<List<BigFile>>>?>(filesCache?.second, refresh, options[Opt.BigFiles]) {
+        if (!options[Opt.BigFiles]) { value = null; return@produceState }
+        val kept = filesCache
+        if (kept != null && !ScanAge.due(kept.first) && refresh == 0) { value = kept.second; return@produceState }
+        scanning++
+        try {
+            value = withContext(Dispatchers.IO) { StorageScan.read(context) }.also { filesCache = System.currentTimeMillis() to it }
+        } finally { scanning-- }
     }
     val m = memory
     if (m == null) { Skeleton(rows = 5, chart = true); return }
     val wide = options[Opt.Wide] && isWide()
     val state = rememberLazyListState()
-    val summary: @Composable () -> Unit = { StorageSummary(m, sizes.orEmpty(), allowed, files) }
+    val summary: @Composable () -> Unit = { StorageSummary(m, sizes.orEmpty(), allowed, files, scanning > 0) }
     if (wide) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { summary() }
@@ -111,7 +140,7 @@ internal fun StoragePage(reader: UsageReader, allowed: Boolean, refresh: Int) {
 }
 
 @Composable
-private fun StorageSummary(m: MemoryStats, sizes: List<AppSize>, allowed: Boolean, files: Pair<List<BigFile>, List<List<BigFile>>>?) {
+private fun StorageSummary(m: MemoryStats, sizes: List<AppSize>, allowed: Boolean, files: Pair<List<BigFile>, List<List<BigFile>>>?, scanning: Boolean) {
     val context = LocalContext.current
     val options = LocalDsOptions.current
     val colors = LocalMetroColors.current
@@ -123,6 +152,8 @@ private fun StorageSummary(m: MemoryStats, sizes: List<AppSize>, allowed: Boolea
         Triple(R.string.ds_other, m.other, p.parts[4]),
     )
     Column {
+        // The readings of the last time are on the page; this line says that newer ones are coming.
+        if (scanning) com.metrowin.launcher.ui.components.MetroProgressBar(Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("ds:scanning"))
         MetroText(bytes(m.used), size = 40.sp, maxLines = 1, minScale = 0.6f, modifier = Modifier.testTag("ds:used"))
         MetroText(stringResource(R.string.ds_of_total, bytes(m.storage.totalBytes), bytes(m.storage.freeBytes)), size = 16.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 2)
         if (options[Opt.Chart]) {

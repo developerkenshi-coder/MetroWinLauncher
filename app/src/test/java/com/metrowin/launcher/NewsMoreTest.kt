@@ -269,10 +269,11 @@ class NewsHubLoadTest {
     }
 
     @Test
-    fun optionsStartOffWhenTheyReachTheNetworkOrKeepATrace() {
+    fun optionsStartOffWhenTheyReachTheNetworkOrKeepATraceExceptThePictures() {
         val o = hub().options
         assertEquals(NewsOpts(), o)
-        assertFalse(o.images || o.anySite || o.unmeteredOnly || o.moreHeadlines || o.discover || o.trackRead)
+        assertTrue(o.images)
+        assertFalse(o.anySite || o.unmeteredOnly || o.moreHeadlines || o.discover || o.trackRead)
         val h = hub()
         h.options = o.copy(textPercent = 140, freshMinutes = 60, compact = true)
         assertEquals(140, hub().options.textPercent)

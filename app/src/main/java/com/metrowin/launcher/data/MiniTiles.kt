@@ -33,6 +33,15 @@ class MiniWords(
     val fdNewest: String = "",
     val fdWeek: String = "",
     val mapView: String = "",
+    /** One call of the history as a line of a face: its direction and its time (see [MiniTiles.calls]). */
+    val callLine: (type: Int, at: Long) -> String = { _, _ -> "" },
+    /** "3 missed calls" without the number (the face shows it big), the minutes of talk of the day, how often the most called one was called. */
+    val callsMissed: (Int) -> String = { "" },
+    val callsTalk: (Int) -> String = { "" },
+    val callsTop: (Int) -> String = { "" },
+    /** The face that asks for the permission to read the call log: its title and its line. */
+    val callsAllow: String = "",
+    val callsAllowText: String = "",
 ) {
     companion object {
         fun of(context: Context): MiniWords {
@@ -45,6 +54,23 @@ class MiniWords(
                 r.getString(R.string.minilive_parked), { r.getString(R.string.minilive_home, it) },
                 { r.getQuantityString(R.plurals.minilive_updates, it, it) },
                 r.getString(R.string.minilive_fd_newest), r.getString(R.string.minilive_fd_week), r.getString(R.string.minilive_map),
+                { type, at ->
+                    val time = android.text.format.DateUtils.formatDateTime(
+                        context, at, android.text.format.DateUtils.FORMAT_SHOW_TIME or if (android.text.format.DateUtils.isToday(at)) 0 else android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_ALL,
+                    )
+                    r.getString(
+                        when (type) {
+                            CallLog.Calls.OUTGOING_TYPE -> R.string.minilive_call_out
+                            CallLog.Calls.MISSED_TYPE, CallLog.Calls.REJECTED_TYPE -> R.string.minilive_call_missed
+                            else -> R.string.minilive_call_in
+                        },
+                        time,
+                    )
+                },
+                { r.getQuantityString(R.plurals.minilive_calls_missed, it) },
+                { r.getQuantityString(R.plurals.minilive_calls_talk, it) },
+                { r.getQuantityString(R.plurals.calls3_n_calls, it, it) },
+                r.getString(R.string.minilive_calls_allow), r.getString(R.string.minilive_calls_allow_text),
             )
         }
     }
@@ -58,7 +84,7 @@ class MiniWords(
  */
 object MiniTiles {
     /** The apps that get a face, in the order of the settings. */
-    val apps = listOf("mail", "messaging", "phone", "notes", "voicerecorder", "wallet", "nowplaying", "maps", "fdroid")
+    val apps = listOf("mail", "messaging", "phone", "notes", "voicerecorder", "wallet", "nowplaying", "maps", "fdroid", "callhistory")
 
     /** The apps whose face says something personal: their switch starts off. */
     val personal = setOf("mail", "messaging", "notes", "voicerecorder", "wallet", "maps", "fdroid")
@@ -88,6 +114,33 @@ object MiniTiles {
         if (unread <= 0) emptyList() else digest(w.unreadTexts(unread), listOfNotNull(sender, text?.takeIf { !hideText && it.isNotBlank() }).joinToString(": "))
 
     fun missed(w: MiniWords, count: Int, who: String?): List<LiveCard> = if (count <= 0) emptyList() else digest(w.missedCalls(count), who.orEmpty())
+
+    /**
+     * The faces of the call history, from the latest [calls] (newest first): how many calls were missed since [missedSince] (the ones not yet seen), the last
+     * [MAX_CALL_FACES] calls (who, how and when, with the picture of the contact from [avatar] and a dot for a missed one), the minutes of talk of today and the
+     * contact called most. A call with neither name nor number is left out. At most five faces, as many as a tile turns over.
+     */
+    fun calls(
+        w: MiniWords, calls: List<com.metrowin.launcher.data.RecentCall>, missedSince: Long = 0L, now: Long = System.currentTimeMillis(),
+        avatar: (com.metrowin.launcher.data.RecentCall) -> androidx.compose.ui.graphics.ImageBitmap? = { null },
+    ): List<LiveCard> {
+        val missed = calls.filter { it.missed && it.date > missedSince }
+        val last = calls.mapNotNull { c -> c.name.ifBlank { c.number }.takeIf { it.isNotBlank() }?.let { c to it } }.take(MAX_CALL_FACES)
+        val minutes = ((com.metrowin.launcher.dialer.CallHistory.talkSecondsToday(calls, now) + 59) / 60).toInt()
+        val top = com.metrowin.launcher.dialer.CallHistory.stats(calls, top = 1).top.firstOrNull()?.takeIf { it.second >= 2 && it.first.isNotBlank() }
+        return buildList {
+            if (missed.isNotEmpty()) add(LiveCard.Count(missed.size, w.callsMissed(missed.size), missed.first().name.ifBlank { missed.first().number }, alert = true))
+            last.forEach { (c, who) -> add(LiveCard.Digest(who, w.callLine(c.type, c.date), avatar(c), live = c.missed)) }
+            if (minutes > 0) add(LiveCard.Count(minutes, w.callsTalk(minutes)))
+            if (top != null) add(LiveCard.Digest(top.first, w.callsTop(top.second)))
+        }
+    }
+
+    /** What the tile says while the call log cannot be read: that it needs the permission (a touch on the tile opens the history, which asks for it). */
+    fun callsAllow(w: MiniWords): List<LiveCard> = digest(w.callsAllow, w.callsAllowText)
+
+    private const val MAX_CALL_FACES = 2
+    private const val CALL_SCAN = 100
 
     /** The note changed last, not in the bin. A locked one says only that it is locked: not its title, not a word of it. */
     fun note(w: MiniWords, notes: List<Note>): List<LiveCard> {
@@ -139,6 +192,11 @@ object MiniTiles {
                     "mail" -> mail(w, MailSync.unread(context), MailSync.last(context))
                     "messaging" -> texts(context, w, hideText)
                     "phone" -> missed(context, w)
+                    "callhistory" ->
+                        if (!LivePermissions.isGranted(context, LivePermissions.calls)) callsAllow(w)
+                        else calls(w, PeopleReader(context.applicationContext).recentCalls(CALL_SCAN), MissedCalls.seenAt(context)) { c ->
+                            com.metrowin.launcher.dialer.Avatars.uriOf(context, c.number)?.let { com.metrowin.launcher.dialer.Avatars.load(context, it) }
+                        }
                     "notes" -> note(w, NoteStore(context).load())
                     "voicerecorder" -> recording(w, Recordings(context).list().firstOrNull()?.name)
                     "maps" -> mapsFace(context, w)
@@ -199,7 +257,7 @@ object MiniTiles {
 
     /** What changes the faces from outside the launcher: the permissions and the places the observers watch. */
     fun sources(ids: Set<String>): Set<DataChanges.Source> =
-        buildSet { if ("phone" in ids) add(DataChanges.Source.Calls); if ("messaging" in ids) add(DataChanges.Source.Messages) }
+        buildSet { if ("phone" in ids || "callhistory" in ids) add(DataChanges.Source.Calls); if ("messaging" in ids) add(DataChanges.Source.Messages) }
 
     /** How many of the permissions behind the faces are given: a change shows at the next return to Start. */
     fun grants(context: Context): Int =

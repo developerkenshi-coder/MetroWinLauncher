@@ -26,10 +26,10 @@ object BackupPrefs {
 
     private val NAV_BOOLS = listOf(
         "pressFill", "holdRing", "swipeApps", "swipeUp", "doubleEmpty", "twoFingers", "deadZones", "debounce", "accentGlyphs", "imeChevron", "dim", "accentLine", "batteryDot",
-        "notifDot", "callGreen", "recentsStrip", "sideBar", "gestureStrip", "kidsTwo", "holdEmpty", "carBig", "animate",
+        "notifDot", "callGreen", "recentsStrip", "sideBar", "gestureStrip", "kidsTwo", "holdEmpty", "carBig", "animate", "fingerprint", "swipeHide", "sunNight",
     )
     private val NAV_INTS = listOf("glyphScale", "stroke", "spacingLandscape", "veil", "blur", "nightFrom", "nightTo", "align")
-    private val NAV_TEXTS = listOf("holdAction", "backHold", "searchHold", "doubleStart", "perApp")
+    private val NAV_TEXTS = listOf("holdAction", "backHold", "searchHold", "doubleStart", "tripleStart", "fingerUp", "perApp")
 
     private val choices = listOf(
         Key(Prefs.SHIZUKU, "buttons", Kind.Set),

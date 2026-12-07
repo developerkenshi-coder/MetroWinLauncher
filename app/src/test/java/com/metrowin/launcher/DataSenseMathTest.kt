@@ -104,4 +104,11 @@ class DataSenseMathTest {
         val files = listOf("a.mp4" to 5_000_000L, "a.mp4" to 5_000_000L, "b.jpg" to 10L, "b.jpg" to 10L, "c.mp4" to 5_000_000L)
         assertEquals(1, StorageScan.duplicatesOf(files, { it.first }, { it.second }).size)
     }
+
+    @Test fun aReadingOfTheStoragePageIsReadAgainWhenItIsAMinuteOldOrWasNeverTaken() {
+        val now = 1_000_000L
+        assertTrue(com.metrowin.launcher.datasense.ScanAge.due(0L, now))
+        assertTrue(com.metrowin.launcher.datasense.ScanAge.due(now - 60_000L, now))
+        assertTrue(!com.metrowin.launcher.datasense.ScanAge.due(now - 59_999L, now))
+    }
 }

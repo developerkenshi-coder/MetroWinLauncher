@@ -39,6 +39,30 @@ class LockAccessibilityService : AccessibilityService() {
     private val statusBar by lazy { StatusBarOverlay(this) }
     private val gameBars by lazy { GameBars(this, navBar, statusBar) }
 
+    // A swipe on the fingerprint sensor (the side sensor of some phones): down opens the Action Center of the launcher, up what the user chose.
+    // While the service holds the gestures, Android does not do its own for them (a phone that still does has to turn its own off in its settings).
+    private var fingerOn = false
+    private val finger = object : android.accessibilityservice.FingerprintGestureController.FingerprintGestureCallback() {
+        override fun onGestureDetected(gesture: Int) {
+            when (gesture) {
+                android.accessibilityservice.FingerprintGestureController.FINGERPRINT_GESTURE_SWIPE_DOWN -> NavActions.run(this@LockAccessibilityService, NavButtons.Kind.ActionCenter.code)
+                android.accessibilityservice.FingerprintGestureController.FINGERPRINT_GESTURE_SWIPE_UP -> NavActions.run(this@LockAccessibilityService, NavBarOptions.of(this@LockAccessibilityService).load().fingerUp)
+            }
+        }
+    }
+
+    private fun syncFingerprint(on: Boolean) {
+        if (on == fingerOn) return
+        runCatching {
+            val info = serviceInfo ?: return
+            val flag = android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FINGERPRINT_GESTURES
+            info.flags = if (on) info.flags or flag else info.flags and flag.inv()
+            serviceInfo = info
+            if (on) fingerprintGestureController.registerFingerprintGestureCallback(finger, Handler(Looper.getMainLooper())) else fingerprintGestureController.unregisterFingerprintGestureCallback(finger)
+            fingerOn = on
+        }
+    }
+
     // The phone changes from the three buttons to the gestures (or back) while the service runs: the bar follows at once.
     private val navigationMode = object : android.database.ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = syncNavBar()
@@ -209,8 +233,12 @@ class LockAccessibilityService : AccessibilityService() {
             val service = instance ?: return
             val store = SettingsStore.of(service)
             val opts = NavBarOptions.of(service).load()
+            service.syncFingerprint(opts.fingerprint && !safe)
+            // The phone is back on the three buttons (the user did it in Android) or the switch went off: nothing is hidden any more.
+            if (opts.hidden && NavBarOverlay.threeButtons(service)) NavBarOptions.of(service).update { it.copy(hidden = false) }
+            else if (opts.hidden && !opts.swipeHide) NavActions.showBar(service)
             // A phone that puts the buttons of Android at the side has no room for ours along the bottom: there it is a bar at the side, if the user asked for one.
-            if (!safe && !opts.paused && store.metroNavBarOn() && (NavBarOverlay.threeButtons(service) || opts.gestureStrip) && (!NavBarOverlay.onSide(service) || opts.sideBar)) service.navBar.show(navConfig(service, store, opts))
+            if (!safe && !opts.paused && store.metroNavBarOn() && (NavBarOverlay.threeButtons(service) || opts.gestureStrip || opts.hidden) && (!NavBarOverlay.onSide(service) || opts.sideBar)) service.navBar.show(navConfig(service, store, opts))
             else service.navBar.hide()
             service.gameBars.refresh()
         }
@@ -220,7 +248,7 @@ class LockAccessibilityService : AccessibilityService() {
             val s = store.load()
             val order = store.navOrder().let { if (s.kidsMode && opts.kidsTwo) NavButtons.withoutSearch(it) else it }
             val accent = if (s.customAccent != 0) s.customAccent else com.metrowin.launcher.ui.theme.MetroAccents[s.accentIndex.coerceIn(com.metrowin.launcher.ui.theme.MetroAccents.indices)].toArgb()
-            return NavConfig(store.navHoldMs(), store.navSpacing(), store.navBarStyle(), store.navBarTintOn(), order, opts, s.tapHaptics, s.vibrationStrength, s.tapSound, 100, accent, peek = !NavBarOverlay.threeButtons(service) && opts.gestureStrip)
+            return NavConfig(store.navHoldMs(), store.navSpacing(), store.navBarStyle(), store.navBarTintOn(), order, opts, s.tapHaptics, s.vibrationStrength, s.tapSound, 100, accent, peek = !NavBarOverlay.threeButtons(service) && (opts.gestureStrip || opts.hidden), hidden = opts.hidden && !NavBarOverlay.threeButtons(service))
         }
 
         /**
@@ -257,6 +285,9 @@ class LockAccessibilityService : AccessibilityService() {
             syncNavBar()
             return !now.paused
         }
+
+        /** Whether the phone says its sensor reads swipes, or null when that is not known (the service is off, or the gesture is not asked for yet). */
+        fun fingerprintReady(): Boolean? = instance?.takeIf { it.fingerOn }?.fingerprintGestureController?.isGestureDetectionAvailable
 
         /** Whether the service is running now (it is on in the settings of Android and Android has started it). */
         fun isRunning() = instance != null

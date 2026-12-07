@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stock_callhistory">Cronologia chiamate</string>
+    <string name="minilive_call_in">In arrivo, %1$s</string>
+    <string name="minilive_call_out">In uscita, %1$s</string>
+    <string name="minilive_call_missed">Persa, %1$s</string>
+    <string name="infom_live_callhistory">Il riquadro Cronologia chiamate in Start gira le sue facce: le chiamate perse (un numero che sale), le ultime chiamate con la foto del contatto, i minuti di conversazione di oggi e chi chiami di più. Un tocco apre la cronologia. Serve il permesso di leggere il registro chiamate: finché manca il riquadro lo dice e un tocco lo chiede.</string>
+</resources>

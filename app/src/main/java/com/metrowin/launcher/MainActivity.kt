@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_VOICE, false)) viewModel.requestVoice()
         if (intent.getBooleanExtra(EXTRA_VPN_CHOICE, false)) viewModel.requestVpnChoice()
         if (intent.getBooleanExtra(EXTRA_SEARCH, false)) viewModel.requestSearch()
+        if (intent.getBooleanExtra(EXTRA_ACTION_CENTER, false)) viewModel.requestActionCenter()
         // A note or a contact of a mini app asks to be kept on Start (see [StartPin]).
         intent.getStringExtra(EXTRA_PIN_URI)?.let { viewModel.pinFromApp(it, intent.getStringExtra(EXTRA_PIN_LABEL).orEmpty()) }
         // An app just installed from a mini app asks to be put on Start (the banner after an install).
@@ -276,6 +277,9 @@ class MainActivity : ComponentActivity() {
 
         /** With [EXTRA_SETTINGS]: the name of the `SettingsSection` to open instead of the first screen. */
         const val EXTRA_SETTINGS_PAGE = "open_settings_page"
+
+        /** Boolean extra of the intent that starts the launcher: open its own Action Center (a button of the navigation bar, with the launcher in front). */
+        const val EXTRA_ACTION_CENTER = "open_action_center"
 
         /** Boolean extra of the intent that starts the launcher: ask which VPN app the VPN button opens. */
         const val EXTRA_VPN_CHOICE = "vpn_choice"

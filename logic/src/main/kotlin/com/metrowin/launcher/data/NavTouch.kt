@@ -27,13 +27,19 @@ class NavTouch(private val config: Config) {
         val twoFingers: Boolean = false,
         /** A touch between the buttons is a press of its own (the way back to a call). */
         val emptyTap: Boolean = false,
+        /** The buttons that have a triple press of their own (three presses, each within [doubleMs] of the one before). */
+        val tripleOn: Set<Char> = emptySet(),
+        /** A swipe down on the bar, from any button: it puts the bar away. */
+        val swipeDown: Boolean = false,
     )
 
     /** What a finger lifted (or a second finger put down) means. */
     sealed interface Out {
         data class Press(val button: Char) : Out
         data class Double(val button: Char) : Out
+        data class Triple(val button: Char) : Out
         data object NextApp : Out
+        data object SwipeDown : Out
         data object PreviousApp : Out
         data class SwipeUp(val button: Char) : Out
         data object EmptyDouble : Out
@@ -49,6 +55,7 @@ class NavTouch(private val config: Config) {
     private var twoDone = false
     private var lastPressAt = LONG_AGO
     private var lastPressed: Char? = null
+    private var taps = 0
     private var lastEmptyAt = LONG_AGO
 
     /** The button under [x] (its character), or null when the touch is on none. */
@@ -99,6 +106,7 @@ class NavTouch(private val config: Config) {
             return when {
                 config.swipeApps && abs(dx) > config.slop * SWIPE_FACTOR && abs(dx) > abs(dy) -> if (dx < 0) Out.NextApp else Out.PreviousApp
                 config.swipeUp && b != null && -dy > config.slop * SWIPE_FACTOR && -dy > abs(dx) -> Out.SwipeUp(b)
+                config.swipeDown && dy > config.slop * SWIPE_FACTOR && dy > abs(dx) -> Out.SwipeDown
                 else -> null
             }
         }
@@ -109,10 +117,14 @@ class NavTouch(private val config: Config) {
             return if (double) Out.EmptyDouble else if (config.emptyTap) Out.EmptyTap else null
         }
         if (config.debounceMs > 0 && lastPressed == b && now - lastPressAt < config.debounceMs) return null
-        val double = b in config.doubleOn && lastPressed == b && now - lastPressAt <= config.doubleMs
-        lastPressed = if (double) null else b
+        taps = if (lastPressed == b && now - lastPressAt <= config.doubleMs) taps + 1 else 1
         lastPressAt = now
-        return if (double) Out.Double(b) else Out.Press(b)
+        lastPressed = b
+        return when {
+            b in config.tripleOn && taps == 3 -> { lastPressed = null; Out.Triple(b) }
+            b in config.doubleOn && taps == 2 -> { if (b !in config.tripleOn) lastPressed = null; Out.Double(b) }
+            else -> Out.Press(b)
+        }
     }
 }
 

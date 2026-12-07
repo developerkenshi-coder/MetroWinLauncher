@@ -28,7 +28,7 @@ class NewsReaderUiTest : ScreenshotBase() {
 
     @Test
     fun theTextShowsAndThePicturesOnlyWhenThePicturesAreOn() {
-        show { NewsReader(item, none, NewsOpts(), 0L, { ReadResult.Ok(blocks) }, {}, {}, {}) }
+        show { NewsReader(item, none, NewsOpts(images = false), 0L, { ReadResult.Ok(blocks) }, {}, {}, {}) }
         advance(600)
         compose.onNodeWithTag("nws:read:title").assertTextContains("A story")
         compose.onAllNodesWithTag("nws:read:para").assertCountEquals(2)

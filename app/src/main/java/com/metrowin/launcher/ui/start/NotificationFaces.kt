@@ -38,6 +38,7 @@ import com.metrowin.launcher.model.TileSize
 import com.metrowin.launcher.notifications.LiveCard
 import com.metrowin.launcher.notifications.LiveCards
 import com.metrowin.launcher.ui.anim.FlipContainer
+import com.metrowin.launcher.ui.anim.rememberCountUp
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 
@@ -60,7 +61,7 @@ internal fun CardsFace(item: AppItem, size: TileSize, width: Dp, height: Dp, car
     // The list of everything waiting comes first and does not count among the faces of the app.
     val all = cards.filterIsInstance<LiveCard.Inbox>() + cards.filter { it !is LiveCard.Inbox }.take(LiveCards.MAX_CARDS)
     // A small tile has room for who wrote and a few words: the messages, the notifications and the pictures, not the list or the songs.
-    val shown = if (size == TileSize.Small) all.filter { it is LiveCard.Message || it is LiveCard.Digest || it is LiveCard.Picture } else all
+    val shown = if (size == TileSize.Small) all.filter { it is LiveCard.Message || it is LiveCard.Digest || it is LiveCard.Count || it is LiveCard.Picture } else all
     // What the app has to say comes first, as on the phone: the tile shows the newest thing at once, and again whenever something new comes in.
     // Two or more things to say (WhatsApp with two chats): only the inside turns over, the name of the app stays where it is.
     // One thing: the whole face turns, name included, as before.
@@ -74,6 +75,7 @@ internal fun CardsFace(item: AppItem, size: TileSize, width: Dp, height: Dp, car
                     when (val card = shown[face - 1]) {
                         is LiveCard.Message -> if (size == TileSize.Small) SmallCard(card.sender, card.text) else MessageCard(card, size)
                         is LiveCard.Digest -> if (size == TileSize.Small) SmallCard(card.title, card.text) else DigestCard(card)
+                        is LiveCard.Count -> if (size == TileSize.Small) SmallCard("${card.value} ${card.caption}", card.detail) else CountCard(card)
                         is LiveCard.Picture -> PictureCard(card)
                         is LiveCard.Progress -> ProgressCard(card, width)
                         is LiveCard.Playing -> PlayingCard(card, size, height)
@@ -185,6 +187,21 @@ internal fun DigestCard(card: LiveCard.Digest) {
     }
 }
 
+
+/** A number that counts up when the face comes (at once with reduced motion or while the battery is spared), what it counts under it. */
+@Composable
+internal fun CountCard(card: LiveCard.Count) {
+    val ink = LocalMetroColors.current.tileContent
+    val shown = rememberCountUp(card.value)
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.align(Alignment.TopStart).padding(start = FACE_MARGIN, top = FACE_MARGIN, end = 24.dp, bottom = 30.dp)) {
+            MetroText(shown.toString(), size = 44.sp, maxLines = 1, modifier = Modifier.testTag("card:count"))
+            MetroText(card.caption, size = 16.sp, maxLines = 2, lineHeight = 19.sp)
+            if (card.detail.isNotBlank()) MetroText(card.detail, size = 13.sp, weight = FontWeight.Normal, maxLines = 1, color = ink.copy(alpha = 0.85f), modifier = Modifier.padding(top = 2.dp))
+        }
+        if (card.alert) Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(9.dp).background(ink, CircleShape).testTag("card:live"))
+    }
+}
 
 /** A notification with a picture: the picture fills the tile, with its words in a shade at the bottom. */
 @Composable

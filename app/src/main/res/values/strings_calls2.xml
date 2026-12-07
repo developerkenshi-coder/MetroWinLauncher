@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stock_callhistory">Call history</string>
+    <string name="minilive_call_in">Incoming, %1$s</string>
+    <string name="minilive_call_out">Outgoing, %1$s</string>
+    <string name="minilive_call_missed">Missed, %1$s</string>
+    <string name="infom_live_callhistory">The Call history tile on Start turns over its faces: the missed calls (a number that counts up), the last calls with the picture of the contact, the minutes of talk of today and who you call most. A touch opens the history. It needs the permission to read the call log: until it is given the tile says so, and a touch asks for it.</string>
+</resources>

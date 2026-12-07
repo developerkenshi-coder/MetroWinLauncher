@@ -763,6 +763,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _voiceRequests.value = 0
     }
 
+    /** Asked by the Action Center button of the navigation bar with the launcher in front; same counting as [searchRequests]. */
+    private val _actionCenterRequests = MutableStateFlow(0)
+    val actionCenterRequests: StateFlow<Int> = _actionCenterRequests.asStateFlow()
+
+    fun requestActionCenter() {
+        _actionCenterRequests.value += 1
+    }
+
+    fun actionCenterRequestMet() {
+        _actionCenterRequests.value = 0
+    }
+
     /** The page of the settings that [requestSettings] was asked to open (a name of `SettingsSection`), or null for the first screen. */
     var settingsPageAsked: String? = null
 
@@ -1763,17 +1775,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (_shortcuts.value.any { it.id == id }) removeShortcut(id) else updatePages(R.string.undo_removed) { StartPages.unpin(it, id) }
     }
 
+    /** The columns of Start now, told by the screen: free mode needs them to slide the tiles a bigger tile lands on (0 until it is known). */
+    @Volatile var startColumns = 0
+
+    /** Where the tiles of every Start screen are now (id to column and row), told by the screens in free mode (see [compactStart]). */
+    @Volatile var startCells: Map<String, Pair<Int, Int>> = emptyMap()
+
+    /** Free mode: the tiles of the screen that holds [id] flow up and close the gaps, in the order they have now. */
+    fun compactStart(id: String) =
+        updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.compact(page, startCells) } }
+
     fun resize(id: String) {
         val allowLarge = _settings.value.largeTiles
         val onlyMediumOrWide = isFullWeather(id)
-        updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.resize(page, id, allowLarge, onlyMediumOrWide) } }
+        updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.resize(page, id, allowLarge, onlyMediumOrWide, startColumns) } }
     }
 
     /** The full weather tile exists in medium and wide only. */
     private fun isFullWeather(id: String) = _shortcuts.value.any { it.id == id && it.kind == ShortcutKind.WeatherPlus }
 
     fun setSize(id: String, size: TileSize) =
-        updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.setSize(page, id, if (isFullWeather(id)) size.mediumOrWide() else size) } }
+        updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.setSize(page, id, if (isFullWeather(id)) size.mediumOrWide() else size, startColumns) } }
 
     fun setStyle(id: String, style: TileStyle) =
         updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.setStyle(page, id, style) } }
@@ -2639,6 +2661,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val layouts: StateFlow<List<SavedLayout>> = layouts_.layouts
 
+    val snapshots: StateFlow<List<SavedLayout>> = layouts_.snapshots
+
+    fun restoreSnapshot(id: String) {
+        rememberForUndo(R.string.undo_changed)
+        layouts_.restoreSnapshot(id)
+    }
+
+    /** The gesture that goes through the saved layouts of Start one by one: the name of the one now on, or null when none is saved. */
+    fun nextLayout(): String? = layouts_.nextLayout()
+
     fun saveLayout(name: String): Boolean = layouts_.saveLayout(name)
 
     fun resaveLayout(id: String) = layouts_.resaveLayout(id)
@@ -2745,7 +2777,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private inline fun updatePages(undo: Int? = null, change: (List<List<StartEntry>>) -> List<List<StartEntry>>) {
         val updated = change(_pages.value)
         if (updated != _pages.value) {
-            if (undo != null) rememberForUndo(undo)
+            if (undo != null) {
+                // A copy of Start before the change, for the settings (see LayoutController.snapshotBeforeChange); never worth failing a change for.
+                runCatching { layouts_.snapshotBeforeChange() }
+                rememberForUndo(undo)
+            }
             _pages.value = updated
             store.savePages(updated)
         }

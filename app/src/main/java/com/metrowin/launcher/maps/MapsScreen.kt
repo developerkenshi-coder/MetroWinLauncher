@@ -187,7 +187,13 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     var cacheMb by remember { mutableIntStateOf(store.cacheMb) }
     var cacheBytes by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var servers by remember { mutableStateOf(store.servers) }
-    val tr = remember { TransitSession(store) }
+    val tr = remember {
+        TransitSession(store).also { t ->
+            // A trip that was being followed when the launcher was closed goes on where it was.
+            TransitResume.decode(store.resumeTrip, System.currentTimeMillis())?.let { (trip, leg) -> t.plan = TPlan(listOf(trip), "", ""); t.leg = leg; t.guiding = true }
+        }
+    }
+    LaunchedEffect(tr.guiding, tr.leg) { store.resumeTrip = if (tr.guiding) tr.shown?.let { TransitResume.encode(it, tr.leg) } else null }
     val news = remember { NewsSession(store) }
     val live = remember { LiveState() }
     val vehicleLayer = remember { VehicleLayer(density) }

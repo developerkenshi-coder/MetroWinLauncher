@@ -13,7 +13,9 @@ object NavButtons {
 
     /** What a button is: its character in an order, and what a touch on it does (the launcher's side knows the how). */
     enum class Kind(val code: Char) {
-        Back('0'), Start('1'), Search('2'), Recents('3'), Notifications('4'), Lock('5'), Screenshot('6'), Voice('7'), PowerMenu('8'), Settings('9');
+        Back('0'), Start('1'), Search('2'), Recents('3'), Notifications('4'), Lock('5'), Screenshot('6'), Voice('7'), PowerMenu('8'), Settings('9'),
+        /** The Action Center of the launcher (over the apps, or its own panel inside the launcher), not the shade of Android. */
+        ActionCenter('c');
 
         companion object {
             fun of(code: Char) = entries.firstOrNull { it.code == code }

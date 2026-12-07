@@ -396,14 +396,14 @@ fun ActionCenter(
                         when (item) {
                             is NotificationItem.Single ->
                                 NotificationRow(
-                                    item.entry, appsByPackage[item.entry.packageName], onOpenNotification, onDismissNotification, onReply, onSnooze,
+                                    item.entry, appsByPackage[item.entry.appKey], onOpenNotification, onDismissNotification, onReply, onSnooze,
                                     onAppNotificationSettings, onNotificationAction, enter, onMute = onMute,
                                 )
                             is NotificationItem.Group -> {
                                 val open = item.packageName in openGroups
                                 Column(enter) {
                                     GroupRow(
-                                        item, appsByPackage[item.packageName], open,
+                                        item, appsByPackage[item.latest.appKey], open,
                                         onToggle = { openGroups = if (open) openGroups - item.packageName else openGroups + item.packageName },
                                         onDismiss = { item.entries.forEach(onDismissNotification) },
                                     )
@@ -1046,7 +1046,7 @@ private fun HistoryBlock(
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        appsByPackage[entry.packageName]?.let { AppSquare(it, 32.dp) } ?: Box(Modifier.size(32.dp).squareClip().background(colors.surface))
+                        appsByPackage[entry.appKey]?.let { AppSquare(it, 32.dp) } ?: Box(Modifier.size(32.dp).squareClip().background(colors.surface))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             MetroText(listOf(entry.title, entry.text).filter { it.isNotBlank() }.joinToString(": "), size = 15.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)

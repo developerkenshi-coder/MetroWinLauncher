@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calls3_tab_recent">récents</string>
+    <string name="calls3_tab_missed">manqués</string>
+    <string name="calls3_tab_stats">statistiques</string>
+    <string name="calls3_search_hint">Rechercher un nom ou un numéro</string>
+    <string name="calls3_empty_missed">Aucun appel manqué. Tant mieux.</string>
+    <string name="calls3_no_match">Aucun appel ne correspond à la recherche.</string>
+    <string name="calls3_loading">Lecture du journal d\'appels…</string>
+    <string name="calls3_app_settings">Réglages de l\'app</string>
+    <string name="calls3_call">Appeler</string>
+    <string name="calls3_open_contact">Ouvrir le contact</string>
+    <string name="calls3_copy">Copier le numéro</string>
+    <string name="calls3_copied">Numéro copié</string>
+    <string name="calls3_total">au total</string>
+    <string name="calls3_talk">Temps de conversation</string>
+    <string name="calls3_talk_today">Aujourd\'hui : %1$s</string>
+    <string name="calls3_talk_week">7 derniers jours : %1$s</string>
+    <string name="calls3_per_day">Appels par jour</string>
+    <string name="calls3_busiest">Heure la plus active</string>
+    <string name="calls3_top">Les plus appelés</string>
+    <string name="minilive_calls_allow">Journal d\'appels</string>
+    <string name="minilive_calls_allow_text">Touchez pour autoriser la lecture du journal d\'appels</string>
+    <plurals name="calls3_n_calls">
+        <item quantity="one">%d appel</item>
+        <item quantity="other">%d appels</item>
+    </plurals>
+    <plurals name="minilive_calls_missed">
+        <item quantity="one">appel manqué</item>
+        <item quantity="other">appels manqués</item>
+    </plurals>
+    <plurals name="minilive_calls_talk">
+        <item quantity="one">minute de conversation aujourd\'hui</item>
+        <item quantity="other">minutes de conversation aujourd\'hui</item>
+    </plurals>
+</resources>

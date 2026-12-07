@@ -259,6 +259,18 @@ internal object Transit {
         return out
     }
 
+    /**
+     * The points of a line that make sense for a stretch from [from] to [to]: a feed can give a line with a point at (0, 0) or the like (seen for the 222 of Milan, which ran
+     * to the Gulf of Guinea and back), so what lies farther than 50 km plus twice the way between the two stops from both is left out.
+     */
+    internal fun sane(points: List<Pair<Double, Double>>, from: TStop, to: TStop): List<Pair<Double, Double>> = points.filter { near(it.first, it.second, from, to) }
+
+    /** The same for a stop between the two: one with a place far from both (a feed that gave 0, 0) is not drawn nor counted. */
+    private fun near(lat: Double, lon: Double, from: TStop, to: TStop): Boolean {
+        val limit = 50_000.0 + 2 * Geo.distance(from.lat, from.lon, to.lat, to.lon)
+        return Geo.distance(lat, lon, from.lat, from.lon) <= limit || Geo.distance(lat, lon, to.lat, to.lon) <= limit
+    }
+
     private fun leg(o: JSONObject): TLeg {
         val mode = o.optString("mode")
         val geometry = o.optJSONObject("legGeometry")
@@ -269,8 +281,8 @@ internal object Transit {
             mode, from, to, ms(o.optString("startTime")), ms(o.optString("endTime")), ms(o.optString("scheduledStartTime")), o.optBoolean("realTime"),
             o.optString("routeShortName").ifBlank { o.optString("displayName") }.take(20), o.optString("headsign").take(60), o.optString("agencyName").take(60),
             colorOf(mode, o.optString("routeColor")),
-            geometry?.let { decode(it.optString("points"), it.optInt("precision", 7)) }?.takeIf { it.size > 1 } ?: listOf(from.lat to from.lon, to.lat to to.lon),
-            List(via?.length() ?: 0) { stop(via!!.getJSONObject(it), true) }, o.optBoolean("cancelled"),
+            geometry?.let { sane(decode(it.optString("points"), it.optInt("precision", 7)), from, to) }?.takeIf { it.size > 1 } ?: listOf(from.lat to from.lon, to.lat to to.lon),
+            List(via?.length() ?: 0) { stop(via!!.getJSONObject(it), true) }.filter { near(it.lat, it.lon, from, to) }, o.optBoolean("cancelled"),
             web(o.optString("agencyUrl")), web(o.optString("agencyFareUrl")), web(o.optString("routeUrl")), access(o.optString("wheelchairAccessible").ifEmpty { null }),
         )
     }

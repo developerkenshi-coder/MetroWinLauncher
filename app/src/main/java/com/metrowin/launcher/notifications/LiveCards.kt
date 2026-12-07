@@ -60,6 +60,10 @@ sealed interface LiveCard {
     @Immutable
     data class Digest(val title: String, val text: String, val avatar: ImageBitmap? = null, val live: Boolean = false) : LiveCard
 
+    /** A number that counts up to [value] when the face comes, with what it counts ([caption]) and a line more ([detail]). [alert] marks something to look at (missed calls). */
+    @Immutable
+    data class Count(val value: Int, val caption: String, val detail: String = "", val alert: Boolean = false) : LiveCard
+
     /** A notification with a picture: the picture fills the tile, with its words under it. */
     @Immutable
     data class Picture(val picture: ImageBitmap, val caption: String) : LiveCard
@@ -186,6 +190,7 @@ object LiveCards {
                 when (c) {
                     is LiveCard.Message -> Triple("m", c.sender, c.text)
                     is LiveCard.Digest -> Triple("d", c.title, c.text)
+                    is LiveCard.Count -> Triple("c", c.caption, c.value)
                     is LiveCard.Picture -> Triple("p", c.caption, c.picture)
                     is LiveCard.Progress -> Triple("g", c.title, c.percent)
                     is LiveCard.Playing -> Triple("n", c.title, c.artist)

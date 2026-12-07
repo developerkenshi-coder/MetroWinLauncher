@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_label_compact">verdichten</string>
+    <string name="edit_compact">Lücken schließen: die Kacheln rücken in Leserichtung auf</string>
+    <string name="layouts_snapshots_title">Frühere Starts</string>
+    <string name="layouts_snapshots_hint">Start wird vor einer Änderung von selbst gesichert, höchstens alle 30 Minuten: die letzten fünf bleiben hier. Eine Wiederherstellung lässt sich rückgängig machen.</string>
+    <string name="layouts_snapshot_restore">Wiederherstellen</string>
+    <string name="gact_next_layout">zum nächsten gespeicherten Start wechseln</string>
+    <string name="layouts_none_saved">Noch kein gespeicherter Start</string>
+</resources>

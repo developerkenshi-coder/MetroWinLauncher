@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calls3_tab_recent">zuletzt</string>
+    <string name="calls3_tab_missed">verpasst</string>
+    <string name="calls3_tab_stats">statistik</string>
+    <string name="calls3_search_hint">Name oder Nummer suchen</string>
+    <string name="calls3_empty_missed">Keine verpassten Anrufe. Gut so.</string>
+    <string name="calls3_no_match">Kein Anruf passt zur Suche.</string>
+    <string name="calls3_loading">Anrufliste wird gelesen…</string>
+    <string name="calls3_app_settings">App-Einstellungen</string>
+    <string name="calls3_call">Anrufen</string>
+    <string name="calls3_open_contact">Kontakt öffnen</string>
+    <string name="calls3_copy">Nummer kopieren</string>
+    <string name="calls3_copied">Nummer kopiert</string>
+    <string name="calls3_total">gesamt</string>
+    <string name="calls3_talk">Gesprächszeit</string>
+    <string name="calls3_talk_today">Heute: %1$s</string>
+    <string name="calls3_talk_week">Letzte 7 Tage: %1$s</string>
+    <string name="calls3_per_day">Anrufe pro Tag</string>
+    <string name="calls3_busiest">Aktivste Stunde</string>
+    <string name="calls3_top">Am häufigsten angerufen</string>
+    <string name="minilive_calls_allow">Anrufliste</string>
+    <string name="minilive_calls_allow_text">Tippen, um das Lesen der Anrufliste zu erlauben</string>
+    <plurals name="calls3_n_calls">
+        <item quantity="one">%d Anruf</item>
+        <item quantity="other">%d Anrufe</item>
+    </plurals>
+    <plurals name="minilive_calls_missed">
+        <item quantity="one">verpasster Anruf</item>
+        <item quantity="other">verpasste Anrufe</item>
+    </plurals>
+    <plurals name="minilive_calls_talk">
+        <item quantity="one">Minute Gesprächszeit heute</item>
+        <item quantity="other">Minuten Gesprächszeit heute</item>
+    </plurals>
+</resources>

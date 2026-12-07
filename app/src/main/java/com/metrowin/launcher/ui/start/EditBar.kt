@@ -77,9 +77,11 @@ fun EditBar(
     onGroup: (() -> Unit)? = null,
     /** The button that picks several tiles, or whole groups, to move to another Start screen; null leaves it out (there is only one screen). */
     onSelectMany: (() -> Unit)? = null,
+    /** Free mode: the button that closes the gaps between the tiles; null leaves it out. */
+    onCompact: (() -> Unit)? = null,
 ) {
     if (LocalActionBar.current.retro) {
-        RetroEditBar(size, page, pageCount, onSize, onMovePage, onDone, modifier, style, onStyle, onAdd, onFolder, sizes, onGroup, onSelectMany)
+        RetroEditBar(size, page, pageCount, onSize, onMovePage, onDone, modifier, style, onStyle, onAdd, onFolder, sizes, onGroup, onSelectMany, onCompact)
         return
     }
     val colors = LocalMetroColors.current
@@ -101,6 +103,7 @@ fun EditBar(
         if (onFolder != null) Named(if (named) stringResource(R.string.edit_label_folder) else null) { FolderButton(onFolder) }
         if (onGroup != null) Named(if (named) stringResource(R.string.edit_label_group) else null) { GroupButton(onGroup) }
         if (onSelectMany != null) Named(if (named) stringResource(R.string.edit_label_select) else null) { SelectManyButton(onSelectMany) }
+        if (onCompact != null) Named(if (named) stringResource(R.string.edit_label_compact) else null) { CompactButton(onCompact) }
         TileSize.entries.filter { it in sizes || it == size }.forEach { option ->
             val name = when (option) {
                 TileSize.Small -> R.string.edit_label_small
@@ -179,6 +182,7 @@ private fun RetroEditBar(
     sizes: List<TileSize>,
     onGroup: (() -> Unit)?,
     onSelectMany: (() -> Unit)?,
+    onCompact: (() -> Unit)?,
 ) {
     val buttons = listOfNotNull(
         onAdd?.let { AppBarItem(Mark.Add, stringResource(R.string.edit_label_add), it) },
@@ -213,7 +217,7 @@ private fun RetroEditBar(
         if (page > 0) add(AppBarItem("", stringResource(R.string.edit_page_previous)) { onMovePage(-1) })
         if (page < pageCount - 1) add(AppBarItem("", stringResource(R.string.edit_page_next)) { onMovePage(1) })
     }
-    val items = listOfNotNull(onGroup?.let { AppBarItem("", stringResource(R.string.edit_label_group), it) }) + sizeItems + listOfNotNull(styleItem) + pageItems
+    val items = listOfNotNull(onGroup?.let { AppBarItem("", stringResource(R.string.edit_label_group), it) }, onCompact?.let { AppBarItem("", stringResource(R.string.edit_label_compact), it) }) + sizeItems + listOfNotNull(styleItem) + pageItems
     Box(
         modifier
             .fillMaxWidth()
@@ -340,6 +344,27 @@ private fun GroupButton(onClick: () -> Unit) {
             drawRect(tint, Offset(0f, 2f * u), Size(3.4f * u, 3.4f * u))
             drawRect(tint, Offset(4.6f * u, 2f * u), Size(3.4f * u, 3.4f * u))
             drawRect(tint, Offset(0f, 6.4f * u), Size(3.4f * u, 1.6f * u))
+        }
+    }
+}
+
+@Composable
+private fun CompactButton(onClick: () -> Unit) {
+    val description = stringResource(R.string.edit_compact)
+    val tint = LocalMetroColors.current.foreground
+    Box(
+        Modifier
+            .size(48.dp)
+            .testTag("edit:compact")
+            .semantics { contentDescription = description }
+            .metroPress(onClick = onClick)
+            .litFill(false),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Four tiles shut up together.
+        Canvas(Modifier.size(28.dp)) {
+            val u = this.size.width / 8f
+            for (x in 0..1) for (y in 0..1) drawRect(tint, Offset((0.4f + x * 4f) * u, (0.4f + y * 4f) * u), Size(3.2f * u, 3.2f * u))
         }
     }
 }

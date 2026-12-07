@@ -118,6 +118,17 @@ fun LayoutsSettings(env: SettingsEnv) {
                 enabled = name.isNotBlank(), tag = "layouts:save",
             )
         }
+        if (env.snapshots.isNotEmpty()) {
+            SettingHeading(stringResource(R.string.layouts_snapshots_title))
+            SettingHint(stringResource(R.string.layouts_snapshots_hint))
+            val format = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT) }
+            env.snapshots.forEach { copy ->
+                Row(Modifier.fillMaxWidth().testTag("layouts:snapshot:${copy.id}"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
+                    MetroText(format.format(java.util.Date(copy.id.toLongOrNull() ?: 0L)), size = 18.sp, modifier = Modifier.weight(1f))
+                    MetroButton(stringResource(R.string.layouts_snapshot_restore), Modifier.testTag("layouts:restore:${copy.id}")) { env.onRestoreSnapshot(copy.id) }
+                }
+            }
+        }
         ToggleSetting(
             label = stringResource(R.string.layouts_schedule), checked = s.layoutSchedule,
             onChange = { v -> env.onChange { it.copy(layoutSchedule = v) } },

@@ -35,7 +35,13 @@ open class DialerActivity : MiniActivity() {
     }
 
     @Composable
-    override fun Content() = DialerScreen(number, { number = it }, onPlaced = { finish() }, initialPage = initialPage)
+    override fun Content() = DialerScreen(number, { number = it }, onPlaced = ::callPlaced, initialPage = initialPage)
+
+    /**
+     * The call was handed to Android: this screen goes without the trip back to Start that [finish] makes when it ends. That trip ran after
+     * the page turn, by then often behind the screen of the call, and put Start over it.
+     */
+    private fun callPlaced() = endQuietly()
 
     /** A turn of the screen recreates the activity: the digits typed are kept. */
     override fun onSaveInstanceState(outState: Bundle) {
@@ -53,6 +59,12 @@ open class DialerActivity : MiniActivity() {
     }
 
     private fun numberIn(intent: Intent) = PhoneCalls.numberOf(intent.dataString.orEmpty().let { android.net.Uri.decode(it) }).orEmpty()
+}
+
+/** The Call history app (what its tile opens): the latest calls, the missed ones and the statistics, as tiles. The phone has its own history page. */
+class CallHistoryActivity : MiniActivity() {
+    @Composable
+    override fun Content() = CallHistoryScreen(onPlaced = ::endQuietly)
 }
 
 /**

@@ -78,6 +78,8 @@ import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.components.PageSwitch
 import com.metrowin.launcher.ui.theme.pageBackground
 import com.metrowin.launcher.ui.theme.panel
+import android.os.SystemClock
+import com.metrowin.launcher.data.Diagnostics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -128,6 +130,9 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     // One list for each of the three tabs: the unread and the flagged ones are asked of the server, not cut out of the 50 of the inbox.
     val lists = remember { mutableStateMapOf<MailFilter, List<MailMessage>>() }
     val limits = remember { mutableStateMapOf<MailFilter, Int>() }
+    // The UIDVALIDITY the list of each folder (account and folder) is valid for, and how many times a list has arrived (the folders are asked after the first one).
+    val validities = remember { HashMap<String, Long>() }
+    var listed by remember { mutableIntStateOf(0) }
     val listStates = remember { MailFilter.entries.associateWith { LazyListState() } }
     var filter by rememberSaveable { mutableStateOf(MailFilter.All) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -162,7 +167,9 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
         if (withContext(Dispatchers.IO) { MailOutbox.waiting(context) } > 0) MailOutbox.schedule(context)
     }
     LaunchedEffect(pager.currentPage) { filter = when (pager.currentPage) { 1 -> MailFilter.Unseen; 2 -> MailFilter.Flagged; 0 -> MailFilter.All; else -> filter } }
-    val folderList by produceState<List<MailFolder>?>(null, client, reload) {
+    // The count of unread in each folder is one question to the server per folder: it waits for the list, which is what the user is looking at.
+    val folderList by produceState<List<MailFolder>?>(null, client, reload, listed > 0) {
+        if (listed == 0 && client != null) return@produceState
         value = if (client == null) emptyList() else io { client.folders() }.getOrDefault(emptyList())
     }
 
@@ -266,21 +273,37 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
         val serverSearch = query.isNotBlank()
         // Typing a search waits for a pause before the server is asked.
         if (serverSearch) delay(400)
+        val began = SystemClock.elapsedRealtime()
+        val key = a.id + folder
         // What was seen last time is shown at once (read off the main thread: it is decrypted), and the server's answer replaces it.
-        if (filter == MailFilter.All && lists[filter] == null && !serverSearch) withContext(Dispatchers.IO) { repository.cached(a.id, folder) }?.let { lists[filter] = it }
+        if (filter == MailFilter.All && lists[filter] == null && !serverSearch) {
+            withContext(Dispatchers.IO) { repository.cached(a.id, folder)?.also { validities[key] = repository.cachedValidity(a.id, folder) } }?.let { lists[filter] = it }
+        }
+        val cachedAt = SystemClock.elapsedRealtime()
         if (!serverSearch) limits[filter] = MailClient.LIMIT
         val kept = lists[filter]
         val wanted = limits[filter] ?: MailClient.LIMIT
-        io { MailListing.firstPage(c, folder, wanted, query, kept, filter) }
-            .onSuccess { fresh ->
+        // The tab of all the mail, not searched, seen again: only what is new is fetched (see MailListing.refresh). The tabs the server filters, and a search, ask for the page.
+        val incremental = filter == MailFilter.All && !serverSearch && !kept.isNullOrEmpty()
+        io {
+            if (incremental) MailListing.refresh(c, folder, wanted, kept, validities[key] ?: 0L)
+            else Synced(0L, MailListing.firstPage(c, folder, wanted, query, kept, filter))
+        }
+            .onSuccess { synced ->
+                val fresh = synced.messages
                 lists[filter] = fresh
+                validities[key] = synced.validity
                 // The list is there: the bar of dots stops here, and what is left (lines of text, the count) fills in behind it.
                 syncing = false
+                listed++
+                val listedAt = SystemClock.elapsedRealtime()
                 io { MailListing.lines(c, folder, fresh) }.onSuccess { lines -> lists[filter]?.let { lists[filter] = MailListing.withLines(it, lines) } }
-                if (!serverSearch && filter == MailFilter.All) lists[filter]?.let { shown -> withContext(Dispatchers.IO) { repository.cache(a.id, folder, shown.take(MailClient.LIMIT)) } }
+                if (!serverSearch && filter == MailFilter.All) lists[filter]?.let { shown -> withContext(Dispatchers.IO) { repository.cache(a.id, folder, shown.take(MailClient.LIMIT), synced.validity) } }
                 recount()
+                // The wait for the list, in parts, for the report of a slow mailbox: the kept list, the server, then the lines and the count. Only numbers.
+                Diagnostics.note("mail.list ${if (incremental) "incremental" else "full"} kept=${kept?.size ?: 0} shown=${fresh.size} cache=${cachedAt - began}ms server=${listedAt - cachedAt}ms rest=${SystemClock.elapsedRealtime() - listedAt}ms")
             }
-            .onFailure { error = MailErrors.text(context, it); if (lists[filter] == null) lists[filter] = emptyList(); c.close() }
+            .onFailure { error = MailErrors.text(context, it); if (lists[filter] == null) lists[filter] = emptyList(); c.close(); listed++ }
         syncing = false
     }
 

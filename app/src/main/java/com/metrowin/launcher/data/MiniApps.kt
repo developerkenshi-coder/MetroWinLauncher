@@ -4,6 +4,7 @@ import android.app.Activity
 import com.metrowin.launcher.calculator.CalculatorActivity
 import com.metrowin.launcher.calendar.CalendarActivity
 import com.metrowin.launcher.datasense.DataSenseActivity
+import com.metrowin.launcher.dialer.CallHistoryActivity
 import com.metrowin.launcher.dialer.DialerActivity
 import com.metrowin.launcher.dialer.PeopleActivity
 import com.metrowin.launcher.fdroid.FdroidActivity
@@ -28,6 +29,7 @@ object MiniApps {
         "mail" to MailActivity::class.java,
         "messaging" to MessagesActivity::class.java,
         "phone" to DialerActivity::class.java,
+        "callhistory" to CallHistoryActivity::class.java,
         "people" to PeopleActivity::class.java,
         "calculator" to CalculatorActivity::class.java,
         "notes" to NotesActivity::class.java,

@@ -114,7 +114,7 @@ object Feeds {
     const val MAX_ITEMS_MORE = 50
     const val KEPT = 100
     const val MAX_TITLE = 160
-    private const val MAX_CHARS = 600_000
+    private const val MAX_CHARS = 1_200_000
 
     class Parsed(val title: String, val items: List<NewsItem>)
 
@@ -128,6 +128,21 @@ object Feeds {
         return when (root.tagName.lowercase(Locale.ROOT)) {
             "rss", "rdf:rdf" -> rss(root, max, withBody)
             "feed" -> atom(root, max, withBody)
+            else -> null
+        }
+    }
+
+    /**
+     * The start of a feed that was cut ([xml]) as a whole document: up to its last complete item or entry, closed with the end of the feed. Null when no item
+     * is complete, or for a feed that is not RSS, RSS 1.0 or Atom (a JSON Feed cannot be closed that way).
+     */
+    fun closeAtLastItem(xml: String): String? {
+        val atom = xml.lastIndexOf("</entry>")
+        val rss = xml.lastIndexOf("</item>")
+        return when {
+            atom >= 0 && atom > rss -> xml.substring(0, atom + "</entry>".length) + "</feed>"
+            rss >= 0 && xml.contains("<rdf:RDF") -> xml.substring(0, rss + "</item>".length) + "</rdf:RDF>"
+            rss >= 0 -> xml.substring(0, rss + "</item>".length) + "</channel></rss>"
             else -> null
         }
     }
@@ -189,7 +204,7 @@ object Feeds {
             if (title.isEmpty()) return@mapNotNull null
             NewsItem(
                 title, source, link, date(item.children("pubDate").firstOrNull()?.textContent ?: item.children("dc:date").firstOrNull()?.textContent),
-                image = rssImage(item),
+                image = rssImage(item, link),
                 body = if (withBody) body(item.children("content:encoded").firstOrNull()?.textContent.orEmpty()) else "",
             )
         }
@@ -207,7 +222,7 @@ object Feeds {
             val source = clean(entry.children("source").firstOrNull()?.children("title")?.firstOrNull()?.textContent.orEmpty(), 60)
             NewsItem(
                 title, source, link, date(entry.children("updated").firstOrNull()?.textContent ?: entry.children("published").firstOrNull()?.textContent),
-                image = atomImage(entry),
+                image = atomImage(entry, link),
                 body = if (withBody) body(entry.children("content").firstOrNull()?.takeIf { it.getAttribute("type") != "text" }?.textContent.orEmpty()) else "",
             )
         }
@@ -217,22 +232,30 @@ object Feeds {
     /** The article a feed carries in [html] (its full-text element, not the summary), ready to keep; "" when it is only a summary. */
     private fun body(html: String): String = if (html.length < ReadableText.MIN_TEXT) "" else ReadableText.forFeed(html)
 
-    /** The picture of an RSS item: what the feed names for it (media:content, media:thumbnail, enclosure), or the first picture in its text. */
-    private fun rssImage(item: Element): String {
-        val named = item.children("media:content").filter { isPicture(it) }.mapNotNull { safeImage(it.getAttribute("url")) } +
-            item.children("media:thumbnail").mapNotNull { safeImage(it.getAttribute("url")) } +
-            item.children("enclosure").filter { isPicture(it) }.mapNotNull { safeImage(it.getAttribute("url")) } +
-            item.children("media:group").flatMap { g -> g.children("media:content") + g.children("media:thumbnail") }.mapNotNull { safeImage(it.getAttribute("url")) }
+    /**
+     * The picture of an RSS item: what the feed names for it (media:content, media:thumbnail, enclosure), or the first picture in its text. An address
+     * without the site in front of it (`/assets/a.jpg`, `//cdn.site/a.jpg`) is made whole against the [page] of the item.
+     */
+    private fun rssImage(item: Element, page: String): String {
+        val content = item.children("media:content") + item.children("media:group").flatMap { it.children("media:content") }
+        val named = content.filter { isPicture(it) }.mapNotNull { absoluteImage(it.getAttribute("url"), page) } +
+            item.children("media:thumbnail").mapNotNull { absoluteImage(it.getAttribute("url"), page) } +
+            item.children("enclosure").filter { isPicture(it) }.mapNotNull { absoluteImage(it.getAttribute("url"), page) } +
+            // A video comes with its still, inside the element of the video.
+            content.flatMap { it.children("media:thumbnail") }.mapNotNull { absoluteImage(it.getAttribute("url"), page) } +
+            item.children("media:group").flatMap { it.children("media:thumbnail") }.mapNotNull { absoluteImage(it.getAttribute("url"), page) }
         named.firstOrNull()?.let { return it }
-        return listOf("content:encoded", "description").firstNotNullOfOrNull { tag -> item.children(tag).firstOrNull()?.textContent?.let(::imageInHtml) }.orEmpty()
+        return listOf("content:encoded", "description").firstNotNullOfOrNull { tag -> item.children(tag).firstOrNull()?.textContent?.let { imageInHtml(it, page) } }.orEmpty()
     }
 
-    private fun atomImage(entry: Element): String {
-        val named = entry.children("link").filter { it.getAttribute("rel") == "enclosure" && isPicture(it) }.mapNotNull { safeImage(it.getAttribute("href")) } +
-            entry.children("media:thumbnail").mapNotNull { safeImage(it.getAttribute("url")) } +
-            entry.children("media:content").filter { isPicture(it) }.mapNotNull { safeImage(it.getAttribute("url")) }
+    private fun atomImage(entry: Element, page: String): String {
+        val content = entry.children("media:content")
+        val named = entry.children("link").filter { it.getAttribute("rel") == "enclosure" && isPicture(it) }.mapNotNull { absoluteImage(it.getAttribute("href"), page) } +
+            entry.children("media:thumbnail").mapNotNull { absoluteImage(it.getAttribute("url"), page) } +
+            content.filter { isPicture(it) }.mapNotNull { absoluteImage(it.getAttribute("url"), page) } +
+            content.flatMap { it.children("media:thumbnail") }.mapNotNull { absoluteImage(it.getAttribute("url"), page) }
         named.firstOrNull()?.let { return it }
-        return listOf("content", "summary").firstNotNullOfOrNull { tag -> entry.children(tag).firstOrNull()?.textContent?.let(::imageInHtml) }.orEmpty()
+        return listOf("content", "summary").firstNotNullOfOrNull { tag -> entry.children(tag).firstOrNull()?.textContent?.let { imageInHtml(it, page) } }.orEmpty()
     }
 
     /** A media element that is a picture: it says so by its type or medium, or says nothing (a thumbnail). */
@@ -246,9 +269,20 @@ object Feeds {
         }
     }
 
-    /** The address of the first picture in the HTML of a feed's text, or null. */
-    fun imageInHtml(html: String): String? =
-        Regex("""<img[^>]+src\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1)?.let { safeImage(it.replace("&amp;", "&")) }
+    /** The address of the first picture in the HTML of a feed's text (made whole against [page], the address of the item, when it lacks the site), or null. */
+    fun imageInHtml(html: String, page: String? = null): String? =
+        Regex("""<img[^>]+src\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1)?.let { absoluteImage(it.replace("&amp;", "&"), page) }
+
+    /**
+     * [text] as a picture address that is safe to fetch: an address without the site in front of it (`/assets/a.jpg`, `//cdn.site/a.jpg`, `a.jpg`) is made whole
+     * against [page], the address of the item. Null when it is no good (see [safeImage]: https only, so a picture in the clear is still refused).
+     */
+    fun absoluteImage(text: String?, page: String?): String? {
+        val raw = text?.trim().orEmpty()
+        if (raw.isEmpty() || raw.length > 1_000) return null
+        val whole = if (raw.contains("://")) raw else page?.let { runCatching { java.net.URI(it).resolve(raw).toString() }.getOrNull() }
+        return safeImage(whole)
+    }
 
     /** A picture's address that is safe to fetch: https only (nothing in the clear), a host, no name and password, not too long. Null otherwise. */
     fun safeImage(text: String?): String? {

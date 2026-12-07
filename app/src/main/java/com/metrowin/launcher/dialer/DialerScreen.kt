@@ -537,7 +537,7 @@ private fun FavouritesPage(hasPermission: Boolean, onRequest: () -> Unit, fresh:
 
 /** The label of a day of the history: today, yesterday, or the date. */
 @Composable
-private fun dayLabel(day: LocalDate): String {
+internal fun dayLabel(day: LocalDate): String {
     val today = LocalDate.now()
     return when (day) {
         today -> stringResource(R.string.dialer_today)
@@ -693,9 +693,9 @@ private fun SectionTitle(text: String) {
     MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 6.dp))
 }
 
-private fun kindOf(call: RecentCall) = if (call.missed) CallKind.Missed else if (call.outgoing) CallKind.Outgoing else CallKind.Incoming
+internal fun kindOf(call: RecentCall) = if (call.missed) CallKind.Missed else if (call.outgoing) CallKind.Outgoing else CallKind.Incoming
 
-private fun clock(seconds: Int) = if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60) else "%d:%02d".format(seconds / 60, seconds % 60)
+internal fun clock(seconds: Int) = if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60) else "%d:%02d".format(seconds / 60, seconds % 60)
 
 /** One row of the history: the picture, who, what kind of call and when, how long, which SIM; a missed call is in red. */
 @Composable

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_label_compact">compacter</string>
+    <string name="edit_compact">Compacter : les tuiles remontent dans l\'ordre de lecture et ferment les trous</string>
+    <string name="layouts_snapshots_title">Starts précédents</string>
+    <string name="layouts_snapshots_hint">Start est sauvegardé tout seul, au plus toutes les demi-heures, avant un changement : les cinq derniers restent ici. Une restauration peut être annulée.</string>
+    <string name="layouts_snapshot_restore">Restaurer</string>
+    <string name="gact_next_layout">passer au Start enregistré suivant</string>
+    <string name="layouts_none_saved">Aucun Start enregistré</string>
+</resources>

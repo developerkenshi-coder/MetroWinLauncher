@@ -153,10 +153,9 @@ private fun Story(item: NewsItem, index: Int, images: NewsPictures, pictured: Bo
         }
     } else {
         Row(Modifier.fillMaxWidth().testTag("nws:item").then(press).padding(vertical = tight)) {
-            if (pictured) {
-                // The box stands where the picture will be, so the row does not change its height when the picture comes.
-                if (item.image.isNotEmpty()) RemoteImage(item.image, images, Modifier.size(width = 100.dp, height = 70.dp).testTag("nws:thumb"), maxWidth = 300, dim = opts.dimImages)
-                else Box(Modifier.size(width = 100.dp, height = 70.dp).background(LocalMetroColors.current.surface))
+            // The picture is as big as its place from the start (a pulse, then the picture), so the row does not change its height when it comes; a headline that has none has no empty place.
+            if (pictured && item.image.isNotEmpty()) {
+                RemoteImage(item.image, images, Modifier.size(width = 100.dp, height = 70.dp).testTag("nws:thumb"), maxWidth = 300, dim = opts.dimImages)
                 Box(Modifier.width(14.dp))
             }
             Column(Modifier.weight(1f)) {

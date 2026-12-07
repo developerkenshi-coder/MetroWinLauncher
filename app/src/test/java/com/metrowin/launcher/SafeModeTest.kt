@@ -1,8 +1,12 @@
 package com.metrowin.launcher
 
+import android.content.Context
 import android.view.accessibility.AccessibilityEvent
+import androidx.test.core.app.ApplicationProvider
 import com.metrowin.launcher.data.LauncherSettings
+import com.metrowin.launcher.data.Prefs
 import com.metrowin.launcher.data.SectionReset
+import com.metrowin.launcher.data.SettingsStore
 import com.metrowin.launcher.data.SettingsCodec
 import com.metrowin.launcher.gestures.LockAccessibilityService
 import com.metrowin.launcher.gestures.SafeMode
@@ -24,6 +28,16 @@ class SafeModeTest {
     fun tearDown() {
         LockAccessibilityService.safeSettingsChanged(LauncherSettings(bankSafe = false))
         LockAccessibilityService.safeSettingsChanged(LauncherSettings())
+    }
+
+    @Test
+    fun settingsSavedWithTheProtectionOffGetItOnOnceAndThenTheChoiceOfTheUserStays() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Prefs.main(context).edit().putString("settings_json", SettingsCodec.encode(LauncherSettings(bankSafe = false))).remove("bank_safe_for_all").commit()
+        val store = SettingsStore(context)
+        assertTrue(store.load().bankSafe)
+        store.save(store.load().copy(bankSafe = false))
+        assertFalse(SettingsStore(context).load().bankSafe)
     }
 
     @Test

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="messages_attach">Anexar</string>
+    <string name="messages_attach_remove">Remover o ficheiro</string>
+    <string name="messages_attach_big">O ficheiro é demasiado grande: esta rede aceita mensagens até %1$s.</string>
+    <string name="messages_attach_unreadable">Não foi possível ler o ficheiro.</string>
+    <string name="messages_attach_failed">A mensagem com o ficheiro não foi enviada. A rede pode não aceitar este tipo de ficheiro ou este tamanho.</string>
+</resources>

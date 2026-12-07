@@ -40,6 +40,14 @@ class NavBarOptionsTest {
         assertTrue(o.swipeApps && o.paused)
         assertEquals(listOf(120, 30, 21, 7, 2), listOf(o.glyphScale, o.stroke, o.nightFrom, o.nightTo, o.align))
         assertEquals(mapOf("com.example.a" to 0xFF112233.toInt(), "b" to -1), o.perApp)
+        // The new ones: the triple press, the fingerprint sensor, and the sun (the place is kept as read, to a tenth of a degree).
+        store.save(NavBarOpts(tripleStart = 'c', fingerprint = true, fingerUp = NavBarOpts.LAST_APP, sunNight = true, sunLat = 45.2, sunLon = 9.2))
+        val n = store.load()
+        assertEquals(listOf('c', NavBarOpts.LAST_APP), listOf(n.tripleStart, n.fingerUp))
+        assertTrue(n.fingerprint && n.sunNight)
+        assertEquals(45.2, n.sunLat, 0.001)
+        assertEquals(9.2, n.sunLon, 0.001)
+        assertTrue(NavBarOpts().sunLat.isNaN())
         // Out of range, or an action that is not one: back to what a choice may be.
         store.save(NavBarOpts(glyphScale = 5000, stroke = 1, veil = 0, blur = 9999, align = 7))
         val bad = store.load()

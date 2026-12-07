@@ -12,6 +12,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -259,7 +261,12 @@ internal fun GuideStrip(note: GuideNote, miles: Boolean, onEnd: () -> Unit, nigh
         GuideNote.Kind.Ride -> stringResource(R.string.mp15_guide_ride, note.line, note.name)
         GuideNote.Kind.Arrived -> stringResource(R.string.mp15_guide_arrived)
     }
-    Column(Modifier.fillMaxWidth().background(back).padding(horizontal = 14.dp, vertical = 10.dp).testTag("maps:guide")) {
+    // A long press shares what the strip says (stop, line, time) with whoever is waiting too.
+    val share = {
+        runCatching { context.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        Unit
+    }
+    Column(Modifier.fillMaxWidth().background(back).pointerInput(text) { detectTapGestures(onLongPress = { share() }) }.padding(horizontal = 14.dp, vertical = 10.dp).testTag("maps:guide")) {
         if (note.kind != GuideNote.Kind.Arrived) MetroText(distanceText(if (note.meters < 10) 0.0 else NavMath.spoken(note.meters), miles = miles), size = 44.sp, maxLines = 1, color = ink, modifier = Modifier.testTag("maps:guide:distance"))
         MetroText(text, size = 20.sp, maxLines = 4, color = ink, modifier = Modifier.testTag("maps:guide:text"))
         if (note.kind == GuideNote.Kind.Ride) MetroText(stringResource(R.string.mp15_guide_left, note.stopsLeft), size = 16.sp, maxLines = 1, color = ink)

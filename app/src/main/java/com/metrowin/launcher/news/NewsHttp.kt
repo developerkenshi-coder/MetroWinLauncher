@@ -10,7 +10,7 @@ import java.util.Locale
 /** What came back from the network for a feed, said apart so the app can tell the user what went wrong. */
 sealed interface NewsReply {
     /** The text of the answer, with the validators the server gave ([etag], [modified]) to ask again cheaply next time. */
-    class Body(val text: String, val etag: String = "", val modified: String = "") : NewsReply
+    class Body(val text: String, val etag: String = "", val modified: String = "", val cut: Boolean = false) : NewsReply
 
     /** The server says what the app already has is still current (HTTP 304). */
     data object NotModified : NewsReply
@@ -39,6 +39,9 @@ object NewsHttp {
     const val TIMEOUT_MS = Http.TIMEOUT_MS
     const val MAX_REDIRECTS = Http.MAX_REDIRECTS
 
+    /** How much of a feed is read: a blog that carries each article whole (F-Droid: 2.4 MB for 20 posts) is cut after the last post that fits. */
+    const val FEED_BYTES = 1024 * 1024
+
     /** How a connection is opened; a test gives its own. */
     val default: (URL) -> HttpURLConnection = Http.default
 
@@ -54,13 +57,16 @@ object NewsHttp {
         modified: String = "",
         maxBytes: Int = 512 * 1024,
         open: (URL) -> HttpURLConnection = default,
+        /** An answer longer than [maxBytes] is not [NewsReply.TooBig]: its start comes back ([NewsReply.Body.cut]). Asks the server to compress it. */
+        truncate: Boolean = false,
     ): NewsReply {
         val request = HttpRequest(
             address, { it.host.lowercase(Locale.ROOT) in hosts || (anySite && isPublicHost(it.host)) },
-            etag = etag, modified = modified, maxBytes = maxBytes,
+            headers = if (truncate) mapOf("Accept-Encoding" to "gzip") else emptyMap(),
+            etag = etag, modified = modified, maxBytes = maxBytes, truncate = truncate,
         )
         return when (val reply = Http.fetch(request, open)) {
-            is HttpReply.Body -> NewsReply.Body(reply.text, reply.etag, reply.modified)
+            is HttpReply.Body -> NewsReply.Body(reply.text, reply.etag, reply.modified, reply.cut)
             HttpReply.NotModified -> NewsReply.NotModified
             HttpReply.Offline -> NewsReply.Offline
             is HttpReply.Status -> NewsReply.Http(reply.code)

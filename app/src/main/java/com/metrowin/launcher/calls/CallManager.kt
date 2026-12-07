@@ -59,6 +59,9 @@ enum class MergeAction { Merge, Conference, None }
 
 /** The choices that are made on lists of calls, pure so they are tried without a phone. */
 object CallLines {
+    /** Whether the launcher handles a call with these [properties]: not a call that an app runs itself (WhatsApp, Telegram), which has its own screen. */
+    fun handles(properties: Int): Boolean = properties and Call.Details.PROPERTY_SELF_MANAGED == 0
+
     /** The call the screen is about: the one ringing, else one that is not on hold, else the first; the parts of a conference are never it. */
     fun main(lines: List<CallLine>): CallLine? {
         val own = lines.filterNot { it.child }
@@ -152,7 +155,7 @@ object CallManager {
     }
 
     internal fun added(call: Call) {
-        if (call in calls) return
+        if (call in calls || !CallLines.handles(call.details.callProperties)) return
         calls += call
         ids[call] = nextId++
         call.registerCallback(watcher)

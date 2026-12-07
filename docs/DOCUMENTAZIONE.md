@@ -105,6 +105,7 @@ niente è obbligatorio. Si va avanti con il pulsante o con uno swipe, si esce co
 | le tue notifiche | risposta, filtri, banner, app per app, cosa viene letto | — | notifiche |
 | barra di stato e pulsanti | barra di stato e pulsanti MetroWin, barre nei giochi, servizio di accessibilità | — | barre e action center › barra di stato |
 | gesti | bordi, doppio tocco, due dita, Indietro | **servizio di blocco** (accessibilità, facoltativo) | gesti e scorciatoie › gesti |
+| barra di navigazione: sensore d'impronta e tramonto | scorrimento sul sensore; barra scura dal tramonto all'alba (la posizione resta sul telefono) | **servizio di blocco** (gesti del sensore); **posizione approssimata**, una volta | barre e action center › barra di navigazione |
 | la schermata di blocco Metro | foto, orologio, anteprima, salvaschermo, impronta | — | schermata di blocco |
 | il tuo aspetto | i tre temi e i colori | — | aspetto e temi › tema e colori |
 | più facile da leggere | testo, movimento, contrasto, TalkBack, tastiera | — | accessibilità |
@@ -214,6 +215,47 @@ subito sotto. La striscia è una finestra che non disegna e non sveglia niente; 
 blocco schermo né mentre il pannello è aperto, e funziona anche dentro il launcher (è più bassa della barra di stato). Il pulsante *impostazioni del launcher* apre il launcher. Wi-Fi, Bluetooth, aereo ecc. mostrano lo stato e aprono la schermata di sistema giusta (da Android 10
 un'app non può più accenderli da sola); la torcia si accende davvero. Il pulsante *ordina* in fondo al pannello (e in *barre e action center → action center → pulsanti rapidi*, trascinando) sposta **qualsiasi** pulsante, non solo i quattro in alto: si tocca un pulsante e poi il posto dove deve andare; i primi quattro sono quelli sempre visibili. Il pulsante **MetroWin** (i riquadri) apre le impostazioni del launcher, **Impostazioni di Android** (un telefono con un ingranaggio, uguale al link in fondo al pannello) quelle del telefono. Un **tocco lungo sulla torcia** apre una barra per scegliere con che intensità si accende (dove il telefono ha più livelli, Android 13 e successivi): l'intensità si ricorda per la volta dopo. Ogni pulsante ha anche un **tocco lungo** suo: Wi-Fi e Bluetooth aprono la lista, gli altri la schermata di Android più vicina (reti, fotocamera, Non disturbare, schermo, posizione…); la rotazione si cambia sul posto con il permesso di modificare le impostazioni, come la luminosità automatica.
 
+**Action Center dalla barra di navigazione** (*barre e action center › barra di navigazione*): il pulsante **Action Center** può stare tra i tasti
+della barra (da due a quattro, nell'ordine che scegli) e può essere l'azione di una tenuta, del doppio o del **triplo tocco sul logo** (nuovo: tre tocchi,
+ognuno entro un terzo di secondo dal precedente; i primi due fanno quello che farebbero da soli). Con un'app davanti apre il pannello sopra l'app (stesso
+pannello della striscia del bordo, anche se la striscia è spenta); con il launcher davanti apre il pannello del launcher. Se l'Action Center è spento, o il
+telefono non lo lascia aprire sopra un'app, si apre il pannello notifiche di Android, così il tasto non resta mai morto.
+
+**Scorrimento sul sensore d'impronta** (interruttore, spento di base): su alcuni telefoni il sensore laterale legge gli scorrimenti (un Galaxy XCover, per
+esempio). Con l'interruttore acceso, uno scorrimento in giù apre l'Action Center del launcher al posto del pannello notifiche del telefono; uno scorrimento in su fa
+l'azione scelta (nessuna di base). Il servizio di accessibilità dichiara per questo la capacità di ricevere i **gesti** del sensore: il launcher non legge
+impronte e non vede nessuna impronta, solo «giù» e «su». Dopo l'aggiornamento Android può chiedere di riaccendere il servizio per la nuova capacità. Se il
+pannello del telefono si apre ancora, il telefono tiene il gesto per sé: spegnilo nelle impostazioni del telefono. Il gesto non è attivo con la modalità sicura per le banche.
+
+**Nascondi la barra con uno scorrimento in giù** (interruttore, spento di base, serve **Shizuku**): uno scorrimento in giù sulla barra la nasconde **e nasconde anche
+la barra di Android**, così l'app ha tutto lo schermo; resta solo la linea sottile dei gesti con una maniglia sopra, e uno scorrimento in su (o un tocco) sulla maniglia
+riporta entrambe. **Perché serve Shizuku:** la barra di Android non si può togliere da un'app né da un servizio di accessibilità; si può solo passare il telefono dalla
+navigazione a tre pulsanti a quella a gesti, e questo è un'impostazione di sistema (`navigation_mode`) più un overlay di sistema (`com.android.internal.systemui.navbar.*`)
+che nessuna app può cambiare: li cambia solo la shell, che il launcher raggiunge attraverso Shizuku (`cmd overlay enable-exclusive --category …`, poi `settings put secure
+navigation_mode …`). Il launcher non cambia altro. Rimette i tre pulsanti quando riporti la barra, spegni l'interruttore o scegli i tre pulsanti nelle impostazioni di
+Android; se il launcher si ferma mentre la barra è nascosta, la maniglia resta e la ripristina. Senza Shizuku l'interruttore non si accende e lo scorrimento non fa niente.
+Non provata su tutti i telefoni: dove il produttore usa impostazioni proprie (Samsung) il cambio può non avere effetto, e allora non cambia nulla.
+
+**Barra scura dal tramonto all'alba** (interruttore, spento di base, *barra di navigazione › aspetto*): la barra è scura quando il sole è sotto l'orizzonte nel posto in
+cui sei, chiara di giorno. Accendendola, Android chiede il permesso di **posizione approssimata** (una volta, solo mentre usi l'app: nessun permesso di posizione in
+background). **La posizione resta nell'app, su questo telefono:** viene letta dall'ultima nota al telefono, arrotondata a un decimo di grado (una decina di
+chilometri: basta per il sole e non indica una via), salvata nelle preferenze della barra, **non viene inviata a nessun server, non entra nel backup né nella
+sincronizzazione**, e si cancella quando spegni l'interruttore. Il calcolo del sole (`maps/MapsSun.kt`) è fatto sul telefono, senza rete. Mentre è accesa, le ore
+scelte per la barra scura non contano; senza posizione conosciuta valgono di nuovo le ore, o il tema del telefono.
+
+**Start, modalità libero, compatta** (*barra di modifica di un riquadro*, solo con la modalità libero accesa): il pulsante con quattro quadrati fa salire tutti i riquadri
+della schermata in ordine di lettura, chiudendo i buchi; nessuno tiene più una cella sua. Si annulla come ogni modifica. Mentre trascini un riquadro, si sente un tic ogni
+volta che scatta su un'altra cella; un riquadro ingrandito resta dentro la griglia (al bordo destro scivola a sinistra) e quelli su cui cade scivolano alla cella libera
+più vicina, prima sulla stessa riga. Un **doppio tocco su un posto vuoto** di Start riporta in cima, se il doppio tocco non ha un'altra azione scelta.
+
+**Start di prima** (*impostazioni › Start › layout*): prima di una modifica il launcher tiene da solo una copia di Start, al massimo una ogni mezz'ora, e ne conserva le
+ultime cinque (restano sul telefono, con i layout salvati). *Ripristina* rimette quella scelta e tiene quella che c'era, così ci si può ripensare. Il gesto **passa al layout
+successivo** (*gesti*) scorre i layout salvati uno alla volta e dice il nome di quello che arriva.
+
+**Viaggio in trasporto pubblico seguito** (*mappe*): il viaggio che stai seguendo con la guida resta sul telefono (il viaggio e la tappa a cui sei) e riprende se il launcher
+viene chiuso dal sistema o il telefono si riavvia; si cancella quando il viaggio finisce o lo chiudi, e non viene ripreso un'ora dopo la fine prevista. Un tocco lungo sulla
+striscia della guida condivide quello che dice (fermata, linea, orario). Il pulsante Action Center della barra mostra il quadratino delle notifiche non lette, come il logo.
+
 ### Voce
 
 Il microfono nella casella di ricerca (o un gesto a scelta) apre una schermata di ascolto in stile Metro. Il
@@ -290,6 +332,37 @@ app, che non ci sono):
   una volta sola (copie piccole: 96 px, 192 px, 320 px). Il resto del lavoro è sulle regole in `notifications/LiveCards.kt`, che sono
   funzioni pure con test.
 
+- **Riquadro e app Cronologia chiamate** (mini app `callhistory`, nella lista app): il riquadro gira fino a cinque facce
+  (`MiniTiles.calls`, funzione pura con test): le chiamate perse non viste (`LiveCard.Count`, un numero che sale con `rememberCountUp`
+  in `ui/anim/CountUp.kt`, ferma con movimento ridotto o risparmio batteria), le ultime due chiamate con la foto del contatto
+  (`LiveCard.Digest`), i minuti di conversazione di oggi e il contatto più chiamato. Senza il permesso di leggere il registro chiamate
+  il riquadro mostra una faccia che lo chiede (`MiniTiles.callsAllow`) e la pagina lo chiede all'apertura. Un tocco apre
+  `dialer/CallHistoryActivity` (`CallHistoryScreen`, non più il telefono): pivot *recenti*, *perse*, *statistiche*, righe a riquadro
+  raggruppate per giorno che entrano in cascata (`featherIn`), ricerca (`CallHistory.search`), azioni con una tenuta (richiama,
+  SMS, apri o aggiungi contatto, copia, blocca) e statistiche (`CallHistory.perDay`, `byHour`, `busiestHour`, `talkSecondsToday`) con
+  numeri che salgono e barre che crescono (`rememberGrow`). Il telefono ha la sua pagina cronologia, invariata.
+- **Protezione app bancarie per tutti** (`SettingsStore.bankSafeForAll`): `bankSafe` è vero di base e, una sola volta (preferenza
+  `bank_safe_for_all`), un'impostazione salvata con la protezione spenta viene riaccesa; poi vale la scelta dell'utente.
+  **Banner sopra le app** (`NotificationService.showOverBanner`): il launcher disegna i banner da sé solo se è avviato *e* in primo piano
+  (`NotificationHub.launcherDrawsBanners`); con una banca davanti la notifica di Android non si nasconde (non è una finestra nostra).
+- **Storage sense, letture in cache** (`datasense/StoragePage.kt`): le ultime letture (memoria, app, file grandi) restano in
+  memoria e si mostrano subito; si rileggono in background se hanno un minuto o più (`ScanAge`), con una barra sottile; tornando
+  nell'app lasciata aperta (`ON_RESUME` in `DataSenseScreen`) ogni pagina rilegge con la stessa regola. Il pulsante forza la lettura.
+- **Notizie, feed grandi e immagini** (`news/NewsHttp.kt`, `data/Http.kt`, `data/NewsFeed.kt`): un feed si legge fino a
+  `NewsHttp.FEED_BYTES` (1 MiB, richiesto con `Accept-Encoding: gzip`), si taglia dopo l'ultimo `</entry>` o `</item>` intero
+  (`Feeds.closeAtLastItem`) e si chiude; il blog di F-Droid pesa 2,4 MB, 330 KB compresso. Le immagini indicate come percorso
+  (`/assets/a.jpg`) si completano con l'indirizzo dell'articolo (`Feeds.absoluteImage`); solo https, come prima.
+- **Messaggi, foto e file**: il pulsante *Allega* sceglie un file con il selettore di sistema (`OpenDocument`) e lo mostra prima
+  dell'invio; parte come messaggio multimediale (`MmsPdu.send`, `SmsRepository.sendMms`, consegna al servizio MMS del telefono con
+  `SmsManager.sendMultimediaMessage`; l'esito torna a `MmsReceiver`, che sposta il messaggio tra gli inviati o i falliti). Le foto si
+  rimpiccioliscono sotto il limite della SIM (`MmsLimits`, `MmsPrepare`: JPEG, lato da 2048 a 480 px); un altro file che supera il limite
+  non si comprime e l'app lo dice. Android non dà l'elenco dei tipi che un operatore accetta: la rete può rifiutare un tipo di file, e il
+  fumetto dice allora che il messaggio non è stato inviato. Solo per una persona, non per un gruppo; una GIF animata rimpicciolita
+  perde l'animazione.
+- **Posta, aggiornamento incrementale**: rivedendo la posta in arrivo si scaricano solo le intestazioni di ciò che è arrivato dopo e i
+  contrassegni (letto, stella, sparito) degli altri messaggi (`MailClient.sync`, `MailListing.refresh`); se cambia `UIDVALIDITY` o la
+  pagina resta incompleta si rilegge tutto. I tempi di ogni passaggio vanno nel log con l'etichetta `mail.list`.
+
 ### Icone e temi
 
 **Icon pack** del Play Store fatti per ADW, Nova, Apex, Smart, Solo, Atom, OnePlus, Lawnchair e Go Launcher (si legge l'`appfilter.xml`; i pack si trovano per azione o per categoria, e *icone* ha il pulsante che li cerca sul Play Store): sostituiscono le icone delle app per cui
@@ -301,7 +374,7 @@ pack in un piccolo file JSON da condividere, che applica solo quelle chiavi e no
 
 - **Backup** del layout (Start, scorciatoie, impostazioni) in un file, o in una **cartella** che scegli con il selettore di
   file di Android (anche una cartella di Google Drive), a mano o ogni 1, 7 o 30 giorni. Quello che è solo di questo telefono
-  (cartella, passphrase, posizione del meteo, foto, Angolo bambini acceso) non viaggia.
+  (cartella, passphrase, posizione del meteo e quella della barra scura dal tramonto all'alba, foto, Angolo bambini acceso) non viaggia.
 - **Sincronizzazione tra telefoni** attraverso la stessa cartella: il file `metrowin-sync.bin` è **cifrato** (AES-256-GCM,
   chiave dalla tua passphrase con PBKDF2-SHA256, sale e nonce nuovi a ogni scrittura, intestazione autenticata). La passphrase
   non è mai scritta nella cartella. Un telefono che trova un file la prima volta lo prende e salva ciò che aveva come file di

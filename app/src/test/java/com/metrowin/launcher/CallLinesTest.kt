@@ -54,4 +54,12 @@ class CallLinesTest {
         assertEquals(listOf(OutputKind.Ear, OutputKind.Bluetooth, OutputKind.Speaker), outputs.map { it.kind })
         assertEquals(listOf(OutputKind.Speaker), outputs.filter { it.active }.map { it.kind })
     }
+
+    @Test
+    fun aCallAnAppRunsItselfIsNotTheLaunchers() {
+        assertEquals(false, CallLines.handles(Call.Details.PROPERTY_SELF_MANAGED))
+        assertEquals(false, CallLines.handles(Call.Details.PROPERTY_SELF_MANAGED or Call.Details.PROPERTY_HIGH_DEF_AUDIO))
+        assertEquals(true, CallLines.handles(0))
+        assertEquals(true, CallLines.handles(Call.Details.PROPERTY_CONFERENCE))
+    }
 }

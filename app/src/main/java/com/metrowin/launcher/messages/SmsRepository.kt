@@ -167,7 +167,7 @@ class SmsRepository(context: Context) {
         rows.map { r ->
             val (text, image, other) = parts.getValue(r[0] as Long)
             Sms(
-                r[0] as Long, text.ifEmpty { r[4] as String }, (r[1] as Long) * 1000, r[2] != MMS_INBOX, image = image, mms = true,
+                r[0] as Long, text.ifEmpty { r[4] as String }, (r[1] as Long) * 1000, r[2] != MMS_INBOX, failed = r[2] == MMS_FAILED, image = image, mms = true,
                 pending = r[3] == NOTIFICATION_IND, attachment = other,
             )
         }
@@ -356,20 +356,73 @@ class SmsRepository(context: Context) {
             val addr = "content://mms/$id/addr".toUri()
             resolver.insert(addr, ContentValues().apply { put("address", from); put("type", ADDR_FROM); put("charset", 106); put("msg_id", id) })
             message.to.forEach { to -> resolver.insert(addr, ContentValues().apply { put("address", to); put("type", ADDR_TO); put("charset", 106); put("msg_id", id) }) }
-            message.parts.forEachIndexed { index, part ->
-                val values = ContentValues().apply {
-                    put("mid", id); put("seq", index); put("ct", part.type); put("name", part.name ?: part.type.substringAfter('/')); put("cid", part.contentId ?: "<$index>"); put("cl", part.name ?: "part$index")
-                    if (part.type == "text/plain") { put("chset", 106); put("text", String(part.data, if (part.charset == 1000) Charsets.UTF_16BE else Charsets.UTF_8)) }
-                }
-                val partUri = resolver.insert("content://mms/$id/part".toUri(), values) ?: error("no part")
-                if (part.type != "text/plain") (resolver.openOutputStream(partUri) ?: error("no stream")).use { it.write(part.data) }
-            }
+            writeParts(id, message.parts)
             resolver.delete(ContentUris.withAppendedId(MMS, notificationRow), null, null)
             id
         }.getOrElse {
             if (id > 0) runCatching { resolver.delete(ContentUris.withAppendedId(MMS, id), null, null) }
             null
         }
+    }
+
+    /** Writes the [parts] of the message row [id] (the text in the row, any other file in the stream of its part). */
+    private fun writeParts(id: Long, parts: List<MmsPdu.Part>) {
+        parts.forEachIndexed { index, part ->
+            val values = ContentValues().apply {
+                put("mid", id); put("seq", index); put("ct", part.type); put("name", part.name ?: part.type.substringAfter('/')); put("cid", part.contentId ?: "<$index>"); put("cl", part.name ?: "part$index")
+                if (part.type == "text/plain") { put("chset", 106); put("text", String(part.data, if (part.charset == 1000) Charsets.UTF_16BE else Charsets.UTF_8)) }
+            }
+            val partUri = resolver.insert("content://mms/$id/part".toUri(), values) ?: error("no part")
+            if (part.type != "text/plain") (resolver.openOutputStream(partUri) ?: error("no stream")).use { it.write(part.data) }
+        }
+    }
+
+    // --- multimedia messages that go (see MmsSend)
+
+    /**
+     * Sends [text] and [attachment] to [address] as a multimedia message. When the launcher is the messaging app the message is kept among the
+     * outgoing ones at once and [MmsReceiver] moves it to the sent ones, or turns it into a failed one, when the phone says how it went; the
+     * network may still refuse it (a type of file it does not take) after this returns true. False when it could not be handed to the phone.
+     */
+    fun sendMms(address: String, text: String, attachment: MmsAttachment, sub: Int = -1): Boolean {
+        var id = -1L
+        return runCatching {
+            val parts = buildList {
+                if (text.isNotBlank()) add(MmsPdu.Part("text/plain", "text.txt", "<text>", text.toByteArray(Charsets.UTF_8), 106))
+                add(MmsPdu.Part(attachment.type, attachment.name, "<file>", attachment.data, 0))
+            }
+            val transaction = "mw" + java.util.UUID.randomUUID().toString().filter { it.isLetterOrDigit() }.take(16)
+            val isDefault = SmsRole.isDefault(context)
+            if (isDefault) {
+                val now = System.currentTimeMillis()
+                val uri = resolver.insert(
+                    Telephony.Mms.Outbox.CONTENT_URI,
+                    ContentValues().apply {
+                        put("thread_id", Telephony.Threads.getOrCreateThreadId(context, address)); put("date", now / 1000); put("m_type", SEND_REQ); put("v", 18)
+                        put("ct_t", "application/vnd.wap.multipart.mixed"); put("read", 1); put("seen", 1); put("pri", 129); put("tr_id", transaction)
+                        put("text_only", 0); put("m_size", attachment.data.size + text.length)
+                        if (sub >= 0) put("sub_id", sub)
+                    },
+                ) ?: error("no row")
+                id = ContentUris.parseId(uri)
+                val addr = "content://mms/$id/addr".toUri()
+                resolver.insert(addr, ContentValues().apply { put("address", UNKNOWN_SENDER); put("type", ADDR_FROM); put("charset", 106); put("msg_id", id) })
+                resolver.insert(addr, ContentValues().apply { put("address", address); put("type", ADDR_TO); put("charset", 106); put("msg_id", id) })
+                writeParts(id, parts)
+            }
+            if (!MmsReceiver.send(context, id, MmsPdu.send(address, parts, transaction), transaction, sub)) error("not handed over")
+            if (!isDefault) options.addSentLocal(address, System.currentTimeMillis(), text.ifBlank { attachment.name })
+            saveDraft(address, "")
+            true
+        }.getOrElse {
+            if (id > 0) markMmsBox(id, MMS_FAILED)
+            false
+        }
+    }
+
+    /** Moves the multimedia message [id] to another box of Android: the sent ones, or the failed ones. */
+    internal fun markMmsBox(id: Long, box: Int) {
+        runCatching { resolver.update(ContentUris.withAppendedId(MMS, id), ContentValues().apply { put("msg_box", box) }, null, null) }
     }
 
     // --- drafts
@@ -394,6 +447,8 @@ class SmsRepository(context: Context) {
     private companion object {
         const val MAX_HITS = 200
         const val MMS_INBOX = 1
+        const val MMS_FAILED = 5
+        const val SEND_REQ = 128
         const val NOTIFICATION_IND = 130
         const val RETRIEVE_CONF = 132
         const val ADDR_FROM = 137

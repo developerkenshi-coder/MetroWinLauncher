@@ -239,10 +239,15 @@ class NotificationService : NotificationListenerService() {
      */
     private fun showOverBanner(sbn: StatusBarNotification): Boolean {
         // Only the launcher's own screen shows its banner itself. The Metro status bar over other apps and the lock screen also count as "watching" (they read the notifications), but they draw no banner: counting them here swallowed every banner while the bar was up.
-        if (NotificationHub.launcherShown || isOwn(sbn) || LockAccessibilityService.safe) return true
+        if (isOwn(sbn)) return true
+        if (NotificationHub.launcherDrawsBanners()) return true
+        // A bank in front: no window of ours over it, but the notification of Android is no window of ours: it stays where it is, or it would show nowhere until the launcher is back.
+        if (LockAccessibilityService.safe) return false.also { skipped(sbn, "a bank or a listed app is in front") }
+        // The call of another app (and an alarm) has its own buttons, heads-up or full screen: a banner of ours over them would hide them.
+        if (NotificationHub.takesScreen(sbn.notification.category, sbn.notification.fullScreenIntent != null)) return true.also { skipped(sbn, "a call or a full screen notification") }
         if (!Settings.canDrawOverlays(this)) return true.also { skipped(sbn, "no permission to draw over apps") }
         val store = SettingsStore.of(this)
-        if (!store.actionCenterOn() || !store.overlayBannerOn()) return true
+        if (!store.actionCenterOn() || !store.overlayBannerOn()) return true.also { skipped(sbn, "the banner over apps is off") }
         val ranking = NotificationListenerService.Ranking()
         val known = runCatching { currentRanking.getRanking(sbn.key, ranking) }.getOrDefault(false)
         val entry = entryOf(sbn) ?: return true.also { skipped(sbn, "not worth showing (ongoing, group summary or empty)") }
@@ -343,6 +348,11 @@ class NotificationService : NotificationListenerService() {
         val wanted = LockAccessibilityService.host() != null && !LockAccessibilityService.safe && !LockAccessibilityService.gameBarsAway && SettingsStore.of(this).let { it.actionCenterOn() && it.edgeActionCenterOn() }
         // Not wanted any more (or the accessibility service went, and the system took its windows with it): nothing of it is kept.
         if (wanted) (edge ?: OverlayActionCenter(this, LockAccessibilityService::host, ::syncEdge).also { edge = it }).showStrip() else edge?.dispose()
+    }
+
+    /** Opens the Action Center over the app in front, strip or no strip (the button of the navigation bar). */
+    internal fun openActionCenter() {
+        (edge ?: OverlayActionCenter(this, LockAccessibilityService::host, ::syncEdge).also { edge = it }).open()
     }
 
     private var failedReads = 0
@@ -477,6 +487,7 @@ class NotificationService : NotificationListenerService() {
             icon = if (withPictures) runCatching { notification.smallIcon?.loadDrawable(this)?.toBitmap(ICON_PX, ICON_PX)?.let(::EntryIcon) }.getOrNull() else null,
             group = notification.group,
             summary = summary,
+            appKey = NotificationHub.appKeyOf(sbn.packageName, packageName, notification.channelId),
         )
     }
 

@@ -653,6 +653,11 @@ class MapsStore(context: Context, private val sealer: Sealer = KeystoreSealer) {
         get() = Travel.entries.firstOrNull { it.name == prefs.getString("travel", null) } ?: Travel.Car
         set(value) = prefs.edit { putString("travel", value.name) }
 
+    /** The public transport trip being followed (see [TransitResume]), or null. */
+    var resumeTrip: String?
+        get() = prefs.getString("transit_resume", null)
+        set(value) = prefs.edit { if (value == null) remove("transit_resume") else putString("transit_resume", value) }
+
     /** Whether the public transport place of the selector is the one in use. */
     var transitMode: Boolean
         get() = prefs.getBoolean("transit_mode", false)

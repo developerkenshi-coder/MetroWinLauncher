@@ -38,8 +38,8 @@ object StartEntries {
         }
 
     /** [onlyMediumOrWide]: the cycle skips the small and the large size (the full weather tile has no face for them). */
-    fun resize(entries: List<StartEntry>, id: String, allowLarge: Boolean = true, onlyMediumOrWide: Boolean = false): List<StartEntry> =
-        entries.map { entry ->
+    fun resize(entries: List<StartEntry>, id: String, allowLarge: Boolean = true, onlyMediumOrWide: Boolean = false, columns: Int = 0): List<StartEntry> =
+        pushedOut(entries.map { entry ->
             fun next(size: TileSize) = size.next(allowLarge, onlyMediumOrWide)
             when {
                 entry.id != id -> entry
@@ -47,18 +47,41 @@ object StartEntries {
                 entry is Folder -> entry.copy(size = next(entry.size))
                 else -> entry
             }
-        }
+        }, id, columns)
 
     /** Sets the size of a tile or folder directly, instead of cycling through them like [resize]. */
-    fun setSize(entries: List<StartEntry>, id: String, size: TileSize): List<StartEntry> =
-        entries.map { entry ->
+    fun setSize(entries: List<StartEntry>, id: String, size: TileSize, columns: Int = 0): List<StartEntry> =
+        pushedOut(entries.map { entry ->
             when {
                 entry.id != id -> entry
                 entry is Tile -> entry.copy(size = size)
                 entry is Folder -> entry.copy(size = size)
                 else -> entry
             }
+        }, id, columns)
+
+    /**
+     * Free mode: a tile that grew keeps its cell, and the tiles with a cell of their own under it lose it and flow around (as for a tile dropped on them). Without this
+     * the one that comes later in the list is the one that gives way, and a tile made bigger would jump to the first free place of the grid.
+     */
+    private fun pushedOut(entries: List<StartEntry>, id: String, columns: Int = 0): List<StartEntry> {
+        val grown = entries.firstOrNull { it.id == id } ?: return entries
+        if (grown.col < 0 || grown.row < 0) return entries
+        // Without the width of the grid the others flow; with it a tile that grew past the right edge slides left to stay inside, and the ones it lands on slide to the nearest free cell.
+        val align = if (grown.size == TileSize.Small) 1 else 2
+        val col = if (columns > 0) (grown.col.coerceAtMost((columns - grown.size.cols).coerceAtLeast(0)) / align * align) else grown.col
+        val moved = if (col == grown.col) entries else entries.map { if (it.id == id) it.at(col, grown.row) else it }
+        val hit = moved.filter { e -> e.id != id && e.col >= 0 && e.row >= 0 && overlaps(e.col, e.row, e.size, col, grown.row, grown.size) }
+        if (hit.isEmpty()) return moved
+        val taken = moved.filter { it.col >= 0 && it.row >= 0 && it !in hit }.map { Placement(it.col, it.row, it.size.cols, it.size.rows) }.toMutableList()
+        val to = HashMap<String, Pair<Int, Int>>()
+        for (e in hit.sortedWith(compareBy({ it.row }, { it.col }))) {
+            val at = if (columns > 0) TileGrid.nearestFree(taken, e.size, e.col, e.row, columns) else -1 to -1
+            if (at.first >= 0) taken += Placement(at.first, at.second, e.size.cols, e.size.rows)
+            to[e.id] = at
         }
+        return moved.map { e -> to[e.id]?.let { e.at(it.first, it.second) } ?: e }
+    }
 
     /** Gives a tile or folder its own color (ARGB), or 0 to take the theme's accent back. */
     fun setColor(entries: List<StartEntry>, id: String, color: Int): List<StartEntry> =
@@ -92,6 +115,13 @@ object StartEntries {
 
     private fun overlaps(c1: Int, r1: Int, s1: TileSize, c2: Int, r2: Int, s2: TileSize) =
         c1 < c2 + s2.cols && c2 < c1 + s1.cols && r1 < r2 + s2.rows && r2 < r1 + s1.rows
+
+    /**
+     * Free mode: closes the gaps. The tiles take the order they have on the screen now ([cells]: id to column and row, reading order), and none keeps a cell of its own,
+     * so they flow up as with the mode off. A tile whose cell is not known goes last, in the order it had.
+     */
+    fun compact(entries: List<StartEntry>, cells: Map<String, Pair<Int, Int>>): List<StartEntry> =
+        entries.sortedWith(compareBy({ cells[it.id]?.second ?: Int.MAX_VALUE }, { cells[it.id]?.first ?: Int.MAX_VALUE })).map { unplaced(it) }
 
     /** [entry] without the cell it was given in free mode: it goes where the flow puts it. */
     fun unplaced(entry: StartEntry): StartEntry = entry.at(-1, -1)

@@ -109,6 +109,17 @@ internal class NavStrips(
             }
         }
         view.setOnClickListener { onHandle() }
+        // A tap or a swipe up on it: the swipe leaves the small window, so it would never be a click.
+        var downY = 0f
+        var done = false
+        view.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { downY = e.rawY; done = false }
+                android.view.MotionEvent.ACTION_MOVE -> if (!done && downY - e.rawY > dp(SWIPE_DP)) { done = true; onHandle() }
+                android.view.MotionEvent.ACTION_UP -> if (!done && Math.abs(downY - e.rawY) < dp(SWIPE_DP)) v.performClick()
+            }
+            true
+        }
         view.contentDescription = service.getString(com.metrowin.launcher.R.string.nav_tile)
         handle = view
         place(view, dp(HANDLE_W_DP), dp(HANDLE_H_DP), overGesture, touchable = true, gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
@@ -140,6 +151,7 @@ internal class NavStrips(
         const val RECENTS_MS = 5_000L
         const val HANDLE_W_DP = 120
         const val HANDLE_H_DP = 24
+        const val SWIPE_DP = 24
         const val HANDLE_ALPHA = 160
     }
 }

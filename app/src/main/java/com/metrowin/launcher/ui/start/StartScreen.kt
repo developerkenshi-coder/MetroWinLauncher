@@ -218,6 +218,8 @@ class StartActions(
     val onMoveAfter: (draggedId: String, afterId: String) -> Unit = { _, _ -> },
     /** Free mode: the dragged tile dropped on the cell ([col], [row]); [current] is where every tile of the screen is, to be kept there. */
     val onPlace: (draggedId: String, col: Int, row: Int, current: Map<String, Pair<Int, Int>>) -> Unit = { _, _, _, _ -> },
+    /** Said after every layout: where each tile of the screen is (id to column and row), for what needs the places (closing the gaps of free mode). */
+    val onLayout: (Map<String, Pair<Int, Int>>) -> Unit = {},
     /** The color button of a selected tile. */
     val onColor: (StartCell) -> Unit = {},
     /** The pencil of a selected tile that has something of its own to edit (a note, a countdown, a counter, a list). */
@@ -432,6 +434,7 @@ private fun TileGridView(
     val density = LocalDensity.current
     val style = LocalStyle.current
     val spacing = LocalTileSpacing.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val TileGap = gridGap(style, spacing, maxWidth)
         val unit = (maxWidth - TileGap * (columns - 1)) / columns
@@ -446,6 +449,7 @@ private fun TileGridView(
         LaunchedEffect(cells) { placed = emptyMap() }
         val fixed = remember(cells, free, placed) { if (free) cells.map { placed[it.entryId]?.takeIf { _ -> it.isTopLevel } ?: it.fixedCell } else emptyList() }
         val layout = remember(sizes, breaks, columns, fixed) { TileGrid.place(sizes, columns, breaks, fixed) }
+        SideEffect { if (free) actions.onLayout(cells.indices.filter { cells[it].isTopLevel }.associate { cells[it].entryId to (layout.placements[it].col to layout.placements[it].row) }) }
         val headerPx = with(density) { GROUP_HEADER.toPx() }
         val startRows = remember(layout, breaks) { layout.placements.filterIndexed { i, _ -> breaks[i] }.map { it.row } }
         val shiftOf: (Int) -> Float = { row -> headerPx * startRows.count { it <= row } }
@@ -511,6 +515,8 @@ private fun TileGridView(
                     j != draggedIndex && (list[j].isTopLevel || dragged !is FolderCell) &&
                         col < other.col + other.cols && other.col < col + dragged.size.cols && row < other.row + other.rows && other.row < row + dragged.size.rows
                 }
+                // A tick each time the tile snaps to another cell, so the grid can be felt without looking.
+                if (drag.freeCell != null && drag.freeCell != col to row) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 drag.freeCell = col to row
                 drag.bump = taken
                 drag.pull = Offset(col * step, row * step) - drag.position
@@ -581,13 +587,21 @@ private fun TileGridView(
                 val dragged = list.firstOrNull { it.key == draggedKey }
                 if (dragged != null) {
                     val now = list.indices.filter { list[it].isTopLevel }.associate { list[it].entryId to (currentLayout.placements[it].col to currentLayout.placements[it].row) }
-                    // The tiles under the one that lands have no cell any more (-1): they flow around it, and glide to where they go.
-                    val pushed = list.indices.filter { list[it].isTopLevel && list[it].entryId != dragged.entryId }.filter { j ->
+                    // The tiles under the one that lands slide to the nearest free cell (not back to the first free place of the grid), and glide there.
+                    val hit = list.indices.filter { list[it].isTopLevel && list[it].entryId != dragged.entryId }.filter { j ->
                         val at = currentLayout.placements[j]
                         at.col < cell.first + dragged.size.cols && cell.first < at.col + at.cols && at.row < cell.second + dragged.size.rows && cell.second < at.row + at.rows
-                    }.associate { list[it].entryId to (-1 to -1) }
+                    }
+                    val taken = currentLayout.placements.filterIndexed { j, _ -> j != list.indexOf(dragged) && j !in hit }.toMutableList()
+                    taken += Placement(cell.first, cell.second, dragged.size.cols, dragged.size.rows)
+                    val pushed = hit.sortedWith(compareBy({ currentLayout.placements[it].row }, { currentLayout.placements[it].col })).associate { j ->
+                        val at = currentLayout.placements[j]
+                        val to = TileGrid.nearestFree(taken, list[j].size, at.col, at.row, columns)
+                        taken += Placement(to.first, to.second, list[j].size.cols, list[j].size.rows)
+                        list[j].entryId to to
+                    }
                     placed = now + pushed + (dragged.entryId to cell)
-                    currentActions.onPlace(dragged.entryId, cell.first, cell.second, now)
+                    currentActions.onPlace(dragged.entryId, cell.first, cell.second, now + pushed)
                 }
             }
         }
@@ -1240,6 +1254,7 @@ private fun Modifier.tileSemantics(
         when (card) {
             is LiveCard.Digest -> listOf(card.title, card.text).filter { it.isNotBlank() }.joinToString(". ")
             is LiveCard.Playing -> listOf(card.title, card.artist).filter { it.isNotBlank() }.joinToString(" - ")
+            is LiveCard.Count -> listOf(card.value.toString(), card.caption, card.detail).filter { it.isNotBlank() }.joinToString(" ")
             else -> null
         }?.ifEmpty { null }
     }

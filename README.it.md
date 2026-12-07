@@ -43,7 +43,7 @@
 
 <p align="center"><a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases/latest"><img src="docs/readme/it/download.svg" width="480" alt="scarica l’ultima versione"></a></p>
 
-`MetroWinLauncher-26.11.3S.apk`, per Android 8.0 (API 26) o successivo.
+`MetroWinLauncher-26.11.4S.apk`, per Android 8.0 (API 26) o successivo.
 
 1. Scarica l'APK sul telefono.
 2. Aprilo. Quando Android lo chiede, consenti al browser o al gestore di file di installare app sconosciute.
@@ -62,7 +62,7 @@ Ogni versione ha anche un file `SHA256SUMS`. Per controllare tutti e due:
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-apksigner verify --print-certs MetroWinLauncher-26.11.3S.apk
+apksigner verify --print-certs MetroWinLauncher-26.11.4S.apk
 ```
 
 Android permette di aggiornare l'app solo con la stessa chiave di firma, quindi installa gli aggiornamenti da questa pagina. Una versione
@@ -118,7 +118,7 @@ Ognuno è facoltativo e legge i dati solo finché è fissato su Start.
 - Quattro pulsanti rapidi a scelta (altri otto dietro): **Wi-Fi** e **Bluetooth** scrivono la rete e il dispositivo a cui sei collegato, e con un tocco lungo si apre la lista delle reti intorno a te o dei dispositivi abbinati.
 - **Volume, suoneria, luminosità**, intensità della torcia, silenzioso a tempo e ore silenziose.
 - **Notifiche** che si scartano, a cui **si risponde** dal pannello, **raggruppate per app**, da posticipare, da silenziare per app o per parola chiave, con una breve cronologia. Aprendo un'app le sue notifiche e il numero sul riquadro spariscono.
-- Un **banner Metro** e un **Action Center sopra le altre app**, facoltativi (usano un servizio di accessibilità che non legge nulla dallo schermo).
+- Un **banner Metro** e un **Action Center sopra le altre app**, facoltativi (usano un servizio di accessibilità che non legge nulla dallo schermo). La barra di navigazione può avere un pulsante **Action Center** (o il triplo tocco sul suo logo) e, sui telefoni il cui sensore d'impronta legge gli scorrimenti, uno scorrimento in giù sul sensore lo apre (il servizio chiede ad Android gli scorrimenti del sensore, mai un'impronta). Con Shizuku, uno scorrimento in giù sulla barra può nasconderla insieme a quella di Android (il telefono passa ai gesti finché non la riporti; un'app non può farlo da sola, è un'impostazione di sistema). La barra può anche essere scura dal tramonto all'alba: chiede una volta la posizione approssimata (spenta di base); il luogo, arrotondato a una decina di chilometri, resta nell'app sul telefono, non viene inviato da nessuna parte e non entra nel backup.
 - **App recenti** come carte del launcher: le mini app aperte (Note, Mappe, File e le altre) sono carte come le altre app, da riaprire o da chiudere con la croce; le altre app vengono dall'accesso all'uso, e Shizuku (facoltativo) aggiunge anteprime vere e un arresto vero. Un interruttore facoltativo le apre al posto di quelle di Android (servizio di accessibilità, spento di default).
 
 <h3 id="blocco-schermo-voce-e-gesti"><img src="docs/readme/it/h-blocco-schermo-voce-e-gesti.svg" alt="blocco schermo, voce e gesti"></h3>

@@ -28,12 +28,14 @@ class HttpRequest(
     val retries: Int = 1,
     /** Called with the content type of a good answer: false refuses it ([HttpReply.Blocked]). */
     val accepts: (String?) -> Boolean = { true },
+    /** True: an answer longer than [maxBytes] is not refused, its first [maxBytes] come back with [HttpReply.Body.cut] set (a feed of long articles: only the first ones are wanted). */
+    val truncate: Boolean = false,
 )
 
 /** What came back, said apart so the caller can tell the user what went wrong. */
 sealed interface HttpReply {
     /** [stale]: the network failed and this is the copy kept from an earlier answer. */
-    class Body(val bytes: ByteArray, val etag: String = "", val modified: String = "", val contentType: String = "", val stale: Boolean = false) : HttpReply {
+    class Body(val bytes: ByteArray, val etag: String = "", val modified: String = "", val contentType: String = "", val stale: Boolean = false, val cut: Boolean = false) : HttpReply {
         val text: String get() = String(bytes, Charsets.UTF_8)
     }
 
@@ -91,7 +93,10 @@ object Http {
     }
 
     /** Blocking, call it off the main thread. */
-    fun fetch(request: HttpRequest, open: (URL) -> HttpURLConnection = default): HttpReply = withRetry(request) { once(request, open) { c -> c.inputStream.use { it.readBytes(request.maxBytes) }?.let { b -> body(c, b) } ?: HttpReply.TooBig } }
+    fun fetch(request: HttpRequest, open: (URL) -> HttpURLConnection = default): HttpReply = withRetry(request) { once(request, open) { c -> unzipped(c).use { it.readBytes(request.maxBytes, request.truncate) }?.let { (b, cut) -> body(c, b, cut) } ?: HttpReply.TooBig } }
+
+    /** The body of an answer, undone when the server compressed it (asked for with an `Accept-Encoding: gzip` header; Android undoes it itself only when it asked). */
+    private fun unzipped(c: HttpURLConnection): InputStream = c.inputStream.let { if (c.contentEncoding.equals("gzip", ignoreCase = true)) java.util.zip.GZIPInputStream(it) else it }
 
     /**
      * Like [fetch] but with the disk copy: a good answer with a validator is kept, a 304 returns the kept body, and when the network fails the
@@ -161,11 +166,12 @@ object Http {
         }
     }
 
-    private fun body(connection: HttpURLConnection, bytes: ByteArray) = HttpReply.Body(
+    private fun body(connection: HttpURLConnection, bytes: ByteArray, cut: Boolean = false) = HttpReply.Body(
         bytes,
         connection.getHeaderField("ETag").orEmpty().take(200),
         connection.getHeaderField("Last-Modified").orEmpty().take(100),
         connection.contentType.orEmpty(),
+        cut = cut,
     )
 
     private fun once(request: HttpRequest, open: (URL) -> HttpURLConnection, good: (HttpURLConnection) -> HttpReply): HttpReply {
@@ -208,17 +214,23 @@ object Http {
         return HttpReply.Blocked
     }
 
-    /** At most [max] bytes of the stream, or null when there is more. */
-    private fun InputStream.readBytes(max: Int): ByteArray? {
+    private fun InputStream.readBytes(max: Int): ByteArray? = readBytes(max, false)?.first
+
+    /** At most [max] bytes of the stream, or null when there is more; with [keepStart] the first [max] bytes and true (the rest is left unread) instead of null. */
+    private fun InputStream.readBytes(max: Int, keepStart: Boolean): Pair<ByteArray, Boolean>? {
         val out = ByteArrayOutputStream()
         val buffer = ByteArray(8 * 1024)
         while (true) {
             val read = read(buffer)
             if (read < 0) break
-            if (out.size() + read > max) return null
+            if (out.size() + read > max) {
+                if (!keepStart) return null
+                out.write(buffer, 0, max - out.size())
+                return out.toByteArray() to true
+            }
             out.write(buffer, 0, read)
         }
-        return out.toByteArray()
+        return out.toByteArray() to false
     }
 }
 

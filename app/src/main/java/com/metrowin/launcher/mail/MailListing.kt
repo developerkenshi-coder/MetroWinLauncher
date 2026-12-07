@@ -14,7 +14,16 @@ interface MailSource {
 
     /** How many messages of [path] are unread. */
     fun unread(path: String): Int
+
+    /**
+     * The newest [limit] messages of the folder brought up to date from the [known] ones (newest first, from the last look, at UIDVALIDITY
+     * [validity]): the headers of what is new, only the flags of the rest. The default asks for the whole page, as a source that cannot do better does.
+     */
+    fun sync(path: String, known: List<MailMessage>, validity: Long, limit: Int): Synced = Synced(validity, messages(path, limit))
 }
+
+/** What [MailSource.sync] brings: the list to show and the UIDVALIDITY of the folder it is valid for (a new one means the UIDs of an old list mean nothing). */
+class Synced(val validity: Long, val messages: List<MailMessage>)
 
 /**
  * How the list of the inbox is brought in, in the order that shows something first: what was kept from the last time at once (no network), the
@@ -28,6 +37,18 @@ object MailListing {
     fun firstPage(source: MailSource, path: String, limit: Int, query: String, shown: List<MailMessage>?, filter: MailFilter = MailFilter.All): List<MailMessage> {
         val known = shown.orEmpty().associate { it.id to it.snippet }
         return source.messages(path, limit, query, 0, filter).map { it.copy(snippet = known[it.id].orEmpty()) }
+    }
+
+    /**
+     * The first page of the folder seen again: when the screen has the list of the last look ([shown], valid at [validity]) only the headers of
+     * what arrived since come from the server, with the flags of the others (read, starred, gone); else the whole page. The lines of text the
+     * screen already has stay on their messages.
+     */
+    fun refresh(source: MailSource, path: String, limit: Int, shown: List<MailMessage>?, validity: Long): Synced {
+        val known = shown.orEmpty()
+        val synced = source.sync(path, known, validity, limit)
+        val lines = known.associate { it.id to it.snippet }
+        return Synced(synced.validity, synced.messages.map { it.copy(snippet = lines[it.id] ?: it.snippet) })
     }
 
     /** The UIDs that still need a line: the newest ones that have none, not more than [SNIPPETS]. */

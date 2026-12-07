@@ -219,6 +219,36 @@ class MailClient(
         summaries(uids, all)
     }
 
+    /**
+     * The list of [path] seen again. With [known] (newest first) from a look at the same UIDVALIDITY, the server is asked for the headers of
+     * the messages above the highest UID known, and for the flags of the known ones, nothing more: not the envelope and the structure of the
+     * whole page again. A folder that changed its UIDVALIDITY, or that has lost so many messages that the page is not full any more while the
+     * folder has more, is read again in full.
+     */
+    override fun sync(path: String, known: List<MailMessage>, validity: Long, limit: Int): Synced = folder(path, false) { uids ->
+        val folder = uids as Folder
+        val now = uids.uidValidity
+        fun full(): Synced {
+            val end = folder.messageCount
+            return Synced(now, if (end <= 0) emptyList() else summaries(uids, folder.getMessages(maxOf(1, end - limit + 1), end)))
+        }
+        val knownIds = known.mapNotNull { it.id.toLongOrNull() }
+        if (knownIds.isEmpty() || now != validity) return@folder full()
+        val count = folder.messageCount
+        val last = if (count == 0) 0L else uids.getUID(folder.getMessage(count))
+        val highest = knownIds.max()
+        val fresh = if (last > highest) summaries(uids, uids.getMessagesByUID(highest + 1, UIDFolder.LASTUID)).filter { it.id.toLong() > highest } else emptyList()
+        val found = uids.getMessagesByUID(knownIds.toLongArray())
+        val present = found.filterNotNull().toTypedArray()
+        if (present.isNotEmpty()) folder.fetch(present, FetchProfile().apply { add(FetchProfile.Item.FLAGS) })
+        val byId = known.associateBy { it.id }
+        val kept = present.filterNot { it.isSet(Flags.Flag.DELETED) }.map { m ->
+            byId.getValue(uids.getUID(m).toString()).copy(isUnread = !m.isSet(Flags.Flag.SEEN), isFlagged = m.isSet(Flags.Flag.FLAGGED))
+        }.sortedByDescending { it.id.toLong() }
+        val merged = (fresh + kept).take(limit)
+        if (merged.size < minOf(limit, count)) full() else Synced(now, merged)
+    }
+
     /** The envelope and flags of [found] fetched in one go, newest first. */
     private fun summaries(uids: UIDFolder, found: Array<Message>): List<MailMessage> {
         (uids as Folder).fetch(

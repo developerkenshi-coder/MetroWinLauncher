@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_label_compact">compatta</string>
+    <string name="edit_compact">Compatta: i riquadri salgono in ordine di lettura chiudendo i buchi</string>
+    <string name="layouts_snapshots_title">Start di prima</string>
+    <string name="layouts_snapshots_hint">Start viene salvato da solo, al massimo ogni mezz\'ora, prima di una modifica: gli ultimi cinque restano qui. Ripristinarne uno si può annullare.</string>
+    <string name="layouts_snapshot_restore">Ripristina</string>
+    <string name="gact_next_layout">passare al Start salvato successivo</string>
+    <string name="layouts_none_saved">Nessun Start salvato</string>
+</resources>

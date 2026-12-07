@@ -178,6 +178,9 @@ class SettingsEnv(
     val onImportApps: (Uri) -> Unit = {},
     /** The Start screens kept under a name: saved from what is on Start now, put back, brought up to date, deleted, given an hour. */
     val layouts: List<SavedLayout> = emptyList(),
+    /** The copies of Start kept by themselves, the newest first (the id of each is the time it was made, in ms), and a way to put one back. */
+    val snapshots: List<SavedLayout> = emptyList(),
+    val onRestoreSnapshot: (String) -> Unit = {},
     /** The quick profiles of the settings: which hold something, saved from the settings of now and forgotten. */
     val quickProfiles: com.metrowin.launcher.data.ProfileState = com.metrowin.launcher.data.ProfileState(),
     val onSaveProfile: (com.metrowin.launcher.data.QuickProfile) -> Unit = {},

@@ -124,6 +124,45 @@ internal class LayoutController(application: Application, private val host: Layo
         saveLayouts(kept)
     }
 
+    /** The next saved layout after the one on Start (the first when none is on), put on Start; its name, or null when there are no layouts. */
+    fun nextLayout(): String? {
+        val all = _layouts.value
+        if (all.isEmpty()) return null
+        val next = all[(all.indexOfFirst { it.id == host.settings.activeLayout } + 1) % all.size]
+        applyLayout(next.id)
+        return next.name
+    }
+
+    // --- copies of Start kept by themselves
+
+    private val _snapshots = MutableStateFlow(layoutStore.loadSnapshots())
+
+    /** The last [SNAPSHOTS] copies of Start, the newest first. */
+    val snapshots: StateFlow<List<SavedLayout>> = _snapshots.asStateFlow()
+
+    /** Keeps Start as it is, before a change, unless a copy was made in the last half hour or Start is as the last copy has it. */
+    fun snapshotBeforeChange(now: Long = System.currentTimeMillis(), force: Boolean = false) {
+        val last = _snapshots.value.firstOrNull()
+        if (!force && last != null && now - (last.id.toLongOrNull() ?: 0L) < SNAPSHOT_GAP_MS) return
+        val copy = snapshotLayout(now.toString(), "", -1)
+        if (last?.pages == copy.pages) return
+        _snapshots.value = (listOf(copy) + _snapshots.value).take(SNAPSHOTS)
+        layoutStore.saveSnapshots(_snapshots.value)
+    }
+
+    /** Puts a copy of Start back (what is on Start now is kept as a copy first); false when it is gone or cannot be read. */
+    fun restoreSnapshot(id: String): Boolean {
+        val copy = _snapshots.value.firstOrNull { it.id == id } ?: return false
+        val pages = TileCodec.decodePages(copy.pages) ?: return false
+        snapshotBeforeChange(force = true)
+        val have = host.shortcuts.mapTo(HashSet()) { it.id }
+        val back = ShortcutCodec.decode(copy.shortcuts).orEmpty().filter { it.id !in have }
+        if (back.isNotEmpty()) host.addShortcuts(back)
+        host.updateSettings { it.copy(startPages = pages.size.coerceIn(1, LauncherSettings.MAX_START_PAGES)) }
+        host.showPages(StartPages.prune(StartPages.resize(pages, host.settings.startPages), host.itemIds()))
+        return true
+    }
+
     /** With the schedule on, the layout whose hour came last takes Start once, when its hour comes; a layout chosen by hand stays until the next hour. */
     fun applyScheduledLayout() {
         if (!host.settings.layoutSchedule) return
@@ -131,5 +170,10 @@ internal class LayoutController(application: Application, private val host: Layo
         if (due.id == layoutStore.lastScheduled) return
         layoutStore.lastScheduled = due.id
         if (due.id != host.settings.activeLayout) applyLayout(due.id)
+    }
+
+    private companion object {
+        const val SNAPSHOTS = 5
+        const val SNAPSHOT_GAP_MS = 30 * 60_000L
     }
 }

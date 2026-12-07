@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_label_compact">compactar</string>
+    <string name="edit_compact">Compactar: los iconos suben en orden de lectura cerrando los huecos</string>
+    <string name="layouts_snapshots_title">Inicios anteriores</string>
+    <string name="layouts_snapshots_hint">Inicio se guarda solo, como mucho cada media hora, antes de un cambio: los últimos cinco quedan aquí. Restaurar uno se puede deshacer.</string>
+    <string name="layouts_snapshot_restore">Restaurar</string>
+    <string name="gact_next_layout">pasar al siguiente Inicio guardado</string>
+    <string name="layouts_none_saved">Aún no hay ningún Inicio guardado</string>
+</resources>

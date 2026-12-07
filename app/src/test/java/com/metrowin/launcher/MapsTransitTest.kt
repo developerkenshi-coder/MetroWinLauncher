@@ -113,4 +113,26 @@ class MapsTransitTest {
         store.servers = MapsServers(transit = "http://insecure.example.org")
         assertEquals(Transit.DEFAULT, store.servers.transit)
     }
+
+    @Test fun aLineThatRunsToTheGulfOfGuineaAndBackIsCutToTheRealPoints() {
+        // The 222 of Milan as Transitous gave it (a point near 0,0 between the two ends).
+        val json = """{"itineraries":[{"duration":600,"startTime":"2026-12-06T19:20:00Z","endTime":"2026-12-06T19:30:00Z","transfers":0,"legs":[
+            {"mode":"BUS","from":{"name":"Ripamonti","lat":45.413612,"lon":9.20617},"to":{"name":"Pieve E.","lat":45.355507,"lon":9.201445},
+             "startTime":"2026-12-06T19:20:00Z","endTime":"2026-12-06T19:30:00Z","routeShortName":"222",
+             "legGeometry":{"points":"orgeaZg__rnDtx_eaZtuutaG????????????????????a}pa`ZqlyqaG","precision":7,"length":13}}]}]}"""
+        val pts = Transit.parsePlan(json)!!.itins[0].legs[0].points
+        assertTrue(pts.all { it.first > 45.0 })
+        assertEquals(45.413612, pts.first().first, 1e-6)
+    }
+
+    @Test fun aTripFollowedComesBackAfterARestartUntilItIsLongOver() {
+        val itin = Transit.parsePlan(plan)!!.itins[0]
+        val text = com.metrowin.launcher.maps.TransitResume.encode(itin, 1)
+        val back = com.metrowin.launcher.maps.TransitResume.decode(text, itin.start)!!
+        assertEquals(1, back.second)
+        assertEquals(itin.legs.map { it.line to it.points.size }, back.first.legs.map { it.line to it.points.size })
+        assertEquals(itin.legs[1].to.name, back.first.legs[1].to.name)
+        assertNull(com.metrowin.launcher.maps.TransitResume.decode(text, itin.end + 2 * 3_600_000L))
+        assertNull(com.metrowin.launcher.maps.TransitResume.decode("nope", 0L))
+    }
 }

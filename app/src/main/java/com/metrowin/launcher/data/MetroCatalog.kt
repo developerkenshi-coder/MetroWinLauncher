@@ -48,6 +48,8 @@ object MetroCatalog {
                 pkg("com.google.android.dialer", "com.samsung.android.dialer", "com.android.dialer"),
             live = LiveKind.Phone,
         ),
+        // The calls the phone made and took, in the history page of the launcher's own phone app (a mini app); "phone" above stays the phone the user picks.
+        StockApp("callhistory", R.string.stock_callhistory, Glyph.CallHistory),
         StockApp(
             "people", R.string.stock_people, Glyph.People,
             listOf(category(Intent.CATEGORY_APP_CONTACTS)) +

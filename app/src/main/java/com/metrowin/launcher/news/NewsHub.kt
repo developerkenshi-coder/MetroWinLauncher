@@ -130,10 +130,10 @@ object NewsSourceList {
     }.getOrDefault(emptyList())
 }
 
-/** The options of the news app. Everything that reaches the network, costs data, or keeps a trace of what was read starts off. */
+/** The options of the news app. Everything that reaches the network, costs data, or keeps a trace of what was read starts off, except the pictures (on, as a news page without them looks empty). */
 data class NewsOpts(
-    /** Fetch and show the pictures of the headlines (each one is a request to the site that has it). */
-    val images: Boolean = false,
+    /** Fetch and show the pictures of the headlines (each one is a request to the site that has it). On unless the user turns it off. */
+    val images: Boolean = true,
     /** Follow a redirect of a feed to another public site (a CDN), not only to the same host. */
     val anySite: Boolean = false,
     /** Read the feeds by themselves only on a connection that is not metered; the refresh button still reads. */
@@ -252,7 +252,7 @@ class NewsHub(private val context: Context, private val open: (java.net.URL) -> 
         val key = NewsSources.key(source.code, source.url, edition)
         val kept = cached(source.id)?.takeIf { it.sourceKey == key }
         val (etag, modified) = if (kept == null) "" to "" else prefs.getString("http:${source.id}", "").orEmpty().let { it.substringBefore('\n') to it.substringAfter('\n', "") }
-        return when (val reply = NewsHttp.get(url, NewsSources.hosts(url), opts.anySite, etag, modified, open = open)) {
+        return when (val reply = NewsHttp.get(url, NewsSources.hosts(url), opts.anySite, etag, modified, maxBytes = NewsHttp.FEED_BYTES, open = open, truncate = true)) {
             NewsReply.NotModified ->
                 if (kept == null) NewsResult.Failed(NewsFailure.Http, 304)
                 else kept.copy(fetchedAt = now).let { write(file(source.id), NewsCodec.encode(it)); NewsResult.Ok(it, changed = false) }
@@ -261,7 +261,9 @@ class NewsHub(private val context: Context, private val open: (java.net.URL) -> 
             NewsReply.TooBig -> NewsResult.Failed(NewsFailure.TooBig)
             is NewsReply.Http -> NewsResult.Failed(NewsFailure.Http, reply.code)
             is NewsReply.Body -> {
-                val feed = Feeds.parse(reply.text, opts.max, opts.readMode) ?: return NewsResult.Failed(NewsFailure.Parse)
+                // A feed cut at the limit is closed after its last whole item; one with no whole item in the first megabyte is too big.
+                val text = if (reply.cut) Feeds.closeAtLastItem(reply.text) ?: return NewsResult.Failed(NewsFailure.TooBig) else reply.text
+                val feed = Feeds.parse(text, opts.max, opts.readMode) ?: return NewsResult.Failed(NewsFailure.Parse)
                 val data = NewsData(feed.title, feed.items, now, key)
                 val before = kept?.items?.map { it.link }?.toSet()
                 prefs.edit {

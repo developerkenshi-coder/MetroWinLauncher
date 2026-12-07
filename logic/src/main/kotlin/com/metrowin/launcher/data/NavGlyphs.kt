@@ -27,6 +27,7 @@ object NavGlyphs {
         NavButtons.Kind.Search -> listOf(Round(-0.25f, -0.25f, 0.8f), Line(0.35f, 0.35f, 1f, 1f))
         NavButtons.Kind.Recents -> listOf(Box(-0.45f, -0.95f, 0.95f, 0.4f, false), Box(-0.95f, -0.4f, 0.45f, 0.95f, false))
         NavButtons.Kind.Notifications -> listOf(Box(-1f, -0.9f, 1f, 0.9f, false), Line(-0.55f, -0.3f, 0.55f, -0.3f), Line(-0.55f, 0.3f, 0.2f, 0.3f))
+        NavButtons.Kind.ActionCenter -> listOf(Box(-1f, -0.9f, 1f, 0.9f, false), Box(-0.6f, -0.45f, -0.1f, 0.05f, true), Box(0.1f, -0.45f, 0.6f, 0.05f, true), Box(-0.6f, 0.2f, -0.1f, 0.6f, true), Box(0.1f, 0.2f, 0.6f, 0.6f, true))
         NavButtons.Kind.Lock -> listOf(Box(-0.7f, -0.1f, 0.7f, 0.95f, false), Path(listOf(-0.4f to -0.1f, -0.4f to -0.55f, -0.2f to -0.95f, 0.2f to -0.95f, 0.4f to -0.55f, 0.4f to -0.1f)))
         NavButtons.Kind.Screenshot -> listOf(
             Path(listOf(-1f to -0.4f, -1f to -1f, -0.4f to -1f)), Path(listOf(0.4f to -1f, 1f to -1f, 1f to -0.4f)),

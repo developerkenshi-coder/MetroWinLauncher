@@ -43,7 +43,7 @@
 
 <p align="center"><a href="https://github.com/developerkenshi-coder/MetroWinLauncher/releases/latest"><img src="docs/readme/en/download.svg" width="480" alt="download the latest release"></a></p>
 
-`MetroWinLauncher-26.11.3S.apk`, for Android 8.0 (API 26) or newer.
+`MetroWinLauncher-26.11.4S.apk`, for Android 8.0 (API 26) or newer.
 
 1. Download the APK on your phone.
 2. Open it. When Android asks, allow your browser or file manager to install unknown apps.
@@ -62,7 +62,7 @@ Each release also has a `SHA256SUMS` file. To check both:
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-apksigner verify --print-certs MetroWinLauncher-26.11.3S.apk
+apksigner verify --print-certs MetroWinLauncher-26.11.4S.apk
 ```
 
 Android keeps the app updatable only with the same signing key, so install updates from this page. An F-Droid release is planned
@@ -117,7 +117,7 @@ Every one is optional and reads data only while it is pinned to Start.
 - Four quick buttons you choose (eight more behind them): the **Wi-Fi** and **Bluetooth** buttons name the network and the device you are connected to, and a long press lists the networks around you or the paired devices.
 - **Volume, ringer, brightness**, flashlight strength, a timed silent mode and quiet hours.
 - **Notifications** you swipe away, **reply to** from the panel, **group by app**, snooze, silence per app or by keyword, with a short history. Opening an app clears its notifications and the number on its tile.
-- An optional **Metro banner** and an optional **Action Center over other apps** (they use an accessibility service that reads nothing from the screen).
+- An optional **Metro banner** and an optional **Action Center over other apps** (they use an accessibility service that reads nothing from the screen). The navigation bar can have an **Action Center** button (or a triple press on its logo), and, on phones whose fingerprint sensor reads swipes, a swipe down on the sensor opens it too (the service then asks Android for the swipes of the sensor, never for a fingerprint). With Shizuku, a swipe down on the bar can put it away together with Android's own bar (the phone is switched to the gestures until you bring it back; an app cannot do that by itself, it is a system setting). The bar can also be dark from sunset to sunrise: this asks once for the approximate location (off by default); the place, rounded to about ten kilometres, stays in the app on the phone, is sent nowhere and is not in the backup.
 - **Recent apps** as cards of the launcher: the open mini apps (Notes, Maps, Files and the others) are cards like any app, to open again or to close with the cross; the other apps come from the usage access, and Shizuku (optional) adds real previews and a real stop. An optional switch opens them in place of Android's own (accessibility service, off by default).
 
 <h3 id="lock-screen-voice-and-gestures"><img src="docs/readme/en/h-lock-screen-voice-and-gestures.svg" alt="lock screen, voice and gestures"></h3>

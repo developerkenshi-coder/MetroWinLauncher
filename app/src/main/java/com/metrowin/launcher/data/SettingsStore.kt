@@ -116,7 +116,10 @@ enum class GestureAction(val code: String, @param:StringRes val label: Int) {
     PowerMenu("power", R.string.gact_power),
     SplitScreen("split", R.string.gact_split),
     AndroidNotifications("android_notifications", R.string.gact_android_notifications),
-    AndroidQuickSettings("android_quick", R.string.gact_android_quick);
+    AndroidQuickSettings("android_quick", R.string.gact_android_quick),
+
+    /** The next saved layout of Start (see LayoutController.nextLayout). */
+    NextLayout("next_layout", R.string.gact_next_layout);
 
     /** The service action behind this gesture, or null for the others. */
     val system: SystemAction?
@@ -762,11 +765,24 @@ class SettingsStore(context: Context) {
      */
     fun load(): LauncherSettings {
         if (SafeStart.on) return LauncherSettings()
-        val json = prefs.getString(KEY_JSON, null) ?: return legacy()
+        val json = (if (prefs.getBoolean(KEY_BANK_ON, false)) prefs.getString(KEY_JSON, null) else bankSafeForAll()) ?: return legacy()
         decoded?.let { if (it.first === json) return it.second }
         val settings = SettingsCodec.decode(json) ?: return legacy()
         decoded = json to settings
         return settings
+    }
+
+    /**
+     * The protection for banking apps is on for everybody from 26.11.4S: settings saved with it off get it on, once (the user can switch it off again, and then it stays off).
+     * A first start has nothing saved and nothing to change. Returns the saved settings, as text.
+     */
+    private fun bankSafeForAll(): String? {
+        prefs.edit { putBoolean(KEY_BANK_ON, true) }
+        val json = prefs.getString(KEY_JSON, null) ?: return null
+        val settings = SettingsCodec.decode(json) ?: return json
+        if (settings.bankSafe) return json
+        save(settings.copy(bankSafe = true))
+        return prefs.getString(KEY_JSON, null)
     }
 
     fun save(settings: LauncherSettings) { if (!SafeStart.on) prefs.edit { putString(KEY_JSON, SettingsCodec.encode(settings)) } }
@@ -855,6 +871,7 @@ class SettingsStore(context: Context) {
 
     companion object {
         private const val KEY_JSON = "settings_json"
+        private const val KEY_BANK_ON = "bank_safe_for_all"
         private const val KEY_NAV_STYLE = "nav_bar_style"
         private const val KEY_NAV_TINT = "nav_bar_tint"
         private const val KEY_NAV_ORDER = "nav_order"

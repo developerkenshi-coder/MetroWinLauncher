@@ -15,8 +15,11 @@ import java.io.File
  * ([SmsManager.downloadMultimediaMessage]). When the file arrives it is read ([MmsPdu]), written among the messages of Android in place
  * of the notification, and told. If the fetch fails the notification stays: the bubble of the conversation can try again.
  *
+ * It also sends one ([send]): the phone's MMS service takes the message from a file and says how it went ([ACTION_SENT]); the message kept
+ * among the outgoing ones then goes to the sent ones, or to the failed ones.
+ *
  * shortcut: a message to a group is stored in the thread of its sender (the number of this phone is not known to tell the others apart),
- * and no acknowledgement is sent to the network beyond what the phone's service does; sending a multimedia message is not done here.
+ * and no acknowledgement is sent to the network beyond what the phone's service does; a message to a group is not sent from here.
  */
 class MmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -25,6 +28,12 @@ class MmsReceiver : BroadcastReceiver() {
                 val data = intent.getByteArrayExtra("data") ?: return
                 val sub = intent.getIntExtra("subscription", -1)
                 async(context) { push(it, data, sub) }
+            }
+            ACTION_SENT -> {
+                val row = intent.getLongExtra(EXTRA_ROW, -1)
+                val file = intent.getStringExtra(EXTRA_FILE) ?: return
+                val ok = resultCode == Activity.RESULT_OK
+                async(context) { sent(it, row, File(file), ok) }
             }
             ACTION_DOWNLOADED -> {
                 val row = intent.getLongExtra(EXTRA_ROW, -1)
@@ -49,6 +58,11 @@ class MmsReceiver : BroadcastReceiver() {
         download(context, row, note.location, note.transactionId, sub)
     }
 
+    private fun sent(context: Context, row: Long, file: File, ok: Boolean) {
+        file.delete()
+        if (row > 0) SmsRepository(context).markMmsBox(row, if (ok) android.provider.Telephony.Mms.MESSAGE_BOX_SENT else android.provider.Telephony.Mms.MESSAGE_BOX_FAILED)
+    }
+
     private fun downloaded(context: Context, row: Long, file: File, ok: Boolean) {
         val repository = SmsRepository(context)
         try {
@@ -65,6 +79,7 @@ class MmsReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_DOWNLOADED = "com.metrowin.launcher.MMS_DOWNLOADED"
+        const val ACTION_SENT = "com.metrowin.launcher.MMS_SENT"
         const val EXTRA_ROW = "row"
         const val EXTRA_FILE = "file"
         private const val PHONE = "com.android.phone"
@@ -86,5 +101,26 @@ class MmsReceiver : BroadcastReceiver() {
             manager.downloadMultimediaMessage(context, location, uri, null, done)
             true
         }.getOrDefault(false)
+
+        /** Hands the message [pdu] (see [MmsPdu.send]) to the phone's MMS service through a file of the launcher; the answer comes back to [MmsReceiver] with [row] (the message kept among the outgoing ones, or 0). */
+        fun send(context: Context, row: Long, pdu: ByteArray, transactionId: String, sub: Int = -1): Boolean {
+            val dir = File(context.cacheDir, "shared/mms").apply { mkdirs() }
+            val file = File(dir, "send-${transactionId.filter { it.isLetterOrDigit() }.take(40)}.pdu")
+            file.writeBytes(pdu)
+            return runCatching {
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                // The MMS service of the phone reads the file: it must be allowed to (the provider is not exported).
+                runCatching { context.grantUriPermission(PHONE, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                val done = PendingIntent.getBroadcast(
+                    context, transactionId.hashCode(),
+                    Intent(context, MmsReceiver::class.java).setAction(ACTION_SENT).putExtra(EXTRA_ROW, row).putExtra(EXTRA_FILE, file.path),
+                    PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                val manager = if (sub >= 0) SmsManager.getSmsManagerForSubscriptionId(sub)
+                else if (android.os.Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
+                manager.sendMultimediaMessage(context, uri, null, null, done)
+                true
+            }.getOrElse { file.delete(); false }
+        }
     }
 }

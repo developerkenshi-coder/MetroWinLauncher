@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calls3_tab_recent">recent</string>
+    <string name="calls3_tab_missed">missed</string>
+    <string name="calls3_tab_stats">statistics</string>
+    <string name="calls3_search_hint">Search name or number</string>
+    <string name="calls3_empty_missed">No missed calls. All good.</string>
+    <string name="calls3_no_match">No call matches the search.</string>
+    <string name="calls3_loading">Reading the call log…</string>
+    <string name="calls3_app_settings">App settings</string>
+    <string name="calls3_call">Call</string>
+    <string name="calls3_open_contact">Open contact</string>
+    <string name="calls3_copy">Copy number</string>
+    <string name="calls3_copied">Number copied</string>
+    <string name="calls3_total">total</string>
+    <string name="calls3_talk">Talk time</string>
+    <string name="calls3_talk_today">Today: %1$s</string>
+    <string name="calls3_talk_week">Last 7 days: %1$s</string>
+    <string name="calls3_per_day">Calls per day</string>
+    <string name="calls3_busiest">Busiest hour</string>
+    <string name="calls3_top">Called most</string>
+    <string name="minilive_calls_allow">Call history</string>
+    <string name="minilive_calls_allow_text">Touch to allow reading the call log</string>
+    <plurals name="calls3_n_calls">
+        <item quantity="one">%d call</item>
+        <item quantity="other">%d calls</item>
+    </plurals>
+    <plurals name="minilive_calls_missed">
+        <item quantity="one">missed call</item>
+        <item quantity="other">missed calls</item>
+    </plurals>
+    <plurals name="minilive_calls_talk">
+        <item quantity="one">minute of talk today</item>
+        <item quantity="other">minutes of talk today</item>
+    </plurals>
+</resources>

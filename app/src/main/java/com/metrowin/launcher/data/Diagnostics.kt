@@ -15,6 +15,11 @@ object Diagnostics {
     fun describe(where: String, error: Throwable, withMessage: Boolean = true): String =
         "$where: ${error.javaClass.simpleName}${error.message?.takeIf { withMessage && it.isNotBlank() }?.let { ": " + it.take(MESSAGE_MAX) }.orEmpty()}"
 
+    /** A line of numbers only (timings, counts), for the report of something slow; never words of the user. */
+    fun note(line: String) {
+        Log.i(TAG, line)
+    }
+
     fun warn(where: String, error: Throwable, withMessage: Boolean = true) {
         Log.w(TAG, describe(where, error, withMessage))
     }

@@ -64,6 +64,8 @@ internal data class NavConfig(
     val accent: Int = Color.rgb(27, 161, 226),
     /** With the gestures of Android: the buttons come up from a handle for a few seconds, and are away otherwise. */
     val peek: Boolean = false,
+    /** The bar is put away (the phone is on the gestures for it): the handle brings the buttons of Android back, instead of showing the bar for a moment. */
+    val hidden: Boolean = false,
 )
 
 /**
@@ -97,6 +99,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     /** The handle was touched: the buttons come up and stay while they are used, then go. */
     private fun peek() {
         val view = bar ?: return
+        if (cfg?.hidden == true) return NavActions.showBar(service)
         peeking = true
         strips.hideHandle()
         (view.layoutParams as? WindowManager.LayoutParams)?.let { applyTouch(view, it) }
@@ -223,6 +226,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         return when {
             style == NavBarStyle.Dark -> true
             style == NavBarStyle.Light -> false
+            o != null && o.sunNight && !o.sunLat.isNaN() && !o.sunLon.isNaN() -> !com.metrowin.launcher.maps.Sun.isDay(System.currentTimeMillis(), o.sunLat, o.sunLon)
             o != null && o.nightFrom >= 0 && o.nightTo >= 0 -> NavBarOpts.inNight(Calendar.getInstance().get(Calendar.HOUR_OF_DAY), o.nightFrom, o.nightTo)
             else -> service.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         }
@@ -675,7 +679,8 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
                     length(), spacing(), cfg.order, o.align, slop,
                     deadRadius = if (o.deadZones || o.doubleEmpty || o.holdEmpty || callTap) DEAD_DP * density else null,
                     debounceMs = if (o.debounce) DEBOUNCE_MS else 0, doubleOn = if (o.doubleStart != NavBarOpts.NOTHING) setOf(NavButtons.Kind.Start.code) else emptySet(),
-                    swipeApps = o.swipeApps, swipeUp = o.swipeUp || o.recentsStrip, doubleEmpty = o.doubleEmpty && !callTap, twoFingers = o.twoFingers, emptyTap = callTap,
+                    tripleOn = if (o.tripleStart != NavBarOpts.NOTHING) setOf(NavButtons.Kind.Start.code) else emptySet(),
+                    swipeApps = o.swipeApps, swipeUp = o.swipeUp || o.recentsStrip, doubleEmpty = o.doubleEmpty && !callTap, twoFingers = o.twoFingers, emptyTap = callTap, swipeDown = o.swipeHide,
                 ),
             )
         }
@@ -833,6 +838,8 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
                 canvas.restore()
                 if (holdButton == ch && holdStart != 0L) holdRing(canvas, cx, cy, s, inkNow)
                 if (kind == NavButtons.Kind.Start) marks(canvas, cx, cy, s)
+                // The Action Center button carries the same square for unread notifications: it is where they are read.
+                else if (kind == NavButtons.Kind.ActionCenter) marks(canvas, cx, cy, s, battery = false)
             }
         }
 
@@ -858,14 +865,14 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         }
 
         /** A square of the accent for unread notifications, one of amber or red for a low battery, at the corner of the logo. */
-        private fun marks(canvas: Canvas, cx: Float, cy: Float, s: Float) {
+        private fun marks(canvas: Canvas, cx: Float, cy: Float, s: Float, battery: Boolean = true) {
             val q = MARK_SIZE * s
             if (notifs > 0) {
                 fill.color = cfg.accent or (0xFF shl 24)
                 canvas.drawRect(cx + 0.95f * s, cy - 0.95f * s - q, cx + 0.95f * s + q, cy - 0.95f * s, fill)
             }
-            if (battery > 0) {
-                fill.color = if (battery == 2) Color.rgb(229, 20, 0) else Color.rgb(240, 150, 9)
+            if (battery && this.battery > 0) {
+                fill.color = if (this.battery == 2) Color.rgb(229, 20, 0) else Color.rgb(240, 150, 9)
                 canvas.drawRect(cx - 0.95f * s - q, cy - 0.95f * s - q, cx - 0.95f * s, cy - 0.95f * s, fill)
             }
         }
@@ -951,6 +958,8 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
             when (out) {
                 is NavTouch.Out.Press -> { feedback(this, false); NavActions.run(service, out.button) }
                 is NavTouch.Out.Double -> { feedback(this, false); NavActions.run(service, o.doubleStart) }
+                is NavTouch.Out.Triple -> { feedback(this, false); NavActions.run(service, o.tripleStart) }
+                NavTouch.Out.SwipeDown -> { feedback(this, true); NavActions.hideBar(service) }
                 NavTouch.Out.NextApp -> { feedback(this, false); NavActions.otherApp(service, 1) }
                 NavTouch.Out.PreviousApp -> { feedback(this, false); NavActions.otherApp(service, 2) }
                 is NavTouch.Out.SwipeUp -> { feedback(this, true); if (o.recentsStrip) onStrip() else NavActions.run(service, NavButtons.Kind.Recents.code) }
@@ -1057,7 +1066,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         /** The names of the buttons, for TalkBack and the settings. */
         val NAMES = mapOf(
             NavButtons.Kind.Back to R.string.nav_btn_back, NavButtons.Kind.Start to R.string.nav_btn_start, NavButtons.Kind.Search to R.string.nav_btn_search,
-            NavButtons.Kind.Recents to R.string.nav_btn_recents, NavButtons.Kind.Notifications to R.string.nav_btn_notifications, NavButtons.Kind.Lock to R.string.nav_btn_lock,
+            NavButtons.Kind.Recents to R.string.nav_btn_recents, NavButtons.Kind.Notifications to R.string.nav_btn_notifications, NavButtons.Kind.ActionCenter to R.string.nav_btn_action_center, NavButtons.Kind.Lock to R.string.nav_btn_lock,
             NavButtons.Kind.Screenshot to R.string.nav_btn_screenshot, NavButtons.Kind.Voice to R.string.nav_btn_voice, NavButtons.Kind.PowerMenu to R.string.nav_btn_power,
             NavButtons.Kind.Settings to R.string.nav_btn_settings,
         )

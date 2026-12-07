@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_label_compact">compactar</string>
+    <string name="edit_compact">Compactar: os blocos sobem em ordem de leitura fechando os buracos</string>
+    <string name="layouts_snapshots_title">Starts anteriores</string>
+    <string name="layouts_snapshots_hint">O Start é guardado sozinho, no máximo de meia em meia hora, antes de uma alteração: os últimos cinco ficam aqui. Restaurar um pode ser anulado.</string>
+    <string name="layouts_snapshot_restore">Restaurar</string>
+    <string name="gact_next_layout">passar ao Start guardado seguinte</string>
+    <string name="layouts_none_saved">Ainda não há nenhum Start guardado</string>
+</resources>

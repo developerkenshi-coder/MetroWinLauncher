@@ -80,6 +80,7 @@ internal object MiniInfoTable {
         "mini.mail.live_tile" to R.string.infom_live_mail,
         "mini.messaging.live_tile" to R.string.infom_live_messaging,
         "mini.phone.live_tile" to R.string.infom_live_phone,
+        "mini.callhistory.live_tile" to R.string.infom_live_callhistory,
         "mini.notes.live_tile" to R.string.infom_live_notes,
         "mini.voicerecorder.live_tile" to R.string.infom_live_voicerecorder,
         "mini.wallet.live_tile" to R.string.infom_live_wallet,

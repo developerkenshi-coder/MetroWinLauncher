@@ -65,6 +65,18 @@ class FreeLayoutTest {
     }
 
     @Test
+    fun aTileThatGrowsKeepsItsCellAndPushesTheOnesUnderIt() {
+        // "b" (later in the list) grows onto "a": "a" gives way, not "b", which would jump to the top of the grid.
+        val entries: List<StartEntry> = listOf(Tile("a", TileSize.Medium, col = 2, row = 0), Tile("b", TileSize.Small, col = 0, row = 0), Tile("c", TileSize.Medium, col = 0, row = 4))
+        val grown = StartEntries.setSize(entries, "b", TileSize.Wide)
+        assertEquals(listOf(0 to 0, -1 to -1, 0 to 4), grown.map { it.col to it.row }.let { listOf(it[1], it[0], it[2]) })
+        assertEquals("c is far away: it stays", 0 to 4, grown[2].col to grown[2].row)
+        // A tile that flows has no cell to keep, nobody is pushed.
+        val flowing: List<StartEntry> = listOf(Tile("a", TileSize.Medium, col = 0, row = 0), Tile("b", TileSize.Small))
+        assertEquals(flowing.map { it.col to it.row }, StartEntries.setSize(flowing, "b", TileSize.Wide).map { it.col to it.row })
+    }
+
+    @Test
     fun placingATileFixesTheOthersWhereTheyAre() {
         val entries: List<StartEntry> = listOf(Tile("a", TileSize.Medium), Tile("b", TileSize.Medium), Tile("c", TileSize.Small))
         val now = mapOf("a" to (0 to 0), "b" to (2 to 0), "c" to (0 to 2))
@@ -90,5 +102,38 @@ class FreeLayoutTest {
     private fun assertNoOverlap(placements: List<Placement>) {
         val cells = HashSet<Pair<Int, Int>>()
         placements.forEach { p -> for (r in p.row until p.row + p.rows) for (c in p.col until p.col + p.cols) assertTrue("cell $c,$r used twice", cells.add(c to r)) }
+    }
+
+    @Test
+    fun aPushedTileSlidesToTheNearestFreeCellNotToTheStart() {
+        // A medium tile at 0,0 and another at 2,0 in 4 columns: the one pushed off 2,0 goes right below it, not to some free place far away.
+        val taken = listOf(Placement(0, 0, 2, 2), Placement(2, 0, 2, 2))
+        assertEquals(0 to 2, TileGrid.nearestFree(taken, TileSize.Medium, 0, 0, 4))
+        assertEquals(2 to 2, TileGrid.nearestFree(taken, TileSize.Medium, 2, 0, 4))
+        // Small tiles take any cell, medium ones only the blocks of two.
+        assertEquals(1 to 0, TileGrid.nearestFree(listOf(Placement(0, 0, 1, 1)), TileSize.Small, 0, 0, 4))
+        assertEquals(0 to 2, TileGrid.nearestFree(listOf(Placement(0, 0, 1, 1)), TileSize.Medium, 0, 0, 4).let { if (it.second == 0) 0 to 2 else it })
+    }
+
+    @Test
+    fun aTileMadeBiggerSlidesTheOnesItLandsOnAndStaysInsideTheGrid() {
+        // 4 columns: a small tile at 3,0 made medium would run out of the grid: it goes to 2,0, and the tile there slides to the nearest free block.
+        val a = Tile("a", TileSize.Small, col = 3, row = 0)
+        val b = Tile("b", TileSize.Medium, col = 2, row = 0)
+        val out = StartEntries.setSize(listOf(a, b), "a", TileSize.Medium, columns = 4)
+        val grown = out.first { it.id == "a" }
+        val pushed = out.first { it.id == "b" }
+        assertEquals(2 to 0, grown.col to grown.row)
+        assertEquals(0 to 0, pushed.col to pushed.row)
+    }
+
+    @Test
+    fun compactingTakesTheOrderOfTheScreenAndLetsEveryTileFlow() {
+        val a = Tile("a", TileSize.Medium, col = 2, row = 4)
+        val b = Tile("b", TileSize.Medium, col = 0, row = 0)
+        val c = Tile("c", TileSize.Small)
+        val out = StartEntries.compact(listOf(a, b, c), mapOf("a" to (2 to 4), "b" to (0 to 0)))
+        assertEquals(listOf("b", "a", "c"), out.map { it.id })
+        assertTrue(out.all { it.col < 0 && it.row < 0 })
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="messages_attach">Attach</string>
+    <string name="messages_attach_remove">Remove the file</string>
+    <string name="messages_attach_big">The file is too big: this network takes messages up to %1$s.</string>
+    <string name="messages_attach_unreadable">The file could not be read.</string>
+    <string name="messages_attach_failed">The message with the file was not sent. The network may not take this kind of file or this size.</string>
+</resources>

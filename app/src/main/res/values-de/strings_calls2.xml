@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stock_callhistory">Anrufliste</string>
+    <string name="minilive_call_in">Eingehend, %1$s</string>
+    <string name="minilive_call_out">Ausgehend, %1$s</string>
+    <string name="minilive_call_missed">Verpasst, %1$s</string>
+    <string name="infom_live_callhistory">Die Kachel Anrufliste auf Start dreht ihre Seiten: die verpassten Anrufe (eine Zahl, die hochzählt), die letzten Anrufe mit dem Foto des Kontakts, die Gesprächsminuten von heute und wen du am häufigsten anrufst. Ein Tippen öffnet die Anrufliste. Sie braucht die Berechtigung, die Anrufliste zu lesen: Solange sie fehlt, sagt die Kachel das, und ein Tippen fragt danach.</string>
+</resources>

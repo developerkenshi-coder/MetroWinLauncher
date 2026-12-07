@@ -303,6 +303,9 @@ enum class Glyph {
     /** The mini apps that used to share the glyph of an Android app of the same kind: a glyph of their own each. */
     PhotoHub, MusicHub, NowPlaying,
 
+    /** The calls of the phone as a list in time: a clock face with its hands, apart from the handset of the phone. */
+    CallHistory,
+
     /** The free-apps store: a square with an arrow going down into a tray, our own drawing (FG100). */
     FDroid,
 

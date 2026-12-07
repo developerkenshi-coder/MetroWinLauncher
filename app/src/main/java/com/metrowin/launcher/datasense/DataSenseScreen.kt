@@ -107,6 +107,11 @@ private fun DataSenseContent(prefs: android.content.SharedPreferences) {
     var editingLimit by remember { mutableStateOf(false) }
     var editingOptions by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
+    // The app stays open in the background: back in it, what was read a while ago is read again by itself (the bar still forces it).
+    var readAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (ScanAge.due(readAt)) { refresh++; readAt = System.currentTimeMillis() }
+    }
     // The live readings: a tick every few seconds while the screen is in front and the option is on.
     var tick by remember { mutableIntStateOf(0) }
     val live = options[Opt.Live]

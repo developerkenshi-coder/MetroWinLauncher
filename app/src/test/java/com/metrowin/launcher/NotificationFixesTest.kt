@@ -182,4 +182,20 @@ class NotificationFixesTest {
         assertTrue(NotificationHub.soundMayPlay(postTime = 10_000, now = 10_100))
         assertFalse(NotificationHub.soundMayPlay(postTime = 10_000, now = 10_000 + NotificationHub.SOUND_GRACE_MS))
     }
+
+    @Test
+    fun noBannerOfOursGoesOverACallOrAFullScreenNotification() {
+        assertTrue(NotificationHub.takesScreen(android.app.Notification.CATEGORY_CALL, false))
+        assertTrue(NotificationHub.takesScreen(null, true))
+        assertFalse(NotificationHub.takesScreen(android.app.Notification.CATEGORY_MESSAGE, false))
+        assertFalse(NotificationHub.takesScreen(null, false))
+    }
+
+    @Test
+    fun theLauncherDrawsTheBannersOnlyWhileItIsAlsoInFront() {
+        assertTrue(NotificationHub.launcherDrawsBanners(shown = true, inFront = true))
+        // Started, but an app is over it (split screen, a floating window): the banner goes over that app.
+        assertFalse(NotificationHub.launcherDrawsBanners(shown = true, inFront = false))
+        assertFalse(NotificationHub.launcherDrawsBanners(shown = false, inFront = true))
+    }
 }

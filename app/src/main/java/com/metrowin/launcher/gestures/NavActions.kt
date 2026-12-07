@@ -9,6 +9,7 @@ import com.metrowin.launcher.MainActivity
 import com.metrowin.launcher.data.NavBarOpts
 import com.metrowin.launcher.data.NavButtons
 import com.metrowin.launcher.data.RecentTasks
+import com.metrowin.launcher.data.ShizukuNavMode
 import com.metrowin.launcher.data.ShizukuShell
 import com.metrowin.launcher.notifications.NotificationHub
 import kotlin.concurrent.thread
@@ -32,9 +33,49 @@ internal object NavActions {
             NavButtons.Kind.Screenshot.code -> LockAccessibilityService.perform(SystemAction.Screenshot)
             NavButtons.Kind.Voice.code -> openLauncher(service) { it.putExtra(MainActivity.EXTRA_VOICE, true) }
             NavButtons.Kind.PowerMenu.code -> LockAccessibilityService.perform(SystemAction.PowerMenu)
+            NavButtons.Kind.ActionCenter.code -> openActionCenter(service)
             NavButtons.Kind.Settings.code -> openLauncher(service) { it.putExtra(MainActivity.EXTRA_SETTINGS, true) }
             NavBarOpts.LAST_APP -> otherApp(service, 1)
             NavBarOpts.CLOSE_APP -> closeFront(service)
+        }
+    }
+
+    /**
+     * The Action Center of the launcher: its own panel when the launcher is in front, over the app otherwise. Where it is off, or cannot be put up
+     * over an app, the shade of Android opens, so the button is never dead.
+     */
+    private fun openActionCenter(service: AccessibilityService) {
+        when {
+            LockAccessibilityService.launcherInFront -> openLauncher(service) { it.putExtra(MainActivity.EXTRA_ACTION_CENTER, true) }
+            !NotificationHub.openActionCenter() -> LockAccessibilityService.perform(SystemAction.Notifications)
+        }
+    }
+
+    /**
+     * Puts the bar away, and Android's with it: the phone goes to the gestures (Shizuku, the only way to change that), the bar of the launcher has nothing to
+     * sit on, and a handle stays over the line of the gestures. Without Shizuku nothing changes and the user is told why.
+     */
+    fun hideBar(service: AccessibilityService) {
+        if (!ShizukuShell.ready()) return com.metrowin.launcher.ui.actioncenter.MetroToast.show(service, com.metrowin.launcher.R.string.nav_hide_no_shizuku)
+        thread(name = "nav-hide") {
+            val ok = ShizukuNavMode.set(gestures = true)
+            main.post {
+                if (!ok) return@post com.metrowin.launcher.ui.actioncenter.MetroToast.show(service, com.metrowin.launcher.R.string.nav_hide_failed)
+                com.metrowin.launcher.data.NavBarOptions.of(service).update { it.copy(hidden = true) }
+                LockAccessibilityService.syncNavBar()
+            }
+        }
+    }
+
+    /** Brings the three buttons of Android and the bar of the launcher back (the handle, or the switch turned off). */
+    fun showBar(service: AccessibilityService) {
+        thread(name = "nav-show") {
+            val ok = ShizukuShell.ready() && ShizukuNavMode.set(gestures = false)
+            main.post {
+                if (!ok) return@post com.metrowin.launcher.ui.actioncenter.MetroToast.show(service, com.metrowin.launcher.R.string.nav_show_failed)
+                com.metrowin.launcher.data.NavBarOptions.of(service).update { it.copy(hidden = false) }
+                LockAccessibilityService.syncNavBar()
+            }
         }
     }
 
