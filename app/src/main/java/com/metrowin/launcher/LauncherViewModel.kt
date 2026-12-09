@@ -663,7 +663,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** How many notifications each app has: the counters on the tiles. */
     val badges: StateFlow<Map<String, Int>> =
-        combine(NotificationHub.entries, TileFeed.tiles, _settings, liveInfo) { entries, published, settings, info ->
+        combine(NotificationHub.tileEntries, TileFeed.tiles, _settings, liveInfo) { entries, published, settings, info ->
             val counts = NotificationHub.countsByPackage(entries) - application.packageName
             // Messages are counted one by one: a chat with five waiting is five, not one.
             val counted = counts.mapValues { (pkg, n) -> maxOf(n, info[pkg]?.unread ?: 0) } +

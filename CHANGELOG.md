@@ -3,6 +3,14 @@
 The version name is `versionName` in `app/build.gradle.kts`; each release is a tag named `v` plus the version name.
 La storia delle versioni; ogni versione è un tag con il nome `v` più il nome della versione.
 
+## 26.11.5S: 2026-12-09
+
+**English:**
+- **Tile counters, notifications taken back**: a notification that an app (or the system) takes back, such as a chat you read on another device, stayed counted on the tile of its app, because the launcher kept counting the copy it holds for the Action Center. The tiles now count only what Android still shows; the Action Center keeps its copy as before, and a newer post of the same chat counts again.
+
+**Italiano:**
+- **Contatori dei riquadri, notifiche ritirate**: una notifica che un'app (o il sistema) ritira, per esempio una chat letta su un altro dispositivo, restava contata sul riquadro della sua app, perché il launcher continuava a contare la copia che tiene per l'Action Center. I riquadri ora contano solo ciò che Android mostra ancora; l'Action Center tiene la sua copia come prima e un nuovo messaggio della stessa chat conta di nuovo.
+
 ## 26.11.4S: 2026-12-05
 
 **English:**

@@ -1,0 +1,1 @@
+Novidades: uma notificação que uma aplicação retira (uma conversa lida noutro dispositivo) já não é contada no seu bloco; o Action Center mantém a cópia.

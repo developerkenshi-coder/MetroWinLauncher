@@ -1,0 +1,1 @@
+Neu: Eine Benachrichtigung, die eine App zurückzieht (ein auf einem anderen Gerät gelesener Chat), wird auf ihrer Kachel nicht mehr mitgezählt; das Action Center behält die Kopie.

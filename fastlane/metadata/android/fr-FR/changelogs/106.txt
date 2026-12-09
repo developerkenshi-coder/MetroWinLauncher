@@ -1,0 +1,1 @@
+Nouveau : une notification qu'une application retire (une discussion lue sur un autre appareil) n'est plus comptée sur sa tuile ; l'Action Center en garde la copie.

@@ -1,0 +1,1 @@
+Novedades: una notificación que una app retira (un chat leído en otro dispositivo) ya no se cuenta en su mosaico; el Action Center conserva la copia.

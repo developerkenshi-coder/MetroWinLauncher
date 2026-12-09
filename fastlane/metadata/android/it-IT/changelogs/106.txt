@@ -1,0 +1,1 @@
+Novità: una notifica che l'app ritira (una chat letta su un altro dispositivo) non è più contata sul suo riquadro; l'Action Center ne tiene la copia.

@@ -86,6 +86,27 @@ object NotificationHub {
     private val _entries = MutableStateFlow<List<NotificationEntry>>(emptyList())
     val entries: StateFlow<List<NotificationEntry>> = _entries.asStateFlow()
 
+    /**
+     * The notifications an app (or the system) took back, by key, with the post that was taken: the Action Center keeps its copy (see [keep]), but the
+     * counters of the tiles do not count it, or a chat read on another device would stay on its tile. A newer post of the key counts again.
+     */
+    private val withdrawn = HashMap<String, Long>()
+
+    private val _tileEntries = MutableStateFlow<List<NotificationEntry>>(emptyList())
+
+    /** What the counters of the tiles read: [entries] without what the app took back ([withdraw]). */
+    val tileEntries: StateFlow<List<NotificationEntry>> = _tileEntries.asStateFlow()
+
+    private fun publishTiles(shown: List<NotificationEntry>) {
+        _tileEntries.value = synchronized(held) { shown.filterNot { (withdrawn[it.key] ?: Long.MIN_VALUE) >= it.postTime } }
+    }
+
+    /** The app (or the system) took the notification back, and the user did not: its copy stays in the Action Center, not on the tiles. */
+    fun withdraw(key: String, postTime: Long) {
+        synchronized(held) { withdrawn[key] = maxOf(withdrawn[key] ?: Long.MIN_VALUE, postTime) }
+        publishTiles(_entries.value)
+    }
+
     @Volatile
     internal var service: NotificationService? = null
 
@@ -219,6 +240,8 @@ object NotificationHub {
             all.filter { !it.summary || (it.packageName to it.group) !in headed }.sortedByDescending { it.postTime }
         }
         _entries.value = shown
+        synchronized(held) { withdrawn.keys.retainAll(shown.mapTo(HashSet()) { it.key }) }
+        publishTiles(shown)
         clearJustOpened(shown)
     }
 
@@ -338,6 +361,8 @@ object NotificationHub {
         }
         ledger?.remove(gone)
         _entries.value = _entries.value.filterNot { it.key in gone }
+        synchronized(held) { withdrawn.keys.removeAll(gone.toSet()) }
+        publishTiles(_entries.value)
         service?.heldChanged()
     }
 

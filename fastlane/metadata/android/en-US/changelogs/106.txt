@@ -1,0 +1,1 @@
+New: a notification an app takes back (a chat read on another device) is no longer counted on its tile; the Action Center keeps its copy.

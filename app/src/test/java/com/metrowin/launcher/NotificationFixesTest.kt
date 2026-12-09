@@ -29,6 +29,23 @@ class NotificationFixesTest {
         NotificationHub.update(emptyList())
     }
 
+    // --- what an app took back stays in the Action Center but not on the tiles
+
+    @Test
+    fun aNotificationTheAppTookBackIsNotCountedByTheTiles() {
+        NotificationHub.keep(entry("a", postTime = 100))
+        NotificationHub.update(listOf(entry("a", postTime = 100)))
+        assertEquals(1, NotificationHub.tileEntries.value.size)
+        NotificationHub.withdraw("a", 100)
+        // Android no longer lists it; the copy of the Action Center stays.
+        NotificationHub.update(emptyList())
+        assertEquals(1, NotificationHub.entries.value.size)
+        assertEquals(0, NotificationHub.tileEntries.value.size)
+        // A newer post of the same chat counts again.
+        NotificationHub.update(listOf(entry("a", "again", postTime = 200)))
+        assertEquals(1, NotificationHub.tileEntries.value.size)
+    }
+
     // --- a chat posts its notification again at each message
 
     @Test

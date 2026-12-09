@@ -220,7 +220,7 @@ class NotificationService : NotificationListenerService() {
         // The copy goes only when the user took the notification away in Android's shade; the app taking it back or the system ending it
         // does not take it from the Action Center (see NotificationHub.removedByUser).
         if (reason != REASON_LISTENER_CANCEL && reason != REASON_LISTENER_CANCEL_ALL) {
-            if (NotificationHub.removedByUser(reason)) NotificationHub.forget(sbn.key)
+            if (NotificationHub.removedByUser(reason)) NotificationHub.forget(sbn.key) else NotificationHub.withdraw(sbn.key, sbn.postTime)
             overlaySeen.remove(sbn.key)
         }
         entries.remove(sbn.key)
