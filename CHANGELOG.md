@@ -3,6 +3,22 @@
 The version name is `versionName` in `app/build.gradle.kts`; each release is a tag named `v` plus the version name.
 La storia delle versioni; ogni versione è un tag con il nome `v` più il nome della versione.
 
+## 26.11.6S: 2026-12-13
+
+**English:**
+- **Navigation bar, Notifications button**: with the Action Center on, the button now always opens it (in the launcher and over other apps) instead of Android's own shade.
+- **Tablets**: the launcher no longer starts locked to portrait on a tablet, so it turns with the tablet; a tablet with the old default gets the rotation freed once.
+- **Apps of another profile (clones, work apps)**: Info opens the page of that app, not the one of the original with the same name.
+- **Banners**: an app that posts a notification again right after the launcher took its copy away no longer brings the banner back every few seconds.
+- **Live tiles**: tiles start to turn and fade at more different moments.
+
+**Italiano:**
+- **Barra di navigazione, pulsante Notifiche**: con l'Action Center attivo il pulsante lo apre sempre (nel launcher e sopra le altre app) invece della tendina di Android.
+- **Tablet**: il launcher non parte più bloccato in verticale su un tablet, quindi ruota con il tablet; un tablet con il vecchio valore predefinito ottiene la rotazione libera una volta.
+- **App di un altro profilo (cloni, app di lavoro)**: Info apre la pagina di quell'app, non quella dell'originale con lo stesso nome.
+- **Banner**: un'app che ripubblica una notifica subito dopo che il launcher ne ha tolto la copia non fa più tornare il banner ogni pochi secondi.
+- **Riquadri animati**: i riquadri iniziano a girare e a sfumare in momenti più diversi.
+
 ## 26.11.5S: 2026-12-09
 
 **English:**

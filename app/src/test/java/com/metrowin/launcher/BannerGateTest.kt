@@ -34,4 +34,13 @@ class BannerGateTest {
         assertTrue(BannerGate.announce(entry("again", 1_200), 1_200, recent))
         assertTrue(BannerGate.announce(entry("hi", 1_000), 1_000 + BannerGate.ANNOUNCE_MS, recent))
     }
+
+    @Test
+    fun anAppPostingAgainRightAfterTheLauncherCancelledItIsNotNewEvenWhenTheKeyWasForgotten() {
+        val first = entry("hi", 1_000, key = "wa")
+        BannerGate.cancelled("wa", BannerGate.wordsOf(first), 6_000)
+        assertFalse(BannerGate.isNew(emptyMap(), entry("hi", 6_200, key = "wa")))
+        assertTrue("other words", BannerGate.isNew(emptyMap(), entry("again", 6_200, key = "wa")))
+        assertTrue("later", BannerGate.isNew(emptyMap(), entry("hi", 6_000 + BannerGate.REPOST_MS, key = "wa")))
+    }
 }

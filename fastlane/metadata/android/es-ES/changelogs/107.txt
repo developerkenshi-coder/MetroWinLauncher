@@ -1,0 +1,1 @@
+Novedades: el botón Notificaciones abre el Action Center; las tabletas giran; Información de un clon abre el clon; sin banners que se repiten.

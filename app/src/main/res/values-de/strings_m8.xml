@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Kachelzähler: Eine Benachrichtigung, die eine App zurückzieht (zum Beispiel ein Chat, den du auf einem anderen Gerät gelesen hast), wird auf ihrer Kachel nicht mehr mitgezählt. Das Action Center behält seine Kopie, und eine neuere Nachricht zählt wieder.</string>
+    <string name="whatsnew_body">• Navigationsleiste: Die Schaltfläche Benachrichtigungen öffnet immer das Action Center, wenn es aktiv ist.\n• Tablets: Der Launcher dreht sich mit dem Tablet, statt einen vergrößerten Hochformat-Bildschirm zu zeigen.\n• Apps eines anderen Profils (Klone, Arbeits-Apps): Info öffnet die Seite dieser App, nicht mehr die des Originals.\n• Banner: Eine App, die eine Benachrichtigung direkt nach dem Entfernen durch den Launcher erneut sendet, bringt das Banner nicht mehr alle paar Sekunden zurück.\n• Live-Kacheln: Die Kacheln beginnen zu unterschiedlicheren Zeiten zu drehen und zu überblenden, der Startbildschirm bleibt flüssiger.</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>

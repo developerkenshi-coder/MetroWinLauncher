@@ -16,7 +16,7 @@
     <string name="first_look_later">Depois vem o tour do launcher.</string>
     <string name="first_look_keep">Deixar como está</string>
     <string name="whatsnew_title">Novidades da versão %1$s</string>
-    <string name="whatsnew_body">• Contadores dos blocos: uma notificação que uma aplicação retira (por exemplo, uma conversa lida noutro dispositivo) já não é contada no seu bloco. O Action Center mantém a cópia e uma mensagem mais recente volta a contar.</string>
+    <string name="whatsnew_body">• Barra de navegação: o botão Notificações abre sempre o Action Center quando está ativo.\n• Tablets: o launcher roda com o tablet em vez de mostrar um ecrã vertical ampliado.\n• Aplicações de outro perfil (clones, aplicações de trabalho): Informações abre a página dessa aplicação, já não a da original.\n• Banners: uma aplicação que volta a publicar uma notificação logo depois de o launcher a retirar já não traz o banner de volta a cada poucos segundos.\n• Blocos animados: os blocos começam a rodar e a esbater em momentos mais diferentes, e o ecrã Iniciar fica mais fluido.</string>
     <string name="whatsnew_close">Fechar</string>
     <string name="whatsnew_open">Novidades desta versão</string>
     <string name="whatsnew_open_hint">As mudanças desta versão, na sua língua.</string>

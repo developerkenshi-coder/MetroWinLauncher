@@ -1,0 +1,1 @@
+Nouveau : le bouton Notifications ouvre l'Action Center ; les tablettes tournent ; Infos d'un clone ouvre le clone ; plus de bannières répétées.

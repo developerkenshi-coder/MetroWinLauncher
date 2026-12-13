@@ -281,26 +281,30 @@ class NotificationService : NotificationListenerService() {
      * and the copy goes at once. With them off, a notification that makes a sound is cancelled only when [NotificationHub.SOUND_GRACE_MS]
      * has passed since it came. A silent one (no sound, no vibration, low importance, Do Not Disturb) goes at once either way.
      */
-    internal fun cancelAfterSound(key: String, postTime: Long, packageName: String, summary: Boolean = false) {
+    internal fun cancelAfterSound(key: String, postTime: Long, packageName: String, summary: Boolean = false, words: String = "") {
+        fun take() {
+            BannerGate.cancelled(key, words, System.currentTimeMillis())
+            cancelNotification(key)
+        }
         pendingCancel.remove(key)?.let(handler::removeCallbacks)
         // The heading of a bundle ("3 new messages") makes no sound of its own: its messages do, and a second chime for it is noise.
-        if (summary) return cancelNotification(key)
+        if (summary) return take()
         val ranking = Ranking()
         val known = runCatching { currentRanking.getRanking(key, ranking) }.getOrDefault(false)
         val sounds = !known || ranking.importance >= NotificationManager.IMPORTANCE_DEFAULT && ranking.matchesInterruptionFilter() &&
             ranking.channel.let { it.sound != null || it.shouldVibrate() }
         val wait = NotificationHub.SOUND_GRACE_MS - (System.currentTimeMillis() - postTime)
         if (!sounds || wait <= 0) {
-            cancelNotification(key)
+            take()
             return
         }
         val settings = SettingsStore.of(this).load()
         if (settings.metroSounds) {
             NotifAlert.alert(this, key, postTime, packageName, settings)
-            cancelNotification(key)
+            take()
             return
         }
-        val later = Runnable { pendingCancel.remove(key); cancelNotification(key) }
+        val later = Runnable { pendingCancel.remove(key); take() }
         pendingCancel[key] = later
         handler.postDelayed(later, wait)
     }

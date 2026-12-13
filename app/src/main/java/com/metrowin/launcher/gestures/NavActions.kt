@@ -28,7 +28,7 @@ internal object NavActions {
             NavButtons.Kind.Start.code -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
             NavButtons.Kind.Search.code -> openLauncher(service) { it.putExtra(MainActivity.EXTRA_SEARCH, true) }
             NavButtons.Kind.Recents.code -> LockAccessibilityService.recents()
-            NavButtons.Kind.Notifications.code -> LockAccessibilityService.perform(SystemAction.Notifications)
+            NavButtons.Kind.Notifications.code -> openActionCenter(service)
             NavButtons.Kind.Lock.code -> LockAccessibilityService.lock()
             NavButtons.Kind.Screenshot.code -> LockAccessibilityService.perform(SystemAction.Screenshot)
             NavButtons.Kind.Voice.code -> openLauncher(service) { it.putExtra(MainActivity.EXTRA_VOICE, true) }
@@ -46,6 +46,7 @@ internal object NavActions {
      */
     private fun openActionCenter(service: AccessibilityService) {
         when {
+            !com.metrowin.launcher.data.SettingsStore.of(service).actionCenterOn() -> LockAccessibilityService.perform(SystemAction.Notifications)
             LockAccessibilityService.launcherInFront -> openLauncher(service) { it.putExtra(MainActivity.EXTRA_ACTION_CENTER, true) }
             !NotificationHub.openActionCenter() -> LockAccessibilityService.perform(SystemAction.Notifications)
         }

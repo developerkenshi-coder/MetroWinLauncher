@@ -2002,6 +2002,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openAppInfo(item: AppItem) {
         val pkg = item.packageName ?: return
+        if (apps.appInfo(item)) return
         val opened = runCatching {
             getApplication<Application>().startActivity(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

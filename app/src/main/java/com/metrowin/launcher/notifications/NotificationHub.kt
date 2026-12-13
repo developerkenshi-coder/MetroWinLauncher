@@ -289,7 +289,7 @@ object NotificationHub {
     fun hold(entry: NotificationEntry) {
         if (!actionCenterOn) return
         keep(entry)
-        service?.cancelAfterSound(entry.key, entry.postTime, entry.packageName, entry.summary)
+        service?.cancelAfterSound(entry.key, entry.postTime, entry.packageName, entry.summary, BannerGate.wordsOf(entry))
     }
 
     private val _history = MutableStateFlow<List<NotificationEntry>>(emptyList())

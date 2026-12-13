@@ -15,10 +15,29 @@ object BannerGate {
 
     /** Whether [entry] is the post [old] (a [signature]) was made from, or that one posted again at once. */
     fun same(old: String?, entry: NotificationEntry): Boolean {
+        if (cameBack(entry)) return true
         val parts = old?.split('\u0000', limit = 2) ?: return false
         val at = parts[0].toLongOrNull() ?: return false
         return parts.getOrNull(1) == "${entry.title}\u0000${entry.text}" && entry.postTime - at in 0 until REPOST_MS
     }
+
+    private val cancelled = HashMap<String, Pair<Long, String>>()
+
+    private fun words(entry: NotificationEntry) = "${entry.title}\u0000${entry.text}"
+
+    /** The launcher took notification [key] (saying [words]) away at [at]: the app posting the same words again at once is not news, whatever the key was doing before. */
+    @Synchronized
+    fun cancelled(key: String, words: String, at: Long) {
+        cancelled.values.removeAll { at - it.first >= 60_000L }
+        cancelled[key] = at to words
+    }
+
+    /** The words [cancelled] needs, from an entry. */
+    fun wordsOf(entry: NotificationEntry) = words(entry)
+
+    @Synchronized
+    private fun cameBack(entry: NotificationEntry): Boolean =
+        cancelled[entry.key]?.let { (at, said) -> said == words(entry) && entry.postTime - at in 0 until REPOST_MS } == true
 
     /** [seen] is what [seen] returned for what was up before. */
     fun isNew(seen: Map<String, String>, entry: NotificationEntry): Boolean = !same(seen[entry.key], entry)

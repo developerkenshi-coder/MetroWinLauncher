@@ -1,0 +1,1 @@
+Neu: Die Schaltfläche Benachrichtigungen öffnet das Action Center; Tablets drehen sich; Info eines Klons öffnet den Klon; keine wiederkehrenden Banner mehr.

@@ -1,0 +1,1 @@
+New: the Notifications button of the navigation bar opens the Action Center; tablets rotate; Info of a clone opens the clone; no more repeating banners.

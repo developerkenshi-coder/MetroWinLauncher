@@ -16,14 +16,14 @@ RepoType: git
 Repo: https://github.com/developerkenshi-coder/MetroWinLauncher.git
 
 Builds:
-  - versionName: 26.11.5S
-    versionCode: 106
-    commit: v26.11.5S
+  - versionName: 26.11.6S
+    versionCode: 107
+    commit: v26.11.6S
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 26.11.5S
-CurrentVersionCode: 106
+CurrentVersion: 26.11.6S
+CurrentVersionCode: 107

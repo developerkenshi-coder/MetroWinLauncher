@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Compteurs des tuiles : une notification qu\'une application retire (par exemple une discussion lue sur un autre appareil) n\'est plus comptée sur sa tuile. L\'Action Center en garde la copie, et un message plus récent compte de nouveau.</string>
+    <string name="whatsnew_body">• Barre de navigation : le bouton Notifications ouvre toujours l\'Action Center quand il est activé.\n• Tablettes : le launcher tourne avec la tablette au lieu d\'afficher un écran vertical agrandi.\n• Applications d\'un autre profil (clones, applications professionnelles) : Infos ouvre la page de cette application, plus celle de l\'originale.\n• Bannières : une application qui republie une notification juste après que le launcher l\'a retirée ne ramène plus la bannière toutes les quelques secondes.\n• Tuiles animées : les tuiles commencent à tourner et à s\'estomper à des moments plus variés, l\'écran d\'accueil reste plus fluide.</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>

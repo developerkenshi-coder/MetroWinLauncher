@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• Tile counters: a notification that an app takes back (a chat you read on another device, for one) is no longer counted on its tile. The Action Center still keeps its copy, and a newer message counts again.</string>
+    <string name="whatsnew_body">• Navigation bar: the Notifications button now always opens the Action Center when it is on.\n• Tablets: the launcher turns with the tablet instead of showing a scaled portrait screen.\n• Apps of another profile (clones, work apps): Info opens the page of that app, no longer the one of the original.\n• Banners: an app that posts a notification again right after the launcher took it away no longer brings the banner back every few seconds.\n• Live tiles: the tiles start to turn and fade at more different moments, so the Start screen stays smoother.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>

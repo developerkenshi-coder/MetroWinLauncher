@@ -16,7 +16,7 @@
     <string name="first_look_later">Dopo c\'è il tour del launcher.</string>
     <string name="first_look_keep">Lascia così</string>
     <string name="whatsnew_title">Novità della versione %1$s</string>
-    <string name="whatsnew_body">• Contatori dei riquadri: una notifica che un\'app ritira (per esempio una chat letta su un altro dispositivo) non viene più contata sul suo riquadro. L\'Action Center ne tiene ancora la copia e un messaggio più nuovo conta di nuovo.</string>
+    <string name="whatsnew_body">• Barra di navigazione: il pulsante Notifiche apre sempre l\'Action Center quando è attivo.\n• Tablet: il launcher ruota con il tablet invece di mostrare una schermata verticale ingrandita.\n• App di un altro profilo (cloni, app di lavoro): Info apre la pagina di quell\'app, non più quella dell\'originale.\n• Banner: un\'app che ripubblica una notifica subito dopo che il launcher l\'ha tolta non fa più tornare il banner ogni pochi secondi.\n• Riquadri animati: i riquadri iniziano a girare e a sfumare in momenti più diversi, così la schermata Start resta più fluida.</string>
     <string name="whatsnew_close">Chiudi</string>
     <string name="whatsnew_open">Novità di questa versione</string>
     <string name="whatsnew_open_hint">Le novità di questa versione, nella tua lingua.</string>

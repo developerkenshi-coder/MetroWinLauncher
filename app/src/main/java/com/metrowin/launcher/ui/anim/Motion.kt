@@ -475,7 +475,7 @@ fun FlipContainer(
         // Coming back after being off screen in the middle of a slide: settle on the face that was coming in. (A tile that turns over changes its face at the edge-on moment, so any other angle already shows the right one.)
         if (slide && angle.value >= 90f) index = (index + 1) % faces
         angle.snapTo(0f)
-        if (auto) wait(((1_500L + (seed.mod(6)) * 800L) * pace).toLong()) else control?.requests?.receive() ?: return@LaunchedWhileStarted
+        if (auto) wait(((1_500L + (seed.mod(24)) * 250L) * pace).toLong()) else control?.requests?.receive() ?: return@LaunchedWhileStarted
         // Neighbouring tiles must not turn together: every stay is cut short by a little chance (up to 0.56 s), and never the same as the one before.
         var lastJitter = -1L
         while (true) {
@@ -497,7 +497,7 @@ fun FlipContainer(
                 dwell(index % faces) + lastJitter
             } else {
                 lastJitter = nextJitter(lastJitter, 80L, kotlin.random.Random)
-                5_000L + (seed.mod(4)) * 900L - lastJitter
+                5_000L + (seed.mod(8)) * 450L - lastJitter
             }
             if (auto) wait((stay * pace).toLong()) else control?.requests?.receive() ?: return@LaunchedWhileStarted
         }

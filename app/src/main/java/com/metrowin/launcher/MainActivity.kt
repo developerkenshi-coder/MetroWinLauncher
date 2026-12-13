@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val idleCheck = Runnable { requestHighestRefreshRate() }
 
-    /** The manifest starts in portrait; the settings may free the rotation or fix landscape, and turn the 120 Hz request off. */
+    /** The settings lock the rotation to portrait (the start on a phone), free it or fix landscape, and turn the 120 Hz request off. */
     private fun applyDisplaySettings(settings: LauncherSettings) {
         if (requestedOrientation != settings.orientation.requested) requestedOrientation = settings.orientation.requested
         wantsHighRefresh = settings.highRefreshRate

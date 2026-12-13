@@ -58,7 +58,7 @@ internal fun CycleFace(item: AppItem, photos: List<ImageBitmap>, seed: Int) {
         // With reduced motion, or while saving battery, the tile keeps its photo.
         if (photos.size < 2 || reduced || saving) return@LaunchedWhileStarted
         // Tiles start at different moments, so the whole screen does not change at once.
-        delay(1_000L + seed.mod(5) * 700L)
+        delay(1_000L + seed.mod(16) * 300L)
         while (true) {
             delay(CYCLE_MS)
             index = (index + 1) % photos.size

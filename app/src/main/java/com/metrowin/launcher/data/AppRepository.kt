@@ -267,6 +267,16 @@ class AppRepository(private val context: Context) {
         }
     }
 
+    /**
+     * The info page of an app of another profile (a clone, a work app) opens in that profile: by package name alone it is the page of the owner's app of the same name,
+     * and its Uninstall removes that one. False for the owner's apps, which keep the usual page.
+     */
+    fun appInfo(item: AppItem): Boolean {
+        val launch = item.launch as? Launch.Activity ?: return false
+        if (launch.user == owner) return false
+        return runCatching { launcherApps.startAppDetailsActivity(launch.component, launch.user, null, null) }.isSuccess
+    }
+
     fun uninstall(item: AppItem): Boolean {
         val pkg = item.packageName ?: return false
         return runCatching {

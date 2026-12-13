@@ -765,11 +765,27 @@ class SettingsStore(context: Context) {
      */
     fun load(): LauncherSettings {
         if (SafeStart.on) return LauncherSettings()
+        freeTabletRotationOnce()
         val json = (if (prefs.getBoolean(KEY_BANK_ON, false)) prefs.getString(KEY_JSON, null) else bankSafeForAll()) ?: return legacy()
         decoded?.let { if (it.first === json) return it.second }
         val settings = SettingsCodec.decode(json) ?: return legacy()
         decoded = json to settings
         return settings
+    }
+
+    private fun isTablet() = owner.resources.configuration.smallestScreenWidthDp >= 600
+
+    /**
+     * A tablet held in landscape showed the launcher as a portrait window, scaled (the lock to portrait is the default): from 26.11.6S a tablet starts
+     * with the rotation free, and one that still has the old default gets it freed, once. The user can lock it again in the settings, and it stays.
+     */
+    private fun freeTabletRotationOnce() {
+        if (prefs.getBoolean(KEY_TABLET_ROTATION, false)) return
+        if (!isTablet()) return prefs.edit { putBoolean(KEY_TABLET_ROTATION, true) }
+        val json = prefs.getString(KEY_JSON, null) ?: return
+        prefs.edit { putBoolean(KEY_TABLET_ROTATION, true) }
+        val saved = SettingsCodec.decode(json) ?: return
+        if (saved.orientation == OrientationMode.Portrait) save(saved.copy(orientation = OrientationMode.Auto))
     }
 
     /**
@@ -858,6 +874,7 @@ class SettingsStore(context: Context) {
 
     /** The settings of the first versions, one key each. */
     private fun legacy() = LauncherSettings(
+        orientation = if (isTablet()) OrientationMode.Auto else OrientationMode.Portrait,
         themeMode = if (prefs.getBoolean("dark_theme", true)) ThemeMode.Dark else ThemeMode.Light,
         accentIndex = prefs.getInt("accent", LauncherSettings.DEFAULT_ACCENT),
         moreTiles = prefs.getBoolean("more_tiles", false),
@@ -872,6 +889,7 @@ class SettingsStore(context: Context) {
     companion object {
         private const val KEY_JSON = "settings_json"
         private const val KEY_BANK_ON = "bank_safe_for_all"
+        private const val KEY_TABLET_ROTATION = "tablet_rotation_freed"
         private const val KEY_NAV_STYLE = "nav_bar_style"
         private const val KEY_NAV_TINT = "nav_bar_tint"
         private const val KEY_NAV_ORDER = "nav_order"

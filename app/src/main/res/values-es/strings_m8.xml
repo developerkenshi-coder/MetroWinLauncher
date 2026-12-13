@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Contadores de los mosaicos: una notificación que una app retira (por ejemplo, un chat leído en otro dispositivo) ya no se cuenta en su mosaico. El Action Center conserva su copia y un mensaje más nuevo vuelve a contar.</string>
+    <string name="whatsnew_body">• Barra de navegación: el botón Notificaciones abre siempre el Action Center cuando está activo.\n• Tabletas: el launcher gira con la tableta en lugar de mostrar una pantalla vertical ampliada.\n• Apps de otro perfil (clones, apps de trabajo): Información abre la página de esa app, ya no la de la original.\n• Banners: una app que vuelve a publicar una notificación justo después de que el launcher la quitara ya no trae el banner de vuelta cada pocos segundos.\n• Mosaicos animados: los mosaicos empiezan a girar y a fundirse en momentos más distintos, así la pantalla de inicio va más fluida.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>
