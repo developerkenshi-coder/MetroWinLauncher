@@ -36,7 +36,7 @@ Start in orizzontale, con più colonne e riquadri della stessa dimensione che in
 - [Come provarlo e vederlo in Android Studio](#come-provarlo-e-vederlo-in-android-studio)
 - [Il tutorial iniziale](#il-tutorial-iniziale)
 - [Cosa c'è](#cosa-cè)
-- [Le impostazioni, sezione per sezione](#le-impostazioni-sezione-per-sezione)
+- [Le impostazioni, sezione per sezione](#le-impostazioni-categoria-per-categoria)
 - [Cosa non si può fare da un launcher, e come l'ho aggirato](#cosa-non-si-può-fare-da-un-launcher-e-come-lho-aggirato)
 - [Permessi](#permessi)
 - [Per chi sviluppa un'app: un tile tuo su Start](#per-chi-sviluppa-unapp-un-tile-tuo-su-start)
@@ -662,6 +662,19 @@ Anche qui ogni cosa ha il suo interruttore (o la sua scelta) nelle impostazioni,
 **Impostazioni**: **riporta una pagina all'inizio**. La voce compare sotto il titolo solo se la pagina è stata cambiata; il primo tocco chiede, il secondo lo fa. Non tocca ciò che è tuo e non sta nella pagina: app nascoste e bloccate, volumi preimpostati, numero di schermate di Start. Le pagine Backup, Profili, Bambini, Informazioni e Debug non si riportano.
 
 **Registratore**: ogni registrazione si **rinomina** (il nome sta dopo la data, quindi l'ordine resta) e si **invia** con il menu Condividi; il file sta nella memoria dell'app e solo l'app che scegli lo legge, una volta.
+
+### Novità fino alla 26.11.6S
+
+- **Start precedenti**: le ultime cinque copie di Start si tengono da sole, al massimo una ogni mezz'ora e prima di una modifica; *impostazioni → Start → Start precedenti* ne rimette una (e conserva quella che c'era).
+- **Modalità libera**: il pulsante **chiudi i buchi** nella barra di modifica fa risalire i riquadri in ordine di lettura; un riquadro ingrandito resta nella sua cella e quelli sotto gli scorrono attorno.
+- **Gesti**: *layout successivo* scorre uno a uno i layout salvati di Start.
+- **Hub Musica**: artisti, album, brani del telefono e playlist proprie. Un brano si riproduce nell'app musicale che hai già.
+- **Protezione delle app bancarie**, accesa di base: con una banca, una carta o un portafoglio in primo piano il launcher toglie le sue finestre (pulsanti, barra di stato, banner, striscia dell'Action Center). L'interruttore è in *Privacy e sicurezza, protezione*.
+- **MetroGram**: il riquadro e la sua pagina scaricano e installano MetroGram, un client Telegram separato in un suo APK, solo quando lo chiedi. Prima di installare si controllano checksum, nome del pacchetto, chiave di firma e versione; con MetroGram installato il riquadro mostra il numero delle chat non lette.
+- **Contatori dei riquadri**: una notifica ritirata dall'app (per esempio una chat letta altrove) non si conta più.
+- **Tablet**: la rotazione non è più bloccata in verticale.
+- **Barra di navigazione**: con l'Action Center attivo il pulsante Notifiche apre sempre quello.
+- **App di un altro profilo** (cloni, lavoro): Info apre la pagina di quell'app.
 
 ### Orizzontale
 
