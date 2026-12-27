@@ -491,8 +491,11 @@
     <string name="screen_orient_auto">seguir a rotação do telefone</string>
     <string name="screen_orient_landscape">só paisagem</string>
     <string name="screen_orient_hint">Na paisagem, a tela Start comporta mais colunas de blocos. “Seguir a rotação do telefone” respeita o bloqueio de rotação do Android.</string>
-    <string name="screen_high_refresh">maior taxa de atualização</string>
-    <string name="screen_high_refresh_hint">Pede à tela o modo mais rápido (120 Hz ou mais) na resolução atual, mas só enquanto você a usa: três segundos após o último toque ela pede 60 Hz, a taxa mais baixa que ainda parece fluida. Desative para deixar o Android decidir sempre.</string>
+    <string name="screen_high_refresh">taxa de atualização</string>
+    <string name="screen_refresh_dynamic">dinâmica</string>
+    <string name="screen_refresh_max">máxima</string>
+    <string name="screen_refresh_sixty">60 Hz</string>
+    <string name="screen_high_refresh_hint">Dinâmica: a taxa mais alta (120 Hz ou mais) enquanto você usa o telefone, 60 Hz três segundos após o último toque. Máxima: sempre a mais alta, gasta mais bateria. 60 Hz: sempre 60. Se o launcher engasgar ou parar de responder, experimente outra opção.</string>
 
     <!-- icons and themes -->
     <string name="icons_pack">pacote de ícones</string>

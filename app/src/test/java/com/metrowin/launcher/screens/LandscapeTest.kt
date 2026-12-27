@@ -129,8 +129,8 @@ class LandscapeTest : ScreenshotBase() {
         tapScrolled("screen:orientation:2")
         advance(100)
         assertEquals(OrientationMode.Landscape, current.orientation)
-        tapScrolled("screen:refresh")
+        tapScrolled("screen:refresh:2")
         advance(100)
-        assertEquals(false, current.highRefreshRate)
+        assertEquals(com.metrowin.launcher.data.RefreshChoice.Sixty, current.refreshRate)
     }
 }

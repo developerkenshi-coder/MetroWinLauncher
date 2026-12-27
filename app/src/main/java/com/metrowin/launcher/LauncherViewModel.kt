@@ -2618,7 +2618,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val app = getApplication<Application>()
             val uri = withContext(Dispatchers.IO) {
                 runCatching {
-                    val file = BugReport.writeLog(java.io.File(app.cacheDir, "shared"), about, CrashLog.read(app.filesDir)) ?: return@runCatching null
+                    val file = BugReport.writeLog(java.io.File(app.cacheDir, "shared"), about, CrashLog.read(app.filesDir), BugReport.lastAnr(app)) ?: return@runCatching null
                     androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".files", file)
                 }.getOrNull()
             }

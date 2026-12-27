@@ -1,5 +1,9 @@
 package com.metrowin.launcher.data
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.content.Context
+import android.os.Build
 import java.io.File
 
 /**
@@ -25,7 +29,7 @@ object BugReport {
     }
 
     /** Blocking. Writes the last [LOG_LINES] lines of the log of the app (and the [crash] saved last, when there is one) in [dir] and returns the file, or null when it cannot be read. */
-    fun writeLog(dir: File, about: AboutInfo, crash: String? = null): File? = runCatching {
+    fun writeLog(dir: File, about: AboutInfo, crash: String? = null, anr: String? = null): File? = runCatching {
         dir.mkdirs()
         val process = ProcessBuilder("logcat", "-d", "-v", "threadtime", "-t", LOG_LINES.toString())
             .redirectErrorStream(true).start()
@@ -47,6 +51,31 @@ object BugReport {
             appendText("--- timing journal ---\n" + PerfJournal.snapshot().joinToString("\n", postfix = "\n"))
             // The last crash, kept by [CrashLog] when it happened: the log of Android may have lost it by now.
             if (crash != null) appendText("--- last crash ---\n$crash\n")
+            if (anr != null) appendText("--- last anr ---\n$anr\n")
         }
     }.getOrNull()
+
+    /** Blocking. The last time Android ended the app because it did not answer (kept by Android since version 11): when, why, and where it was stuck. */
+    fun lastAnr(context: Context): String? = runCatching {
+        if (Build.VERSION.SDK_INT < 30) return null
+        val exit = context.getSystemService(ActivityManager::class.java)
+            ?.getHistoricalProcessExitReasons(null, 0, 16)
+            ?.firstOrNull { it.reason == ApplicationExitInfo.REASON_ANR } ?: return null
+        val trace = exit.traceInputStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        "${java.util.Date(exit.timestamp)} ${exit.description.orEmpty()}\n${stuckStacks(trace)}".take(ANR_CHARS)
+    }.getOrNull()
+
+    /** The stack of the main thread of an ANR [trace] and, when it waits for a lock, of the thread that holds it. */
+    fun stuckStacks(trace: String): String {
+        val threads = trace.split(Regex("\n\\s*\n")).map { it.trim() }
+        val main = threads.firstOrNull { it.startsWith("\"main\" ") } ?: return ""
+        val holder = Regex("held by thread (\\d+)").find(main)?.groupValues?.get(1)
+        val other = holder?.let { id ->
+            val tid = Regex("\\btid=$id\\b")
+            threads.firstOrNull { it.startsWith("\"") && tid.containsMatchIn(it.substringBefore('\n')) }
+        }
+        return listOfNotNull(main, other).joinToString("\n\n")
+    }
+
+    private const val ANR_CHARS = 20_000
 }

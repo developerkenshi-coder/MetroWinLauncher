@@ -53,7 +53,6 @@ object SettingToggles {
         "lock.sensor" to Toggle({ it.lockSensorUnderScreen }, { s, on -> s.copy(lockSensorUnderScreen = on) }),
         "lock.sensorOwn" to Toggle({ it.lockSensorOwnIcon }, { s, on -> s.copy(lockSensorOwnIcon = on) }),
         "lock.weather" to Toggle({ it.lockShowWeather }, { s, on -> s.copy(lockShowWeather = on) }),
-        "screen.refresh" to Toggle({ it.highRefreshRate }, { s, on -> s.copy(highRefreshRate = on) }),
         "search.answers" to Toggle({ it.searchAnswers }, { s, on -> s.copy(searchAnswers = on) }),
         "search.assistant" to Toggle({ it.searchAssistant }, { s, on -> s.copy(searchAssistant = on) }),
         "search.commands" to Toggle({ it.searchCommands }, { s, on -> s.copy(searchCommands = on) }),

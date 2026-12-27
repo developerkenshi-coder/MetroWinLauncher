@@ -3,6 +3,7 @@ package com.metrowin.launcher.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.metrowin.launcher.R
+import com.metrowin.launcher.data.RefreshChoice
 import androidx.annotation.StringRes
 import com.metrowin.launcher.data.AppLanguages
 import com.metrowin.launcher.data.LaunchAnimation
@@ -52,10 +53,14 @@ fun ScreenPage(env: SettingsEnv) {
                 tag = "screen:language", id = "screen.language",
             )
         }
-        ToggleSetting(
-            stringResource(R.string.screen_high_refresh), settings.highRefreshRate,
-            onChange = { value -> env.onChange { it.copy(highRefreshRate = value) } },
-            hint = stringResource(R.string.screen_high_refresh_hint), tag = "screen:refresh", id = "screen.refresh",
+        val rates = listOf(R.string.screen_refresh_dynamic, R.string.screen_refresh_max, R.string.screen_refresh_sixty)
+        OptionList(
+            label = stringResource(R.string.screen_high_refresh),
+            options = rates.map { stringResource(it) },
+            selected = settings.refreshRate.ordinal,
+            onSelect = { i -> env.onChange { it.copy(refreshRate = RefreshChoice.entries[i]) } },
+            hint = stringResource(R.string.screen_high_refresh_hint),
+            tag = "screen:refresh", id = "screen.refresh",
         )
     }
 }

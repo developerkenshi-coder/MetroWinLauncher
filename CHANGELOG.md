@@ -3,9 +3,11 @@
 The version name is `versionName` in `app/build.gradle.kts`; each release is a tag named `v` plus the version name.
 La storia delle versioni; ogni versione è un tag con il nome `v` più il nome della versione.
 
-## 26.11.7S: 2026-12-22
+## 26.11.7S: 2026-12-27
 
 **English:**
+- **Screen refresh rate**: Settings, screen: "dynamic" (as before), "maximum" or "60 Hz". If the launcher stutters or stops responding, try "maximum" or "60 Hz".
+- **Bug report**: it now also carries where the launcher was stuck the last time Android reported it as not responding (Android 11 and later).
 - **New, a picture of your own for an app**: long press an app in the list, "change picture". It replaces the icon in the list and fills the tile on Start.
 - **New, app start screen**: Settings, how it feels: keep the icon of an app on screen for 0.5 to 2 seconds before it opens. On after the update, at 0.5 s; "off" turns it off.
 - **New, free tile sizes**: in edit mode drag the resize arrow of a tile to any number of columns and rows. On after the update.
@@ -17,6 +19,8 @@ La storia delle versioni; ogni versione è un tag con il nome `v` più il nome d
 - **Mail, Microsoft sign-in** (Outlook, Hotmail, Live): coming back from the browser now finishes the sign-in instead of staying on "signing in".
 
 **Italiano:**
+- **Frequenza di aggiornamento**: Impostazioni, schermo: "dinamica" (come prima), "massima" o "60 Hz". Se il launcher va a scatti o non risponde, prova "massima" o "60 Hz".
+- **Segnalazione di un problema**: allega anche dove si era fermato il launcher l'ultima volta che Android lo ha dato come non risponde (da Android 11).
 - **Novità, un'immagine tua per le app**: pressione lunga su un'app nell'elenco, "cambia immagine". Sostituisce l'icona nell'elenco e riempie il riquadro su Start.
 - **Novità, schermata di avvio delle app**: Impostazioni, sensazioni al tocco: l'icona dell'app resta a schermo da 0,5 a 2 secondi prima che si apra. Accesa dopo l'aggiornamento, a 0,5 s; "spento" la toglie.
 - **Novità, misure libere dei riquadri**: in modifica trascina la freccia di un riquadro per scegliere colonne e righe. Accese dopo l'aggiornamento.

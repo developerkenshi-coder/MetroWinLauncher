@@ -51,7 +51,7 @@ object SectionReset {
             "galleryAlbums", "galleryApp", "gallerySource", "galleryPhotos", "weatherBlocks", "weatherFahrenheit",
         ),
         "Apps" to setOf("appLabels", "compactList", "showCategories", "showFrequentApps", "showNewApps", "showRecentApps", "hiddenAppsLock"),
-        "Screen" to setOf("highRefreshRate", "launchAnimation", "orientation", "pagePadding"),
+        "Screen" to setOf("refreshRate", "launchAnimation", "orientation", "pagePadding"),
         "Battery" to setOf("batterySaving"),
         "Accessibility" to setOf("appFont", "boldText", "fontRevision", "highContrast", "reduceMotion", "systemFont", "textScale"),
         "Lock" to setOf("lockShowAlarm", "lockShowBattery", "lockOverlay", "lockShowEvent", "lockShowNotifications", "lockIconsOneRow", "lockShowWeather", "lockSensorUnderScreen", "lockSensorY", "lockSensorOwnIcon"),

@@ -60,7 +60,7 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | apertura di un'app | `screen.launch` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
 | margini delle pagine | `screen.padding` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
 | lingua del launcher | `screen.language` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
-| massima frequenza di aggiornamento | `screen.refresh` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
+| frequenza di aggiornamento | `screen.refresh` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
 
 ### start e tile
 
@@ -529,7 +529,7 @@ Il pulsante "ripristina questa pagina" (`SectionReset`) rimette ai valori di par
 - **notifiche › notifiche** (`Notifications`): `clearOnOpen`, `dndMinutes`, `groupConversations`, `hideSystemNotifications`, `inlineReply`, `metroSounds`, `muteFromPanel`, `notifFilterOn`, `notifFilterWords`, `notifPriority`, `notificationPeek`, `overlayBanner`, `panelSounds`, `quietFromHour`, `quietPeople`, `quietSchedule`, `quietToHour`, `toastBanner`
 - **start e tile › live tile** (`LiveTiles`): `galleryAlbums`, `galleryApp`, `galleryPhotos`, `gallerySource`, `liveHideText`, `liveMessages`, `liveNowPlaying`, `liveOffApps`, `livePictures`, `liveProgress`, `thirdPartyTiles`, `weatherBlocks`, `weatherFahrenheit`
 - **app e icone › lista app** (`Apps`): `appLabels`, `compactList`, `showCategories`, `showFrequentApps`, `showNewApps`, `showRecentApps`, `hiddenAppsLock`
-- **aspetto e temi › schermo+lingua** (`Screen`): `highRefreshRate`, `launchAnimation`, `orientation`, `pagePadding`
+- **aspetto e temi › schermo+lingua** (`Screen`): `refreshRate`, `launchAnimation`, `orientation`, `pagePadding`
 - **batteria › batteria** (`Battery`): `batterySaving`
 - **accessibilità › accessibilità** (`Accessibility`): `appFont`, `boldText`, `fontRevision`, `highContrast`, `reduceMotion`, `systemFont`, `textScale`
 - **schermata di blocco › blocco schermo** (`Lock`): `lockIconsOneRow`, `lockOverlay`, `lockSensorOwnIcon`, `lockSensorUnderScreen`, `lockSensorY`, `lockShowAlarm`, `lockShowBattery`, `lockShowEvent`, `lockShowNotifications`, `lockShowWeather`

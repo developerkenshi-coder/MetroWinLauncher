@@ -491,8 +491,11 @@
     <string name="screen_orient_auto">Der Drehung des Handys folgen</string>
     <string name="screen_orient_landscape">Nur Querformat</string>
     <string name="screen_orient_hint">Im Querformat zeigt der Start-Bildschirm mehr Kachelspalten. „Der Drehung des Handys folgen“ beachtet die Drehsperre von Android.</string>
-    <string name="screen_high_refresh">Höchste Bildwiederholrate</string>
-    <string name="screen_high_refresh_hint">Fordert vom Bildschirm den schnellsten Modus (120 Hz und mehr) bei der aktuellen Auflösung an, aber nur während der Nutzung: Drei Sekunden nach der letzten Berührung werden 60 Hz angefordert, die niedrigste Rate, die noch flüssig aussieht. Schalte die Option aus, damit immer Android entscheidet.</string>
+    <string name="screen_high_refresh">Bildwiederholrate</string>
+    <string name="screen_refresh_dynamic">dynamisch</string>
+    <string name="screen_refresh_max">maximal</string>
+    <string name="screen_refresh_sixty">60 Hz</string>
+    <string name="screen_high_refresh_hint">Dynamisch: die höchste Rate (120 Hz und mehr) während der Nutzung, 60 Hz drei Sekunden nach der letzten Berührung. Maximal: immer die höchste, verbraucht mehr Akku. 60 Hz: immer 60. Wenn der Launcher ruckelt oder nicht reagiert, eine andere Wahl probieren.</string>
 
     <!-- icons and themes -->
     <string name="icons_pack">Symbolpaket</string>

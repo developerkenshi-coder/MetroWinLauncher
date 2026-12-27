@@ -25,7 +25,7 @@
     <string name="info_screen_launch">How an app opens from a tile: the original Windows Phone turnstile, a softer modern one, expanding out of the tile, fade, slide, rise, zoom or nothing. With reduced motion apps open at once.</string>
     <string name="info_screen_padding">How much room Start, the app list and the pages leave at the sides. Compact gives tiles and text a little more width, wide a little less. It never gets so extreme that pages are hard to use.</string>
     <string name="info_screen_language">The language of the launcher itself, apart from the phone\'s language (Android 13 and later). The first choice follows the language of the phone.</string>
-    <string name="info_screen_refresh">Asks the screen for its fastest mode (120 Hz and more) only while you use the phone; three seconds after the last touch it goes back to 60 Hz. A smoother feel at a small battery cost; off lets Android decide.</string>
+    <string name="info_screen_refresh">Dynamic: the fastest rate (120 Hz and more) while you use the phone, 60 Hz three seconds after the last touch. Maximum: always the fastest, uses more battery. 60 Hz: always 60. If the launcher stutters or stops responding, try another one.</string>
     <string name="info_start_moretiles">Makes the tiles smaller so more of them fit across. Only the layout changes; your tiles stay.</string>
     <string name="info_start_columns">How many small tiles fit across Start. Automatic follows your screen; a number is limited so tiles never get too small to touch.</string>
     <string name="info_start_free">A tile stays where you drop it, on any cell, and the others do not move up to fill the gap. Off, the tiles flow in order again; nothing you placed is lost.</string>

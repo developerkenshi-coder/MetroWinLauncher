@@ -249,7 +249,7 @@ object SettingsIndex {
         e("screen.launch", Screen, R.string.screen_launch, "animation", "turnstile", "expand", "opening", "fade", "slide", "rise", "zoom", "none", "instant", "windows phone", "original", "animazione", "espansione", "apertura", "dissolvenza", "scorrimento", "salita", "nessuna", "originale"),
         e("screen.padding", Screen, R.string.screen_padding, "margin", "margins", "spacing", "edges", "sides", "padding", "compact", "wide", "margini", "bordi", "spazio", "larghezza"),
         e("screen.language", Screen, R.string.screen_language, "english", "italian", "italiano", "inglese", "lingua"),
-        e("screen.refresh", Screen, R.string.screen_high_refresh, "120 hz", "fps", "smooth", "frequenza", "fluidita", "hertz"),
+        e("screen.refresh", Screen, R.string.screen_high_refresh, "120 hz", "60 hz", "fps", "smooth", "frequenza", "fluidita", "hertz"),
 
         // --- gestures
         e("gest.doubletap", Gestures, R.string.gest_double_tap, "lock", "screen off", "blocca", "schermo", "tocco"),

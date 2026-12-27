@@ -1,7 +1,10 @@
 package com.metrowin.launcher
 
+import com.metrowin.launcher.data.BugReport
 import com.metrowin.launcher.data.DisplayModeInfo
+import com.metrowin.launcher.data.RefreshChoice
 import com.metrowin.launcher.data.RefreshRate
+import com.metrowin.launcher.data.SettingsCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -69,6 +72,30 @@ class RefreshRateTest {
         val locked120 = DisplayModeInfo(3, 1080, 2400, 120f)
         assertTrue("it says it can go to 60 without a flash", RefreshRate.canLeave(seamless120))
         assertFalse("it says nothing: the rate stays as asked", RefreshRate.canLeave(locked120))
+    }
+
+    // --- 60 Hz always, and the thread of an ANR
+
+    @Test
+    fun sixtyIsTakenEvenWithoutACleanSwitch() {
+        assertEquals(fhd60, RefreshRate.sixty(fhd120, listOf(fhd60, fhd90, fhd120)))
+        assertNull(RefreshRate.sixty(qhd120, listOf(fhd60, fhd120)))
+    }
+
+    @Test
+    fun theOldSwitchBecomesAChoice() {
+        fun read(json: String) = SettingsCodec.decode(json)!!.refreshRate
+        assertEquals(RefreshChoice.Sixty, read("{\"highRefreshRate\":false}"))
+        assertEquals(RefreshChoice.Dynamic, read("{\"highRefreshRate\":true}"))
+        assertEquals(RefreshChoice.Max, read("{\"refreshRate\":\"max\",\"highRefreshRate\":false}"))
+    }
+
+    @Test
+    fun anAnrKeepsTheMainThreadAndWhoHoldsItsLock() {
+        val trace = "header\n\n\"main\" prio=5 tid=1 Blocked\n  - waiting to lock <1> held by thread 12\n\n\"a\" prio=5 tid=2 Native\n\n\"b\" prio=5 tid=12 Sleeping\n  at X.y\n"
+        val kept = BugReport.stuckStacks(trace)
+        assertTrue(kept.startsWith("\"main\"") && kept.contains("at X.y"))
+        assertFalse(kept.contains("\"a\""))
     }
 
     // --- the slowest rate that still looks smooth, asked for at rest

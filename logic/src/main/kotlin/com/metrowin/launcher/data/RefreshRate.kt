@@ -14,6 +14,17 @@ data class DisplayModeInfo(
     val alternatives: List<Float> = emptyList(),
 )
 
+/** What the user asks of the screen: high while touched and 60 Hz at rest, always the fastest rate, or always 60 Hz. */
+enum class RefreshChoice(val code: String) {
+    Dynamic("dynamic"),
+    Max("max"),
+    Sixty("sixty");
+
+    companion object {
+        fun fromCode(code: String): RefreshChoice = entries.firstOrNull { it.code == code } ?: Dynamic
+    }
+}
+
 object RefreshRate {
     /** How long after the last touch (or the launcher coming on screen) the high rate is kept. */
     const val IDLE_MS = 3_000L
@@ -43,6 +54,15 @@ object RefreshRate {
         supported
             .filter { it.width == current.width && it.height == current.height && it.refreshRate >= REST_MIN_HZ }
             .filter { it.id == current.id || current.alternatives.any { rate -> abs(rate - it.refreshRate) < RATE_TOLERANCE_HZ } }
+            .minWithOrNull(compareBy<DisplayModeInfo> { it.refreshRate }.thenBy { if (it.id == current.id) 0 else 1 })
+
+    /**
+     * The mode for a user who wants 60 Hz always: like [atRest], but a mode that needs a flash to get there is taken too, it happens
+     * once. Null when the screen has no such mode.
+     */
+    fun sixty(current: DisplayModeInfo, supported: List<DisplayModeInfo>): DisplayModeInfo? =
+        supported
+            .filter { it.width == current.width && it.height == current.height && it.refreshRate >= REST_MIN_HZ }
             .minWithOrNull(compareBy<DisplayModeInfo> { it.refreshRate }.thenBy { if (it.id == current.id) 0 else 1 })
 
     /**

@@ -491,8 +491,11 @@
     <string name="screen_orient_auto">follow the phone\'s rotation</string>
     <string name="screen_orient_landscape">landscape only</string>
     <string name="screen_orient_hint">In landscape the Start screen fits more columns of tiles. “Follow the phone” respects the rotation lock of Android.</string>
-    <string name="screen_high_refresh">highest refresh rate</string>
-    <string name="screen_high_refresh_hint">Asks the screen for its fastest mode (120 Hz and more) at the current resolution, but only while you use it: three seconds after the last touch it asks for 60 Hz, the slowest rate that still looks smooth. Turn it off to let Android decide always.</string>
+    <string name="screen_high_refresh">screen refresh rate</string>
+    <string name="screen_refresh_dynamic">dynamic</string>
+    <string name="screen_refresh_max">maximum</string>
+    <string name="screen_refresh_sixty">60 Hz</string>
+    <string name="screen_high_refresh_hint">Dynamic: the fastest rate (120 Hz and more) while you use the phone, 60 Hz three seconds after the last touch. Maximum: always the fastest, uses more battery. 60 Hz: always 60. If the launcher stutters or stops responding, try another one.</string>
 
     <!-- icons and themes -->
     <string name="icons_pack">icon pack</string>

@@ -5,6 +5,7 @@ import com.metrowin.launcher.data.GestureAction
 import com.metrowin.launcher.data.LaunchAnimation
 import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.OrientationMode
+import com.metrowin.launcher.data.RefreshChoice
 import com.metrowin.launcher.data.SettingsCodec
 import com.metrowin.launcher.data.ThemeMode
 import com.metrowin.launcher.data.ThemeStyle
@@ -18,7 +19,7 @@ class SettingsCodecTest {
     private val custom = LauncherSettings(
         themeMode = ThemeMode.Schedule, darkFromHour = 20, darkToHour = 6, accentIndex = 11, autoAccent = true,
         moreTiles = true, tileColumns = 6, freeLayout = true, navSpacing = 70, backgroundRevision = 3, parallax = false, startPages = 3, showClock = true,
-        orientation = OrientationMode.Auto, highRefreshRate = false, launchAnimation = LaunchAnimation.Expand,
+        orientation = OrientationMode.Auto, refreshRate = RefreshChoice.Sixty, launchAnimation = LaunchAnimation.Expand,
         edgePull = false, miniHomeSwipe = true, doubleTapAction = GestureAction.LockScreen, twoFingerDownAction = GestureAction.OpenSettings,
         twoFingerUpAction = GestureAction.Recents,
         tapSound = true, quickActions = listOf("wifi", "camera", "vpn", "quiet"), notificationPeek = false,

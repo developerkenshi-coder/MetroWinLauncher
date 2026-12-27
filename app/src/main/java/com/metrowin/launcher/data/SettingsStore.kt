@@ -429,8 +429,8 @@ data class LauncherSettings(
 
     // --- display
     val orientation: OrientationMode = OrientationMode.Portrait,
-    /** Ask Android for the fastest refresh rate of the screen. */
-    val highRefreshRate: Boolean = true,
+    /** What is asked of the screen's refresh rate. */
+    val refreshRate: RefreshChoice = RefreshChoice.Dynamic,
     val launchAnimation: LaunchAnimation = LaunchAnimation.Original,
     /** The big title of a page (start, apps) behind the content, moving slower than it when the pages slide: off until asked for. */
     val panoramaTitles: Boolean = false,

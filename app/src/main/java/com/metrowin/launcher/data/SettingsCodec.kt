@@ -100,7 +100,7 @@ object SettingsCodec {
         put("chargeAnimation", s.chargeAnimation)
 
         put("orientation", s.orientation.code)
-        put("highRefreshRate", s.highRefreshRate)
+        put("refreshRate", s.refreshRate.code)
         put("launchAnimation", s.launchAnimation.code)
         put("panoramaTitles", s.panoramaTitles)
         put("hubHeadings", s.hubHeadings)
@@ -376,7 +376,12 @@ object SettingsCodec {
             startPhotoY = o.optInt("startPhotoY", base.startPhotoY).coerceIn(0, 100),
 
             orientation = if (o.has("orientation")) OrientationMode.fromCode(o.optString("orientation")) else base.orientation,
-            highRefreshRate = o.optBoolean("highRefreshRate", base.highRefreshRate),
+            refreshRate = when {
+                o.has("refreshRate") -> RefreshChoice.fromCode(o.optString("refreshRate"))
+                // Up to 26.11.6S an on/off switch: off left the rate to Android, which is closest to 60 Hz.
+                o.has("highRefreshRate") -> if (o.optBoolean("highRefreshRate", true)) RefreshChoice.Dynamic else RefreshChoice.Sixty
+                else -> base.refreshRate
+            },
             launchAnimation = if (o.has("launchAnimation")) LaunchAnimation.fromCode(o.optString("launchAnimation")) else base.launchAnimation,
             panoramaTitles = o.optBoolean("panoramaTitles", base.panoramaTitles),
             hubHeadings = o.optBoolean("hubHeadings", base.hubHeadings),

@@ -491,8 +491,11 @@
     <string name="screen_orient_auto">suivre la rotation du téléphone</string>
     <string name="screen_orient_landscape">paysage uniquement</string>
     <string name="screen_orient_hint">En paysage, l\'écran Start affiche plus de colonnes de tuiles. « Suivre la rotation du téléphone » respecte le verrouillage de rotation d\'Android.</string>
-    <string name="screen_high_refresh">fréquence d\'actualisation maximale</string>
-    <string name="screen_high_refresh_hint">Demande à l\'écran son mode le plus rapide (120 Hz et plus) à la résolution actuelle, mais seulement pendant l\'utilisation : trois secondes après le dernier toucher, il demande 60 Hz, la fréquence la plus basse qui reste fluide. Désactivez pour laisser Android décider en permanence.</string>
+    <string name="screen_high_refresh">fréquence d\'actualisation</string>
+    <string name="screen_refresh_dynamic">dynamique</string>
+    <string name="screen_refresh_max">maximale</string>
+    <string name="screen_refresh_sixty">60 Hz</string>
+    <string name="screen_high_refresh_hint">Dynamique : la fréquence la plus élevée (120 Hz et plus) pendant l\'utilisation, 60 Hz trois secondes après le dernier toucher. Maximale : toujours la plus élevée, consomme plus de batterie. 60 Hz : toujours 60. Si le launcher saccade ou ne répond plus, essayez un autre choix.</string>
 
     <!-- icônes et thèmes -->
     <string name="icons_pack">pack d\'icônes</string>

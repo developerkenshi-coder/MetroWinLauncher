@@ -33,6 +33,7 @@ import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.PowerPolicy
 import kotlinx.coroutines.launch
 import com.metrowin.launcher.data.DisplayModeInfo
+import com.metrowin.launcher.data.RefreshChoice
 import com.metrowin.launcher.data.RefreshRate
 
 /** The Home screen. Android starts it for the Home button because of the HOME category in the manifest. */
@@ -137,7 +138,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var wantsHighRefresh = true
+    private var refreshChoice = RefreshChoice.Dynamic
     private var saving = false
 
     /** When the screen was last touched, or the launcher came on screen (uptime), for the high refresh rate. */
@@ -145,10 +146,10 @@ class MainActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val idleCheck = Runnable { requestHighestRefreshRate() }
 
-    /** The settings lock the rotation to portrait (the start on a phone), free it or fix landscape, and turn the 120 Hz request off. */
+    /** The settings lock the rotation to portrait (the start on a phone), free it or fix landscape, and choose the refresh rate. */
     private fun applyDisplaySettings(settings: LauncherSettings) {
         if (requestedOrientation != settings.orientation.requested) requestedOrientation = settings.orientation.requested
-        wantsHighRefresh = settings.highRefreshRate
+        refreshChoice = settings.refreshRate
         requestHighestRefreshRate()
     }
 
@@ -213,8 +214,8 @@ class MainActivity : ComponentActivity() {
      * simply kept as asked.
      */
     private fun requestHighestRefreshRate() {
-        val wants = RefreshRate.wantsHigh(wantsHighRefresh, saving, lastTouchAt, SystemClock.uptimeMillis())
-        if (!wantsHighRefresh || saving) {
+        val wants = RefreshRate.wantsHigh(true, saving, lastTouchAt, SystemClock.uptimeMillis())
+        if (saving) {
             releaseRefreshRequest()
             return
         }
@@ -226,8 +227,14 @@ class MainActivity : ComponentActivity() {
         )
         val current = screen.mode.info()
         val modes = screen.supportedModes.map { it.info() }
+        if (refreshChoice == RefreshChoice.Sixty) {
+            val sixty = RefreshRate.sixty(current, modes) ?: return releaseRefreshRequest()
+            requestMode(sixty.id)
+            if (Build.VERSION.SDK_INT >= 35) window.decorView.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_NORMAL)
+            return
+        }
         val best = RefreshRate.best(current, modes) ?: return
-        if (wants || !RefreshRate.canLeave(current)) {
+        if (refreshChoice == RefreshChoice.Max || wants || !RefreshRate.canLeave(current)) {
             requestMode(best.id)
             if (Build.VERSION.SDK_INT >= 35) window.decorView.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH)
         } else {
