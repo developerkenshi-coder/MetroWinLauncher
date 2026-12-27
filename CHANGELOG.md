@@ -3,6 +3,28 @@
 The version name is `versionName` in `app/build.gradle.kts`; each release is a tag named `v` plus the version name.
 La storia delle versioni; ogni versione è un tag con il nome `v` più il nome della versione.
 
+## 26.11.7S: 2026-12-22
+
+**English:**
+- **New, a picture of your own for an app**: long press an app in the list, "change picture". It replaces the icon in the list and fills the tile on Start.
+- **New, app start screen**: Settings, how it feels: keep the icon of an app on screen for 0.5 to 2 seconds before it opens. Off by default.
+- **New, free tile sizes**: Settings, Start: turn it on, then in edit mode drag the resize arrow of a tile to any number of columns and rows. Off by default.
+- **Calendar, deleting an event**: Delete now asks "Delete this event?" and deletes it. Before, the question was hidden in the "…" menu, which had just closed.
+- **Messages, Send**: the Send button stays on screen above the keyboard, so you no longer have to close the keyboard first.
+- **Messages, Call**: a Call button next to the name of the conversation calls that number.
+- **Photo viewer**: a zoomed picture no longer turns black when you move or release your fingers.
+- **Mail, Microsoft sign-in** (Outlook, Hotmail, Live): coming back from the browser now finishes the sign-in instead of staying on "signing in".
+
+**Italiano:**
+- **Novità, un'immagine tua per le app**: pressione lunga su un'app nell'elenco, "cambia immagine". Sostituisce l'icona nell'elenco e riempie il riquadro su Start.
+- **Novità, schermata di avvio delle app**: Impostazioni, sensazioni al tocco: l'icona dell'app resta a schermo da 0,5 a 2 secondi prima che si apra. Spenta di serie.
+- **Novità, misure libere dei riquadri**: Impostazioni, Start: attivale, poi in modifica trascina la freccia di un riquadro per scegliere colonne e righe. Spente di serie.
+- **Calendario, eliminare un evento**: Elimina ora chiede "Eliminare questo evento?" e lo elimina. Prima la conferma era nascosta nel menu "…", che si era appena chiuso.
+- **Messaggi, Invia**: il pulsante Invia resta a schermo sopra la tastiera, senza doverla chiudere prima.
+- **Messaggi, Chiama**: un pulsante Chiama accanto al nome della conversazione chiama quel numero.
+- **Visualizzatore foto**: una foto ingrandita non diventa più nera quando muovi o alzi le dita.
+- **Mail, accesso Microsoft** (Outlook, Hotmail, Live): al ritorno dal browser l'accesso ora si completa invece di restare fermo.
+
 ## 26.11.6S: 2026-12-13
 
 **English:**

@@ -35,6 +35,22 @@ enum class TileSize(val cols: Int, val rows: Int, val code: String) {
             if (mediumOrWideOnly) listOf(Medium, Wide) else if (allowLarge) entries else entries - Large
 
         fun fromCode(code: String?): TileSize = entries.firstOrNull { it.code == code } ?: Medium
+
+        /** The size whose face a tile of [cols] by [rows] cells wears: a strip one cell thick is a small tile. */
+        fun forSpan(cols: Int, rows: Int): TileSize = when {
+            cols < 2 || rows < 2 -> Small
+            cols >= 4 && rows >= 4 -> Large
+            cols >= 4 -> Wide
+            else -> Medium
+        }
+    }
+}
+
+/** A size of the user's own (free sizes), in cells, in place of the four of [TileSize]. */
+data class TileSpan(val cols: Int, val rows: Int) {
+    companion object {
+        const val MAX_COLS = 12
+        const val MAX_ROWS = 8
     }
 }
 
@@ -68,10 +84,16 @@ enum class TileStyle(val code: String) {
     }
 }
 
+val StartEntry.cols: Int get() = span?.cols ?: size.cols
+val StartEntry.rows: Int get() = span?.rows ?: size.rows
+
 /** Something pinned to Start: a [Tile] or a [Folder]. */
 sealed interface StartEntry {
     val id: String
     val size: TileSize
+
+    /** The cells the user stretched the tile to, or null for a tile of one of the sizes. [size] is then the face it wears. */
+    val span: TileSpan?
 
     /** The color the user gave the tile (one of the 20 accents, as ARGB), or 0 for the accent of the theme. */
     val color: Int
@@ -94,6 +116,7 @@ data class Tile(
     override val group: String = "",
     override val col: Int = -1,
     override val row: Int = -1,
+    override val span: TileSpan? = null,
 ) : StartEntry
 
 /** A Start folder: tiles dragged onto each other. [children] are [AppItem.id]s. */
@@ -107,6 +130,7 @@ data class Folder(
     override val group: String = "",
     override val col: Int = -1,
     override val row: Int = -1,
+    override val span: TileSpan? = null,
 ) : StartEntry
 
 sealed interface Launch {

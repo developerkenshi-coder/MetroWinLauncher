@@ -37,6 +37,7 @@ object BackupPrefs {
         Key(Prefs.SHIZUKU, "history", Kind.Bool),
         // The navigation bar over the apps: its colour, its order and every choice of it; the bar of the actions; the recent apps. Not the state of a first-run card or of a pause.
         Key(Prefs.MAIN, "nav_bar_style", Kind.Text), Key(Prefs.MAIN, "nav_bar_tint", Kind.Bool), Key(Prefs.MAIN, "nav_order", Kind.Text),
+        Key(Prefs.MAIN, ExtraOptions.FREE_SIZES, Kind.Bool), Key(Prefs.MAIN, ExtraOptions.SPLASH_MS, Kind.Int),
         Key(Prefs.DATA_SENSE, "limit_mb", Kind.Long),
         Key(Prefs.DATA_SENSE, "bill_day", Kind.Int),
         // The routes kept in the map, their labels and the names of the tracks (the GPX files of the tracks are too big for the file).

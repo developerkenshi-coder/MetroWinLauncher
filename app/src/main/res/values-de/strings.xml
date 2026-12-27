@@ -828,6 +828,8 @@
     <string name="cat_productivity">Produktivität</string>
     <string name="cat_accessibility">Bedienungshilfen</string>
     <string name="menu_rename">Umbenennen</string>
+    <string name="menu_picture">Bild ändern</string>
+    <string name="menu_picture_reset">Bild entfernen</string>
     <string name="menu_reset_name">Originalname</string>
     <string name="menu_lock">Bildschirmsperre verlangen</string>
     <string name="menu_unlock">Bildschirmsperre nicht mehr verlangen</string>

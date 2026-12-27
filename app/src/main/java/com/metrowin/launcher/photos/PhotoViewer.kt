@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -359,6 +360,7 @@ internal fun ZoomableImage(
         return Offset(o.x.coerceIn(-x, x), o.y.coerceIn(-y, y))
     }
     fun set(s: Float, o: Offset) {
+        if (!s.isFinite() || !o.isSpecified || !o.x.isFinite() || !o.y.isFinite()) return
         scale = s
         offset = if (s <= 1f) Offset.Zero else clamp(o, s)
         // Told only when it changes: not at every frame of a pinch.
@@ -421,9 +423,13 @@ internal fun ZoomableImage(
                         if (pinching || scale > 1.001f) {
                             val zoomChange = event.calculateZoom()
                             val pan = event.calculatePan()
-                            val centroid = event.calculateCentroid(useCurrent = false) - Offset(size.width / 2f, size.height / 2f)
-                            val next = (scale * zoomChange).coerceIn(lowest, highest)
-                            set(next, zoomAbout(offset, centroid, scale, next) + pan)
+                            // The event of the finger that is lifted has no centre (Offset.Unspecified, which is not a number): the picture must never be put there, it would be drawn nowhere.
+                            val centre = event.calculateCentroid(useCurrent = false)
+                            if (centre.isSpecified && zoomChange.isFinite() && pan.isSpecified) {
+                                val centroid = centre - Offset(size.width / 2f, size.height / 2f)
+                                val next = (scale * zoomChange).coerceIn(lowest, highest)
+                                set(next, zoomAbout(offset, centroid, scale, next) + pan)
+                            }
                             event.changes.forEach { change ->
                                 tracker.addPosition(change.uptimeMillis, change.position)
                                 if (change.position != change.previousPosition) change.consume()

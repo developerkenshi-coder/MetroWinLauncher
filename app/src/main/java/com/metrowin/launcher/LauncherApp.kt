@@ -1,7 +1,9 @@
 package com.metrowin.launcher
 
+import androidx.activity.result.PickVisualMediaRequest
 import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.ui.actioncenter.MetroToastHost
+import com.metrowin.launcher.data.ExtraOptions
 import com.metrowin.launcher.data.Tips
 import com.metrowin.launcher.ui.components.asShape
 import com.metrowin.launcher.ui.components.LocalIconShape
@@ -567,6 +569,8 @@ fun LauncherApp(vm: LauncherViewModel) {
     var launched by remember { mutableStateOf(false) }
     // The app of someone else that is starting: its icon on the accent colour until it is up (the splash of Windows Phone).
     var splashItem by remember { mutableStateOf<AppItem?>(null) }
+    // Read again when the settings change, so a restored backup is followed too.
+    LaunchedEffect(settings) { ExtraOptions.load(appContext) }
     var cameBackFromBackground by remember { mutableStateOf(false) }
 
     fun comeBack() {
@@ -584,6 +588,7 @@ fun LauncherApp(vm: LauncherViewModel) {
     // Returning from an app: everything swings back in, as on Windows Phone.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         cameBackFromBackground = true
+        if (!launched) splashItem = null
         vm.onStop()
         vm.backupIfDue()
     }
@@ -615,6 +620,7 @@ fun LauncherApp(vm: LauncherViewModel) {
         naming.renamingFolderId = null
         openFolderId = null
         query = ""
+        if (splashItem != null && !launched) comeBack()
         if (settingsOpen) {
             settingsOpen = false
             comeBack()
@@ -967,7 +973,15 @@ fun LauncherApp(vm: LauncherViewModel) {
         scope.launch {
             if (plan.waitMs > 0) delay(plan.waitMs)
             val internal = item.launch as? Launch.Internal
-            if (plan.tilesTurnAway && settings.themeStyle == ThemeStyle.Classic && (item.launch as? Launch.Activity)?.component?.packageName.let { it != null && it != appContext.packageName }) splashItem = item
+            val external = (item.launch as? Launch.Activity)?.component?.packageName.let { it != null && it != appContext.packageName }
+            // A duration chosen in the settings shows the screen of the app for that long before it starts, with any theme.
+            val hold = if (external) ExtraOptions.splashMs else 0
+            if (external && (hold > 0 || plan.tilesTurnAway && settings.themeStyle == ThemeStyle.Classic)) splashItem = item
+            if (hold > 0) {
+                delay(hold.toLong())
+                // Home, or leaving the launcher, while it was held: the app is not wanted any more.
+                if (splashItem !== item) return@launch
+            }
             when {
                 internal?.route == AppRepository.ROUTE_KIDS ->
                     if (settings.kidsApps.isEmpty()) {
@@ -988,6 +1002,13 @@ fun LauncherApp(vm: LauncherViewModel) {
     }
 
     val lockedAppTitle = stringResource(R.string.app_lock_title)
+    // The app the picture being picked is for: kept if Android drops the launcher while the picker is up.
+    var pictureFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val pickOwnPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val id = pictureFor
+        pictureFor = null
+        if (uri != null && id != null) vm.setOwnPicture(id, uri)
+    }
     val confirmAppLock = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val waiting = pendingLocked
         pendingLocked = null
@@ -1329,6 +1350,7 @@ fun LauncherApp(vm: LauncherViewModel) {
             editingKey = null
         },
         onResize = { cell -> vm.resize(cell.entryId) },
+        onStretch = { cell, cols, rows -> vm.setSpan(cell.entryId, cols, rows) },
         onColor = { cell -> colorPickFor = cell.entryId },
         onRename = { cell -> naming.renamingFolderId = cell.folder.id },
         onMove = vm::moveTo,
@@ -1718,6 +1740,23 @@ fun LauncherApp(vm: LauncherViewModel) {
                             {
                                 menu = null
                                 naming.iconPickFor = listOf(state.item.id)
+                            }
+                        } else {
+                            null
+                        },
+                        onPicture = if (!state.item.pinOnly) {
+                            {
+                                menu = null
+                                pictureFor = state.item.id
+                                runCatching { pickOwnPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                            }
+                        } else {
+                            null
+                        },
+                        onResetPicture = if (vm.icons.ownPicture(state.item.id) != null) {
+                            {
+                                menu = null
+                                vm.icons.clearOwnPicture(state.item.id)
                             }
                         } else {
                             null

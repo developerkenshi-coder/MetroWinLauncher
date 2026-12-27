@@ -35,4 +35,5 @@
     <string name="messages_quick_3">Bin unterwegs</string>
     <string name="messages_quick_4">Danke</string>
     <string name="messages_image">Bild</string>
+    <string name="messages_title_call">Anrufen</string>
 </resources>

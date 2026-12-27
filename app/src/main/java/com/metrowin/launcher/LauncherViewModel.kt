@@ -1785,6 +1785,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun compactStart(id: String) =
         updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.compact(page, startCells) } }
 
+    fun setOwnPicture(id: String, uri: android.net.Uri) {
+        viewModelScope.launch { if (!icons.setOwnPicture(id, uri)) tell(R.string.photo_failed) }
+    }
+
     fun resize(id: String) {
         val allowLarge = _settings.value.largeTiles
         val onlyMediumOrWide = isFullWeather(id)
@@ -1793,6 +1797,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** The full weather tile exists in medium and wide only. */
     private fun isFullWeather(id: String) = _shortcuts.value.any { it.id == id && it.kind == ShortcutKind.WeatherPlus }
+
+    fun setSpan(id: String, cols: Int, rows: Int) =
+        updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.setSpan(page, id, cols, rows, startColumns, isFullWeather(id)) } }
 
     fun setSize(id: String, size: TileSize) =
         updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.setSize(page, id, if (isFullWeather(id)) size.mediumOrWide() else size, startColumns) } }

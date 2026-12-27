@@ -35,4 +35,5 @@
     <string name="messages_quick_3">On my way</string>
     <string name="messages_quick_4">Thanks</string>
     <string name="messages_image">Picture</string>
+    <string name="messages_title_call">Call</string>
 </resources>

@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Barra de navegación: el botón Notificaciones abre siempre el Action Center cuando está activo.\n• Tabletas: el launcher gira con la tableta en lugar de mostrar una pantalla vertical ampliada.\n• Apps de otro perfil (clones, apps de trabajo): Información abre la página de esa app, ya no la de la original.\n• Banners: una app que vuelve a publicar una notificación justo después de que el launcher la quitara ya no trae el banner de vuelta cada pocos segundos.\n• Mosaicos animados: los mosaicos empiezan a girar y a fundirse en momentos más distintos, así la pantalla de inicio va más fluida.</string>
+    <string name="whatsnew_body">• Nuevo: tu propia imagen para una app (pulsación larga en la lista).\n• Nuevo: pantalla de inicio de las apps, de 0,5 a 2 s (Ajustes).\n• Nuevo: tamaños libres de los mosaicos (Ajustes, Start).\n• Calendario: borrar un evento ahora pregunta y lo borra.\n• Mensajes: Enviar queda sobre el teclado.\n• Mensajes: un botón Llamar junto al nombre de la conversación.\n• Fotos: una foto ampliada ya no se ve negra.\n• Correo: el acceso de Microsoft (Outlook, Hotmail) ahora termina.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>

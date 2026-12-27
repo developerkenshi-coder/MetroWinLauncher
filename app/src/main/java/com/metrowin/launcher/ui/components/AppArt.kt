@@ -66,14 +66,14 @@ fun AppIcon(item: AppItem, size: Dp, modifier: Modifier = Modifier) {
 /** A stock app is its Metro glyph, any other app is its own icon. */
 @Composable
 fun AppArt(item: AppItem, size: Dp, modifier: Modifier = Modifier) {
-    val glyph = item.glyph
+    val glyph = item.glyph.takeIf { LocalIconLoader.current?.ownPicture(item) == null }
     if (glyph != null) GlyphIcon(glyph, size, modifier) else AppIcon(item, size, modifier)
 }
 
 /** The square next to an app's name in the app list: glyph on the accent colour, or the plain icon. */
 @Composable
 fun AppSquare(item: AppItem, size: Dp, modifier: Modifier = Modifier) {
-    val glyph = item.glyph
+    val glyph = item.glyph.takeIf { LocalIconLoader.current?.ownPicture(item) == null }
     Box(
         modifier.size(size).then(if (glyph != null) Modifier.litFill(true) else (LocalIconShape.current?.let { Modifier.clip(it) } ?: Modifier.squareClip()).background(LocalMetroColors.current.surface)),
         contentAlignment = Alignment.Center,

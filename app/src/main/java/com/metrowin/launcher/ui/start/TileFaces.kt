@@ -120,6 +120,8 @@ fun TileFace(
     val cycle = style == TileStyle.Cycle && cyclePhotos.isNotEmpty() && size != TileSize.Small
     val collection = style == TileStyle.Collection && cyclePhotos.isNotEmpty() && size != TileSize.Small
     val faces = cards.ifEmpty { peek?.let { listOf(LiveCard.Digest(it.title, it.text)) }.orEmpty() }
+    // A picture the user gave to the app takes the whole tile, in place of its icon and of what it says.
+    val own = if (item.data == null) com.metrowin.launcher.ui.components.LocalIconLoader.current?.ownPicture(item) else null
     // Whatever the theme, a tile is coloured: its text and glyphs are white. A tile has a size of its own, so the text on it
     // grows with the text size of the phone only as far as the tile has room for it.
     val density = LocalDensity.current
@@ -135,6 +137,7 @@ fun TileFace(
                 widget != null -> WidgetFace(item, size, width, height, widget.appWidgetId, interactive, onLongClick)
                 item.note != null -> NoteFace(item, size, width, height)
                 item.targetDay != 0L -> CountdownFace(item, size, width, height)
+                own != null -> PhotoShortcutFace(item.copy(photoPath = own.path), size, width, height, com.metrowin.launcher.ui.components.LocalIconLoader.current?.revision ?: 0)
                 item.data is TileData.Counter -> CounterFace(item, size, width, height, item.data.count, onCounterStep)
                 item.data is TileData.Checklist -> ChecklistFace(item, size, width, height, item.data.raw)
                 item.data is TileData.WorldClock -> WorldClockFace(item, size, width, height, item.data.zone)
@@ -204,7 +207,7 @@ fun TileFace(
             }
             // The faces of an app with something to say (the list of what is waiting, a chat) fill the top right with who and when: the
             // number goes to the bottom right corner, where the name of the app does not reach.
-            val cardsTile = size != TileSize.Small && widget == null && item.data == null && item.photoPath == null && faces.isNotEmpty() &&
+            val cardsTile = size != TileSize.Small && widget == null && item.data == null && item.photoPath == null && own == null && faces.isNotEmpty() &&
                 (item.live == null || item.live == LiveKind.Phone || item.live == LiveKind.Messages || item.live == LiveKind.Mail)
             if (!iconic) CountBadge(count, size, Modifier.align(if (cardsTile) Alignment.BottomEnd else Alignment.TopEnd))
         }

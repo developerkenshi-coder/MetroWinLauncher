@@ -7,6 +7,7 @@ import com.metrowin.launcher.model.Folder
 import com.metrowin.launcher.model.StartEntry
 import com.metrowin.launcher.model.Tile
 import com.metrowin.launcher.model.TileSize
+import com.metrowin.launcher.model.TileSpan
 import com.metrowin.launcher.model.TileStyle
 import org.json.JSONArray
 import org.json.JSONObject
@@ -19,6 +20,10 @@ object TileCodec {
                 JSONObject().apply {
                     put("id", entry.id)
                     put("size", entry.size.code)
+                    entry.span?.let {
+                        put("w", it.cols)
+                        put("h", it.rows)
+                    }
                     if (entry is Tile && entry.style != TileStyle.Standard) put("style", entry.style.code)
                     if (entry.color != 0) put("color", entry.color)
                     if (entry.group.isNotEmpty()) put("group", entry.group)
@@ -42,11 +47,12 @@ object TileCodec {
         val entries = List(array.length()) { i ->
             val obj = array.getJSONObject(i)
             val size = TileSize.fromCode(obj.optString("size"))
+            val span = if (obj.has("w") && obj.has("h")) TileSpan(obj.optInt("w").coerceIn(1, TileSpan.MAX_COLS), obj.optInt("h").coerceIn(1, TileSpan.MAX_ROWS)) else null
             if (obj.optString("type") == "folder") {
                 val children = obj.getJSONArray("children")
-                Folder(obj.getString("id"), obj.optString("name"), size, List(children.length()) { children.getString(it) }, colorOf(obj), obj.optString("group"), obj.optInt("col", -1), obj.optInt("row", -1))
+                Folder(obj.getString("id"), obj.optString("name"), size, List(children.length()) { children.getString(it) }, colorOf(obj), obj.optString("group"), obj.optInt("col", -1), obj.optInt("row", -1), span)
             } else {
-                Tile(obj.getString("id"), size, TileStyle.fromCode(obj.optString("style")), colorOf(obj), obj.optString("group"), obj.optInt("col", -1), obj.optInt("row", -1))
+                Tile(obj.getString("id"), size, TileStyle.fromCode(obj.optString("style")), colorOf(obj), obj.optString("group"), obj.optInt("col", -1), obj.optInt("row", -1), span)
             }
         }
         tidy(entries)

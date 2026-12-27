@@ -1,5 +1,8 @@
 package com.metrowin.launcher.ui.start
 
+import com.metrowin.launcher.model.TileSpan
+import com.metrowin.launcher.data.ExtraOptions
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.semantics.heading
 import com.metrowin.launcher.ui.components.pageSide
 import com.metrowin.launcher.ui.components.rememberIconTileColor
@@ -149,6 +152,9 @@ sealed interface StartCell {
     val key: String
     val size: TileSize
 
+    /** The cells of a tile the user stretched, or null. */
+    val span: TileSpan?
+
     /** The id of the pinned entry this cell belongs to, as the data layer knows it. */
     val entryId: String
 
@@ -160,6 +166,7 @@ sealed interface StartCell {
 data class AppCell(val tile: Tile, val item: AppItem, val folderId: String? = null) : StartCell {
     override val key get() = if (folderId == null) tile.id else "$folderId/${tile.id}"
     override val size get() = tile.size
+    override val span get() = tile.span
     override val entryId get() = tile.id
     override val group get() = if (folderId == null) tile.group else ""
 }
@@ -168,9 +175,13 @@ data class AppCell(val tile: Tile, val item: AppItem, val folderId: String? = nu
 data class FolderCell(val folder: Folder, val items: List<AppItem>, val expanded: Boolean) : StartCell {
     override val key get() = folder.id
     override val size get() = folder.size
+    override val span get() = folder.span
     override val entryId get() = folder.id
     override val group get() = folder.group
 }
+
+val StartCell.cols: Int get() = span?.cols ?: size.cols
+val StartCell.rows: Int get() = span?.rows ?: size.rows
 
 /** The tile keeps something the user writes or sets (a note, a countdown, a counter, a list): the pencil opens its editor. */
 val AppCell.hasContentToEdit: Boolean
@@ -222,6 +233,8 @@ class StartActions(
     val onLayout: (Map<String, Pair<Int, Int>>) -> Unit = {},
     /** The color button of a selected tile. */
     val onColor: (StartCell) -> Unit = {},
+    /** Free sizes: the tile stretched to this many cells. */
+    val onStretch: (StartCell, cols: Int, rows: Int) -> Unit = { _, _, _ -> },
     /** The pencil of a selected tile that has something of its own to edit (a note, a countdown, a counter, a list). */
     val onEditContent: (StartCell) -> Unit = {},
     /** The "one less" button of a counter tile: the id of the tile and -1. */
@@ -441,6 +454,7 @@ private fun TileGridView(
         val unitPx = with(density) { unit.toPx() }
         val gapPx = with(density) { TileGap.toPx() }
         val sizes = cells.map { it.size }
+        val spans = cells.map { it.span }
         // The title of a group is written above the row it starts; the rows from there on move down by the height of the title.
         val titles = remember(cells, showGroups, free) { cells.map { if (showGroups && !free && it.isTopLevel) it.group else "" } }
         val breaks = remember(titles) { titles.map { it.isNotEmpty() } }
@@ -448,7 +462,7 @@ private fun TileGridView(
         var placed by remember { mutableStateOf<Map<String, Pair<Int, Int>>>(emptyMap()) }
         LaunchedEffect(cells) { placed = emptyMap() }
         val fixed = remember(cells, free, placed) { if (free) cells.map { placed[it.entryId]?.takeIf { _ -> it.isTopLevel } ?: it.fixedCell } else emptyList() }
-        val layout = remember(sizes, breaks, columns, fixed) { TileGrid.place(sizes, columns, breaks, fixed) }
+        val layout = remember(sizes, spans, breaks, columns, fixed) { TileGrid.place(sizes, columns, breaks, fixed, spans) }
         SideEffect { if (free) actions.onLayout(cells.indices.filter { cells[it].isTopLevel }.associate { cells[it].entryId to (layout.placements[it].col to layout.placements[it].row) }) }
         val headerPx = with(density) { GROUP_HEADER.toPx() }
         val startRows = remember(layout, breaks) { layout.placements.filterIndexed { i, _ -> breaks[i] }.map { it.row } }
@@ -475,14 +489,31 @@ private fun TileGridView(
         // The free places the dragged tile can be dropped on, worked out again whenever the layout or the dragged tile changes.
         val draggedIndex = cells.indexOfFirst { it.key == drag.draggedKey }
         val leaders = remember(cells) { cells.map { it.isTopLevel } }
-        val dropTargets = remember(sizes, leaders, columns, draggedIndex, free) {
-            if (draggedIndex < 0 || free) emptyList() else TileGrid.dropTargets(sizes, columns, draggedIndex, leaders)
+        val dropTargets = remember(sizes, spans, leaders, columns, draggedIndex, free) {
+            if (draggedIndex < 0 || free) emptyList() else TileGrid.dropTargets(sizes, columns, draggedIndex, leaders, spans)
         }
         val currentDropTargets by rememberUpdatedState(dropTargets)
 
         fun rectOf(index: Int) = currentLayout.placements[index].let { placementRect(it, currentMetrics.first, currentMetrics.second, currentShift(it.row)) }
 
         val onDragStart: (StartCell, Offset) -> Unit = { cell, at -> drag.start(cell.key, at) }
+
+        // Free sizes: the tile whose resize arrow is being dragged, and the size it would take, shown as a frame until it is let go.
+        var stretch by remember { mutableStateOf<Pair<String, TileSpan>?>(null) }
+        val onStretch: (StartCell, Offset, Boolean) -> Unit = { cell, total, done ->
+            val step = currentMetrics.first + currentMetrics.second
+            val span = TileSpan(
+                (minOf(cell.cols, columns) + (total.x / step).roundToInt()).coerceIn(1, columns),
+                (cell.rows + (total.y / step).roundToInt()).coerceIn(1, TileSpan.MAX_ROWS),
+            )
+            if (!done) {
+                stretch = cell.key to span
+            } else {
+                stretch = null
+                if (span.cols != minOf(cell.cols, columns) || span.rows != cell.rows) currentActions.onStretch(cell, span.cols, span.rows)
+            }
+        }
+        val currentStretch by rememberUpdatedState(onStretch)
 
         val onDragBy: (Offset) -> Unit = onDragBy@{ delta ->
             val draggedKey = drag.draggedKey ?: return@onDragBy
@@ -508,12 +539,12 @@ private fun TileGridView(
                 // on others pushes them out of the way (they flow around it when it is let go); the frame says so.
                 val step = currentMetrics.first + currentMetrics.second
                 val align = if (dragged.size == TileSize.Small) 1 else 2
-                val col = ((drag.position.x / (step * align)).roundToInt() * align).coerceIn(0, (columns - dragged.size.cols).coerceAtLeast(0))
+                val col = ((drag.position.x / (step * align)).roundToInt() * align).coerceIn(0, (columns - dragged.cols).coerceAtLeast(0))
                 val row = ((drag.position.y / (step * align)).roundToInt() * align).coerceIn(0, currentLayout.rows / align * align)
                 val taken = list.indices.any { j ->
                     val other = currentLayout.placements[j]
                     j != draggedIndex && (list[j].isTopLevel || dragged !is FolderCell) &&
-                        col < other.col + other.cols && other.col < col + dragged.size.cols && row < other.row + other.rows && other.row < row + dragged.size.rows
+                        col < other.col + other.cols && other.col < col + dragged.cols && row < other.row + other.rows && other.row < row + dragged.rows
                 }
                 // A tick each time the tile snaps to another cell, so the grid can be felt without looking.
                 if (drag.freeCell != null && drag.freeCell != col to row) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
@@ -590,14 +621,14 @@ private fun TileGridView(
                     // The tiles under the one that lands slide to the nearest free cell (not back to the first free place of the grid), and glide there.
                     val hit = list.indices.filter { list[it].isTopLevel && list[it].entryId != dragged.entryId }.filter { j ->
                         val at = currentLayout.placements[j]
-                        at.col < cell.first + dragged.size.cols && cell.first < at.col + at.cols && at.row < cell.second + dragged.size.rows && cell.second < at.row + at.rows
+                        at.col < cell.first + dragged.cols && cell.first < at.col + at.cols && at.row < cell.second + dragged.rows && cell.second < at.row + at.rows
                     }
                     val taken = currentLayout.placements.filterIndexed { j, _ -> j != list.indexOf(dragged) && j !in hit }.toMutableList()
-                    taken += Placement(cell.first, cell.second, dragged.size.cols, dragged.size.rows)
+                    taken += Placement(cell.first, cell.second, dragged.cols, dragged.rows)
                     val pushed = hit.sortedWith(compareBy({ currentLayout.placements[it].row }, { currentLayout.placements[it].col })).associate { j ->
                         val at = currentLayout.placements[j]
-                        val to = TileGrid.nearestFree(taken, list[j].size, at.col, at.row, columns)
-                        taken += Placement(to.first, to.second, list[j].size.cols, list[j].size.rows)
+                        val to = TileGrid.nearestFree(taken, list[j].cols, list[j].rows, at.col, at.row, columns)
+                        taken += Placement(to.first, to.second, list[j].cols, list[j].rows)
                         list[j].entryId to to
                     }
                     placed = now + pushed + (dragged.entryId to cell)
@@ -681,13 +712,28 @@ private fun TileGridView(
             val landing = drag.freeCell
             val draggedCell = cells.firstOrNull { it.key == drag.draggedKey }
             if (free && landing != null && draggedCell != null) {
-                val r = placementRect(Placement(landing.first, landing.second, draggedCell.size.cols, draggedCell.size.rows), unitPx, gapPx)
+                val r = placementRect(Placement(landing.first, landing.second, draggedCell.cols, draggedCell.rows), unitPx, gapPx)
                 Box(
                     Modifier
                         .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
                         .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() })
                         .testTag("free:${landing.first}:${landing.second}")
                         .border(3.dp, if (drag.bump) LocalAccent.current else LocalMetroColors.current.foreground.copy(alpha = 0.7f), if (draggedCell.size == TileSize.Small) dropStyle.smallTileShape else dropStyle.tileShape),
+                )
+            }
+            // Free sizes: the size the tile takes if the arrow is let go now.
+            stretch?.let { (key, span) ->
+                val at = cells.indexOfFirst { it.key == key }
+                if (at < 0) return@let
+                val p = layout.placements[at]
+                val r = placementRect(Placement(minOf(p.col, columns - span.cols), p.row, span.cols, span.rows), unitPx, gapPx, shiftOf(p.row))
+                Box(
+                    Modifier
+                        .zIndex(2f)
+                        .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
+                        .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() })
+                        .testTag("stretch:${span.cols}:${span.rows}")
+                        .border(3.dp, LocalAccent.current, dropStyle.tileShape),
                 )
             }
             titles.forEachIndexed { index, title ->
@@ -733,6 +779,7 @@ private fun TileGridView(
                         childOrder = if (folderIndex >= 0) index - folderIndex else 0,
                         onChildGone = { ghost -> if (cell is AppCell) ghosts = ghosts + ghost.copy(folderId = cell.folderId.orEmpty()) },
                         topRow = { (scrollState.value / (unitPx + gapPx)).toInt() },
+                        onStretch = { c, total, done -> currentStretch(c, total, done) },
                         press = press,
                         fresh = newTop in 1..2 && cell.isTopLevel && cell.key !in known,
                         onRemoved = { ghost -> ghosts = ghosts + ghost },
@@ -882,6 +929,8 @@ private fun PositionedTile(
     fresh: Boolean = false,
     /** Called when the tile leaves because its remove button was pressed, to shrink it away where it stood. */
     onRemoved: (FolderGhost) -> Unit = {},
+    /** Free sizes: how far the resize arrow has been dragged, and whether it was let go. */
+    onStretch: (StartCell, Offset, Boolean) -> Unit = { _, _, _ -> },
 ) {
     val density = LocalDensity.current
     val reduced = LocalReduceMotion.current
@@ -1158,7 +1207,18 @@ private fun PositionedTile(
                 EditButton(
                     EditButtonKind.Resize, diameter,
                     onClick = { currentActions.onResize(currentCell) },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(edgePad),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(edgePad).then(
+                        if (!ExtraOptions.freeSizes) Modifier else Modifier.pointerInput(Unit) {
+                            var total = Offset.Zero
+                            var from = currentCell
+                            detectDragGestures(
+                                onDragStart = { total = Offset.Zero; from = currentCell },
+                                onDrag = { change, amount -> change.consume(); total += amount; onStretch(from, total, false) },
+                                onDragEnd = { onStretch(from, total, true) },
+                                onDragCancel = { onStretch(from, Offset.Zero, true) },
+                            )
+                        },
+                    ),
                 )
             }
             if (cell.isTopLevel && corners) {
@@ -1284,6 +1344,12 @@ private fun Modifier.tileSemantics(
         },
     )
     val resize = stringResource(R.string.a11y_resize)
+    val stretches = if (!ExtraOptions.freeSizes) emptyList() else listOf(
+        stringResource(R.string.a11y_wider) to (1 to 0),
+        stringResource(R.string.a11y_narrower) to (-1 to 0),
+        stringResource(R.string.a11y_taller) to (0 to 1),
+        stringResource(R.string.a11y_shorter) to (0 to -1),
+    )
     val earlier = stringResource(R.string.a11y_move_earlier)
     val later = stringResource(R.string.a11y_move_later)
     val rename = stringResource(R.string.a11y_rename)
@@ -1298,6 +1364,9 @@ private fun Modifier.tileSemantics(
             val list = mutableListOf<CustomAccessibilityAction>()
             list += CustomAccessibilityAction(unpin) { currentActions.onUnpin(currentCell); true }
             if (cell.isTopLevel) list += CustomAccessibilityAction(resize) { currentActions.onResize(currentCell); true }
+            if (cell.isTopLevel) stretches.forEach { (name, by) ->
+                list += CustomAccessibilityAction(name) { currentActions.onStretch(currentCell, currentCell.cols + by.first, currentCell.rows + by.second); true }
+            }
             if (previousId != null) list += CustomAccessibilityAction(earlier) { currentActions.onMove(currentCell.entryId, previousId); true }
             if (nextId != null) list += CustomAccessibilityAction(later) { currentActions.onMove(currentCell.entryId, nextId); true }
             if (cell is FolderCell) list += CustomAccessibilityAction(rename) { (currentCell as? FolderCell)?.let(currentActions.onRename); true }

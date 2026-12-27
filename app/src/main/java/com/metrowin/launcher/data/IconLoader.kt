@@ -10,6 +10,9 @@ import android.graphics.Bitmap
 import android.content.pm.LauncherApps
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ImageDecoder
+import android.graphics.Rect
+import android.net.Uri
 import android.graphics.Paint
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
@@ -22,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.graphics.createBitmap
 import com.metrowin.launcher.model.AppItem
 import com.metrowin.launcher.model.Launch
+import com.metrowin.launcher.people.PeopleRepo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -34,6 +38,80 @@ class IconLoader(context: Context) {
     private val owner = Process.myUserHandle()
     private val cache = object : LruCache<String, Bitmap>(CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+
+    /** The pictures the user gave to apps: they win over the icon, the glyph and the live face, in the list and on Start. */
+    private val ownDir = File(appContext.filesDir, "own-pictures")
+
+    @Volatile
+    private var ownNames: Set<String> = ownDir.list()?.toSet().orEmpty()
+
+    private fun ownName(id: String) = id.replace(Regex("[^A-Za-z0-9.]"), "-")
+
+    /** The picture of [item], or null. Reading it follows [revision], so what shows it is drawn again when it changes. */
+    fun ownPicture(item: AppItem): File? = ownPicture(item.id)
+
+    fun ownPicture(id: String): File? {
+        revision
+        val name = ownName(id)
+        return if (name in ownNames) File(ownDir, name) else null
+    }
+
+    /** Keeps a copy of the picture at [uri], no larger than [OWN_SIDE], for the app [id]. False when it cannot be read or written. */
+    suspend fun setOwnPicture(id: String, uri: Uri): Boolean {
+        val done = withContext(Dispatchers.IO) {
+            runCatching {
+                val bitmap = readPicture(uri) ?: return@runCatching false
+                ownDir.mkdirs()
+                val target = File(ownDir, ownName(id))
+                val part = File(target.path + ".part")
+                part.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                part.renameTo(target)
+            }.getOrDefault(false)
+        }
+        if (done) ownChanged(id)
+        return done
+    }
+
+    fun clearOwnPicture(id: String) {
+        File(ownDir, ownName(id)).delete()
+        ownChanged(id)
+    }
+
+    private fun ownChanged(id: String) {
+        ownNames = ownDir.list()?.toSet().orEmpty()
+        evict(setOf(id))
+    }
+
+    /** The picture upright (the camera writes it turned, with a note on how to turn it back) and not larger than a screen needs. */
+    private fun readPicture(uri: Uri): Bitmap? {
+        val resolver = appContext.contentResolver
+        if (Build.VERSION.SDK_INT < 28) return PeopleRepo.decodeSampled({ resolver.openInputStream(uri) }, OWN_SIDE)
+        return ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+            val longest = maxOf(info.size.width, info.size.height)
+            if (longest > OWN_SIDE) decoder.setTargetSize((info.size.width * OWN_SIDE / longest).coerceAtLeast(1), (info.size.height * OWN_SIDE / longest).coerceAtLeast(1))
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+    }
+
+    /** The middle square of the picture of an app, as its icon. */
+    private suspend fun loadOwn(item: AppItem, file: File, sizePx: Int): Bitmap? {
+        val key = key(item, sizePx)
+        cache.get(key)?.let { return it }
+        val bitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                PeopleRepo.decodeSampled({ file.inputStream() }, sizePx)?.let { source ->
+                    val side = minOf(source.width, source.height)
+                    createBitmap(sizePx, sizePx).also { square ->
+                        val from = Rect((source.width - side) / 2, (source.height - side) / 2, (source.width + side) / 2, (source.height + side) / 2)
+                        Canvas(square).drawBitmap(source, from, Rect(0, 0, sizePx, sizePx), Paint(Paint.FILTER_BITMAP_FLAG))
+                        if (item.isWork) drawWorkBadge(square) else if (item.isPrivate) drawPrivateBadge(square)
+                    }
+                }
+            }.getOrNull()
+        }
+        if (bitmap != null) cache.put(key, bitmap)
+        return bitmap
     }
 
     fun clear() {
@@ -145,6 +223,7 @@ class IconLoader(context: Context) {
 
     /** Null for entries that have no icon of their own (stock apps drawn with a glyph). */
     suspend fun load(item: AppItem, sizePx: Int): Bitmap? {
+        ownPicture(item)?.let { file -> loadOwn(item, file, sizePx)?.let { return it } }
         val activity = item.launch as? Launch.Activity ?: return loadPackageIcon(item, sizePx)
         val key = key(item, sizePx)
         cache.get(key)?.let { return it }
@@ -242,6 +321,9 @@ class IconLoader(context: Context) {
         private const val COLOR_SAMPLE = 24
 
         // A sixteenth of the heap: 300 apps do not fit in a fixed 16 MB, and icons drawn again while scrolling stutter on weak phones.
+        /** The longest side of the copy kept of a picture given to an app. */
+        const val OWN_SIDE = 1024
+
         val CACHE_BYTES = (Runtime.getRuntime().maxMemory() / 16).toInt().coerceIn(16 * 1024 * 1024, 48 * 1024 * 1024)
         const val ADAPTIVE_CANVAS = 108f
         const val ADAPTIVE_VISIBLE = 72f

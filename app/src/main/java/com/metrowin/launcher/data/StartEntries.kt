@@ -4,6 +4,9 @@ import com.metrowin.launcher.model.Folder
 import com.metrowin.launcher.model.StartEntry
 import com.metrowin.launcher.model.Tile
 import com.metrowin.launcher.model.TileSize
+import com.metrowin.launcher.model.TileSpan
+import com.metrowin.launcher.model.cols
+import com.metrowin.launcher.model.rows
 import com.metrowin.launcher.model.TileStyle
 import java.util.UUID
 
@@ -43,8 +46,8 @@ object StartEntries {
             fun next(size: TileSize) = size.next(allowLarge, onlyMediumOrWide)
             when {
                 entry.id != id -> entry
-                entry is Tile -> entry.copy(size = next(entry.size))
-                entry is Folder -> entry.copy(size = next(entry.size))
+                entry is Tile -> entry.copy(size = next(entry.size), span = null)
+                entry is Folder -> entry.copy(size = next(entry.size), span = null)
                 else -> entry
             }
         }, id, columns)
@@ -54,11 +57,28 @@ object StartEntries {
         pushedOut(entries.map { entry ->
             when {
                 entry.id != id -> entry
-                entry is Tile -> entry.copy(size = size)
-                entry is Folder -> entry.copy(size = size)
+                entry is Tile -> entry.copy(size = size, span = null)
+                entry is Folder -> entry.copy(size = size, span = null)
                 else -> entry
             }
         }, id, columns)
+
+    /** Stretches a tile to [cols] by [rows] cells; one of the four sizes is kept as that size. [mediumOrWide] limits the face, as in [resize]. */
+    fun setSpan(entries: List<StartEntry>, id: String, cols: Int, rows: Int, columns: Int = 0, mediumOrWide: Boolean = false): List<StartEntry> {
+        val w = cols.coerceIn(1, if (columns > 0) columns else TileSpan.MAX_COLS)
+        val h = rows.coerceIn(1, TileSpan.MAX_ROWS)
+        val preset = TileSize.entries.firstOrNull { it.cols == w && it.rows == h }?.takeIf { !mediumOrWide || it == it.mediumOrWide() }
+        val face = preset ?: TileSize.forSpan(w, h).let { if (mediumOrWide) it.mediumOrWide() else it }
+        val span = if (preset == null) TileSpan(w, h) else null
+        return pushedOut(entries.map { entry ->
+            when {
+                entry.id != id -> entry
+                entry is Tile -> entry.copy(size = face, span = span)
+                entry is Folder -> entry.copy(size = face, span = span)
+                else -> entry
+            }
+        }, id, columns)
+    }
 
     /**
      * Free mode: a tile that grew keeps its cell, and the tiles with a cell of their own under it lose it and flow around (as for a tile dropped on them). Without this
@@ -69,15 +89,15 @@ object StartEntries {
         if (grown.col < 0 || grown.row < 0) return entries
         // Without the width of the grid the others flow; with it a tile that grew past the right edge slides left to stay inside, and the ones it lands on slide to the nearest free cell.
         val align = if (grown.size == TileSize.Small) 1 else 2
-        val col = if (columns > 0) (grown.col.coerceAtMost((columns - grown.size.cols).coerceAtLeast(0)) / align * align) else grown.col
+        val col = if (columns > 0) (grown.col.coerceAtMost((columns - grown.cols).coerceAtLeast(0)) / align * align) else grown.col
         val moved = if (col == grown.col) entries else entries.map { if (it.id == id) it.at(col, grown.row) else it }
-        val hit = moved.filter { e -> e.id != id && e.col >= 0 && e.row >= 0 && overlaps(e.col, e.row, e.size, col, grown.row, grown.size) }
+        val hit = moved.filter { e -> e.id != id && e.col >= 0 && e.row >= 0 && overlaps(e.col, e.row, e, col, grown.row, grown) }
         if (hit.isEmpty()) return moved
-        val taken = moved.filter { it.col >= 0 && it.row >= 0 && it !in hit }.map { Placement(it.col, it.row, it.size.cols, it.size.rows) }.toMutableList()
+        val taken = moved.filter { it.col >= 0 && it.row >= 0 && it !in hit }.map { Placement(it.col, it.row, it.cols, it.rows) }.toMutableList()
         val to = HashMap<String, Pair<Int, Int>>()
         for (e in hit.sortedWith(compareBy({ it.row }, { it.col }))) {
-            val at = if (columns > 0) TileGrid.nearestFree(taken, e.size, e.col, e.row, columns) else -1 to -1
-            if (at.first >= 0) taken += Placement(at.first, at.second, e.size.cols, e.size.rows)
+            val at = if (columns > 0) TileGrid.nearestFree(taken, e.cols, e.rows, e.col, e.row, columns) else -1 to -1
+            if (at.first >= 0) taken += Placement(at.first, at.second, e.cols, e.rows)
             to[e.id] = at
         }
         return moved.map { e -> to[e.id]?.let { e.at(it.first, it.second) } ?: e }
@@ -108,12 +128,12 @@ object StartEntries {
             if (entry.id == id) return@map if (col == entry.col && row == entry.row) entry else entry.at(col, row)
             val (c, r) = current[entry.id] ?: (entry.col to entry.row)
             // A tile under the one that lands is pushed out: it has no cell of its own any more and flows around the others.
-            if (c >= 0 && r >= 0 && overlaps(c, r, entry.size, col, row, moved.size)) unplaced(entry)
+            if (c >= 0 && r >= 0 && overlaps(c, r, entry, col, row, moved)) unplaced(entry)
             else if (c == entry.col && r == entry.row) entry else entry.at(c, r)
         }
     }
 
-    private fun overlaps(c1: Int, r1: Int, s1: TileSize, c2: Int, r2: Int, s2: TileSize) =
+    private fun overlaps(c1: Int, r1: Int, s1: StartEntry, c2: Int, r2: Int, s2: StartEntry) =
         c1 < c2 + s2.cols && c2 < c1 + s1.cols && r1 < r2 + s2.rows && r2 < r1 + s1.rows
 
     /**

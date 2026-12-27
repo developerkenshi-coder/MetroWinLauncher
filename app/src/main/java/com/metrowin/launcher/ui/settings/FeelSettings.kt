@@ -7,6 +7,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import com.metrowin.launcher.data.ExtraOptions
 import com.metrowin.launcher.data.MetroSound
 import com.metrowin.launcher.ui.anim.MetroSoundPlayer
 import com.metrowin.launcher.ui.anim.TapFeedbackPlayer
@@ -33,6 +34,15 @@ fun FeelSettings(env: SettingsEnv) {
             onSelect = { i -> env.onChange { it.copy(animationSpeed = speeds[i]) } }, tag = "gestures:speed", id = "gest.animspeed",
         )
         SettingHint(stringResource(R.string.feel_speed_hint))
+        val context = LocalContext.current
+        val holds = ExtraOptions.splashChoices
+        DropdownSetting(
+            label = stringResource(R.string.splash_time),
+            options = holds.map { if (it == 0) stringResource(R.string.splash_time_off) else stringResource(R.string.splash_time_seconds, java.text.NumberFormat.getNumberInstance().format(it / 1000.0)) },
+            selected = nearest(holds, ExtraOptions.splashMs),
+            onSelect = { i -> ExtraOptions.setSplashMs(context, holds[i]) }, tag = "gestures:splash", id = "gest.splash",
+        )
+        SettingHint(stringResource(R.string.splash_time_hint))
         DropdownSetting(
             label = stringResource(R.string.feel_tilt), options = tilts.map { stringResource(R.string.feel_percent, it) }, selected = nearest(tilts, s.tiltStrength),
             onSelect = { i -> env.onChange { it.copy(tiltStrength = tilts[i]) } }, tag = "gestures:tilt", id = "gest.tilt",

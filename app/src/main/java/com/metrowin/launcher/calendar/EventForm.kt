@@ -46,6 +46,7 @@ import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.AppBar
 import com.metrowin.launcher.ui.components.AppBarItem
+import com.metrowin.launcher.ui.components.ConfirmDialog
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
@@ -211,10 +212,11 @@ fun EventForm(event: CalEvent, repository: CalendarRepository, onSave: (Saved) -
             ),
             menu = if (event.id != 0L) listOf(
                 AppBarItem(Mark.Checked, stringResource(R.string.cal_to_todo)) { toTodo(context, event) },
-                AppBarItem("−", stringResource(if (confirm) R.string.notes_delete_confirm else R.string.todo_delete)) { if (confirm) onDelete(all) else confirm = true },
+                AppBarItem("−", stringResource(R.string.todo_delete)) { confirm = true },
             ) else emptyList(),
         )
     }
+    if (confirm) ConfirmDialog(stringResource(R.string.cal_delete_question), stringResource(R.string.todo_delete), { confirm = false; onDelete(all) }, { confirm = false })
     if (custom) CustomReminder(onChoose = { m -> reminder = (chosenReminders + m).distinct().sorted(); custom = false }, onCancel = { custom = false })
     when (picking) {
         "start" -> DateTimeDialog(

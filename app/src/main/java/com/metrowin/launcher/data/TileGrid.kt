@@ -1,6 +1,7 @@
 package com.metrowin.launcher.data
 
 import com.metrowin.launcher.model.TileSize
+import com.metrowin.launcher.model.TileSpan
 
 /** Where a tile sits on the Start grid, in small-tile units. */
 data class Placement(val col: Int, val row: Int, val cols: Int, val rows: Int)
@@ -89,9 +90,11 @@ object TileGrid {
      *    ends up. Only tiles before it count, as taking a tile out does not move the ones before it, so what the user
      *    sees is what happens; and only room that is empty now.
      */
-    fun dropTargets(sizes: List<TileSize>, columns: Int, dragged: Int, leader: List<Boolean> = List(sizes.size) { true }): List<DropTarget> {
+    fun dropTargets(sizes: List<TileSize>, columns: Int, dragged: Int, leader: List<Boolean> = List(sizes.size) { true }, spans: List<TileSpan?> = emptyList()): List<DropTarget> {
         if (dragged !in sizes.indices || !leader[dragged]) return emptyList()
-        val current = place(sizes, columns)
+        val current = place(sizes, columns, spans = spans)
+        // A stretched tile one cell thick wears the small face but is not a small tile of the grid.
+        fun small(i: Int) = sizes[i] == TileSize.Small && spans.getOrNull(i) == null
         val blocksPerRow = columns / BLOCK
         fun block(p: Placement) = p.row / BLOCK * blocksPerRow + p.col / BLOCK
 
@@ -103,7 +106,6 @@ object TileGrid {
             start = i
         }
         val draggedGroup = groups.first { dragged in it }
-        val draggedSize = sizes[dragged]
         val own = current.placements[dragged]
         val found = LinkedHashSet<DropTarget>()
 
@@ -115,10 +117,10 @@ object TileGrid {
         fun free(col: Int, row: Int, cols: Int, rows: Int) =
             (row until row + rows).none { r -> (col until col + cols).any { c -> r * columns + c in occupied } }
 
-        if (draggedSize == TileSize.Small) {
+        if (small(dragged)) {
             val smalls = HashMap<Int, MutableList<Int>>()
             current.placements.forEachIndexed { index, p ->
-                if (sizes[index] == TileSize.Small) smalls.getOrPut(block(p)) { mutableListOf() } += index
+                if (small(index)) smalls.getOrPut(block(p)) { mutableListOf() } += index
             }
             val ownBlock = block(own)
             for ((block, indices) in smalls.toSortedMap()) {
@@ -134,18 +136,18 @@ object TileGrid {
         val landings = LinkedHashMap<Placement, Int>()
         for (group in groups) {
             if (group.first >= draggedGroup.first) break
-            val order = ArrayList<TileSize>()
+            val order = ArrayList<Int>()
             for (g in groups) {
                 if (g.first > group.first) break
-                g.forEach { order += sizes[it] }
+                g.forEach { order += it }
             }
             val at = order.size
-            draggedGroup.forEach { order += sizes[it] }
-            landings[place(order, columns).placements[at]] = group.first
+            draggedGroup.forEach { order += it }
+            landings[place(order.map(sizes::get), columns, spans = order.map { spans.getOrNull(it) }).placements[at]] = group.first
         }
         for ((landed, after) in landings) {
             if (landed == own || landed.row + landed.rows > current.rows) continue
-            if (draggedSize == TileSize.Small) {
+            if (small(dragged)) {
                 // A block with nothing in it: any of its four cells.
                 val row = landed.row / BLOCK * BLOCK
                 val col = landed.col / BLOCK * BLOCK
@@ -162,13 +164,18 @@ object TileGrid {
      * Free mode: the nearest free cell to ([col], [row]) for a tile of [size], among the cells that [taken] leaves empty. A tile pushed out by another stays close to where it
      * was (same row first, then the rows below, then above) instead of flowing back to the first free place of the grid. Small tiles sit on any cell, the others on blocks of two.
      */
-    fun nearestFree(taken: List<Placement>, size: TileSize, col: Int, row: Int, columns: Int): Pair<Int, Int> {
-        val align = if (size == TileSize.Small) 1 else BLOCK
+    fun nearestFree(taken: List<Placement>, size: TileSize, col: Int, row: Int, columns: Int): Pair<Int, Int> =
+        nearestFree(taken, size.cols, size.rows, col, row, columns)
+
+    /** The same for a tile of [wide] by [rows] cells. */
+    fun nearestFree(taken: List<Placement>, wide: Int, rows: Int, col: Int, row: Int, columns: Int): Pair<Int, Int> {
+        val cols = minOf(wide, columns)
+        val align = if (cols == 1 || rows == 1) 1 else BLOCK
         val bottom = (taken.maxOfOrNull { it.row + it.rows } ?: 0) + BLOCK
-        fun free(c: Int, r: Int) = taken.none { c < it.col + it.cols && it.col < c + size.cols && r < it.row + it.rows && it.row < r + size.rows }
+        fun free(c: Int, r: Int) = taken.none { c < it.col + it.cols && it.col < c + cols && r < it.row + it.rows && it.row < r + rows }
         var best: Pair<Int, Int>? = null
         var bestScore = Int.MAX_VALUE
-        for (r in 0..minOf(bottom, MAX_FREE_ROW) step align) for (c in 0..columns - size.cols step align) {
+        for (r in 0..minOf(bottom, MAX_FREE_ROW) step align) for (c in 0..columns - cols step align) {
             if (!free(c, r)) continue
             // Rows weigh double, and a row above costs a little more than the same row below: the tile slides aside before it jumps rows.
             val score = Math.abs(c - col) + Math.abs(r - row) * 2 + if (r < row) 1 else 0
@@ -187,6 +194,8 @@ object TileGrid {
         breaks: List<Boolean> = emptyList(),
         /** Free mode: the cell (column to row) the user gave each tile, null for one that flows. A cell that does not fit or is taken makes the tile flow. */
         fixed: List<Pair<Int, Int>?> = emptyList(),
+        /** The cells of the tiles the user stretched, null for one of the four sizes. */
+        spans: List<TileSpan?> = emptyList(),
     ): GridLayout {
         require(columns % BLOCK == 0) { "columns must be a whole number of blocks" }
         val blocksPerRow = columns / BLOCK
@@ -201,13 +210,20 @@ object TileGrid {
             (row until row + rows).all { r -> (col until col + cols).all { c -> isFree(c, r) } }
 
         /** First spot for [size] in a block at or after [fromBlock] (blocks are numbered row by row). */
-        fun find(size: TileSize, fromBlock: Int): Placement {
+        fun colsOf(index: Int) = minOf(spans.getOrNull(index)?.cols ?: sizes[index].cols, columns)
+        fun rowsOf(index: Int) = spans.getOrNull(index)?.rows ?: sizes[index].rows
+
+        fun find(index: Int, fromBlock: Int): Placement {
+            val size = sizes[index]
             var block = fromBlock
             while (true) {
                 val row = block / blocksPerRow * BLOCK
                 val blockCol = block % blocksPerRow
                 val col = blockCol * BLOCK
-                when (size) {
+                if (spans.getOrNull(index) != null) {
+                    // A stretched tile starts at the corner of a block and takes what it needs from there.
+                    if (col + colsOf(index) <= columns && isFree(col, row, colsOf(index), rowsOf(index))) return Placement(col, row, colsOf(index), rowsOf(index))
+                } else when (size) {
                     TileSize.Wide ->
                         if (blockCol + 1 < blocksPerRow && isFree(col, row, size.cols, BLOCK)) {
                             return Placement(col, row, size.cols, BLOCK)
@@ -229,18 +245,20 @@ object TileGrid {
 
         // The tiles with a cell of their own take it first, so that a tile that flows never lands on one.
         val own = arrayOfNulls<Placement>(sizes.size)
-        sizes.forEachIndexed { index, size ->
-            val (col, row) = fixed.getOrNull(index) ?: return@forEachIndexed
-            if (col < 0 || row < 0 || row > MAX_FREE_ROW || col + size.cols > columns || !isFree(col, row, size.cols, size.rows)) return@forEachIndexed
-            own[index] = Placement(col, row, size.cols, size.rows)
-            for (r in row until row + size.rows) for (c in col until col + size.cols) occupied[r][c] = true
+        sizes.indices.forEach { index ->
+            val (col, row) = fixed.getOrNull(index) ?: return@forEach
+            val cols = colsOf(index)
+            val rows = rowsOf(index)
+            if (col < 0 || row < 0 || row > MAX_FREE_ROW || col + cols > columns || !isFree(col, row, cols, rows)) return@forEach
+            own[index] = Placement(col, row, cols, rows)
+            for (r in row until row + rows) for (c in col until col + cols) occupied[r][c] = true
         }
 
         var cursor = 0
         var usedRows = 0
-        val placements = sizes.mapIndexed { index, size ->
+        val placements = sizes.indices.map { index ->
             if (breaks.getOrElse(index) { false } && usedRows > 0) cursor = (usedRows + BLOCK - 1) / BLOCK * blocksPerRow
-            (own[index] ?: find(size, cursor)).also { p ->
+            (own[index] ?: find(index, cursor)).also { p ->
                 for (r in p.row until p.row + p.rows) for (c in p.col until p.col + p.cols) occupied[r][c] = true
                 cursor = p.row / BLOCK * blocksPerRow + p.col / BLOCK
                 usedRows = maxOf(usedRows, p.row + p.rows)

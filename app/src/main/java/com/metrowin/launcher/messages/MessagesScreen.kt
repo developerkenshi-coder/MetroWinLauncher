@@ -91,7 +91,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.DataChanges
+import com.metrowin.launcher.calls.DialerRole
 import com.metrowin.launcher.data.LivePermissions
+import com.metrowin.launcher.data.PhoneCalls
 import com.metrowin.launcher.data.SimChoice
 import com.metrowin.launcher.data.SimInfo
 import com.metrowin.launcher.data.SimPrefs
@@ -475,7 +477,10 @@ private fun ThreadPage(
     BackHandler(enabled = viewing != null) { viewing = null }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        ThreadTitle(title, classic, if (options.on(MessagesOptions.Key.Avatars)) contact?.second ?: "" else null, repository)
+        // A name that is not a number (a bank, a shop) cannot be called.
+        val call: (() -> Unit)? = if (',' in address || PhoneCalls.clean(address).length < 3 || address.any { it.isLetter() }) null
+            else ({ DialerRole.call(context, address, false, (choice as? SimChoice.Use)?.sim?.handle) })
+        ThreadTitle(title, classic, if (options.on(MessagesOptions.Key.Avatars)) contact?.second ?: "" else null, repository, call)
         val listState = rememberLazyListState()
         val group = ',' in address
         LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp).testTag("messages:bubbles"), state = listState, reverseLayout = true, verticalArrangement = Arrangement.spacedBy(if (rich) 2.dp else 6.dp)) {
@@ -578,7 +583,7 @@ private fun ThreadPage(
                 if (!classic) MetroButton(stringResource(R.string.messages_send), Modifier.padding(start = 8.dp).testTag("messages:send"), onClick = ::send)
             }
             // In Windows Phone sending is a button of the application bar, an arrow.
-            if (classic) AppBar(listOf(AppBarItem(Mark.Arrow, stringResource(R.string.messages_send), ::send).icon(Mark.Arrow)), menu = menuItems)
+            if (classic) AppBar(listOf(AppBarItem(Mark.Arrow, stringResource(R.string.messages_send), ::send).icon(Mark.Arrow).primary()), menu = menuItems)
         }
     }
     viewing?.let { PictureViewer(it, repository) { viewing = null } }
@@ -602,21 +607,22 @@ private fun QuickReplies(onPick: (String) -> Unit) {
 
 /** The title of a conversation; the face of the contact is beside it when [photo] is not null (empty for the initial). */
 @Composable
-private fun ThreadTitle(title: String, classic: Boolean, photo: String?, repository: SmsRepository) {
-    Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun ThreadTitle(title: String, classic: Boolean, photo: String?, repository: SmsRepository, onCall: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (photo != null) {
             Avatar(title, photo.ifEmpty { null }, repository, 44.dp)
             Box(Modifier.size(12.dp))
         }
         if (classic) {
             // The page title of Windows Phone: the name of the app in small capitals, and the title lowercase and large under it.
-            Column {
+            Column(Modifier.weight(1f)) {
                 AppTitleLine()
                 MetroText(title.lowercase(Locale.getDefault()), size = 40.sp, maxLines = 1)
             }
         } else {
-            MetroText(title, size = 30.sp, maxLines = 1)
+            MetroText(title, Modifier.weight(1f), size = 30.sp, maxLines = 1)
         }
+        if (onCall != null) MetroButton(stringResource(R.string.messages_title_call), Modifier.padding(start = 8.dp).testTag("messages:call"), onClick = onCall)
     }
 }
 

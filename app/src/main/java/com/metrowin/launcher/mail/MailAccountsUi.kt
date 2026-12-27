@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +44,7 @@ import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -101,17 +101,16 @@ internal fun rememberMicrosoftSignIn(onAdded: (MailAccount, String) -> Unit): Tr
     val context = LocalContext.current
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
-    val redirect by MicrosoftOAuth.redirects.collectAsState()
-    LaunchedEffect(redirect) {
-        val uri = redirect ?: return@LaunchedEffect
+    // One collector for the life of the screen: an effect keyed on the answer would be cancelled by taking the answer.
+    LaunchedEffect(Unit) { MicrosoftOAuth.redirects.filterNotNull().collect { uri ->
         MicrosoftOAuth.redirects.value = null
-        val waiting = MicrosoftOAuth.pending ?: return@LaunchedEffect
+        val waiting = MicrosoftOAuth.pending ?: return@collect
         MicrosoftOAuth.pending = null
         val code = uri.getQueryParameter("code")
         if (uri.getQueryParameter("state") != waiting.state || code == null) {
             failure = uri.getQueryParameter("error_description") ?: uri.getQueryParameter("error") ?: "cancelled"
             busy = false
-            return@LaunchedEffect
+            return@collect
         }
         busy = true
         val detected = MailServiceDetector.detect(waiting.email)
@@ -127,7 +126,7 @@ internal fun rememberMicrosoftSignIn(onAdded: (MailAccount, String) -> Unit): Tr
             tokens.refresh ?: error("no refresh token")
         }.onSuccess { refresh -> onAdded(account, refresh) }.onFailure { failure = MailErrors.text(context, it) }
         busy = false
-    }
+    } }
     val start = { email: String ->
         failure = null
         busy = true

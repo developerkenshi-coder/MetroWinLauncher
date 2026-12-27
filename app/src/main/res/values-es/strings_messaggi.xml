@@ -35,4 +35,5 @@
     <string name="messages_quick_3">Voy de camino</string>
     <string name="messages_quick_4">Gracias</string>
     <string name="messages_image">Imagen</string>
+    <string name="messages_title_call">Llamar</string>
 </resources>

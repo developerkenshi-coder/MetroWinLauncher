@@ -1,0 +1,1 @@
+Nouveau : image par appli ; écran de démarrage de 0,5 à 2 s ; tailles libres (désactivés). Corrections : supprimer un événement demande puis supprime ; Envoyer reste au-dessus du clavier ; appeler depuis une conversation ; les photos agrandies ne deviennent plus noires ; la connexion Microsoft du mail aboutit.

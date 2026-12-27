@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_free_sizes">Free tile sizes</string>
+    <string name="start_free_sizes_hint">Drag the resize arrow of a tile to make it any size.</string>
+    <string name="splash_time">App start screen</string>
+    <string name="splash_time_off">as usual</string>
+    <string name="splash_time_seconds">%1$s s</string>
+    <string name="splash_time_hint">How long the icon of an app stays on screen before the app opens.</string>
+    <string name="info_start_free_sizes">In edit mode, drag the arrow at the bottom right of a tile: it takes any number of columns and rows. A tap on the arrow goes back to the usual sizes.</string>
+    <string name="info_splash_time">Holds the coloured screen with the icon of the app for the time you choose, then opens the app. As usual: no added wait.</string>
+    <string name="a11y_wider">Wider</string>
+    <string name="a11y_narrower">Narrower</string>
+    <string name="a11y_taller">Taller</string>
+    <string name="a11y_shorter">Shorter</string>
+</resources>

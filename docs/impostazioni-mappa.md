@@ -88,6 +88,7 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | Blocca la disposizione | `start.lock` | uso › comportamento di start | start e tile › comportamento di start |
 | Start più in basso (una mano) | `start.lower` | uso › comportamento di start | start e tile › comportamento di start |
 | Dimensione grande | `start.large` | aspetto › schermata start | start e tile › schermata start |
+| Misure libere dei riquadri | `start.freesizes` | aspetto › schermata start | start e tile › schermata start |
 | Start e app affiancati | `start.panels` | aspetto › schermata start | start e tile › schermata start |
 | Titoli dei gruppi di riquadri | `start.groups` | aspetto › schermata start | start e tile › schermata start |
 | Stile collage | `start.collection` | aspetto › schermata start | start e tile › schermata start |
@@ -253,6 +254,7 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | gira pagina dal bordo dello schermo | `gest.edgeback` | uso › gesti | gesti e scorciatoie › gesti |
 | suono al tocco | `gest.tapsound` | uso › gesti | gesti e scorciatoie › tocco e sensazione |
 | Velocità delle animazioni | `gest.animspeed` | uso › gesti | gesti e scorciatoie › tocco e sensazione |
+| Schermata di avvio delle app | `gest.splash` | uso › gesti | gesti e scorciatoie › tocco e sensazione |
 | Inclinazione alla pressione | `gest.tilt` | uso › gesti | gesti e scorciatoie › tocco e sensazione |
 | Forza della vibrazione di un tocco | `gest.vibration` | uso › gesti | gesti e scorciatoie › tocco e sensazione |
 | Volume del clic e dei suoni | `gest.soundvolume` | uso › gesti | gesti e scorciatoie › tocco e sensazione |

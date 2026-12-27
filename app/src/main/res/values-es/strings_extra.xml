@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_free_sizes">Tamaños libres de los mosaicos</string>
+    <string name="start_free_sizes_hint">Arrastra la flecha de un mosaico para darle cualquier tamaño.</string>
+    <string name="splash_time">Pantalla de inicio de las apps</string>
+    <string name="splash_time_off">como siempre</string>
+    <string name="splash_time_seconds">%1$s s</string>
+    <string name="splash_time_hint">Cuánto se ve el icono antes de que se abra la app.</string>
+    <string name="info_start_free_sizes">En el modo de edición, arrastra la flecha inferior derecha: el mosaico ocupa cualquier número de columnas y filas. Un toque vuelve a los tamaños habituales.</string>
+    <string name="info_splash_time">Mantiene el icono de la app sobre el color de énfasis el tiempo elegido y luego la abre. Como siempre: sin espera añadida.</string>
+    <string name="a11y_wider">Más ancho</string>
+    <string name="a11y_narrower">Más estrecho</string>
+    <string name="a11y_taller">Más alto</string>
+    <string name="a11y_shorter">Más bajo</string>
+</resources>

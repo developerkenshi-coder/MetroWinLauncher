@@ -78,6 +78,10 @@ fun AppContextMenu(
     onResetName: (() -> Unit)? = null,
     /** Null when the app has no icon to change (no icon pack is installed, or the entry is not an app). */
     onChangeIcon: (() -> Unit)? = null,
+    /** A picture of the user's for the app; null when the entry takes none (a contact, a site). */
+    onPicture: (() -> Unit)? = null,
+    /** Null when the app has no picture of the user's. */
+    onResetPicture: (() -> Unit)? = null,
     /** Null when the app has no "app info" screen (the launcher's own pages). */
     onInfo: (() -> Unit)? = null,
     /** Null when the app cannot be locked; otherwise whether it asks for the screen lock now. */
@@ -101,7 +105,7 @@ fun AppContextMenu(
 ) {
     val entries = MenuEntries(
         pinned, onPinToggle, onUninstall, onHide, onAddToFolder, shortcuts, onShortcut, onRename, onResetName, onInfo, locked, onToggleLock, onPinShortcut,
-        onStore, onShare, onAddToList, onSelect, onChangeIcon, onSimilar,
+        onStore, onShare, onAddToList, onSelect, onChangeIcon, onSimilar, onPicture, onResetPicture,
     )
     val currentDismiss by rememberUpdatedState(onDismiss)
     // A short tick as the menu opens, if the settings ask for touch feedback.
@@ -161,6 +165,8 @@ private class MenuEntries(
     val onSelect: (() -> Unit)?,
     val onChangeIcon: (() -> Unit)?,
     val onSimilar: (() -> Unit)?,
+    val onPicture: (() -> Unit)?,
+    val onResetPicture: (() -> Unit)?,
 )
 
 @Composable
@@ -191,6 +197,8 @@ private fun Menu(item: AppItem, e: MenuEntries, modifier: Modifier) {
         if (e.onRename != null) MenuItem(stringResource(R.string.menu_rename), e.onRename, Modifier.testTag("menu:rename"))
         if (e.onResetName != null) MenuItem(stringResource(R.string.menu_reset_name), e.onResetName, Modifier.testTag("menu:resetname"))
         if (e.onChangeIcon != null) MenuItem(stringResource(R.string.menu_icon), e.onChangeIcon, Modifier.testTag("menu:icon"))
+        if (e.onPicture != null) MenuItem(stringResource(R.string.menu_picture), e.onPicture, Modifier.testTag("menu:picture"))
+        if (e.onResetPicture != null) MenuItem(stringResource(R.string.menu_picture_reset), e.onResetPicture, Modifier.testTag("menu:picturereset"))
         if (e.locked != null) {
             MenuItem(stringResource(if (e.locked) R.string.menu_unlock else R.string.menu_lock), e.onToggleLock, Modifier.testTag("menu:lock"))
         }

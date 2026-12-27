@@ -1,0 +1,1 @@
+Nuevo: imagen propia por app; pantalla de inicio de 0,5 a 2 s; tamaños libres (desactivados). Correcciones: borrar un evento ahora pregunta y borra; Enviar queda sobre el teclado; llamar desde una conversación; las fotos ampliadas ya no se ven negras; el acceso de Microsoft al correo termina.

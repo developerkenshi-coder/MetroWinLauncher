@@ -828,6 +828,8 @@
     <string name="cat_productivity">productivity</string>
     <string name="cat_accessibility">accessibility</string>
     <string name="menu_rename">rename</string>
+    <string name="menu_picture">change picture</string>
+    <string name="menu_picture_reset">remove picture</string>
     <string name="menu_reset_name">original name</string>
     <string name="menu_lock">ask for the screen lock</string>
     <string name="menu_unlock">stop asking for the screen lock</string>

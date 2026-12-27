@@ -96,4 +96,5 @@
         <item quantity="one">%d evento</item>
         <item quantity="other">%d eventi</item>
     </plurals>
+    <string name="cal_delete_question">Eliminare questo evento?</string>
 </resources>

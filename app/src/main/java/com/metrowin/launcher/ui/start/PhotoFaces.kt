@@ -94,11 +94,11 @@ private const val KEN_BURNS_MS = 9_000
 
 /** The tile of a contact: the person's photo over the whole tile, the name on it. Until the photo is read, the glyph. */
 @Composable
-internal fun PhotoShortcutFace(item: AppItem, size: TileSize, width: Dp, height: Dp) {
+internal fun PhotoShortcutFace(item: AppItem, size: TileSize, width: Dp, height: Dp, version: Int = 0) {
     val path = item.photoPath
     // Read at the width of the screen or a little more (never over twice of it), not at the size of the file.
     val side = androidx.compose.ui.platform.LocalContext.current.resources.displayMetrics.widthPixels
-    val photo by produceState<ImageBitmap?>(null, path, side) {
+    val photo by produceState<ImageBitmap?>(null, path, side, version) {
         value = path?.let { withContext(Dispatchers.IO) { runCatching { PeopleRepo.decodeSampled({ java.io.File(it).inputStream() }, side)?.asImageBitmap() }.getOrNull() } }
     }
     val bitmap = photo

@@ -833,6 +833,8 @@
     <string name="cat_productivity">productivité</string>
     <string name="cat_accessibility">accessibilité</string>
     <string name="menu_rename">renommer</string>
+    <string name="menu_picture">changer l\'image</string>
+    <string name="menu_picture_reset">retirer l\'image</string>
     <string name="menu_reset_name">nom d\'origine</string>
     <string name="menu_lock">demander le verrouillage de l\'écran</string>
     <string name="menu_unlock">ne plus demander le verrouillage de l\'écran</string>

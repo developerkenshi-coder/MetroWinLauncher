@@ -44,6 +44,12 @@ fun StartFeaturesSettings(env: SettingsEnv) {
             onChange = { v -> env.onChange { it.copy(largeTiles = v) } },
             hint = stringResource(R.string.start_large_hint), tag = "start:large", id = "start.large",
         )
+        val context = androidx.compose.ui.platform.LocalContext.current
+        ToggleSetting(
+            label = stringResource(R.string.start_free_sizes), checked = com.metrowin.launcher.data.ExtraOptions.freeSizes,
+            onChange = { v -> com.metrowin.launcher.data.ExtraOptions.setFreeSizes(context, v) },
+            hint = stringResource(R.string.start_free_sizes_hint), tag = "start:freesizes", id = "start.freesizes",
+        )
         ToggleSetting(
             label = stringResource(R.string.start_groups), checked = s.groupTitles,
             onChange = { v -> env.onChange { it.copy(groupTitles = v) } },

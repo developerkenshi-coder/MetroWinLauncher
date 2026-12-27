@@ -1,5 +1,6 @@
 package com.metrowin.launcher.ui.components
 
+import com.metrowin.launcher.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -176,3 +177,17 @@ fun DialogButtons(
 private const val SWIVEL_DEGREES = 85f
 private const val POP_FROM = 0.08f
 private val MAX_WIDTH = 480.dp
+
+/** A question with a yes and a cancel, for what cannot be taken back. */
+@Composable
+fun ConfirmDialog(text: String, yes: String, onYes: () -> Unit, onCancel: () -> Unit) {
+    DialogFrame(onCancel) {
+        Column(Modifier.padding(20.dp)) {
+            MetroText(text, size = 18.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroButton(yes, Modifier.weight(1f).testTag("confirm:yes"), onClick = onYes)
+                MetroButton(stringResource(R.string.bar_cancel), Modifier.weight(1f), onClick = onCancel)
+            }
+        }
+    }
+}

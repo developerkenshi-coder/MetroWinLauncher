@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Navigationsleiste: Die Schaltfläche Benachrichtigungen öffnet immer das Action Center, wenn es aktiv ist.\n• Tablets: Der Launcher dreht sich mit dem Tablet, statt einen vergrößerten Hochformat-Bildschirm zu zeigen.\n• Apps eines anderen Profils (Klone, Arbeits-Apps): Info öffnet die Seite dieser App, nicht mehr die des Originals.\n• Banner: Eine App, die eine Benachrichtigung direkt nach dem Entfernen durch den Launcher erneut sendet, bringt das Banner nicht mehr alle paar Sekunden zurück.\n• Live-Kacheln: Die Kacheln beginnen zu unterschiedlicheren Zeiten zu drehen und zu überblenden, der Startbildschirm bleibt flüssiger.</string>
+    <string name="whatsnew_body">• Neu: ein eigenes Bild für eine App (in der Liste lange drücken).\n• Neu: Startbildschirm der Apps, 0,5 bis 2 s (Einstellungen).\n• Neu: freie Kachelgrößen (Einstellungen, Start).\n• Kalender: Einen Termin löschen fragt nach und löscht ihn.\n• SMS: Senden bleibt über der Tastatur.\n• SMS: eine Schaltfläche zum Anrufen neben dem Namen der Unterhaltung.\n• Fotos: Ein gezoomtes Bild wird nicht mehr schwarz.\n• Mail: Die Microsoft-Anmeldung (Outlook, Hotmail) wird jetzt abgeschlossen.</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>
