@@ -182,6 +182,33 @@ class SixthRoundUiTest : ScreenshotBase() {
         compose.onAllNodesWithTag("weather:air-face").assertCountEquals(1)
     }
 
+    @Test
+    @Config(qualifiers = "it-w360dp-h760dp-xxhdpi")
+    fun theWeatherTileSaysTheWeatherInWordsAndTheHighAndLow() {
+        val sky = weather(wetFrom = 3).let { w -> w.copy(condition = WeatherCondition.PartlyCloudy, days = w.days + w.days[1].copy(date = LocalDate.of(2026, 10, 30), condition = WeatherCondition.PartlyCloudy)) }
+        // The faces after the temperature: the rain, the next hours, the next days.
+        val face: @androidx.compose.runtime.Composable (TileSize, Int, Int, Int) -> Unit = { size, w, h, sub ->
+            Box(Modifier.size(w.dp, h.dp).background(DefaultAccent)) {
+                com.metrowin.launcher.ui.start.WeatherFace(weatherItem, size, w.dp, h.dp, sky, seed = 0, sub = sub)
+            }
+        }
+        show {
+            androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                for (sub in listOf(0, 2, 3)) androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    face(TileSize.Medium, 115, 115, sub)
+                    face(TileSize.Wide, 236, 115, sub)
+                }
+                face(TileSize.Medium, 170, 170, 2)
+            }
+        }
+        advance(500)
+        capture("weather_tile_words")
+        compose.onAllNodesWithTag("weather:highlow").assertCountEquals(2)
+        compose.onAllNodesWithText("max 14° · min 7°").assertCountEquals(2)
+        assertTrue(compose.onAllNodesWithText("Nuvoloso").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("Pioggia").fetchSemanticsNodes().isNotEmpty())
+    }
+
     // --- steps
 
     @Test

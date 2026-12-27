@@ -7,7 +7,7 @@
     <string name="splash_time_seconds">%1$s s</string>
     <string name="splash_time_hint">Wie lange das Symbol vor dem Öffnen der App zu sehen ist.</string>
     <string name="info_start_free_sizes">Im Bearbeitungsmodus den Pfeil unten rechts ziehen: Die Kachel nimmt beliebig viele Spalten und Zeilen ein. Antippen wählt wieder die üblichen Größen.</string>
-    <string name="info_splash_time">Zeigt das Symbol der App so lange wie gewählt auf der Akzentfarbe und öffnet dann die App. Wie gewohnt: keine zusätzliche Wartezeit.</string>
+    <string name="info_splash_time">Zeigt das Symbol der App so lange wie gewählt auf der Akzentfarbe und öffnet dann die App. Vorgabe 0,5 s; „aus“ ohne Wartezeit.</string>
     <string name="a11y_wider">Breiter</string>
     <string name="a11y_narrower">Schmaler</string>
     <string name="a11y_taller">Höher</string>

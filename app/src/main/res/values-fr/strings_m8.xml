@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Nouveau : votre image pour une appli (appui long dans la liste).\n• Nouveau : écran de démarrage des applis, de 0,5 à 2 s (Paramètres).\n• Nouveau : tailles libres des vignettes (Paramètres, Start).\n• Agenda : supprimer un événement demande puis le supprime.\n• Messages : Envoyer reste au-dessus du clavier.\n• Messages : un bouton Appeler à côté du nom de la conversation.\n• Photos : une image agrandie ne devient plus noire.\n• Mail : la connexion Microsoft (Outlook, Hotmail) aboutit maintenant.</string>
+    <string name="whatsnew_body">• Nouveau : votre image pour une appli (appui long dans la liste).\n• Nouveau : écran de démarrage des applis, activé à 0,5 s (à changer ou couper dans Paramètres).\n• Nouveau : tailles libres des vignettes (Paramètres, Start).\n• Nouveau : la vignette météo dit le temps en mots, avec max et min.\n• Agenda : supprimer un événement demande puis le supprime.\n• Messages : Envoyer reste au-dessus du clavier.\n• Messages : un bouton Appeler à côté du nom de la conversation.\n• Photos : une image agrandie ne devient plus noire.\n• Mail : la connexion Microsoft (Outlook, Hotmail) aboutit maintenant.</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>

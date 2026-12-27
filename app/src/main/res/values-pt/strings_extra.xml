@@ -7,7 +7,7 @@
     <string name="splash_time_seconds">%1$s s</string>
     <string name="splash_time_hint">Quanto tempo o ícone fica no ecrã antes de a app abrir.</string>
     <string name="info_start_free_sizes">No modo de edição, arraste a seta em baixo à direita: o bloco ocupa qualquer número de colunas e linhas. Um toque volta aos tamanhos habituais.</string>
-    <string name="info_splash_time">Mantém o ícone da app sobre a cor de destaque durante o tempo escolhido e depois abre-a. Como sempre: sem espera extra.</string>
+    <string name="info_splash_time">Mantém o ícone da app sobre a cor de destaque durante o tempo escolhido e depois abre-a. Por omissão 0,5 s; «desligado» sem espera.</string>
     <string name="a11y_wider">Mais largo</string>
     <string name="a11y_narrower">Mais estreito</string>
     <string name="a11y_taller">Mais alto</string>

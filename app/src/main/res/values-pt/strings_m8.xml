@@ -16,7 +16,7 @@
     <string name="first_look_later">Depois vem o tour do launcher.</string>
     <string name="first_look_keep">Deixar como está</string>
     <string name="whatsnew_title">Novidades da versão %1$s</string>
-    <string name="whatsnew_body">• Novo: a sua imagem para uma app (toque longo na lista).\n• Novo: ecrã de arranque das apps, de 0,5 a 2 s (Definições).\n• Novo: tamanhos livres dos blocos (Definições, Start).\n• Calendário: apagar um evento agora pergunta e apaga-o.\n• Mensagens: Enviar fica acima do teclado.\n• Mensagens: um botão Ligar ao lado do nome da conversa.\n• Fotos: uma foto ampliada já não fica preta.\n• E-mail: o início de sessão Microsoft (Outlook, Hotmail) agora é concluído.</string>
+    <string name="whatsnew_body">• Novo: a sua imagem para uma app (toque longo na lista).\n• Novo: ecrã de arranque das apps, ligado em 0,5 s (mude ou desligue em Definições).\n• Novo: tamanhos livres dos blocos (Definições, Start).\n• Novo: o bloco do clima diz o tempo por extenso, com máxima e mínima.\n• Calendário: apagar um evento agora pergunta e apaga-o.\n• Mensagens: Enviar fica acima do teclado.\n• Mensagens: um botão Ligar ao lado do nome da conversa.\n• Fotos: uma foto ampliada já não fica preta.\n• E-mail: o início de sessão Microsoft (Outlook, Hotmail) agora é concluído.</string>
     <string name="whatsnew_close">Fechar</string>
     <string name="whatsnew_open">Novidades desta versão</string>
     <string name="whatsnew_open_hint">As mudanças desta versão, na sua língua.</string>

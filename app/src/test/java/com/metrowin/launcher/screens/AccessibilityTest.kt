@@ -133,9 +133,9 @@ class AccessibilityTest : ScreenshotBase() {
         showTiles(three)
         advance(2_500)
         // The first tile has nothing earlier, the last nothing later, the one in the middle has both.
-        assertEquals(listOf("Unpin from Start", "Change size", "Move later"), labelsOf("tile:A"))
-        assertEquals(listOf("Unpin from Start", "Change size", "Move earlier", "Move later"), labelsOf("tile:B"))
-        assertEquals(listOf("Unpin from Start", "Change size", "Move earlier"), labelsOf("tile:C"))
+        assertEquals(listOf("Unpin from Start", "Change size", "Wider", "Narrower", "Taller", "Shorter", "Move later"), labelsOf("tile:A"))
+        assertEquals(listOf("Unpin from Start", "Change size", "Wider", "Narrower", "Taller", "Shorter", "Move earlier", "Move later"), labelsOf("tile:B"))
+        assertEquals(listOf("Unpin from Start", "Change size", "Wider", "Narrower", "Taller", "Shorter", "Move earlier"), labelsOf("tile:C"))
     }
 
     @Test

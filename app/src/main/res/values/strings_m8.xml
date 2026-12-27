@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• New: your own picture for an app (long press it in the list).\n• New: an app start screen, 0.5 to 2 s (Settings, how it feels).\n• New: free tile sizes (Settings, Start).\n• Calendar: deleting an event now asks and deletes it.\n• Messages: Send stays above the keyboard.\n• Messages: a Call button next to the name of the conversation.\n• Photos: a zoomed picture no longer turns black.\n• Mail: the Microsoft sign-in (Outlook, Hotmail) now finishes.</string>
+    <string name="whatsnew_body">• New: your own picture for an app (long press it in the list).\n• New: an app start screen, on at 0.5 s (Settings, how it feels: change or turn off).\n• New: free tile sizes (Settings, Start).\n• New: the weather tile says the weather in words, with today’s high and low.\n• Calendar: deleting an event now asks and deletes it.\n• Messages: Send stays above the keyboard.\n• Messages: a Call button next to the name of the conversation.\n• Photos: a zoomed picture no longer turns black.\n• Mail: the Microsoft sign-in (Outlook, Hotmail) now finishes.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>

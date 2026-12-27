@@ -7,8 +7,9 @@ La storia delle versioni; ogni versione è un tag con il nome `v` più il nome d
 
 **English:**
 - **New, a picture of your own for an app**: long press an app in the list, "change picture". It replaces the icon in the list and fills the tile on Start.
-- **New, app start screen**: Settings, how it feels: keep the icon of an app on screen for 0.5 to 2 seconds before it opens. Off by default.
-- **New, free tile sizes**: Settings, Start: turn it on, then in edit mode drag the resize arrow of a tile to any number of columns and rows. Off by default.
+- **New, app start screen**: Settings, how it feels: keep the icon of an app on screen for 0.5 to 2 seconds before it opens. On after the update, at 0.5 s; "off" turns it off.
+- **New, free tile sizes**: in edit mode drag the resize arrow of a tile to any number of columns and rows. On after the update.
+- **New, weather tile**: the next hours and days now say the weather in words ("Rain", "Partly cloudy"), and today's high and low are under the temperature.
 - **Calendar, deleting an event**: Delete now asks "Delete this event?" and deletes it. Before, the question was hidden in the "…" menu, which had just closed.
 - **Messages, Send**: the Send button stays on screen above the keyboard, so you no longer have to close the keyboard first.
 - **Messages, Call**: a Call button next to the name of the conversation calls that number.
@@ -17,8 +18,9 @@ La storia delle versioni; ogni versione è un tag con il nome `v` più il nome d
 
 **Italiano:**
 - **Novità, un'immagine tua per le app**: pressione lunga su un'app nell'elenco, "cambia immagine". Sostituisce l'icona nell'elenco e riempie il riquadro su Start.
-- **Novità, schermata di avvio delle app**: Impostazioni, sensazioni al tocco: l'icona dell'app resta a schermo da 0,5 a 2 secondi prima che si apra. Spenta di serie.
-- **Novità, misure libere dei riquadri**: Impostazioni, Start: attivale, poi in modifica trascina la freccia di un riquadro per scegliere colonne e righe. Spente di serie.
+- **Novità, schermata di avvio delle app**: Impostazioni, sensazioni al tocco: l'icona dell'app resta a schermo da 0,5 a 2 secondi prima che si apra. Accesa dopo l'aggiornamento, a 0,5 s; "spento" la toglie.
+- **Novità, misure libere dei riquadri**: in modifica trascina la freccia di un riquadro per scegliere colonne e righe. Accese dopo l'aggiornamento.
+- **Novità, riquadro meteo**: le prossime ore e i prossimi giorni dicono il tempo a parole ("Pioggia", "Parzialmente nuvoloso"), e sotto la temperatura ci sono la massima e la minima di oggi.
 - **Calendario, eliminare un evento**: Elimina ora chiede "Eliminare questo evento?" e lo elimina. Prima la conferma era nascosta nel menu "…", che si era appena chiuso.
 - **Messaggi, Invia**: il pulsante Invia resta a schermo sopra la tastiera, senza doverla chiudere prima.
 - **Messaggi, Chiama**: un pulsante Chiama accanto al nome della conversazione chiama quel numero.

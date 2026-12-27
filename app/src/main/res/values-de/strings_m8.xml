@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Neu: ein eigenes Bild für eine App (in der Liste lange drücken).\n• Neu: Startbildschirm der Apps, 0,5 bis 2 s (Einstellungen).\n• Neu: freie Kachelgrößen (Einstellungen, Start).\n• Kalender: Einen Termin löschen fragt nach und löscht ihn.\n• SMS: Senden bleibt über der Tastatur.\n• SMS: eine Schaltfläche zum Anrufen neben dem Namen der Unterhaltung.\n• Fotos: Ein gezoomtes Bild wird nicht mehr schwarz.\n• Mail: Die Microsoft-Anmeldung (Outlook, Hotmail) wird jetzt abgeschlossen.</string>
+    <string name="whatsnew_body">• Neu: ein eigenes Bild für eine App (in der Liste lange drücken).\n• Neu: Startbildschirm der Apps, an mit 0,5 s (in Einstellungen änder- und abschaltbar).\n• Neu: freie Kachelgrößen (Einstellungen, Start).\n• Neu: Die Wetterkachel nennt das Wetter in Worten, mit Höchst- und Tiefstwert.\n• Kalender: Einen Termin löschen fragt nach und löscht ihn.\n• SMS: Senden bleibt über der Tastatur.\n• SMS: eine Schaltfläche zum Anrufen neben dem Namen der Unterhaltung.\n• Fotos: Ein gezoomtes Bild wird nicht mehr schwarz.\n• Mail: Die Microsoft-Anmeldung (Outlook, Hotmail) wird jetzt abgeschlossen.</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>

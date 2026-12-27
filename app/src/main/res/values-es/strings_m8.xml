@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Nuevo: tu propia imagen para una app (pulsación larga en la lista).\n• Nuevo: pantalla de inicio de las apps, de 0,5 a 2 s (Ajustes).\n• Nuevo: tamaños libres de los mosaicos (Ajustes, Start).\n• Calendario: borrar un evento ahora pregunta y lo borra.\n• Mensajes: Enviar queda sobre el teclado.\n• Mensajes: un botón Llamar junto al nombre de la conversación.\n• Fotos: una foto ampliada ya no se ve negra.\n• Correo: el acceso de Microsoft (Outlook, Hotmail) ahora termina.</string>
+    <string name="whatsnew_body">• Nuevo: tu propia imagen para una app (pulsación larga en la lista).\n• Nuevo: pantalla de inicio de las apps, activa a 0,5 s (cámbiala o apágala en Ajustes).\n• Nuevo: tamaños libres de los mosaicos (Ajustes, Start).\n• Novedad: el mosaico del tiempo lo dice en palabras, con máxima y mínima.\n• Calendario: borrar un evento ahora pregunta y lo borra.\n• Mensajes: Enviar queda sobre el teclado.\n• Mensajes: un botón Llamar junto al nombre de la conversación.\n• Fotos: una foto ampliada ya no se ve negra.\n• Correo: el acceso de Microsoft (Outlook, Hotmail) ahora termina.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>

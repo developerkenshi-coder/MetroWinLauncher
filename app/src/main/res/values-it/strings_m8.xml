@@ -16,7 +16,7 @@
     <string name="first_look_later">Dopo c\'è il tour del launcher.</string>
     <string name="first_look_keep">Lascia così</string>
     <string name="whatsnew_title">Novità della versione %1$s</string>
-    <string name="whatsnew_body">• Novità: un’immagine tua per le app (pressione lunga nell’elenco).\n• Novità: schermata di avvio delle app, da 0,5 a 2 s (Impostazioni).\n• Novità: misure libere dei riquadri (Impostazioni, Start).\n• Calendario: eliminare un evento ora chiede e lo elimina.\n• Messaggi: Invia resta sopra la tastiera.\n• Messaggi: un pulsante Chiama accanto al nome della conversazione.\n• Foto: una foto ingrandita non diventa più nera.\n• Mail: l’accesso Microsoft (Outlook, Hotmail) ora si completa.</string>
+    <string name="whatsnew_body">• Novità: un’immagine tua per le app (pressione lunga nell’elenco).\n• Novità: schermata di avvio delle app, attiva a 0,5 s (Impostazioni per cambiare o spegnere).\n• Novità: misure libere dei riquadri (Impostazioni, Start).\n• Novità: il riquadro meteo dice il tempo a parole, con massima e minima.\n• Calendario: eliminare un evento ora chiede e lo elimina.\n• Messaggi: Invia resta sopra la tastiera.\n• Messaggi: un pulsante Chiama accanto al nome della conversazione.\n• Foto: una foto ingrandita non diventa più nera.\n• Mail: l’accesso Microsoft (Outlook, Hotmail) ora si completa.</string>
     <string name="whatsnew_close">Chiudi</string>
     <string name="whatsnew_open">Novità di questa versione</string>
     <string name="whatsnew_open_hint">Le novità di questa versione, nella tua lingua.</string>

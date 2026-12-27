@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,7 +24,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
-import com.metrowin.launcher.data.DayForecast
 import com.metrowin.launcher.data.OpenMeteo
 import com.metrowin.launcher.data.RainOutlook
 import com.metrowin.launcher.data.WeatherBlock
@@ -59,17 +57,40 @@ internal fun WeatherDetailsFace(weather: WeatherData) {
 }
 
 
-/** The next hours: as many as the tile has room for, the hour over the temperature. */
+/** A moment of the forecast as the tile writes it: the day or the hour, the degrees, the weather in words. */
+private class Ahead(val at: String, val degrees: String, val condition: Int)
+
+/** What comes next: side by side on a wide tile, one under the other on the others, always with the weather in words. */
 @Composable
-internal fun HoursFace(weather: WeatherData, width: Dp) {
+private fun ForecastFace(entries: List<Ahead>, size: TileSize, width: Dp, height: Dp, tag: String) {
     val fontScale = LocalDensity.current.fontScale
-    val shown = weather.hours.drop(1).filterIndexed { i, _ -> i % 2 == 1 }.take(((width - 20.dp) / (56.dp * fontScale + 10.dp)).toInt().coerceIn(2, 5))
-    val clock = remember { java.time.format.DateTimeFormatter.ofPattern("H") }
-    Row(Modifier.fillMaxHeight().padding(start = FACE_MARGIN, top = FACE_MARGIN, bottom = NAME_ROOM), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        shown.forEach { hour ->
-            Column {
-                MetroText(hour.time.format(clock) + "h", size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.tileContent.copy(alpha = 0.85f), modifier = Modifier.testTag("weather:hour"))
-                MetroText("${hour.temperature}°", size = 20.sp)
+    val faded = LocalMetroColors.current.tileContent.copy(alpha = 0.85f)
+    val at: @Composable (Ahead) -> Unit = { MetroText(it.at, size = 14.sp, weight = FontWeight.Normal, color = faded, maxLines = 1, modifier = Modifier.testTag(tag)) }
+    val condition: @Composable (Ahead, Int) -> Unit = { entry, lines ->
+        MetroText(stringResource(entry.condition), size = 13.sp, weight = FontWeight.Normal, maxLines = lines, lineHeight = 15.sp)
+    }
+    // Above the name of the tile: what does not fit gets smaller, it never runs over the name.
+    val room = Modifier.fillMaxSize().padding(start = FACE_MARGIN, top = FACE_MARGIN, end = FACE_MARGIN, bottom = NAME_ROOM)
+    if (size == TileSize.Wide) {
+        Row(room, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            entries.take(((width - 12.dp) / (90.dp * fontScale)).toInt().coerceIn(1, 3)).forEach { entry ->
+                Column(Modifier.weight(1f)) {
+                    at(entry)
+                    MetroText(entry.degrees, size = 20.sp, maxLines = 1)
+                    condition(entry, 2)
+                }
+            }
+        }
+    } else {
+        Column(room, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            entries.take(((height - NAME_ROOM - 8.dp) / (40.dp * fontScale)).toInt().coerceIn(1, 4)).forEach { entry ->
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        at(entry)
+                        MetroText(entry.degrees, size = 18.sp, maxLines = 1)
+                    }
+                    condition(entry, 1)
+                }
             }
         }
     }
@@ -138,43 +159,34 @@ internal fun WeatherFace(item: AppItem, size: TileSize, width: Dp, height: Dp, w
                     MetroText(stringArrayResource(R.array.aqi_levels)[OpenMeteo.aqiLevel(aqi)], size = 16.sp, weight = FontWeight.Normal, maxLines = 1)
                 }
             } else if (kind == 'h') {
-                HoursFace(weather, width)
+                val clock = remember { DateTimeFormatter.ofPattern("H") }
+                // Every second hour from the next one.
+                val hours = weather.hours.drop(1).filterIndexed { i, _ -> i % 2 == 1 }
+                ForecastFace(hours.map { Ahead(it.time.format(clock) + "h", "${it.temperature}°", it.condition.label) }, size, width, height, "weather:hour")
             } else if (kind == 'n') {
-                val digits = with(LocalDensity.current) { (height * if (size == TileSize.Small) 0.46f else 0.38f).toSp() }
-                Column(Modifier.align(Alignment.TopStart).padding(start = FACE_MARGIN, top = 2.dp)) {
+                val digits = with(LocalDensity.current) { (height * if (size == TileSize.Small) 0.46f else 0.32f).toSp() }
+                val room = if (size == TileSize.Small) 0.dp else NAME_ROOM
+                Column(Modifier.align(Alignment.TopStart).padding(start = FACE_MARGIN, top = 2.dp, end = FACE_MARGIN, bottom = room)) {
                     MetroText("${weather.temperature}°", size = digits)
                     if (size != TileSize.Small) {
                         MetroText(
                             stringResource(weather.condition.label),
-                            size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.padding(start = 2.dp),
+                            size = 16.sp, weight = FontWeight.Normal, maxLines = 1, modifier = Modifier.padding(start = 2.dp),
                         )
+                        weather.days.firstOrNull()?.let {
+                            MetroText(
+                                stringResource(R.string.weather_high_low, it.high, it.low),
+                                size = 14.sp, weight = FontWeight.Normal, maxLines = 1, color = LocalMetroColors.current.tileContent.copy(alpha = 0.85f),
+                                modifier = Modifier.padding(start = 2.dp).testTag("weather:highlow"),
+                            )
+                        }
                     }
                 }
             } else {
-                // As many days as fit at the size of the text the user chose: a day is two lines tall and about 70 dp wide.
-                val fontScale = LocalDensity.current.fontScale
-                val shown = weather.days.drop(1).take(
-                    if (size == TileSize.Wide) {
-                        ((width - 20.dp) / (70.dp * fontScale + 18.dp)).toInt().coerceIn(1, 3)
-                    } else {
-                        ((height - NAME_ROOM - 8.dp) / (46.dp * fontScale)).toInt().coerceIn(1, 2)
-                    },
-                )
-                val rows: @Composable (DayForecast) -> Unit = { day ->
-                    Column(Modifier.padding(end = 18.dp)) {
-                        MetroText(
-                            day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                            size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.tileContent.copy(alpha = 0.85f),
-                        )
-                        MetroText("${day.high}° ${day.low}°", size = 20.sp)
-                    }
+                val days = weather.days.drop(1).map {
+                    Ahead(it.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), "${it.high}° ${it.low}°", it.condition.label)
                 }
-                // Above the name of the tile, in the room that is left: what does not fit gets smaller, it never runs over the name.
-                if (size == TileSize.Wide) {
-                    Row(Modifier.align(Alignment.TopStart).fillMaxHeight().padding(start = FACE_MARGIN, top = FACE_MARGIN, bottom = NAME_ROOM)) { shown.forEach { rows(it) } }
-                } else {
-                    Column(Modifier.align(Alignment.TopStart).fillMaxHeight().padding(start = FACE_MARGIN, top = FACE_MARGIN, bottom = NAME_ROOM)) { shown.forEach { rows(it) } }
-                }
+                ForecastFace(days, size, width, height, "weather:dayface")
             }
             if (size != TileSize.Small) TileLabel(corner, Modifier.align(Alignment.BottomStart))
         }
