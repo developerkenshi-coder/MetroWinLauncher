@@ -33,6 +33,8 @@ class SafeModeTest {
     @Test
     fun settingsSavedWithTheProtectionOffGetItOnOnceAndThenTheChoiceOfTheUserStays() {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        // The app reads the settings on a thread of its own when it starts: it must be done before they are written here.
+        Thread.getAllStackTraces().keys.filter { it.name == "settings-warm" }.forEach { it.join() }
         Prefs.main(context).edit().putString("settings_json", SettingsCodec.encode(LauncherSettings(bankSafe = false))).remove("bank_safe_for_all").commit()
         val store = SettingsStore(context)
         assertTrue(store.load().bankSafe)

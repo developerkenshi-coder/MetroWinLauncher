@@ -20,6 +20,6 @@ class MetroApp : Application() {
         // AboutInfo.of reads the display, which an Application has none of: the version comes straight from the package.
         CrashLog.install(filesDir, onCrash = { SafeStart.recordCrash(this) }, version = runCatching { packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(it)})" } }.getOrDefault("?"))
         // The mini apps decode the settings in onCreate, before the first frame: this leaves the decoded copy ready, so they do not do it on the main thread.
-        Thread { SettingsStore.of(this).load() }.start()
+        Thread({ SettingsStore.of(this).load() }, "settings-warm").start()
     }
 }

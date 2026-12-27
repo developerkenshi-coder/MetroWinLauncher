@@ -20,6 +20,7 @@ jobs:
 
   # A pull request must not lower or repeat the versionCode of the last release (history is needed for the tags).
   version:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

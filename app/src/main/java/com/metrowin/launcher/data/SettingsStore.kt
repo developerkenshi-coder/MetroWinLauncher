@@ -793,11 +793,11 @@ class SettingsStore(context: Context) {
      * A first start has nothing saved and nothing to change. Returns the saved settings, as text.
      */
     private fun bankSafeForAll(): String? {
+        val json = prefs.getString(KEY_JSON, null)
+        val settings = json?.let { SettingsCodec.decode(it) }
+        if (settings != null && !settings.bankSafe) save(settings.copy(bankSafe = true))
+        // Marked only once saved: a load on another thread must not see the mark with the old settings still there.
         prefs.edit { putBoolean(KEY_BANK_ON, true) }
-        val json = prefs.getString(KEY_JSON, null) ?: return null
-        val settings = SettingsCodec.decode(json) ?: return json
-        if (settings.bankSafe) return json
-        save(settings.copy(bankSafe = true))
         return prefs.getString(KEY_JSON, null)
     }
 

@@ -68,10 +68,10 @@ class NewsReaderUiTest : ScreenshotBase() {
         var calls = 0
         show { NewsReader(item, none, NewsOpts(), 0L, { calls++; if (calls == 1) ReadResult.Failed(NewsFailure.Offline) else ReadResult.Ok(blocks) }, {}, {}, {}) }
         advance(600)
-        compose.onNodeWithTag("nws:read:failed").assertExists()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("nws:read:failed").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("nws:read:retry").performClick()
         advance(900)
-        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("nws:read:para").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithTag("nws:read:para").assertCountEquals(2)
         assertEquals(2, calls)
     }

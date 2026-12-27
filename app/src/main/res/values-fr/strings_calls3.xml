@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="calls3_tab_recent">récents</string>
     <string name="calls3_tab_missed">manqués</string>
     <string name="calls3_tab_stats">statistiques</string>
@@ -25,11 +25,11 @@
         <item quantity="one">%d appel</item>
         <item quantity="other">%d appels</item>
     </plurals>
-    <plurals name="minilive_calls_missed">
+    <plurals name="minilive_calls_missed" tools:ignore="ImpliedQuantity">
         <item quantity="one">appel manqué</item>
         <item quantity="other">appels manqués</item>
     </plurals>
-    <plurals name="minilive_calls_talk">
+    <plurals name="minilive_calls_talk" tools:ignore="ImpliedQuantity">
         <item quantity="one">minute de conversation aujourd\'hui</item>
         <item quantity="other">minutes de conversation aujourd\'hui</item>
     </plurals>

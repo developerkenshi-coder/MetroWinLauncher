@@ -12,6 +12,13 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class SettingsStoreCacheTest {
+    /** The app reads the settings on a thread of its own when it starts: it must be done before a test writes them. */
+    @org.junit.Before
+    fun appIsUp() {
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        Thread.getAllStackTraces().keys.filter { it.name == "settings-warm" }.forEach { it.join() }
+    }
+
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
