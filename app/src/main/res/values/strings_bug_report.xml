@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bug_report_action">Report</string>
+    <string name="bug_report_hint">Please report it: Settings, bug ticket report.</string>
+    <string name="crash_notice_title">The launcher stopped</string>
+    <string name="crash_notice_text">The launcher stopped unexpectedly the last time. Please report the problem: it takes a minute and the log is added for you.</string>
+    <string name="crash_notice_report">report the problem</string>
+    <string name="crash_notice_close">not now</string>
+</resources>

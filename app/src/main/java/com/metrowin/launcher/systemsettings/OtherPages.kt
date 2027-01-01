@@ -1,9 +1,9 @@
 package com.metrowin.launcher.systemsettings
 
+import com.metrowin.launcher.ui.components.PageDialog
 import android.annotation.SuppressLint
 
 import com.metrowin.launcher.ui.components.isWide
-import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
@@ -54,28 +54,32 @@ import com.metrowin.launcher.ui.theme.LocalMetroColors
 import kotlinx.coroutines.delay
 import java.util.TimeZone
 
-private fun word(on: Boolean) = if (on) "enable" else "disable"
+internal fun word(on: Boolean) = if (on) "enable" else "disable"
 
-private fun flag(on: Boolean) = if (on) "1" else "0"
+internal fun flag(on: Boolean) = if (on) "1" else "0"
 
 // data_roaming throws SecurityException for targetSdk >= 33: unreadable means off, not a crash.
-private fun Context.global(key: String, default: Int) =
+internal fun Context.global(key: String, default: Int) =
     runCatching { Settings.Global.getInt(contentResolver, key, default) }.getOrDefault(default)
 
-private fun Context.system(key: String, default: Int) = Settings.System.getInt(contentResolver, key, default)
+internal fun Context.system(key: String, default: Int) = Settings.System.getInt(contentResolver, key, default)
 
-private fun globalUri(key: String) = Settings.Global.getUriFor(key)
+internal fun Context.secure(key: String, default: Int) = Settings.Secure.getInt(contentResolver, key, default)
 
-private fun systemUri(key: String) = Settings.System.getUriFor(key)
+internal fun secureUri(key: String) = Settings.Secure.getUriFor(key)
+
+internal fun globalUri(key: String) = Settings.Global.getUriFor(key)
+
+internal fun systemUri(key: String) = Settings.System.getUriFor(key)
 
 /** The title of a block of a page; only with the refined lists on. */
 @Composable
-private fun Header(text: String) {
+internal fun Header(text: String) {
     if (LocalOpts.current[Option.Looks]) MetroText(text, size = 22.sp, modifier = Modifier.padding(top = 10.dp))
 }
 
 @Composable
-private fun hint(res: Int): String? = if (LocalOpts.current[Option.Looks]) stringResource(res) else null
+internal fun hint(res: Int): String? = if (LocalOpts.current[Option.Looks]) stringResource(res) else null
 
 @Composable
 @SuppressLint("MissingPermission")
@@ -96,6 +100,8 @@ internal fun CellularPage() {
         label = stringResource(R.string.mo_roaming), checked = roaming, onChange = { exec(context, "settings", "put", "global", key, flag(it)) },
         hint = stringResource(R.string.ss_roaming_hint), tag = "ss:roaming",
     )
+    DataSaverToggle()
+    VpnBlock()
     Header(stringResource(R.string.ssx_h_info))
     watched(fallbackMs = 5_000) { DeviceReaders.sim(context) }.forEach { (label, value) -> InfoLine(label, value) }
 }
@@ -162,6 +168,7 @@ internal fun SoundsPage() {
         STREAMS.map { audio.getStreamVolume(it.second) }
     }
     if (opts[Option.SoundExtras]) RingerControls(audio)
+    TouchBlock()
     val wide = isWide() && opts[Option.Looks]
     val rows: List<@Composable (Modifier) -> Unit> = STREAMS.mapIndexed { i, (label, stream) -> { modifier -> VolumeRow(audio, label, stream, volumes[i], modifier) } }
     if (wide) rows.chunked(2).forEach { pair ->
@@ -244,7 +251,14 @@ internal fun DisplayPage() {
         }
     }
     ToggleSetting(label = stringResource(R.string.ssx_rotate), checked = rotate, onChange = { exec(context, "settings", "put", "system", "accelerometer_rotation", flag(it)) }, tag = "ss:rotate")
-    ToggleSetting(label = stringResource(R.string.ssx_dark), checked = dark, onChange = { exec(context, "cmd", "uimode", "night", if (it) "yes" else "no") }, tag = "ss:dark")
+    if (!LocalReduced.current) ToggleSetting(label = stringResource(R.string.ssx_dark), checked = dark, onChange = { exec(context, "cmd", "uimode", "night", if (it) "yes" else "no") }, tag = "ss:dark")
+    FontBlock()
+    RefreshBlock()
+    if (!LocalReduced.current) {
+        StayAwakeBlock()
+        AnimationBlock()
+        AccessBlock()
+    }
 }
 
 @Composable
@@ -262,18 +276,29 @@ internal fun SystemPage() {
     ToggleSetting(label = stringResource(R.string.ss_nfc), checked = nfcOn, onChange = { exec(context, "svc", "nfc", word(it)) }, enabled = nfc != null, tag = "ss:nfc")
     ToggleSetting(label = stringResource(R.string.ss_location), checked = location, onChange = { exec(context, "cmd", "location", "set-location-enabled", it.toString()) }, tag = "ss:location")
     ToggleSetting(label = stringResource(R.string.ssx_saver), checked = saver, onChange = { exec(context, "settings", "put", "global", "low_power", flag(it)) }, tag = "ss:saver")
+    HotspotToggle()
+    SyncToggle()
+    DnsBlock()
 }
 
-/** What the phone says about its networks, read only (the Wi-Fi reader waits for a callback, so it stays out of the main thread): the page of the reduced mode (no Shizuku). */
+/** What the phone says about itself: with Shizuku the version, patch, build, kernel and time up (and a button to copy them for a report), in the reduced mode also the networks. */
 @Composable
 internal fun InfoPage() {
     val context = LocalContext.current
-    val rows = watched(fallbackMs = 5_000) { DeviceReaders.sim(context) + DeviceReaders.bluetooth(context) }
-    rows.forEach { (label, value) -> InfoLine(label, value) }
+    val reduced = LocalReduced.current
+    val device = watched(fallbackMs = 5_000) { deviceRows(context) }
+    val rows = if (reduced) watched(fallbackMs = 5_000) { DeviceReaders.sim(context) + DeviceReaders.bluetooth(context) } else emptyList()
+    (device + rows).forEach { (label, value) -> InfoLine(label, value) }
+    MetroButton(stringResource(R.string.ssx_copy), Modifier.fillMaxWidth()) {
+        runCatching { context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("", SettingsExtras.report(device))) }
+        com.metrowin.launcher.ui.actioncenter.MetroToast.show(context, R.string.ssx_copied)
+    }
+    SystemLinksBlock()
+    if (!reduced) NameBlock()
 }
 
 @Composable
-private fun InfoLine(label: String, value: String) {
+internal fun InfoLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         MetroText(label, size = 16.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, modifier = Modifier.weight(0.5f))
         // A long value (a device name, an address) goes on to the next line instead of being cut.

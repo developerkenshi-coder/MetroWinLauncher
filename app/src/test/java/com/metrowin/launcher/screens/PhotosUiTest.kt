@@ -34,7 +34,7 @@ class PhotosUiTest : ScreenshotBase() {
     fun thePivotHasTheThreePagesAndTheAlbumsFirst() {
         screen()
         capture("photos_albums")
-        compose.onNodeWithTag("photos:title").assertTextEquals("photo hub")
+        compose.onNodeWithTag("photos:title").assertTextEquals("PHOTO HUB")
         compose.onNode(hasText("albums")).assertIsDisplayed()
         compose.onNodeWithTag("album:Camera").assertIsDisplayed()
         compose.onNodeWithTag("album:Screenshots").assertExists()
@@ -47,10 +47,9 @@ class PhotosUiTest : ScreenshotBase() {
         screen(onOpen = { photo, _ -> opened = photo })
         compose.onNodeWithTag("album:Camera").performClick()
         advance(300)
-        // The next section peeks in at the edge (the panorama), so a picture can be on two pages at once: the first is the one of the album.
         compose.onAllNodesWithTag("photo:1")[0].assertIsDisplayed()
-        // The Screenshots picture is only on the date page that peeks in, not in the album.
-        compose.onAllNodesWithTag("photo:3").assertCountEquals(1)
+        // The Screenshots picture is not in the album, and no other section peeks in.
+        compose.onAllNodesWithTag("photo:3").assertCountEquals(0)
         compose.onAllNodesWithTag("photo:1")[0].performClick()
         advance(300)
         assertEquals(1L, opened?.id)

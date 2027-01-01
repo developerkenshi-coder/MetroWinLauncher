@@ -59,12 +59,16 @@ class ActionCenterMoreUiTest : ScreenshotBase() {
         show { Center(torch = 0.5f) }
         advance(500)
         capture("action_center_torch")
+        compose.onNodeWithTag("ac:expand").performClick()
+        advance(500)
         compose.onNodeWithTag("ac:torch").assertExists()
     }
 
     @Test
     fun withoutAStrengthThereIsNoTorchSlider() {
         show { Center(torch = null) }
+        advance(500)
+        compose.onNodeWithTag("ac:expand").performClick()
         advance(500)
         compose.onAllNodesWithTag("ac:torch").assertCountEquals(0)
     }
@@ -98,11 +102,11 @@ class ActionCenterMoreUiTest : ScreenshotBase() {
     }
 
     @Test
-    fun withNothingToOfferALongPressDoesNothing() {
+    fun withNothingElseALongPressStillOffersToPinAndCopy() {
         show { Center() }
         advance(500)
         longPress()
-        compose.onAllNodesWithTag("notification:more:k1").assertCountEquals(0)
+        compose.onAllNodesWithTag("notification:more:k1").assertCountEquals(1)
     }
 
     @Test

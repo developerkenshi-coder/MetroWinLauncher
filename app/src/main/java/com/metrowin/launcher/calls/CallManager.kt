@@ -36,6 +36,9 @@ data class CallLine(
     val canSplit: Boolean = false,
     /** The 1-based place of the SIM of the call (1 or 2) when the phone has two; null otherwise. */
     val sim: Int? = null,
+    /** The call goes over HD audio, or over Wi-Fi: shown under the name. */
+    val hd: Boolean = false,
+    val wifi: Boolean = false,
 ) {
     val ringing get() = state == Call.STATE_RINGING
     val held get() = state == Call.STATE_HOLDING
@@ -59,6 +62,12 @@ enum class MergeAction { Merge, Conference, None }
 
 /** The choices that are made on lists of calls, pure so they are tried without a phone. */
 object CallLines {
+    /** Whether the call with these [properties] is in HD audio (VoLTE and the like). */
+    fun hd(properties: Int): Boolean = properties and Call.Details.PROPERTY_HIGH_DEF_AUDIO != 0
+
+    /** Whether the call with these [properties] goes over Wi-Fi. */
+    fun wifi(properties: Int): Boolean = properties and Call.Details.PROPERTY_WIFI != 0
+
     /** Whether the launcher handles a call with these [properties]: not a call that an app runs itself (WhatsApp, Telegram), which has its own screen. */
     fun handles(properties: Int): Boolean = properties and Call.Details.PROPERTY_SELF_MANAGED == 0
 
@@ -203,6 +212,7 @@ object CallManager {
                 parentId = call.parent?.let { ids[it] },
                 canSwap = details.can(Call.Details.CAPABILITY_SWAP_CONFERENCE),
                 canSplit = details.can(Call.Details.CAPABILITY_SEPARATE_FROM_CONFERENCE),
+                hd = CallLines.hd(details.callProperties), wifi = CallLines.wifi(details.callProperties),
                 sim = context?.let { host -> details.accountHandle?.id?.let { id -> simSlots.getOrPut(id) { DialerRole.simIndex(host, id) } } },
             )
         }

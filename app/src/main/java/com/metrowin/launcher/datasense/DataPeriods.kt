@@ -5,7 +5,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /** The periods the data page can look at, and how each is cut in the bars of its chart. Pure, so it is tested. */
-enum class DataPeriod { Today, Week, Month30, ThisMonth, History }
+enum class DataPeriod { Today, Week, Month30, ThisMonth, History, Year }
 
 /** One bar of the chart: its label and the span of time it covers (epoch milliseconds, [to] exclusive). */
 data class DataBucket(val label: String, val from: Long, val to: Long)
@@ -43,6 +43,7 @@ object DataPeriods {
         DataPeriod.Month30 -> now.toLocalDate().minusDays(29).atStartOfDay(now.zone)
         DataPeriod.ThisMonth -> cycleStart(now, billDay)
         DataPeriod.History -> now.toLocalDate().minusDays(89).atStartOfDay(now.zone)
+        DataPeriod.Year -> now.toLocalDate().withDayOfMonth(1).minusMonths(11).atStartOfDay(now.zone)
     }
 
     /** The bars: one for each hour of today up to now, and one for each day of the other periods (today included). */

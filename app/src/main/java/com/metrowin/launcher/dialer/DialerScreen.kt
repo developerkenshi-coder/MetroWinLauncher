@@ -1,5 +1,10 @@
 package com.metrowin.launcher.dialer
 
+import com.metrowin.launcher.ui.components.PivotPager
+import com.metrowin.launcher.ui.anim.turnToPage
+import com.metrowin.launcher.ui.anim.Motion
+import com.metrowin.launcher.ui.anim.metroTween
+import com.metrowin.launcher.ui.pages.PermissionAsk
 import com.metrowin.launcher.ui.components.MarkIcon
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.scrollIndicator
@@ -21,6 +26,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,9 +38,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -60,10 +66,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -88,10 +95,13 @@ import com.metrowin.launcher.data.SimPrefs
 import com.metrowin.launcher.data.SimReader
 import com.metrowin.launcher.data.SimRouting
 import com.metrowin.launcher.data.SimUse
+import com.metrowin.launcher.data.SmartDial
 import com.metrowin.launcher.ui.components.SimPickDialog
 import com.metrowin.launcher.messages.MessagesActivity
 import com.metrowin.launcher.model.Glyph
 import com.metrowin.launcher.ui.actioncenter.MetroToast
+import com.metrowin.launcher.ui.anim.featherIn
+import com.metrowin.launcher.ui.anim.flipIn
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.apps.JumpList
 import com.metrowin.launcher.ui.components.AppBar
@@ -139,10 +149,18 @@ fun DialerScreen(
     onNumberChange: (String) -> Unit,
     onPlaced: () -> Unit,
     modifier: Modifier = Modifier,
-    initialPage: Int = 0
+    initialPage: Int = 0,
+    initialFilter: Int = 0,
 ) {
     val context = LocalContext.current
     val prefs = remember { PhonePrefs(context) }
+    // The country of the SIM decides how a number is spaced; the daily cleanup is set once the phone is open.
+    remember { PhoneCountry.read(context); true }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            CallCleanupWork.schedule(context.applicationContext, prefs.cleanupDays)
+        }
+    }
     var hasContacts by remember { mutableStateOf(LivePermissions.isGranted(context, LivePermissions.contacts)) }
     var hasCallLog by remember { mutableStateOf(LivePermissions.isGranted(context, LivePermissions.calls)) }
     var canCall by remember { mutableStateOf(LivePermissions.isGranted(context, PhoneCalls.permission)) }
@@ -203,6 +221,8 @@ fun DialerScreen(
     BoxWithConstraints(modifier.fillMaxSize().pageBackground()) {
         val wide = maxWidth.windowClass == WindowClass.Expanded
         val pages = if (wide) 3 else 4
+        // A phone held sideways: no room for the titles over the keys. The pages still swipe and the bar below changes them.
+        val short = maxHeight < 480.dp
         val home = (if (wide && initialPage == PAGE_KEYPAD) PAGE_CONTACTS else initialPage).coerceIn(0, pages - 1)
         val pager = rememberPagerState(initialPage = home) { pages }
         // The missed calls are seen when the history is: the number on the Phone tile goes (and goes again when the history is left, for what came meanwhile).
@@ -212,37 +232,42 @@ fun DialerScreen(
             onDispose { if (onHistory) background.launch { MissedCalls.markSeen(context.applicationContext) } }
         }
         // Back from another page goes to the one the phone opened on; only from there it leaves.
-        BackHandler(enabled = pager.currentPage != home) { scope.launch { pager.animateScrollToPage(home) } }
+        BackHandler(enabled = pager.currentPage != home) { scope.launch { pager.turnToPage(home) } }
         Column(Modifier.fillMaxSize().topBarsPadding().navigationBarsPadding().cutoutSidesPadding().then(if (wide) Modifier else Modifier.centeredContent())) {
-            PivotHeader(titles.take(pages), pager, Modifier.padding(start = 24.dp, top = 20.dp, bottom = 8.dp))
+            if (!short) PivotHeader(titles.take(pages), pager, Modifier.padding(start = 24.dp, top = 20.dp, bottom = 8.dp))
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (wide) Box(Modifier.weight(0.8f).fillMaxHeight().padding(horizontal = 24.dp)) { KeypadPage(number, onNumberChange, hasContacts, canCall, keys, prefs, ::call, ::voicemail, fresh) }
-                HorizontalPager(pager, Modifier.weight(1f).fillMaxHeight(), beyondViewportPageCount = 1) { page ->
+                PivotPager(pager, Modifier.weight(1f).fillMaxHeight(), beyondViewportPageCount = 1) { page ->
                     Box(
                         Modifier.fillMaxSize().padding(horizontal = 24.dp).then(if (prefs.pageFade && !LocalReduceMotion.current) Modifier.turning(pager, page) else Modifier),
                     ) {
                         when (page) {
-                            PAGE_HISTORY -> HistoryPage(hasCallLog, keys, { keys = it }, { ask.launch(arrayOf(LivePermissions.calls)) }, prefs, sims, fresh, ::call, ::place)
+                            PAGE_HISTORY -> HistoryPage(hasCallLog, keys, { keys = it }, { ask.launch(arrayOf(LivePermissions.calls)) }, prefs, sims, fresh, ::call, ::place, initialFilter)
                             PAGE_FAVOURITES -> FavouritesPage(hasContacts, { ask.launch(arrayOf(LivePermissions.contacts)) }, fresh, ::call)
                             PAGE_CONTACTS -> ContactsPage(hasContacts, { ask.launch(arrayOf(LivePermissions.contacts)) }, fresh, ::call)
-                            else -> KeypadPage(number, onNumberChange, hasContacts, canCall, keys, prefs, ::call, ::voicemail, fresh)
+                            else -> Box(Modifier.fillMaxSize().riseIn()) { KeypadPage(number, onNumberChange, hasContacts, canCall, keys, prefs, ::call, ::voicemail, fresh) }
                         }
                     }
                 }
             }
             val shown = pager.currentPage
+            // As in the phone of Windows Phone, a number that is typed can be saved as a contact from the bar of the keypad.
+            val save = if (number.isNotEmpty() && (shown == PAGE_KEYPAD || wide)) {
+                AppBarItem(Mark.Add, stringResource(R.string.dialer_add_contact)) { runCatching { context.startActivity(ContactImporter.createInsertIntent(number = number)) } }
+            } else null
             AppBar(
                 if (shown == PAGE_KEYPAD && !wide) {
-                    listOf(
-                        AppBarItem(Mark.Clock, titles[PAGE_HISTORY]) { scope.launch { pager.animateScrollToPage(PAGE_HISTORY) } },
-                        AppBarItem(Mark.Search, titles[PAGE_CONTACTS]) { scope.launch { pager.animateScrollToPage(PAGE_CONTACTS) } },
+                    listOfNotNull(
+                        AppBarItem(Mark.Clock, titles[PAGE_HISTORY]) { scope.launch { pager.turnToPage(PAGE_HISTORY) } },
+                        AppBarItem(Mark.Search, titles[PAGE_CONTACTS]) { scope.launch { pager.turnToPage(PAGE_CONTACTS) } },
+                        save,
                     )
                 } else if (wide) {
-                    listOf(AppBarItem(Mark.Search, titles[PAGE_CONTACTS]) { scope.launch { pager.animateScrollToPage(PAGE_CONTACTS) } })
+                    listOfNotNull(AppBarItem(Mark.Search, titles[PAGE_CONTACTS]) { scope.launch { pager.turnToPage(PAGE_CONTACTS) } }, save)
                 } else {
                     listOf(
-                        AppBarItem("#", titles[PAGE_KEYPAD]) { scope.launch { pager.animateScrollToPage(PAGE_KEYPAD) } },
-                        AppBarItem(Mark.Search, titles[PAGE_CONTACTS]) { scope.launch { pager.animateScrollToPage(PAGE_CONTACTS) } },
+                        AppBarItem("#", titles[PAGE_KEYPAD]) { scope.launch { pager.turnToPage(PAGE_KEYPAD) } },
+                        AppBarItem(Mark.Search, titles[PAGE_CONTACTS]) { scope.launch { pager.turnToPage(PAGE_CONTACTS) } },
                     )
                 },
                 Modifier.testTag("dialer:bar"),
@@ -255,7 +280,8 @@ fun DialerScreen(
             )
         }
         when (dialogs) {
-            Dialogs.Options -> OptionsDialog(prefs, onTexts = { dialogs = Dialogs.Texts }, onDismiss = { dialogs = Dialogs.None })
+            Dialogs.Options -> OptionsDialog(prefs, onTexts = { dialogs = Dialogs.Texts }, onFilters = { dialogs = Dialogs.Filters }, onDismiss = { dialogs = Dialogs.None })
+            Dialogs.Filters -> FiltersDialog(prefs) { dialogs = Dialogs.Options }
             Dialogs.Texts -> DeclineTextsDialog(prefs) { dialogs = Dialogs.Options }
             Dialogs.Stats -> {
                 val calls by produceState<List<RecentCall>>(emptyList()) { value = withContext(Dispatchers.IO) { PeopleReader(context.applicationContext).recentCalls(STATS_SCAN) } }
@@ -280,7 +306,20 @@ fun DialerScreen(
     }
 }
 
-private enum class Dialogs { None, Options, Texts, Stats, Blocked }
+private enum class Dialogs { None, Options, Texts, Filters, Stats, Blocked }
+
+/** The People hub on the card of a contact ([key], its lookup address) or of a number (a caller the contacts may or may not know). */
+private fun openInPeople(context: android.content.Context, key: String? = null, number: String? = null) {
+    val intent = Intent(context, com.metrowin.launcher.people.PeopleActivity::class.java)
+        .putExtra(com.metrowin.launcher.people.PeopleActivity.EXTRA_KEY, key).putExtra(com.metrowin.launcher.people.PeopleActivity.EXTRA_NUMBER, number)
+    runCatching { context.startActivity(intent) }
+}
+
+/** The number on the clipboard, as the dialer wants it, or null when the clipboard holds something that is not a number. */
+private fun clipboardNumber(context: android.content.Context): String? = runCatching {
+    val text = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+    text?.let(PhoneCalls::clean)?.takeIf { it.count { c -> c.isDigit() } in 3..MAX_NUMBER }
+}.getOrNull()
 
 /** The page fades and slides a little as the finger turns it, so the pages do not just slide one over the other. */
 private fun Modifier.turning(pager: PagerState, page: Int): Modifier = graphicsLayer {
@@ -299,9 +338,13 @@ private fun KeypadPage(
     val sims = remember(canCall) { DialerRole.sims(context) }
     val colors = LocalMetroColors.current
     val directory = remember { ContactDirectory(context.applicationContext) }
-    val suggestions by produceState(emptyList(), number, hasContacts) {
-        value = withContext(Dispatchers.IO) { directory.search(number.filter { it.isDigit() }, 3) }
+    // The numbers dialled or calling that are not in the contacts are offered too, when the digits fit.
+    val recent by produceState(emptyList<RecentCall>(), fresh) { value = withContext(Dispatchers.IO) { PeopleReader(context.applicationContext).recentCalls(SUGGEST_SCAN) } }
+    val suggestions by produceState(emptyList(), number, hasContacts, recent) {
+        value = withContext(Dispatchers.IO) { number.filter { it.isDigit() }.let { digits -> SmartDial.withHistory(directory.search(digits, 3), recent, digits, 3) } }
     }
+    val hideCode = remember { HiddenNumber.codeFor(PhoneCountry.sim.ifEmpty { PhoneCountry.network }) }
+    var hide by rememberSaveable { mutableStateOf(false) }
     var isDefault by remember { mutableStateOf(DialerRole.isDefault(context)) }
     val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { isDefault = DialerRole.isDefault(context) }
     val roleIntent = remember { DialerRole.requestIntent(context) }
@@ -313,8 +356,14 @@ private fun KeypadPage(
         value = if (hasContacts && keys.isNotEmpty()) withContext(Dispatchers.IO) { DialerContactReader(context.applicationContext).read().associate { it.number to it.name } } else emptyMap()
     }
     val ready = number.isNotEmpty()
+    val spoken = spokenNumber(number)
+    val callSpoken = if (ready) stringResource(R.string.dialer_call_number, spoken) else null
     val scale = remember { Animatable(1f) }
-    val dim by animateFloatAsState(if (ready) 1f else 0.4f, label = "call")
+    // With nothing typed the green bar brings back the last number that was called (as the redial of a phone), when the log has one.
+    val lastDialed by produceState<String?>(null, fresh, ready) {
+        value = if (ready) null else withContext(Dispatchers.IO) { PeopleReader(context.applicationContext).recentCalls(REDIAL_SCAN).firstOrNull { it.outgoing }?.number?.let(PhoneCalls::clean)?.takeIf { it.isNotEmpty() } }
+    }
+    val dim by animateFloatAsState(if (ready) 1f else if (lastDialed != null) 0.7f else 0.4f, metroTween(Motion.FADE_IN_MS), label = "call")
     // The green bar swells a little when there is a number to call.
     LaunchedEffect(ready) { if (ready) { scale.animateTo(1.04f); scale.animateTo(1f) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -322,8 +371,9 @@ private fun KeypadPage(
         val showCard = maxHeight >= 700.dp
         val notes = (if (needsFullScreen) 90 else 0) + (if (!isDefault && roleIntent != null) (if (showCard) 190 else 90) else 0)
         // The keys give way when the room is short: what is over them (number, suggestions, notes) and the green bar under them are taken off first.
-        val reserved = 76 + suggestions.size * 32 + notes + 60 + 8 + 8 + 18 + (if (prefs.quickRow && keys.isNotEmpty()) 40 else 0)
-        val keyHeight = ((maxHeight.value - reserved) / 4).coerceIn(40f, 64f).dp
+        val reserved = 76 + suggestions.size * 48 + notes + 60 + 8 + 8 + 18 + (if (prefs.quickRow && keys.isNotEmpty()) 40 else 0) + (if (hideCode != null && ready) 48 else 0)
+        // Sideways the keys have a column of their own: only the green bar and the gaps are taken off.
+        val keyHeight = ((maxHeight.value - if (landscape) 94 else reserved) / 4).coerceIn(40f, 64f).dp
         val top: @Composable () -> Unit = {
             if (needsFullScreen) {
                 PageNote(stringResource(R.string.dialer_fullscreen_note))
@@ -343,7 +393,12 @@ private fun KeypadPage(
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 MetroText(
                     if (number.isEmpty()) stringResource(R.string.dialer_number_hint) else prettyNumber(number), size = numberSize(number.length, prefs.bigText).sp, maxLines = 1, textAlign = TextAlign.Center,
-                    color = if (number.isEmpty()) colors.subtle else colors.foreground, modifier = Modifier.weight(1f).testTag("dialer:number"),
+                    color = if (number.isEmpty()) colors.subtle else colors.foreground,
+                    // A long touch pastes the number that is on the clipboard.
+                    modifier = Modifier.weight(1f).testTag("dialer:number").semantics { if (number.isNotEmpty()) contentDescription = spoken; liveRegion = LiveRegionMode.Polite }.combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {},
+                        onLongClickLabel = stringResource(R.string.dialer_paste), onLongClick = { clipboardNumber(context)?.let { onNumberChange(it) } },
+                    ),
                 )
                 val delete = stringResource(R.string.dialer_delete)
                 BackspaceIcon(
@@ -359,10 +414,25 @@ private fun KeypadPage(
                     }
                 }
             }
+            // One call without the number shown to the other side: the code of the operator of the SIM goes in front (it may not work with every operator).
+            if (hideCode != null && ready) {
+                PageChip(stringResource(R.string.dialer_hide_number, hideCode), hide, "dialer:hide", Modifier.padding(top = 6.dp)) { hide = !hide }
+                if (hide) PageNote(stringResource(R.string.dialer_hide_note), Modifier.testTag("dialer:hide:note"))
+            }
+            // The people the typed digits spell or start, each with its picture; a touch calls, a long touch opens the person in the People hub.
             suggestions.forEach { entry ->
-                Row(Modifier.fillMaxWidth().testTag("dialer:suggest").metroPress(onClick = { call(entry.number, null) }).padding(vertical = 5.dp)) {
-                    MetroText(entry.name, size = 20.sp, modifier = Modifier.weight(1f))
-                    MetroText(prettyNumber(entry.number), size = 16.sp, weight = FontWeight.Normal, color = colors.subtle)
+                Row(
+                    Modifier.fillMaxWidth().testTag("dialer:suggest")
+                        .metroPress(onClick = { call(entry.number, null) }, onLongClick = { if (entry.lookupUri.isEmpty()) openInPeople(context, number = entry.number) else openInPeople(context, key = entry.lookupUri) }).padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ContactAvatar(entry.name, Modifier.padding(end = 12.dp), number = entry.number, size = 40.dp)
+                    if (entry.lookupUri.isEmpty()) {
+                        MetroText(prettyNumber(entry.number), size = 20.sp, modifier = Modifier.weight(1f))
+                    } else {
+                        MetroText(entry.name, size = 20.sp, modifier = Modifier.weight(1f))
+                        MetroText(prettyNumber(entry.number), size = 16.sp, weight = FontWeight.Normal, color = colors.subtle)
+                    }
                 }
             }
         }
@@ -378,7 +448,13 @@ private fun KeypadPage(
                     (sims.ifEmpty { listOf(null) }).forEachIndexed { index, sim ->
                         Box(
                             Modifier.weight(1f).height(60.dp).testTag(if (sim == null) "dialer:call" else "dialer:call:sim$index")
-                                .metroPress(onClick = { call(number, sim) }, enabled = ready)
+                                .then(if (callSpoken != null) Modifier.semantics { contentDescription = callSpoken } else Modifier)
+                                .metroPress(
+                                    onClick = {
+                                        if (ready) { call(if (hide && hideCode != null) HiddenNumber.apply(hideCode, number) else number, sim); hide = false } else lastDialed?.let { onNumberChange(it.take(MAX_NUMBER)) }
+                                    },
+                                    enabled = ready || lastDialed != null,
+                                )
                                 .background(CallGreen.copy(alpha = dim)),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -418,14 +494,14 @@ private fun ContactsPage(hasPermission: Boolean, onRequest: () -> Unit, fresh: I
     var choosing by remember { mutableStateOf<DialerContact?>(null) }
     val vcfPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
-            runCatching { context.startActivity(ContactImporter.createVcfImportIntent(uri)) }
+            runCatching { context.startActivity(ContactImporter.createVcfImportIntent(context, uri)) }
         }
     }
     val contacts by produceState<List<DialerContact>?>(null, hasPermission, fresh) {
         value = if (hasPermission) withContext(Dispatchers.IO) { DialerContactReader(context.applicationContext).read() } else emptyList()
     }
     if (!hasPermission) {
-        Column { PageNote(stringResource(R.string.page_needs_contacts)); MetroButton(stringResource(R.string.page_allow), Modifier.fillMaxWidth().padding(top = 8.dp), onClick = onRequest) }
+        PermissionAsk(stringResource(R.string.page_needs_contacts), "dialer:allow", onRequest)
         return
     }
     val shown = contacts.orEmpty().filter { it.shownIn(mask) && (query.isBlank() || it.name.contains(query.trim(), ignoreCase = true)) }
@@ -476,9 +552,9 @@ private fun ContactsPage(hasPermission: Boolean, onRequest: () -> Unit, fresh: I
                 if (classic) LetterTile(letter.toString(), Modifier.padding(top = 8.dp, bottom = 4.dp), size = 42.dp, fontSize = 32.sp)
                 else MetroText(letter.toString(), size = 26.sp, color = LocalAccent.current, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
             }
-            items(people, key = { it.lookupUri }) { person ->
+            itemsIndexed(people, key = { _, p -> p.lookupUri }) { index, person ->
                 Row(
-                    Modifier.fillMaxWidth().testTag("dialer:contact").metroPress(
+                    Modifier.fillMaxWidth().featherIn(index, person.lookupUri).testTag("dialer:contact").metroPress(
                         onClick = { if (person.numbers.size > 1) choosing = person else call(person.number) },
                         onLongClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, person.lookupUri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
                     ).padding(vertical = 6.dp),
@@ -520,13 +596,16 @@ private fun FavouritesPage(hasPermission: Boolean, onRequest: () -> Unit, fresh:
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         when {
-            !hasPermission -> { PageNote(stringResource(R.string.page_needs_contacts)); MetroButton(stringResource(R.string.page_allow), Modifier.fillMaxWidth().padding(top = 8.dp), onClick = onRequest) }
+            !hasPermission -> { PermissionAsk(stringResource(R.string.page_needs_contacts), "dialer:allow", onRequest) }
             favourites == null -> PageNote(stringResource(R.string.dialer_loading), Modifier.testTag("dialer:loading"))
             favourites!!.isEmpty() -> EmptyState(Glyph.Star, stringResource(R.string.dialgrid_empty), Modifier.testTag("dialer:nofavourites"))
             else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 24.dp)) {
                 favourites!!.chunked(3).forEachIndexed { row, group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        group.forEachIndexed { column, person -> Box(Modifier.weight(1f)) { FavouriteSquare(person, "dialer:fav:${row * 3 + column}", call) } }
+                        group.forEachIndexed { column, person -> Box(Modifier.weight(1f)) { FavouriteSquare(person, "dialer:fav:${row * 3 + column}", call, Modifier.flipIn(row * 3 + column, person.lookupUri), onOpen = { f ->
+                            // A long touch opens the person in the People hub, where the favourites are kept.
+                            runCatching { context.startActivity(Intent(context, com.metrowin.launcher.people.PeopleActivity::class.java).putExtra(com.metrowin.launcher.people.PeopleActivity.EXTRA_KEY, f.lookupUri)) }
+                        }) } }
                         repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -552,7 +631,7 @@ private fun keyOf(group: CallGroup): Any = group.latest.id.takeIf { it > 0 } ?: 
 @Composable
 private fun HistoryPage(
     hasPermission: Boolean, keys: Map<Char, String>, onKeys: (Map<Char, String>) -> Unit, onRequest: () -> Unit, prefs: PhonePrefs,
-    sims: List<PhoneAccountHandle>, fresh: Int, call: (String) -> Unit, place: (String, PhoneAccountHandle?) -> Unit,
+    sims: List<PhoneAccountHandle>, fresh: Int, call: (String) -> Unit, place: (String, PhoneAccountHandle?) -> Unit, initialFilter: Int = 0,
 ) {
     val context = LocalContext.current
     val colors = LocalMetroColors.current
@@ -560,7 +639,7 @@ private fun HistoryPage(
     val book = remember { NumberBookStore(context) }
     var notes by remember { mutableStateOf(book.notes()) }
     var reload by remember { mutableIntStateOf(0) }
-    var filter by rememberSaveable { mutableIntStateOf(0) }
+    var filter by rememberSaveable { mutableIntStateOf(initialFilter) }
     var limit by rememberSaveable { mutableIntStateOf(HISTORY) }
     var target by remember { mutableStateOf<CallGroup?>(null) }
     var selected by remember { mutableStateOf(emptySet<Any>()) }
@@ -577,11 +656,14 @@ private fun HistoryPage(
         if (LivePermissions.isGranted(context, Manifest.permission.WRITE_CALL_LOG)) remove(groups) else { waiting = groups; askWrite.launch(Manifest.permission.WRITE_CALL_LOG) }
     }
     if (!hasPermission) {
-        Column { PageNote(stringResource(R.string.page_needs_calls)); MetroButton(stringResource(R.string.page_allow), Modifier.fillMaxWidth().padding(top = 8.dp), onClick = onRequest) }
+        PermissionAsk(stringResource(R.string.page_needs_calls), "dialer:allow", onRequest)
         return
     }
-    val which = HistoryFilter.entries[filter]
-    val shown = calls?.filter { which.matches(it) }?.let(NumberBook::group)
+    val which = CallHistory.filterAt(filter)
+    // The place of a SIM is asked of Android once for each account, not once for each row.
+    val slots = remember(sims) { HashMap<String?, Int?>() }
+    val simOf: (RecentCall) -> Int? = { c -> slots.getOrPut(c.accountId) { DialerRole.simIndex(context, c.accountId) } }
+    val shown = calls?.filter { which.matches(it, simOf) }?.let(NumberBook::group)
     val selecting = selected.isNotEmpty()
     BackHandler(enabled = selecting) { selected = emptySet() }
     val listState = rememberLazyListState()
@@ -606,21 +688,26 @@ private fun HistoryPage(
                 PageChip(stringResource(R.string.dialer_filter_missed), which == HistoryFilter.Missed, "dialer:filter:missed") { filter = 1 }
                 PageChip(stringResource(R.string.dialer_filter_received), which == HistoryFilter.Received, "dialer:filter:received") { filter = 2 }
                 PageChip(stringResource(R.string.dialer_filter_sent), which == HistoryFilter.Sent, "dialer:filter:sent") { filter = 3 }
+                // With two SIMs the log can be narrowed to the calls of one of them.
+                if (sims.size > 1) {
+                    PageChip("SIM 1", which == HistoryFilter.Sim1, "dialer:filter:sim1") { filter = 4 }
+                    PageChip("SIM 2", which == HistoryFilter.Sim2, "dialer:filter:sim2") { filter = 5 }
+                }
             }
         }
         if (shown?.isEmpty() == true) EmptyState(Glyph.Phone, stringResource(R.string.dialer_no_history), Modifier.testTag("dialer:nohistory"))
         LazyColumn(Modifier.weight(1f).scrollIndicator(listState).testTag("dialer:history"), state = listState) {
-            val row: @Composable (CallGroup) -> Unit = { group -> HistoryRow(group, notes, prefs, sims.size > 1, group.let { keyOf(it) } in selected, selecting,
+            val row: @Composable (Int, CallGroup) -> Unit = { index, group -> HistoryRow(group, notes, prefs, sims.size > 1, group.let { keyOf(it) } in selected, Modifier.featherIn(index, keyOf(group)),
                 onClick = { if (selecting) selected = if (keyOf(group) in selected) selected - keyOf(group) else selected + keyOf(group) else call(group.latest.number) },
                 onLongClick = { if (prefs.multiSelect && !selecting) selected = setOf(keyOf(group)) else if (selecting) selected = selected + keyOf(group) else target = group },
             ) }
             if (prefs.dayHeaders) {
                 CallHistory.byDay(shown.orEmpty()).forEach { (day, groups) ->
                     sectionHeader("d$day") { MetroText(dayLabel(day), size = 16.sp, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.padding(vertical = 4.dp)) }
-                    items(groups, key = { keyOf(it) }) { row(it) }
+                    itemsIndexed(groups, key = { _, g -> keyOf(g) }) { index, g -> row(index, g) }
                 }
             } else {
-                items(shown.orEmpty(), key = { keyOf(it) }) { row(it) }
+                itemsIndexed(shown.orEmpty(), key = { _, g -> keyOf(g) }) { index, g -> row(index, g) }
             }
         }
     }
@@ -648,6 +735,8 @@ private fun HistoryPage(
                 }
             }
             SectionTitle(stringResource(R.string.dialer_section_contact))
+            // The card of the person (or of the bare number) in the People hub, with its history of calls and texts.
+            MetroButton(stringResource(R.string.pp_open), Modifier.fillMaxWidth().testTag("dialer:open_card")) { target = null; openInPeople(context, number = latest.number) }
             // With two SIMs, one call button for each; with one, the phone chooses.
             if (sims.size > 1) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -677,6 +766,19 @@ private fun HistoryPage(
                     PageChip(key.toString(), mine, "dialer:assign:$key") { onKeys(NumberBook.withKey(keys, key, if (mine) "" else latest.number).also(book::saveKeys)) }
                 }
             }
+            // After a call that was missed or refused: a reminder, and the person goes on the list "to call back" of the People hub.
+            if (latest.missed) {
+                SectionTitle(stringResource(R.string.dialer_section_callback))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CallbackReminder.MINUTES.forEach { minutes ->
+                        MetroButton(stringResource(if (minutes < 60) R.string.dialer_callback_15 else R.string.dialer_callback_60), Modifier.weight(1f).testTag("dialer:callback:$minutes")) {
+                            target = null
+                            MetroToast.show(context, R.string.dialer_callback_set)
+                            scope.launch(Dispatchers.IO) { CallbackReminder.set(context.applicationContext, latest.number, latest.name, minutes) }
+                        }
+                    }
+                }
+            }
             SectionTitle(stringResource(R.string.dialer_section_manage))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetroButton(stringResource(R.string.dialer_delete_call), Modifier.weight(1f).testTag("dialer:delete_call"), role = ButtonRole.Danger) { target = null; removeAsked(listOf(group)) }
@@ -700,7 +802,7 @@ internal fun clock(seconds: Int) = if (seconds >= 3600) "%d:%02d:%02d".format(se
 /** One row of the history: the picture, who, what kind of call and when, how long, which SIM; a missed call is in red. */
 @Composable
 private fun HistoryRow(
-    group: CallGroup, notes: Map<String, String>, prefs: PhonePrefs, twoSims: Boolean, selected: Boolean, selecting: Boolean,
+    group: CallGroup, notes: Map<String, String>, prefs: PhonePrefs, twoSims: Boolean, selected: Boolean, modifier: Modifier,
     onClick: () -> Unit, onLongClick: () -> Unit,
 ) {
     val colors = LocalMetroColors.current
@@ -709,7 +811,7 @@ private fun HistoryRow(
     val tint = if (item.missed) CallRed else colors.subtle
     val rail = colors.subtle.copy(alpha = 0.5f)
     Row(
-        Modifier.fillMaxWidth().testTag("dialer:call:${item.date}").metroPress(onClick = onClick, onLongClick = onLongClick)
+        modifier.fillMaxWidth().testTag("dialer:call:${item.date}").metroPress(onClick = onClick, onLongClick = onLongClick)
             .then(if (selected) Modifier.background(accent.copy(alpha = 0.25f)) else Modifier)
             .then(
                 if (prefs.timeline) Modifier.drawBehind {
@@ -759,5 +861,16 @@ const val PAGE_KEYPAD = 3
 private const val MAX_NUMBER = 32
 private const val HISTORY = 100
 private const val DETAILS = 20
+private const val REDIAL_SCAN = 30
+private const val SUGGEST_SCAN = 200
 private const val EXPORT = 5000
 private const val STATS_SCAN = 2000
+
+/** The keypad of Windows Phone comes up from the bottom when the phone opens (Classic only). */
+@Composable
+private fun Modifier.riseIn(): Modifier {
+    if (!LocalStyle.current.isClassic || LocalReduceMotion.current) return this
+    val below = remember { Animatable(1f) }
+    LaunchedEffect(Unit) { below.animateTo(0f, metroTween(durationMillis = 350, easing = Motion.ExpoOut)) }
+    return graphicsLayer { translationY = below.value * size.height }
+}

@@ -17,6 +17,7 @@ import com.metrowin.launcher.ui.theme.LocalMetroColors
 enum class FilesIcon(val symbol: String) {
     New("＋"), Paste("⎘"), Select("☑"), View("⇅"), Categories("☰"), More("⋯"), Copy("⧉"), Cut("✂"), Delete("✕"), Share("⇧"), Compress("▣"), Rename("✎"),
     Trash("✕"), Chevron("›"), Folder("▤"), Info("i"), Star("★"), Search("⌕"), Check("✓"),
+    Music("♪"), Video("▶"), Image("▦"), Apk("◉"), Text("≡"), Lock("🔒"), Link("↗"), Download("⇩"), Camera("◎"), Phone("▯"), Card("▭"),
 }
 
 /** [icon] drawn in a square of [size] with a line of 1/12 of it. */
@@ -48,6 +49,17 @@ fun FilesGlyph(icon: FilesIcon, size: Dp, modifier: Modifier = Modifier, color: 
             FilesIcon.Star -> { line(12f, 3f, 14.5f, 9f); line(14.5f, 9f, 21f, 9.5f); line(21f, 9.5f, 16f, 14f); line(16f, 14f, 17.5f, 21f); line(17.5f, 21f, 12f, 17f); line(12f, 17f, 6.5f, 21f); line(6.5f, 21f, 8f, 14f); line(8f, 14f, 3f, 9.5f); line(3f, 9.5f, 9.5f, 9f); line(9.5f, 9f, 12f, 3f) }
             FilesIcon.Search -> { ring(10f, 10f, 6f); line(14.5f, 14.5f, 20f, 20f) }
             FilesIcon.Check -> { line(5f, 12f, 10f, 17f); line(10f, 17f, 19f, 7f) }
+            FilesIcon.Music -> { line(10f, 17f, 10f, 5f); line(10f, 5f, 18f, 4f); line(18f, 4f, 18f, 15f); ring(7.5f, 17f, 2.5f, true); ring(15.5f, 15f, 2.5f, true) }
+            FilesIcon.Video -> { box(3f, 5f, 18f, 14f); line(10f, 9f, 16f, 12f); line(16f, 12f, 10f, 15f); line(10f, 15f, 10f, 9f) }
+            FilesIcon.Image -> { box(3f, 5f, 18f, 14f); ring(8f, 9.5f, 1.5f, true); line(4f, 18f, 10f, 12f); line(10f, 12f, 14f, 16f); line(14f, 16f, 17f, 13f); line(17f, 13f, 20f, 16f) }
+            FilesIcon.Apk -> { box(5f, 9f, 14f, 11f); line(8f, 9f, 6f, 4f); line(16f, 9f, 18f, 4f); ring(9f, 13f, 1f, true); ring(15f, 13f, 1f, true) }
+            FilesIcon.Text -> { box(5f, 3f, 14f, 18f); line(8f, 8f, 16f, 8f); line(8f, 12f, 16f, 12f); line(8f, 16f, 13f, 16f) }
+            FilesIcon.Lock -> { box(5f, 11f, 14f, 9f, true); line(8f, 11f, 8f, 6f); line(8f, 6f, 16f, 6f); line(16f, 6f, 16f, 11f) }
+            FilesIcon.Link -> { line(6f, 18f, 18f, 6f); line(9f, 6f, 18f, 6f); line(18f, 6f, 18f, 15f) }
+            FilesIcon.Download -> { line(12f, 4f, 12f, 15f); line(7f, 10f, 12f, 15f); line(12f, 15f, 17f, 10f); line(5f, 20f, 19f, 20f) }
+            FilesIcon.Camera -> { box(3f, 7f, 18f, 12f); ring(12f, 13f, 3.5f); box(8f, 4f, 6f, 3f, true) }
+            FilesIcon.Phone -> { box(7f, 3f, 10f, 18f); line(10f, 18f, 14f, 18f) }
+            FilesIcon.Card -> { line(6f, 21f, 6f, 8f); line(6f, 8f, 11f, 3f); line(11f, 3f, 18f, 3f); line(18f, 3f, 18f, 21f); line(18f, 21f, 6f, 21f); line(11f, 7f, 11f, 10f); line(14f, 7f, 14f, 10f) }
         }
     }
 }

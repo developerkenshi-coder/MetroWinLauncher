@@ -1,5 +1,16 @@
 package com.metrowin.launcher.ui.components
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedContent
+import com.metrowin.launcher.ui.anim.Motion
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -177,11 +188,23 @@ fun AppBar(
         return
     }
     val entrance = remember { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(Unit) { if (entrance.value < 1f) entrance.animateTo(1f, tween(ENTRANCE_MS)) }
+    LaunchedEffect(Unit) { if (entrance.value < 1f) entrance.animateTo(1f, metroTween(ENTRANCE_MS)) }
     // The shortcuts of the screen: the first item with a letter has it.
     DisposableEffect(items, menu, host) {
         host?.shortcuts = (items + menu).filter { it.enabled && !it.busy && it.keyLetter != null }.distinctBy { it.keyLetter!!.uppercaseChar() }.associate { it.keyLetter!!.uppercaseChar() to it.onClick }
         onDispose { host?.shortcuts = emptyMap() }
+    }
+    val bar = (items + menu).filter { it.enabled && it.keyLetter != null }.distinctBy { it.keyLetter!!.uppercaseChar() }
+    com.metrowin.launcher.ui.tablet.ScreenKeys(
+        bar.mapNotNull { item ->
+            val key = android.view.KeyEvent.keyCodeFromString("KEYCODE_" + item.keyLetter!!.uppercaseChar())
+            if (key == android.view.KeyEvent.KEYCODE_UNKNOWN) null else com.metrowin.launcher.ui.tablet.TabletKeys.Listed(item.label, key, android.view.KeyEvent.META_CTRL_ON)
+        },
+    ) { false }
+    if (host?.railOn == true) {
+        androidx.compose.runtime.SideEffect { host.rail = BarRailContent(items, menu, status, progress) }
+        DisposableEffect(host) { onDispose { host.rail = null } }
+        return
     }
     // The bar of the system under this one takes its colour (only where it is a flat one we know: Retro, or Super in the Classic look).
     val barArgb = barColorOrNull(overlay)
@@ -190,7 +213,7 @@ fun AppBar(
         onDispose { if (barArgb != null) com.metrowin.launcher.gestures.NavBarColor.publishActionBar(0) }
     }
     val away = choices.hideOnScroll && host?.hidden == true
-    AnimatedVisibility(!away, enter = if (reduced) androidx.compose.animation.EnterTransition.None else slideInVertically { it }, exit = if (reduced) androidx.compose.animation.ExitTransition.None else slideOutVertically { it }) {
+    AnimatedVisibility(!away, enter = if (reduced) androidx.compose.animation.EnterTransition.None else slideInVertically(metroTween(Motion.FADE_IN_MS)) { it }, exit = if (reduced) androidx.compose.animation.ExitTransition.None else slideOutVertically(metroTween(Motion.FADE_OUT_MS, easing = Motion.Accelerate)) { it }) {
         Column(
             modifier.onGloballyPositioned { host?.barTop = it.positionInWindow().y }
                 .graphicsLayer { translationY = (1f - entrance.value) * ENTRANCE_DP.dp.toPx() },
@@ -201,11 +224,43 @@ fun AppBar(
             val latest = remember { HashMap<String, Pair<List<AppBarItem>, List<AppBarItem>>>() }
             latest[key] = items to menu
             if (latest.size > 2) latest.keys.filter { it != key }.drop(1).forEach { latest.remove(it) }
-            Crossfade(key, animationSpec = if (reduced) snap() else tween(CROSSFADE_MS), label = "barItems") { k ->
+            AnimatedContent(
+                key, label = "barItems",
+                transitionSpec = {
+                    if (reduced) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                    else (slideInVertically(metroTween(CROSSFADE_MS, delayMillis = CROSSFADE_MS)) { it } togetherWith slideOutVertically(metroTween(CROSSFADE_MS, easing = Motion.Accelerate)) { it })
+                },
+            ) { k ->
                 val (shownItems, shownMenu) = latest[k] ?: (items to menu)
                 BarBody(shownItems, shownMenu, status, overlay)
             }
         }
+    }
+}
+
+/** The application bar of a tablet on its side: a column at the left, each button with its name beside it, and then what the "…" would hold. */
+@Composable
+fun BarRail(host: BarHost, modifier: Modifier = Modifier) {
+    val rail = host.rail ?: return
+    val colors = LocalMetroColors.current
+    val stroke = (AppBarOptions.current().stroke / 10f).dp
+    Column(
+        modifier.width(RAIL_WIDTH).fillMaxHeight().sheet().topBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())
+            .padding(Spacing.Medium).testTag("appbar:rail"),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Medium),
+    ) {
+        rail.progress?.let { BarProgress(it) }
+        rail.status?.let { MetroText(it, size = MetroType.Caption, color = colors.subtle, maxLines = 2, modifier = Modifier.testTag("appbar:status")) }
+        FontScaleAtMost(TextScaleCap.BAR) {
+            rail.items.forEachIndexed { index, item ->
+                val state = remember { BarPress() }.also { it.item = item }
+                Row(Modifier.fillMaxWidth().barEntrance(index).barPress(state, labelHidden = false).barSemantics(item), verticalAlignment = Alignment.CenterVertically) {
+                    BarCircle(state, 40.dp, 20.dp, stroke, signOn = colors.background)
+                    MetroText(item.label.sentenceCase(), size = MetroType.Caption, maxLines = 2, modifier = Modifier.padding(start = Spacing.Medium))
+                }
+            }
+        }
+        if (rail.menu.isNotEmpty()) BarMenuEntries(rail.menu, retro = false) {}
     }
 }
 
@@ -237,13 +292,17 @@ private fun SuperBarWithMenu(items: List<AppBarItem>, menu: List<AppBarItem>, st
     val host = LocalBarHost.current
     // The page touched, or Back: the menu closes.
     BarOpen(more, host) { more = false }
-    // The "…" opens the common menu panel of the launcher above the bar, not a second bar.
-    Column {
+    // The "…" opens the common menu panel of the launcher above the bar, not a second bar. The bar dragged up opens it too.
+    Column(
+        Modifier.pointerInput(Unit) {
+            detectVerticalDragGestures { change, amount -> if (amount < -DRAG_OPEN) { change.consume(); more = true } else if (amount > DRAG_OPEN) { change.consume(); more = false } }
+        },
+    ) {
         if (more) {
             MenuPanel(tag = "appbar:menu") { BarMenuEntries(menu, retro = false) { more = false } }
         }
         val cycle = rememberStyleCycle()
-        SuperBar(items + AppBarItem("…", stringResource(R.string.mail_more)) { more = !more }.marked(more).also { if (cycle != null) it.onLongClick(null, cycle) }, Modifier, status, overlay)
+        SuperBar(items + AppBarItem("…", stringResource(R.string.mail_more)) { more = !more }.marked(more).also { if (cycle != null) it.onLongClick(null, cycle) }, Modifier, status, overlay, open = more)
     }
 }
 
@@ -279,23 +338,20 @@ internal fun BarMenuEntries(menu: List<AppBarItem>, retro: Boolean, done: () -> 
 private fun BarProgress(progress: Float) {
     val colors = LocalMetroColors.current
     val accent = com.metrowin.launcher.ui.theme.LocalAccent.current
-    val reduced = LocalReduceMotion.current
+    // A length not known: the dots of Windows Phone.
+    if (progress < 0f) {
+        MetroProgressBar(Modifier.testTag("appbar:progress"), patient = false)
+        return
+    }
     Box(Modifier.fillMaxWidth().background(colors.subtle.copy(alpha = 0.25f)).testTag("appbar:progress").heightLine()) {
-        if (progress >= 0f) {
-            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).heightLine().background(accent))
-        } else {
-            val slide by androidx.compose.animation.core.rememberInfiniteTransition(label = "barProgress")
-                .animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(PROGRESS_MS, easing = androidx.compose.animation.core.LinearEasing)), label = "slide")
-            val at = if (reduced) 0.35f else slide
-            Box(Modifier.fillMaxWidth(0.3f).heightLine().graphicsLayer { translationX = at * size.width / 0.3f * 0.7f }.background(accent))
-        }
+        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).heightLine().background(accent))
     }
 }
 
 private fun Modifier.heightLine() = this.height(2.dp)
 
 @Composable
-private fun SuperBar(items: List<AppBarItem>, modifier: Modifier, status: String?, overlay: Boolean) {
+private fun SuperBar(items: List<AppBarItem>, modifier: Modifier, status: String?, overlay: Boolean, open: Boolean = false) {
     val colors = LocalMetroColors.current
     val choices = AppBarOptions.current().let {
         // A phone on its side has little height: the bar shows only its circles there.
@@ -315,11 +371,12 @@ private fun SuperBar(items: List<AppBarItem>, modifier: Modifier, status: String
                     val state = remember { BarPress() }.also { it.item = item }
                     // Each button takes an equal share of the width, so a long label shrinks inside it instead of being cut.
                     Column(
-                        Modifier.weight(1f).barEntrance(index).barPress(state, labelHidden = choices.compact).barSemantics(item),
+                        Modifier.weight(1f).barEntrance(index).barPress(state, labelHidden = choices.compact && !open).barSemantics(item),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         BarCircle(state, 40.dp * scale, 20.dp * scale, stroke, signOn = colors.background)
-                        if (!choices.compact) MetroText(item.label.sentenceCase(), size = MetroType.Micro, color = colors.subtle, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                        // With the menu open the labels show even on the compact bar, as in Windows Phone.
+                        if (!choices.compact || open) MetroText(item.label.sentenceCase(), size = MetroType.Micro, color = colors.subtle, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
             }
@@ -330,9 +387,10 @@ private fun SuperBar(items: List<AppBarItem>, modifier: Modifier, status: String
 /** The label of a bar button: 11 sp, with a capital on the first letter only, as under the icons of Windows Phone. */
 internal fun String.sentenceCase() = replaceFirstChar { it.titlecase(java.util.Locale.getDefault()) }
 
+private val RAIL_WIDTH = 220.dp
 private const val ENTRANCE_MS = 220
+private const val DRAG_OPEN = 6f
 private const val CROSSFADE_MS = 150
 private const val SHORT_SCREEN_DP = 480
 private const val ENTRANCE_DP = 40
-private const val PROGRESS_MS = 1_100
 private const val OVERLAY_ALPHA = 0.55f

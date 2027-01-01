@@ -57,6 +57,12 @@ object StartPages {
     fun moveManyToPage(pages: List<List<StartEntry>>, ids: Set<String>, target: Int): List<List<StartEntry>> =
         pages.flatten().map { it.id }.filter { it in ids }.fold(pages) { acc, id -> moveToPage(acc, id, target) }
 
+    /** The picked tiles of screen [page], in their order, moved to its beginning or its end. */
+    fun moveToEdge(pages: List<List<StartEntry>>, ids: Set<String>, page: Int, toEnd: Boolean): List<List<StartEntry>> =
+        pages.mapIndexed { index, entries ->
+            if (index != page) entries else entries.partition { it.id in ids }.let { (picked, rest) -> if (toEnd) rest + picked else picked + rest }
+        }
+
     /** Screen [from] put at place [to], the others keeping their order: the Start the user knows follows the home when it moves. */
     fun movePage(pages: List<List<StartEntry>>, from: Int, to: Int): List<List<StartEntry>> {
         if (from !in pages.indices || to !in pages.indices || from == to) return pages

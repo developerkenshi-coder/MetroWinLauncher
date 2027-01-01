@@ -29,8 +29,11 @@ object MusicReader {
         add(MediaStore.Audio.Media.TRACK)
         add(MediaStore.Audio.Media.YEAR)
         add(MediaStore.Audio.Media.DATE_ADDED)
+        add(MediaStore.Audio.Media.DISPLAY_NAME)
+        add(MediaStore.Audio.Media.SIZE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(MediaStore.Audio.Media.RELATIVE_PATH)
         // The album artist is a column of Android 11 and later.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(MediaStore.Audio.Media.ALBUM_ARTIST)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) { add(MediaStore.Audio.Media.ALBUM_ARTIST); add(MediaStore.Audio.Media.GENRE) }
     }.toTypedArray()
 
     /** Blocking, off the main thread. */
@@ -59,6 +62,10 @@ object MusicReader {
         val track = col(MediaStore.Audio.Media.TRACK)
         val year = col(MediaStore.Audio.Media.YEAR)
         val added = col(MediaStore.Audio.Media.DATE_ADDED)
+        val genre = col("genre")
+        val file = col(MediaStore.Audio.Media.DISPLAY_NAME)
+        val size = col(MediaStore.Audio.Media.SIZE)
+        val relative = col("relative_path")
         fun text(i: Int) = i.takeIf { it >= 0 }?.let(cursor::getString).orEmpty().trim().takeUnless { it == "<unknown>" }.orEmpty()
         fun number(i: Int) = i.takeIf { it >= 0 }?.let(cursor::getInt) ?: 0
         fun long(i: Int) = i.takeIf { it >= 0 }?.let(cursor::getLong) ?: 0L
@@ -67,6 +74,7 @@ object MusicReader {
             out += Track(
                 id = cursor.getLong(id), title = text(title), artist = text(artist), albumArtist = text(albumArtist), album = text(album),
                 albumId = long(albumId), durationMs = long(duration), trackNo = number(track), year = number(year), addedAt = long(added),
+                genre = text(genre), fileName = text(file), folder = text(relative), size = long(size),
             )
         }
         return out

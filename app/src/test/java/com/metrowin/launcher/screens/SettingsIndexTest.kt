@@ -3,7 +3,6 @@ package com.metrowin.launcher.screens
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.SemanticsMatcher
 import com.metrowin.launcher.data.IconPackInfo

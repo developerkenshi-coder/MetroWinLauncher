@@ -16,8 +16,6 @@ import javax.mail.search.RecipientStringTerm
 import javax.mail.search.SearchTerm
 import javax.mail.search.SubjectTerm
 import javax.mail.Message
-import javax.mail.Multipart
-import javax.mail.Part
 import javax.mail.Session
 import javax.mail.Store
 import javax.mail.UIDFolder
@@ -333,10 +331,23 @@ class MailClient(
                 messageId = message.getHeader("Message-ID")?.firstOrNull().orEmpty().trim(),
                 references = message.getHeader("References").orEmpty().joinToString(" ").trim(),
                 bcc = people(Message.RecipientType.BCC),
+                unsubscribe = MailUnsubscribe.parse(message.getHeader("List-Unsubscribe")?.firstOrNull()),
             )
         } ?: return MailBody("", null, emptyList(), emptyList(), emptyList(), null)
         if (markSeen) runCatching { setFlag(path, uid, Flags.Flag.SEEN, true) }
         return opened
+    }
+
+    /** The headers of one message, names in lower case. */
+    fun headers(path: String, uid: Long): Map<String, List<String>> = folder(path, false) { uids ->
+        val all = uids.getMessageByUID(uid)?.allHeaders ?: return@folder emptyMap()
+        buildMap<String, MutableList<String>> { while (all.hasMoreElements()) (all.nextElement() as javax.mail.Header).let { getOrPut(it.name.lowercase()) { ArrayList() } += it.value } }
+    }
+
+    /** Every message of [path] marked as read: one command (`STORE 1:* +FLAGS (\Seen)`), not one for each message. */
+    fun markAllRead(path: String) = folder(path, true) { uids ->
+        val f = uids as Folder
+        if (f.messageCount > 0) f.setFlags(1, f.messageCount, Flags(Flags.Flag.SEEN), true)
     }
 
     /** One file of a message, as the bytes it holds: its name, its kind and the bytes. */
@@ -415,21 +426,20 @@ class MailClient(
         }
     }
 
-    /**
-     * Sends [body] to [to] (and [cc], [bcc]) with the files [attachments] (name, kind, bytes) that came with it. [inReplyTo] and [references]
-     * put an answer in the conversation of the message it answers.
-     */
-    fun send(
-        to: String, cc: String, subject: String, body: String, attachments: List<Triple<String, String, ByteArray>> = emptyList(),
-        bcc: String = "", inReplyTo: String = "", references: String = "",
-    ) {
+    /** The message as it goes over the wire (or into a folder). A blank [to] sets no recipient: a draft may have none yet. */
+    private fun compose(
+        to: String, cc: String, subject: String, body: String, attachments: List<Triple<String, String, ByteArray>>,
+        bcc: String, inReplyTo: String, references: String, auto: Boolean = false,
+    ): MimeMessage {
         val session = Session.getInstance(properties())
-        val message = MimeMessage(session).apply {
+        return MimeMessage(session).apply {
             setFrom(InternetAddress(account.email))
-            setRecipients(Message.RecipientType.TO, InternetAddress.parse(to) as Array<Address>)
+            if (to.isNotBlank()) setRecipients(Message.RecipientType.TO, InternetAddress.parse(to) as Array<Address>)
             if (cc.isNotBlank()) setRecipients(Message.RecipientType.CC, InternetAddress.parse(cc) as Array<Address>)
             if (bcc.isNotBlank()) setRecipients(Message.RecipientType.BCC, InternetAddress.parse(bcc) as Array<Address>)
             setSubject(subject, "UTF-8")
+            // Tells the other side (and its own out-of-office) that a machine wrote this, so two of them never answer each other.
+            if (auto) setHeader("Auto-Submitted", "auto-replied")
             if (inReplyTo.isNotBlank()) {
                 setHeader("In-Reply-To", inReplyTo)
                 setHeader("References", (references.trim() + " " + inReplyTo).trim())
@@ -450,6 +460,17 @@ class MailClient(
                 setContent(parts)
             }
         }
+    }
+
+    /**
+     * Sends [body] to [to] (and [cc], [bcc]) with the files [attachments] (name, kind, bytes) that came with it. [inReplyTo] and [references]
+     * put an answer in the conversation of the message it answers.
+     */
+    fun send(
+        to: String, cc: String, subject: String, body: String, attachments: List<Triple<String, String, ByteArray>> = emptyList(),
+        bcc: String = "", inReplyTo: String = "", references: String = "", auto: Boolean = false,
+    ) {
+        val message = compose(to, cc, subject, body, attachments, bcc, inReplyTo, references, auto)
         Transport.send(message, account.email, secret())
         // Servers that keep no copy of what goes out over SMTP get one in Sent; the big providers already do, and would show it twice.
         if (account.imapHost !in KEEPS_SENT) {
@@ -461,7 +482,121 @@ class MailClient(
         }
     }
 
+    // ---- folders ----
+
+    /** The role of a folder (the server's mark or its usual name), as [folders] shows it. */
+    private fun roleOf(f: Folder): String? = (f as? com.sun.mail.imap.IMAPFolder)?.attributes?.firstOrNull { it in ROLES } ?: guessRole(f.fullName, f.name)
+
+    /** A folder of the account that holds messages, by the name the user gave (a name with the separator makes it inside another). Throws when the server refuses. */
+    fun createFolder(name: String) = store { store ->
+        val clean = name.trim()
+        require(clean.isNotEmpty())
+        check(store.getFolder(clean).create(Folder.HOLDS_MESSAGES)) { "not created" }
+    }
+
+    /** Gives a folder another name, in the same place. The inbox and the folders that have a job (trash, junk, sent...) keep theirs. */
+    fun renameFolder(path: String, name: String) = store { store ->
+        val from = store.getFolder(path)
+        check(!from.fullName.equals("INBOX", true) && roleOf(from) == null) { "protected" }
+        val parent = from.parent?.fullName.orEmpty()
+        val sep = from.separator
+        check(from.renameTo(store.getFolder(if (parent.isEmpty()) name.trim() else "$parent$sep${name.trim()}"))) { "not renamed" }
+    }
+
+    /** Deletes a folder with what is in it. Never the inbox, never a folder that has a job (trash, junk, sent...). */
+    fun deleteFolder(path: String) = store { store ->
+        val f = store.getFolder(path)
+        check(!f.fullName.equals("INBOX", true) && roleOf(f) == null) { "protected" }
+        check(f.delete(false)) { "not deleted" }
+    }
+
+    /** Removes every message of the trash or of the junk folder for good. Any other folder is refused: this cannot be undone. */
+    fun emptyFolder(path: String) = store { store ->
+        val f = store.getFolder(path)
+        check(roleOf(f).let { it == "\\Trash" || it == "\\Junk" }) { "not a trash" }
+        f.open(Folder.READ_WRITE)
+        try {
+            val all = f.messages
+            if (all.isNotEmpty()) f.setFlags(all, Flags(Flags.Flag.DELETED), true)
+            f.expunge()
+        } finally {
+            runCatching { f.close(false) }
+        }
+    }
+
+    // ---- drafts on the server ----
+
+    /** Puts the draft in the Drafts folder of the account, in place of the copy of the same draft put there before. Nothing when the account has no such folder. */
+    fun saveDraftCopy(id: String, draft: Draft) = store { store ->
+        val folder = roleFolder(store, "\\Drafts") ?: return@store
+        val message = compose(draft.to, draft.cc, draft.subject, draft.text, emptyList(), draft.bcc, draft.inReplyTo, draft.references).apply {
+            setHeader(DRAFT_HEADER, id); setFlag(Flags.Flag.DRAFT, true)
+        }
+        folder.open(Folder.READ_WRITE)
+        try {
+            dropDraftIn(store, folder, id)
+            folder.appendMessages(arrayOf(message))
+        } finally {
+            runCatching { folder.close(false) }
+        }
+    }
+
+    /** Takes the copy of draft [id] out of the Drafts folder (the message was sent, or the draft thrown away). */
+    fun dropDraftCopy(id: String) = store { store ->
+        val folder = roleFolder(store, "\\Drafts") ?: return@store
+        folder.open(Folder.READ_WRITE)
+        try {
+            dropDraftIn(store, folder, id)
+        } finally {
+            runCatching { folder.close(false) }
+        }
+    }
+
+    private fun dropDraftIn(store: Store, folder: Folder, id: String) {
+        folder.search(javax.mail.search.HeaderTerm(DRAFT_HEADER, id)).forEach { remove(store, folder, it) }
+    }
+
+    // ---- the message as a file ----
+
+    /** The message as the server holds it (the text of the file `.eml`), at most [MAX_RAW] bytes. */
+    fun raw(path: String, uid: Long): ByteArray = folder(path, false) { uids ->
+        val message = uids.getMessageByUID(uid) ?: error("gone")
+        val out = java.io.ByteArrayOutputStream()
+        message.writeTo(out)
+        check(out.size() <= MAX_RAW) { "too big" }
+        out.toByteArray()
+    }
+
     companion object {
+        /** A message read from the text of a file `.eml`: what a list line and the reader need. The message has no uid and no account. */
+        fun parseEml(bytes: ByteArray): Pair<MailMessage, MailBody> {
+            val message = MimeMessage(Session.getInstance(Properties()), java.io.ByteArrayInputStream(bytes))
+            val found = MailParts.Collected()
+            MailParts.walk(message, found)
+            fun people(type: Message.RecipientType) = message.getRecipients(type).orEmpty().mapNotNull { it as? InternetAddress }.map { MailAddress(it.personal.orEmpty(), it.address.orEmpty()) }
+            val from = message.from?.firstOrNull() as? InternetAddress
+            val html = found.html.toString().takeIf { it.isNotBlank() }?.let { page -> found.inline.entries.fold(page) { acc, (cid, uri) -> acc.replace("cid:$cid", uri, ignoreCase = true) } }
+            val body = MailBody(
+                found.plain.toString().ifBlank { html?.let(MailParts::stripTags).orEmpty() }.trim(), html, found.attachments, people(Message.RecipientType.TO), people(Message.RecipientType.CC),
+                (message.replyTo?.firstOrNull() as? InternetAddress)?.address,
+            )
+            val header = MailMessage(
+                "0", "", from?.personal?.takeIf { it.isNotBlank() } ?: from?.address.orEmpty(), from?.address.orEmpty(), message.subject.orEmpty(), "",
+                (message.sentDate ?: message.receivedDate)?.time ?: 0L, false, bodyText = "",
+            )
+            return header to body
+        }
+
+        /** One file of a message that was read from a file `.eml` (see [parseEml]): its name, its kind and the bytes. */
+        fun emlAttachment(bytes: ByteArray, index: Int): Triple<String, String, ByteArray> {
+            val message = MimeMessage(Session.getInstance(Properties()), java.io.ByteArrayInputStream(bytes))
+            val found = MailParts.Collected(wantedIndex = index)
+            MailParts.walk(message, found)
+            val part = found.wanted ?: error("gone")
+            val info = found.attachments.first { it.index == index }
+            return Triple(info.name, info.mime, part.inputStream.use { it.readBytes() })
+        }
+
         /** What a folder is for, from its usual names, when the server does not say ([MailFolder.role]). */
         fun guessRole(fullName: String, name: String): String? =
             NAMES.entries.firstOrNull { (_, names) -> names.any { it.equals(fullName, true) || it.equals(name, true) } }?.key
@@ -496,12 +631,15 @@ class MailClient(
         private const val SMTPS_PORT = 465
         private const val IMAPS_PORT = 993
         private const val SNIPPET = 140
+        private const val DRAFT_HEADER = "X-MetroWin-Draft"
+        const val MAX_RAW = 40 * 1024 * 1024
         private val KEEPS_SENT = setOf("imap.gmail.com", "outlook.office365.com", "imap-mail.outlook.com", "imap.mail.yahoo.com", "imap.mail.me.com")
         private val ROLES = setOf("\\Trash", "\\Junk", "\\Archive", "\\Sent", "\\Drafts", "\\All")
         private val NAMES = mapOf(
             "\\Trash" to listOf("Trash", "Deleted", "Deleted Items", "Deleted Messages", "INBOX.Trash", "Bin", "Cestino", "Posta eliminata"),
             "\\Junk" to listOf("Junk", "Spam", "Junk E-mail", "INBOX.Spam", "Bulk Mail", "Posta indesiderata"),
             "\\Archive" to listOf("Archive", "Archivio", "Archived", "INBOX.Archive"),
+            "\\Drafts" to listOf("Drafts", "Draft", "INBOX.Drafts", "Bozze", "Brouillons", "Entwürfe", "Borradores", "Rascunhos"),
             "\\Sent" to listOf("Sent", "Sent Items", "Sent Messages", "INBOX.Sent", "Posta inviata", "Inviati"),
         )
     }

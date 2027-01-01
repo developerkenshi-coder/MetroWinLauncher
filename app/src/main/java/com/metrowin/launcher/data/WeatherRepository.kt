@@ -5,6 +5,7 @@ import androidx.core.content.edit
 
 /** Fetches the weather and finds places on Open-Meteo, and keeps the last weather so the tile has something offline. */
 class WeatherRepository(context: Context) {
+    private val app = context.applicationContext
     private val prefs = Prefs.main(context)
 
     /** The weather fetched last, or null if there never was one. */
@@ -13,6 +14,9 @@ class WeatherRepository(context: Context) {
     fun save(data: WeatherData?) = prefs.edit {
         if (data == null) remove(KEY_CACHE) else putString(KEY_CACHE, OpenMeteo.encode(data))
     }
+
+    /** Tells the optional local alert notification about a forecast of the main city just fetched. */
+    fun alert(data: WeatherData) = com.metrowin.launcher.notifications.WeatherAlertNotice.maybe(app, data)
 
     /** Blocking, call it off the main thread. Null when there is no connection or the answer is not a forecast. */
     fun fetch(latitude: Double, longitude: Double, fahrenheit: Boolean): WeatherData? =

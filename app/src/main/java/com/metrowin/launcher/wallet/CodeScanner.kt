@@ -1,5 +1,6 @@
 package com.metrowin.launcher.wallet
 
+import com.metrowin.launcher.ui.pages.PermissionAsk
 import android.Manifest
 import android.annotation.SuppressLint
 import android.graphics.ImageFormat
@@ -250,7 +251,7 @@ private class CameraSession(
     }
 
     private inner class Opened(private val mine: Int) : CameraDevice.StateCallback() {
-        override fun onOpened(camera: CameraDevice) = synchronized(this@CameraSession) {
+        override fun onOpened(camera: CameraDevice): Unit = synchronized(this@CameraSession) {
             val surface = preview
             if (mine != generation || surface == null) {
                 camera.close()
@@ -268,7 +269,7 @@ private class CameraSession(
     }
 
     private inner class Configured(private val mine: Int) : CameraCaptureSession.StateCallback() {
-        override fun onConfigured(s: CameraCaptureSession) = synchronized(this@CameraSession) {
+        override fun onConfigured(s: CameraCaptureSession): Unit = synchronized(this@CameraSession) {
             if (mine != generation) {
                 s.close()
                 return
@@ -422,7 +423,7 @@ private fun FoundMark(motion: Boolean) {
  * when a code is read shows it again as the wallet would draw it (so the user can see it is the right one) with "use" and "scan again".
  */
 @Composable
-fun CodeScanDialog(onUse: (String, CodeFormat) -> Unit, onCancel: () -> Unit, secure: Boolean = true, extras: Boolean = true, motion: Boolean = true) {
+fun CodeScanDialog(onUse: (String, CodeFormat) -> Unit, onCancel: () -> Unit, secure: Boolean = true, extras: Boolean = true, motion: Boolean = true, inRow: Boolean = false) {
     val context = LocalContext.current
     val colors = LocalMetroColors.current
     val haptic = LocalHapticFeedback.current
@@ -437,10 +438,7 @@ fun CodeScanDialog(onUse: (String, CodeFormat) -> Unit, onCancel: () -> Unit, se
         val live = allowed && result == null
         Box(Modifier.fillMaxSize().background(if (live) Color.Black else colors.background).testTag("wal:scan")) {
             when {
-                !allowed -> Column(Modifier.align(Alignment.Center).safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    MetroText(stringResource(R.string.wal_scan_why), size = 18.sp, maxLines = 5)
-                    MetroButton(stringResource(R.string.photos_allow), Modifier.testTag("wal:scan:allow")) { ask.launch(Manifest.permission.CAMERA) }
-                }
+                !allowed -> PermissionAsk(stringResource(R.string.wal_scan_why), "wal:scan:allow", { ask.launch(Manifest.permission.CAMERA) }, Modifier.align(Alignment.Center).safeDrawingPadding().padding(24.dp))
                 result == null -> {
                     CameraCodeView(extras, motion, { text, format -> if (extras) haptic.performHapticFeedback(HapticFeedbackType.LongPress); result = text to format }, Modifier.fillMaxSize())
                     MetroText(stringResource(R.string.wal_scan_hint), size = 18.sp, color = Color.White, weight = FontWeight.Normal, maxLines = 3, modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(32.dp))
@@ -455,7 +453,11 @@ fun CodeScanDialog(onUse: (String, CodeFormat) -> Unit, onCancel: () -> Unit, se
                         MetroText(text, size = 16.sp, weight = FontWeight.Normal, color = Color.Black, maxLines = 3, modifier = Modifier.padding(top = 8.dp))
                     }
                     MetroText(formatName(format), size = 14.sp, weight = FontWeight.Normal, color = colors.subtle)
-                    MetroButton(stringResource(R.string.wal_scan_use), Modifier.fillMaxWidth().testTag("wal:scan:use")) { onUse(Wallet.completed(text, format), format) }
+                    MetroButton(stringResource(R.string.wal_scan_use), Modifier.fillMaxWidth().testTag("wal:scan:use")) {
+                        onUse(Wallet.completed(text, format), format)
+                        // In a row the camera is ready for the next card at once; the dialog is closed with Back.
+                        if (inRow) result = null
+                    }
                     MetroButton(stringResource(R.string.wal_scan_again), Modifier.fillMaxWidth().testTag("wal:scan:again")) { result = null }
                 }
             }

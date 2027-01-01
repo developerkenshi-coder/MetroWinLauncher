@@ -1,5 +1,15 @@
 package com.metrowin.launcher.news
 
+import com.metrowin.launcher.ui.anim.turnToPage
+import androidx.compose.ui.unit.sp
+import com.metrowin.launcher.ui.components.MetroText
+import com.metrowin.launcher.ui.theme.LocalAccent
+import com.metrowin.launcher.ui.anim.metroPress
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
 import com.metrowin.launcher.ui.components.Mark
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
@@ -66,6 +76,8 @@ private val gate = Semaphore(2)
 
 private const val ALL = "local:all"
 private const val SAVED = "local:saved"
+private const val FOLDER = "folder:"
+private const val TOPIC = "topic:"
 
 private fun topicRes(topic: String): Int? = when (topic) {
     "WORLD" -> R.string.nws_topic_short_WORLD
@@ -84,6 +96,8 @@ private sealed interface NewsDialog {
 
     data object Options : NewsDialog
 
+    data object Muted : NewsDialog
+
     class Actions(val item: NewsItem) : NewsDialog
 }
 
@@ -95,6 +109,7 @@ private class NewsEnv(
     val read: Set<String>,
     val now: Long,
     val query: String,
+    val muted: List<String>,
     /** The refreshes already taken up, by source and number: a page that is composed again does not read again for a refresh it already did. */
     val handled: MutableSet<Pair<String, Int>>,
     val onOpen: (NewsItem) -> Unit,
@@ -118,35 +133,63 @@ fun NewsScreen() {
     var read by remember { mutableStateOf<Set<String>>(emptySet()) }
     var saved by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
     var tile by remember { mutableStateOf(hub.tileSource) }
+    var notify by remember { mutableStateOf(hub.notifyIds()) }
     var query by rememberSaveable { mutableStateOf<String?>(null) }
+    var topics by remember { mutableStateOf<List<String>>(emptyList()) }
+    var readingList by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
     // The ages under the headlines move on by themselves.
     val now by produceState(System.currentTimeMillis()) { while (true) { delay(60_000); value = System.currentTimeMillis() } }
-    val topics = NewsSources.TOPICS.associateWith { topicRes(it)?.let(context::getString) ?: it }
+    val topicNames = NewsSources.TOPICS.associateWith { topicRes(it)?.let(context::getString) ?: it }
     LaunchedEffect(Unit) {
         val (list, kept, later) = withContext(Dispatchers.IO) {
             val legacy = SettingsStore.of(context).load()
-            Triple(hub.sources(legacy.newsSource, legacy.newsUrl) { topics[it].orEmpty() }, hub.readLinks(), hub.saved())
+            Triple(hub.sources(legacy.newsSource, legacy.newsUrl) { topicNames[it].orEmpty() }, hub.readLinks(), hub.saved())
         }
         read = kept
         saved = later
+        topics = withContext(Dispatchers.IO) { hub.topics() }
         sources = list
+        NewsRefresh.schedule(context, opts)
     }
     val list = sources.orEmpty()
     val allName = stringResource(R.string.nws_all)
     val savedName = stringResource(R.string.nws_saved)
-    val pages = list + listOfNotNull(
+    val folders = NewsSourceList.folders(list)
+    val pages = list + folders.map { NewsSourceDef(FOLDER + it, it, "local") } + listOfNotNull(
         if (opts.allPage && list.isNotEmpty()) NewsSourceDef(ALL, allName, "local") else null,
         if (saved.isNotEmpty()) NewsSourceDef(SAVED, savedName, "local") else null,
-    )
+    ) + topics.map { NewsSourceDef(TOPIC + it, it, "local") }
     val pager = rememberPagerState { maxOf(pages.size, 1) }
     BackHandler(enabled = dialog != null || reading != null || query != null) { if (dialog != null) dialog = null else if (reading != null) reading = null else query = null }
+    val muted = remember(opts.muted) { NewsFilter.words(opts.muted) }
 
-    // The headlines of every source together, for the last page: what is kept, no new request.
+    // The headlines of every source together (and of a folder, and of a saved search): what is kept, no new request.
     val stamp = data.values.sumOf { it.fetchedAt }
-    val everything by produceState(emptyList<NewsItem>(), list, opts.allPage, stamp) {
-        value = if (!opts.allPage) emptyList() else withContext(Dispatchers.IO) {
-            NewsRows.merge(list.map { s -> s.name to (hub.cached(s.id)?.items.orEmpty()) })
+    val needPool = opts.allPage || folders.isNotEmpty() || topics.isNotEmpty()
+    val pool by produceState(emptyMap<String, List<NewsItem>>(), list, needPool, stamp) {
+        value = if (!needPool) emptyMap() else withContext(Dispatchers.IO) { list.associate { it.id to hub.cached(it.id)?.items.orEmpty() } }
+    }
+    val merged = remember(pool, list, folders, topics, muted, opts.allOrder, opts.allPerSource, opts.allPage) {
+        fun of(of: List<NewsSourceDef>, limit: Int = 60, cap: Int = opts.allPerSource, bySource: Boolean = opts.allOrder == 1) =
+            NewsMerge.combine(of.map { it.name to NewsFilter.hide(pool[it.id].orEmpty(), muted) }, limit, cap, bySource)
+        buildMap<String, NewsMerged> {
+            if (opts.allPage) put(ALL, of(list))
+            folders.forEach { f -> put(FOLDER + f, of(list.filter { it.folder == f })) }
+            if (topics.isNotEmpty()) {
+                val everything = of(list, 400, 0, false)
+                topics.forEach { t -> put(TOPIC + t, NewsMerged(NewsRows.search(everything.items, t), everything.also)) }
+            }
         }
+    }
+
+    /** The headlines on [page] as the user sees them: without the muted words, only the unread ones when asked, and what the search found. */
+    fun shownOn(page: NewsSourceDef?): List<NewsItem> {
+        val raw = when {
+            page == null -> emptyList()
+            page.id == SAVED -> saved
+            else -> merged[page.id]?.items ?: data[page.id]?.items.orEmpty()
+        }
+        return filtered(raw, opts, muted, read, query.orEmpty(), page?.id != SAVED)
     }
 
     fun browse(item: NewsItem) {
@@ -157,12 +200,20 @@ fun NewsScreen() {
     /** A touch on a headline: the reading page of the app when that is on, else the browser. */
     fun open(item: NewsItem) {
         if (!opts.readMode) return browse(item)
+        readingList = shownOn(pages.getOrNull(pager.currentPage))
         reading = item
         if (opts.trackRead) scope.launch { read = withContext(Dispatchers.IO) { hub.setRead(item.link, true) } }
     }
 
+    /** The next (1) or the previous (-1) headline of the list the article was opened from. */
+    fun step(by: Int) {
+        val next = readingList.getOrNull(readingList.indexOfFirst { it.link == reading?.link } + by) ?: return
+        reading = next
+        if (opts.trackRead) scope.launch { read = withContext(Dispatchers.IO) { hub.setRead(next.link, true) } }
+    }
+
     val env = NewsEnv(
-        hub, images, opts, read, now, query.orEmpty(), handled,
+        hub, images, opts, read, now, query.orEmpty(), muted, handled,
         onOpen = ::open,
         onLong = { dialog = NewsDialog.Actions(it) },
     )
@@ -171,6 +222,14 @@ fun NewsScreen() {
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(NewsOpml.encode(list).toByteArray()) } }.isSuccess
+            }
+            MetroToast.show(context, context.getString(if (ok) R.string.nws_opml_saved else R.string.nws_opml_error))
+        }
+    }
+    val savedExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(NewsMarkdown.of(savedName, saved).toByteArray()) } }.isSuccess
             }
             MetroToast.show(context, context.getString(if (ok) R.string.nws_opml_saved else R.string.nws_opml_error))
         }
@@ -191,31 +250,51 @@ fun NewsScreen() {
         }
     }
 
-    MiniFrame {
-        reading?.let { item ->
-            NewsReader(
-                item, images, opts, now, load = hub::article,
-                onSize = { size -> opts = opts.copy(readPercent = size).also { hub.options = it } },
-                onBrowser = { browse(item) },
-                onShare = { share(context, item) },
-            )
+    // A very wide tablet: the sources, the headlines and the article side by side.
+    val columns = com.metrowin.launcher.data.TabletOptions.on && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= COLUMNS_DP
+    val article: @Composable (NewsItem) -> Unit = { item ->
+        NewsReader(
+            item, images, opts, now, load = hub::article,
+            onSize = { size -> opts = opts.copy(readPercent = size).also { hub.options = it } },
+            onBrowser = { browse(item) },
+            onShare = { share(context, item) },
+            onStep = ::step,
+            hasPrevious = readingList.indexOfFirst { it.link == item.link } > 0,
+            hasNext = readingList.indexOfFirst { it.link == item.link }.let { it >= 0 && it < readingList.lastIndex },
+        )
+}
+    MiniFrame(panes = columns) {
+        if (!columns) reading?.let { item ->
+            article(item)
             return@MiniFrame
         }
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+        if (columns) LazyColumn(Modifier.width(200.dp).fillMaxHeight().testTag("nws:sources")) {
+            itemsIndexed(pages) { index, source ->
+                MetroText(source.name, size = 18.sp, maxLines = 2, color = if (index == pager.currentPage) LocalAccent.current else LocalMetroColors.current.foreground,
+                    modifier = Modifier.fillMaxWidth().metroPress(onClick = { scope.launch { pager.turnToPage(index) } }).padding(horizontal = 16.dp, vertical = 10.dp))
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight()) {
         HubPager(
             stringResource(R.string.stock_news),
             pages.map { (if (it.id == tile) "★ " else "") + it.name }.ifEmpty { listOf(stringResource(R.string.stock_news)) },
             pager,
         ) { page ->
             val source = pages.getOrNull(page)
-            when (source?.id) {
-                null -> Unit
-                ALL -> LocalPage(everything, env)
-                SAVED -> LocalPage(saved, env)
+            when {
+                source == null -> Unit
+                source.id == SAVED -> LocalPage(saved, env, muting = false)
+                source.id in merged -> LocalPage(merged.getValue(source.id).items, env, merged.getValue(source.id).also)
+                source.id == ALL || source.id.startsWith(FOLDER) || source.id.startsWith(TOPIC) -> LocalPage(emptyList(), env)
                 else -> SourcePage(source, env, data[source.id], failed[source.id], refresh,
                     onLoaded = { data[source.id] = it; failed.remove(source.id) },
                     onFailed = { failed[source.id] = it },
                     onRetry = { refresh++ })
             }
+        }
+        }
+        if (columns) reading?.let { item -> Box(Modifier.weight(1.4f).fillMaxHeight()) { Column { article(item) } } }
         }
         query?.let { text ->
             Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp).imePadding()) {
@@ -238,6 +317,24 @@ fun NewsScreen() {
             menu = listOf(
                 AppBarItem("≡", stringResource(R.string.nws_options)) { dialog = NewsDialog.Options },
                 AppBarItem(Mark.Search, stringResource(R.string.nws_search)) { query = if (query == null) "" else null },
+            ) + listOfNotNull(
+                // A search worth keeping becomes a page of its own.
+                query?.trim()?.takeIf { it.isNotEmpty() && topics.size < NewsHub.MAX_TOPICS && topics.none { t -> t.equals(it, ignoreCase = true) } }?.let { word ->
+                    AppBarItem(Mark.Pin, stringResource(R.string.nws_pin)) {
+                        topics = (topics + word.take(30)).also { hub.setTopics(it) }
+                        query = null
+                        MetroToast.show(context, context.getString(R.string.nws_pinned, word))
+                    }
+                },
+                if (opts.trackRead) AppBarItem(Mark.Check, stringResource(R.string.nws_mark_all)) {
+                    val links = shownOn(current).map { it.link }
+                    scope.launch {
+                        read = withContext(Dispatchers.IO) { hub.setReadAll(links) }
+                        MetroToast.show(context, context.getString(R.string.nws_marked_all, links.size))
+                    }
+                } else null,
+                if (saved.isNotEmpty()) AppBarItem(Mark.Upload, stringResource(R.string.nws_export_saved)) { savedExporter.launch("metrowin-news-saved.md") } else null,
+            ) + listOf(
                 AppBarItem(Mark.Upload, stringResource(R.string.nws_export)) { exporter.launch("metrowin-news.opml") },
                 AppBarItem(Mark.Download, stringResource(R.string.nws_import)) { importer.launch(arrayOf("*/*")) },
             ),
@@ -246,10 +343,11 @@ fun NewsScreen() {
     when (val d = dialog) {
         null -> Unit
         NewsDialog.Sources -> SourcesDialog(
-            list, topics,
+            list, topicNames,
             onChange = { next -> sources = next; hub.saveSources(next) },
             onRemove = { id ->
                 hub.forget(id)
+                notify = hub.notifyIds()
                 val next = NewsSourceList.remove(list, id)
                 sources = next
                 hub.saveSources(next)
@@ -261,13 +359,58 @@ fun NewsScreen() {
             tile = tile,
             presets = NewsPresets.ordered(Locale.getDefault().country),
             onFind = if (opts.discover) ({ typed -> findFeed(typed, opts.anySite) }) else null,
+            health = remember(list) { list.associate { it.id to hub.health(it.id) } },
+            now = now,
+            searches = topics,
+            onSearchRemove = { t -> topics = (topics - t).also { hub.setTopics(it) } },
+            notify = notify,
+            onNotify = { id, on ->
+                scope.launch {
+                    notify = withContext(Dispatchers.IO) { hub.setNotify(id, on); hub.notifyIds() }
+                    NewsRefresh.schedule(context, opts, replace = true)
+                }
+            },
         )
-        NewsDialog.Options -> NewsOptionsDialog(opts, onChange = { next -> opts = next; hub.options = next }, onClose = { dialog = null })
+        NewsDialog.Options -> NewsOptionsDialog(
+            opts,
+            onChange = { next ->
+                if (next.bgRefresh != opts.bgRefresh || next.bgHour != opts.bgHour) NewsRefresh.schedule(context, next, replace = true)
+                opts = next
+                hub.options = next
+            },
+            onClose = { dialog = null },
+            usage = remember { NewsUsage.total() },
+            onMuted = { dialog = NewsDialog.Muted },
+        )
+        NewsDialog.Muted -> MutedDialog(opts.muted, onChange = { raw -> opts = opts.copy(muted = raw).also { hub.options = it } }, onClose = { dialog = NewsDialog.Options })
         is NewsDialog.Actions -> NewsActionsDialog(
             d.item, images, opts.images, saved = saved.any { it.link == d.item.link }, read = d.item.link in read, trackRead = opts.trackRead, now = now,
             onOpen = { dialog = null; browse(d.item) },
             onShare = { dialog = null; share(context, d.item) },
-            onSave = { scope.launch { saved = withContext(Dispatchers.IO) { hub.toggleSaved(d.item) } }; dialog = null },
+            onSave = {
+                val was = saved.any { it.link == d.item.link }
+                scope.launch {
+                    saved = withContext(Dispatchers.IO) { hub.toggleSaved(d.item) }
+                    // To read in the train: the text (and the main pictures) of what was just saved, when the user asked for it.
+                    if (!was && opts.offlineSaved) withContext(Dispatchers.IO) { hub.keepArticle(d.item, if (opts.images) images else null) }
+                }
+                dialog = null
+            },
+            onNote = {
+                dialog = null
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { NewsSend.toNote(context, d.item) }
+                    MetroToast.show(context, context.getString(if (ok) R.string.nws_note_done else R.string.nws_note_failed))
+                }
+            },
+            onLater = {
+                dialog = null
+                val prefix = context.getString(R.string.nws_later_prefix)
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { NewsSend.readLater(context, d.item, prefix) }
+                    MetroToast.show(context, context.getString(if (ok) R.string.nws_later_done else R.string.nws_note_failed))
+                }
+            },
             onRead = { scope.launch { read = withContext(Dispatchers.IO) { hub.setRead(d.item.link, d.item.link !in read) } }; dialog = null },
             onClose = { dialog = null },
         )
@@ -276,8 +419,15 @@ fun NewsScreen() {
 
 /** A page of the app that is not a source: the saved headlines, or all the sources together. */
 @Composable
-private fun LocalPage(items: List<NewsItem>, env: NewsEnv) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) { NewsBody(items, true, false, null, env, {}) }
+private fun LocalPage(items: List<NewsItem>, env: NewsEnv, also: Map<String, List<String>> = emptyMap(), muting: Boolean = true) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) { NewsBody(items, true, false, null, env, {}, also = also, muting = muting) }
+}
+
+/** [items] as a page shows them: without the muted words ([muting]), only the unread ones when that is asked (and read marks are kept), and what the search found. */
+private fun filtered(items: List<NewsItem>, opts: NewsOpts, muted: List<String>, read: Set<String>, query: String, muting: Boolean = true): List<NewsItem> {
+    val visible = if (muting) NewsFilter.hide(items, muted) else items
+    val unread = if (opts.unreadOnly && opts.trackRead) NewsFilter.unread(visible, read) else visible
+    return NewsRows.search(unread, query)
 }
 
 @Composable
@@ -324,6 +474,8 @@ private fun NewsBody(
     env: NewsEnv,
     onRetry: () -> Unit,
     fresh: Set<String> = emptySet(),
+    also: Map<String, List<String>> = emptyMap(),
+    muting: Boolean = true,
 ) {
     when {
         loading && !hasData -> NewsSkeleton()
@@ -333,9 +485,9 @@ private fun NewsBody(
                 // What is on the page is the last copy; say why it is not newer.
                 Problem(failure, onRetry, Modifier.padding(bottom = 6.dp).testTag("nws:stale"), big = false)
             }
-            val shown = NewsRows.search(items, env.query)
+            val shown = filtered(items, env.opts, env.muted, env.read, env.query, muting)
             if (hasData && shown.isEmpty()) PageNote(stringResource(if (env.query.isBlank()) R.string.nws_empty else R.string.nws_empty_search), Modifier.testTag("nws:empty"))
-            NewsList(shown, env.images, env.opts.images, NewsView(env.opts, env.read, fresh, env.now, env.query.trim()), env.onLong, env.onOpen)
+            NewsList(shown, env.images, env.opts.images, NewsView(env.opts, env.read, fresh, env.now, env.query.trim(), also), env.onLong, env.onOpen)
         }
     }
 }
@@ -375,12 +527,12 @@ private fun Problem(failure: NewsResult.Failed, onRetry: () -> Unit, modifier: M
 
 /** Opens [link] in the browser, when it is a web page (http or https); nothing else is ever opened. */
 private fun openLink(context: Context, link: String) {
-    val safe = Feeds.safeLink(link) ?: return
+    val safe = Feeds.safeLink(link)?.let(NewsLinks::clean) ?: return
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, safe.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)) }
 }
 
 private fun share(context: Context, item: NewsItem) {
-    val safe = Feeds.safeLink(item.link) ?: return
+    val safe = Feeds.safeLink(item.link)?.let(NewsLinks::clean) ?: return
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${item.title}\n$safe")
     runCatching { context.startActivity(Intent.createChooser(send, null)) }
 }
@@ -414,3 +566,5 @@ private suspend fun findFeed(typed: String, anySite: Boolean): String? = withCon
             (NewsHttp.get(candidate, NewsSources.hosts(candidate), anySite) as? NewsReply.Body)?.let { Feeds.parse(it.text) } != null
     }
 }
+
+private const val COLUMNS_DP = 1000

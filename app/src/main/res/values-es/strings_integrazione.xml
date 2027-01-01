@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fmx_archive_tap_dl">Toca un archivo para extraer solo ese en Descargas.</string>
+    <string name="fmx_archive_done">Extraído en Descargas.</string>
+    <string name="sc_new_note">Nueva nota</string>
+    <string name="sc_record">Grabar</string>
+    <string name="sc_write_sms">Escribir SMS</string>
+</resources>

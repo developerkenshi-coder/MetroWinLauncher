@@ -8,10 +8,10 @@ import org.json.JSONObject
 
 /**
  * A thing to remember at a time: [at] is when (epoch milliseconds). A reminder that rang ([rang]) stays in the list until it is
- * done; [rang] keeps a reboot or an update from ringing it again.
+ * done; [rang] keeps a reboot or an update from ringing it again. [noteId] is the note it was made on ("" for none): its notification opens that note.
  */
 @Immutable
-data class Reminder(val id: Long, val text: String, val at: Long, val done: Boolean = false, val rang: Boolean = false)
+data class Reminder(val id: Long, val text: String, val at: Long, val done: Boolean = false, val rang: Boolean = false, val noteId: String = "")
 
 /** The list of reminders and what is done with it. Pure, so it is tested. */
 object Reminders {
@@ -37,13 +37,16 @@ object Reminders {
     fun nextId(list: List<Reminder>): Long = (list.maxOfOrNull { it.id } ?: 0L) + 1L
 
     /** [list] with a new reminder; at most [MAX] are kept, the done ones going first and then the oldest. */
-    fun add(list: List<Reminder>, text: String, at: Long): List<Reminder> {
+    fun add(list: List<Reminder>, text: String, at: Long, noteId: String = ""): List<Reminder> {
         val clean = clean(text) ?: return list
-        val added = list + Reminder(nextId(list), clean, at)
+        val added = list + Reminder(nextId(list), clean, at, noteId = noteId)
         if (added.size <= MAX) return added
         val drop = added.filter { it.done }.sortedBy { it.at }.firstOrNull() ?: added.minByOrNull { it.at } ?: return added
         return added - drop
     }
+
+    /** The reminder of the note [noteId] that is still to ring (not done, not rung), or null. */
+    fun ofNote(list: List<Reminder>, noteId: String): Reminder? = list.firstOrNull { it.noteId == noteId && !it.done && !it.rang }
 
     fun complete(list: List<Reminder>, id: Long): List<Reminder> = list.map { if (it.id == id) it.copy(done = true) else it }
 
@@ -75,7 +78,7 @@ object Reminders {
     private const val MORNING_HOUR = 9
 
     fun encode(list: List<Reminder>): String = JSONArray().also { array ->
-        list.forEach { array.put(JSONObject().put("id", it.id).put("text", it.text).put("at", it.at).put("done", it.done).put("rang", it.rang)) }
+        list.forEach { array.put(JSONObject().put("id", it.id).put("text", it.text).put("at", it.at).put("done", it.done).put("rang", it.rang).also { o -> if (it.noteId.isNotEmpty()) o.put("note", it.noteId) }) }
     }.toString()
 
     /** The list in [json]; empty when it is not one. */
@@ -85,7 +88,7 @@ object Reminders {
             for (i in 0 until array.length()) {
                 val o = array.getJSONObject(i)
                 val text = clean(o.getString("text")) ?: continue
-                add(Reminder(o.getLong("id"), text, o.getLong("at"), o.optBoolean("done"), o.optBoolean("rang")))
+                add(Reminder(o.getLong("id"), text, o.getLong("at"), o.optBoolean("done"), o.optBoolean("rang"), o.optString("note").take(64)))
             }
         }.take(MAX)
     }.getOrDefault(emptyList())

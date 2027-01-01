@@ -26,14 +26,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.metrowin.launcher.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrowin.launcher.ui.anim.flipIn
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.theme.litFill
+
+private const val KEY_STEP_MS = 30
 
 private val KEYS = listOf(
     listOf('1' to "", '2' to "ABC", '3' to "DEF"),
@@ -62,13 +69,18 @@ fun DialPad(onKey: (Char) -> Unit, modifier: Modifier = Modifier, keyHeight: and
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
     val classic = LocalStyle.current.isClassic
+    val star = stringResource(R.string.dial_key_star)
+    val pound = stringResource(R.string.dial_key_pound)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        KEYS.forEach { row ->
+        KEYS.forEachIndexed { rowIndex, row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { (key, letters) ->
+                row.forEachIndexed { column, (key, letters) ->
                     var pressed by remember { mutableStateOf(false) }
                     Box(
-                        Modifier.weight(1f).height(keyHeight).testTag("dial:key:$key")
+                        // The keys turn in one after the other when the pad comes up, as the tiles of Windows Phone do.
+                        Modifier.weight(1f).height(keyHeight).flipIn(rowIndex * 3 + column, stepMs = KEY_STEP_MS).testTag("dial:key:$key")
+                            // TalkBack says "2, ABC" (a sign by its word), not the two texts one after the other.
+                            .semantics(mergeDescendants = true) { contentDescription = keyDescription(key, letters, when (key) { '*' -> star; '#' -> pound; else -> null }) }
                             .then(if (classic) Modifier.watchPress { pressed = it } else Modifier)
                             .metroPress(
                                 onClick = {

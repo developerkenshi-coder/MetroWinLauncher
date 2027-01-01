@@ -1,5 +1,7 @@
 package com.metrowin.launcher.gestures
 
+import com.metrowin.launcher.data.TabletCenter
+import com.metrowin.launcher.data.RecentTasks
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
@@ -203,6 +205,25 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     fun appChanged() {
         restyle()
         scheduleRealign()
+        scheduleTasks()
+    }
+
+    // A tablet (the buttons at the ends) shows the apps used last in the middle, as a taskbar.
+    private val tasksRun = Runnable {
+        if (cfg?.opts?.align != NavButtons.ALIGN_EDGES || locked) return@Runnable
+        thread(name = "nav-tasks") {
+            val pm = service.packageManager
+            val found = RecentTasks.read(service, TASKS).mapNotNull { card ->
+                val pkg = card.packageName ?: return@mapNotNull null
+                runCatching { Task(card, pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(), pm.getApplicationIcon(pkg)) }.getOrNull()
+            }
+            handler.post { bar?.tasks(found) }
+        }
+    }
+
+    private fun scheduleTasks() {
+        handler.removeCallbacks(tasksRun)
+        handler.postDelayed(tasksRun, TASKS_AFTER_MS)
     }
 
     private fun pushIndicators() {
@@ -491,6 +512,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
             syncStrip()
             restyle()
             pushIndicators()
+            scheduleTasks()
             if (config.peek) strips.showHandle(barHeight(service)) else strips.hideHandle()
             scheduleRealign(SETTLE_TIMES)
             return
@@ -506,6 +528,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
             if (config.peek) { view.alpha = 0f; peeking = false; strips.showHandle(barHeight(service)) } else strips.hideHandle()
             restyle()
             pushIndicators()
+            scheduleTasks()
             if (android.os.Build.VERSION.SDK_INT >= 31 && !blurListening) {
                 blurListening = true
                 windows.addCrossWindowBlurEnabledListener(service.mainExecutor, blurListener)
@@ -677,7 +700,8 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
             return NavTouch(
                 NavTouch.Config(
                     length(), spacing(), cfg.order, o.align, slop,
-                    deadRadius = if (o.deadZones || o.doubleEmpty || o.holdEmpty || callTap) DEAD_DP * density else null,
+                    // With the buttons at the ends the middle is nobody's: the nearest button must not answer for it.
+                    deadRadius = if (o.deadZones || o.doubleEmpty || o.holdEmpty || callTap || o.align == NavButtons.ALIGN_EDGES) DEAD_DP * density else null,
                     debounceMs = if (o.debounce) DEBOUNCE_MS else 0, doubleOn = if (o.doubleStart != NavBarOpts.NOTHING) setOf(NavButtons.Kind.Start.code) else emptySet(),
                     tripleOn = if (o.tripleStart != NavBarOpts.NOTHING) setOf(NavButtons.Kind.Start.code) else emptySet(),
                     swipeApps = o.swipeApps, swipeUp = o.swipeUp || o.recentsStrip, doubleEmpty = o.doubleEmpty && !callTap, twoFingers = o.twoFingers, emptyTap = callTap, swipeDown = o.swipeHide,
@@ -769,6 +793,29 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
             invalidate()
         }
 
+        private var tasks = emptyList<Task>()
+        private var taskDown = -1
+
+        fun tasks(list: List<Task>) {
+            tasks = list
+            nodesChanged()
+            invalidate()
+        }
+
+        private fun nodesChanged() = sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+
+        private fun thickness() = (if (vertical) width else height).toFloat()
+
+        private fun taskCenters() = if (cfg.opts.align != NavButtons.ALIGN_EDGES) FloatArray(0) else TabletCenter.taskCenters(length(), thickness(), tasks.size, cfg.order.length)
+
+        private fun taskAt(along: Float) = taskCenters().indexOfFirst { kotlin.math.abs(it - along) <= thickness() / 2f }
+
+        private fun openTask(i: Int) {
+            val task = tasks.getOrNull(i) ?: return
+            feedback(this, false)
+            RecentTasks.launch(service, task.card)
+        }
+
         fun release() {
             handler.removeCallbacksAndMessages(null)
             slide?.cancel()
@@ -818,6 +865,13 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
                 val w = density.coerceAtLeast(1f)
                 if (vertical) canvas.drawRect(if (side == SIDE_RIGHT) 0f else width - w, 0f, if (side == SIDE_RIGHT) w else width.toFloat(), height.toFloat(), fill)
                 else canvas.drawRect(0f, 0f, width.toFloat(), w, fill)
+            }
+            val icon = (thickness * TASK_SHARE).toInt()
+            taskCenters().forEachIndexed { i, along ->
+                val (tx, ty) = xy(along)
+                tasks[i].icon.setBounds((tx - icon / 2).toInt(), (ty - icon / 2).toInt(), (tx + icon / 2).toInt(), (ty + icon / 2).toInt())
+                tasks[i].icon.alpha = if (taskDown == i) alpha / 2 else alpha
+                tasks[i].icon.draw(canvas)
             }
             for (ch in cfg.order) {
                 val kind = buttonKind(ch) ?: continue
@@ -925,6 +979,16 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         override fun onTouchEvent(event: MotionEvent): Boolean {
             onTouched()
             if (cfg.opts.dim) { if (glyphAlpha != 1f) dimTo(1f); scheduleDim() }
+            // A touch that starts on a running app is that app's, not the bar's.
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) taskDown = taskAt(along(event))
+            if (taskDown >= 0) {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_UP -> { if (taskAt(along(event)) == taskDown) openTask(taskDown); taskDown = -1 }
+                    MotionEvent.ACTION_CANCEL -> taskDown = -1
+                }
+                invalidate()
+                return true
+            }
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     val b = touch.down(along(event), across(event))
@@ -981,6 +1045,26 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
                     val info = AccessibilityNodeInfo.obtain(host)
                     host.onInitializeAccessibilityNodeInfo(info)
                     cfg.order.indices.forEach { info.addChild(host, it) }
+                    taskCenters().indices.forEach { info.addChild(host, cfg.order.length + it) }
+                    return info
+                }
+                val task = virtualViewId - cfg.order.length
+                taskCenters().getOrNull(task)?.let { along ->
+                    val info = AccessibilityNodeInfo.obtain(host, virtualViewId)
+                    info.setParent(host)
+                    info.className = "android.widget.Button"
+                    info.contentDescription = tasks[task].label
+                    info.packageName = service.packageName
+                    info.isEnabled = true
+                    info.isClickable = true
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                    val (cx, cy) = xy(along)
+                    val half = thickness().toInt() / 2
+                    val box = Rect(cx.toInt() - half, cy.toInt() - half, cx.toInt() + half, cy.toInt() + half)
+                    info.setBoundsInParent(box)
+                    val at = IntArray(2).also { getLocationOnScreen(it) }
+                    box.offset(at[0], at[1])
+                    info.setBoundsInScreen(box)
                     return info
                 }
                 val c = cfg.order.getOrNull(virtualViewId) ?: return null
@@ -1007,6 +1091,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
             }
 
             override fun performAction(virtualViewId: Int, action: Int, arguments: android.os.Bundle?): Boolean {
+                if (virtualViewId >= cfg.order.length && action == AccessibilityNodeInfo.ACTION_CLICK) { openTask(virtualViewId - cfg.order.length); return true }
                 val c = cfg.order.getOrNull(virtualViewId) ?: return false
                 return when (action) {
                     AccessibilityNodeInfo.ACTION_CLICK -> { feedback(this@Bar, false); NavActions.run(service, c); true }
@@ -1019,14 +1104,20 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = nodes
     }
 
+    /** A running app of the bar of a tablet. */
+    private class Task(val card: RecentTasks.Card, val label: String, val icon: android.graphics.drawable.Drawable)
+
     companion object {
+        private const val TASKS = 8
+        private const val TASKS_AFTER_MS = 700L
+        private const val TASK_SHARE = 0.6f
+
         /**
          * How many pixels of the bottom of the screen the buttons cover now (0 when they are away). The screens of the launcher's own apps
          * keep clear of at least that much, because Android may report less than that for its hidden bar. Same process as the service.
          */
         @Volatile var coverPx = 0
 
-        const val DEFAULT_HOLD_MS = 500
         private const val MAX_ATTEMPTS = 5
         private const val LOST_MS = 2_000L
         private const val RETRY_MS = 600L

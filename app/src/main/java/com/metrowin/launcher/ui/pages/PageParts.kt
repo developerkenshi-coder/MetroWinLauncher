@@ -1,6 +1,13 @@
 package com.metrowin.launcher.ui.pages
 
+import com.metrowin.launcher.ui.components.MetroButton
+import com.metrowin.launcher.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
 import com.metrowin.launcher.ui.components.Spacing
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.metrowin.launcher.ui.components.MetroType
 import com.metrowin.launcher.ui.components.centeredContent
 import com.metrowin.launcher.ui.components.pageSide
@@ -58,10 +65,19 @@ fun PageFrame(header: String, title: String, modifier: Modifier = Modifier, cont
 @Composable
 fun PageChip(text: String, selected: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.testTag(tag).metroPress(onClick = onClick).litFill(selected).padding(horizontal = 14.dp, vertical = Spacing.Medium),
+        modifier.testTag(tag).semantics { if (selected) this.selected = true }.metroPress(onClick = onClick).litFill(selected).padding(horizontal = 14.dp, vertical = Spacing.Medium),
         contentAlignment = Alignment.Center,
     ) {
         MetroText(text, size = MetroType.Body, weight = FontWeight.Normal, color = if (selected) onAccent() else LocalMetroColors.current.foreground)
+    }
+}
+
+/** "A permission is missing", said the same way everywhere: why, and the button that asks for it. */
+@Composable
+fun PermissionAsk(text: String, tag: String, onAllow: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        MetroText(text, size = 18.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = Int.MAX_VALUE)
+        MetroButton(stringResource(R.string.page_allow), Modifier.fillMaxWidth().testTag(tag), onClick = onAllow)
     }
 }
 

@@ -46,7 +46,6 @@ import com.metrowin.launcher.fdroid.FdStore
 import com.metrowin.launcher.fdroid.FdTabs
 import com.metrowin.launcher.fdroid.FdUi
 import com.metrowin.launcher.fdroid.newestByCategory
-import androidx.compose.ui.graphics.Color
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith

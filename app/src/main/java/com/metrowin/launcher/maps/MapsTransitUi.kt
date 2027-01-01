@@ -11,16 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.unit.IntOffset
 import com.metrowin.launcher.ui.components.DialogButtons
 import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.MarkIcon
@@ -57,15 +52,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.ui.anim.metroPress
-import com.metrowin.launcher.ui.components.ButtonRole
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.util.Calendar
 import java.util.Date
 
 /** A table of departures of a stop: [rows] is null while it loads. */

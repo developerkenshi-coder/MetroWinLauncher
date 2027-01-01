@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_opt_when_idle">Aggiorna un\'app solo quando non è in uso</string>
+    <string name="infom_fd_when_idle">Da Android 14 un aggiornamento aspetta che l\'app non sia sullo schermo: lo decide e lo avvia il sistema. Se l\'app resta in uso per circa nove minuti l\'aggiornamento finisce come fallito e si può riprovare. Le versioni più vecchie di Android lo ignorano. Spento all\'inizio.</string>
+    <string name="fd_opt_lang_refresh">Rileggi il catalogo quando cambia la lingua del telefono</string>
+    <string name="infom_fd_lang_refresh">Quando la lingua del telefono è cambiata, le descrizioni del catalogo si rileggono al primo uso, solo su una rete che non costa. Spento, cambiano solo premendo il pulsante di aggiornamento. Spento all\'inizio.</string>
+    <string name="fd_opt_resume_notice">Dopo un riavvio, dì quanti scarichi aspettano</string>
+    <string name="infom_fd_resume_notice">Dopo l\'avvio del telefono, una notifica dice quanti scarichi di F-Droid erano rimasti a metà; un tocco apre la pagina degli scarichi. Niente parte, si scarica o si installa da solo. Acceso all\'inizio.</string>
+    <string name="fd_fail_timeout">L\'app è rimasta in uso e l\'aggiornamento non è partito. Riprova quando non la usi.</string>
+    <string name="fd_notif_resume_text">Tocca per aprire gli scarichi. Niente parte da solo.</string>
+    <string name="fd_sc_favorites">Preferite</string>
+    <string name="fd_perm_differ">l\'APK chiede anche: %1$s (non nel catalogo)</string>
+    <string name="fd_target_old">Fatta per versioni di Android vecchie (livello %1$d): questo Android (%2$s) rifiuta app così vecchie, quindi l\'installazione fallirà.</string>
+    <string name="fd_adopt_also">Esiste anche su F-Droid</string>
+    <string name="fd_adopt_reinstall">Chiave diversa: non si può aggiornare sopra. Per portarla qui va tolta e rimessa, e i dati si perdono se non li salvi prima.</string>
+    <string name="fd_folder_add">Aggiungi un repository da una cartella del telefono</string>
+    <string name="fd_folder_title">Repository in una cartella</string>
+    <string name="fd_folder_warn">Fidati di questa cartella solo se conosci la chiave qui sotto: è la chiave che ha firmato il suo indice. Ogni file è controllato con quell\'indice firmato, ma nient\'altro garantisce la chiave.</string>
+    <string name="fd_folder_trust">Conosco questa chiave: aggiungi la cartella</string>
+    <string name="fd_folder_bad">Questa cartella non ha un indice firmato (entry.jar o index-v1.jar) che si possa leggere.</string>
+    <plurals name="fd_notif_resume">
+        <item quantity="one">%d scarico da riprendere</item>
+        <item quantity="other">%d scarichi da riprendere</item>
+    </plurals>
+</resources>

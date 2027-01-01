@@ -94,6 +94,8 @@ object SettingsIndex {
         e("start.free", Start, R.string.start_free, "free", "free mode", "anywhere", "position", "gaps", "libero", "modalita libero", "ovunque", "posizione", "spazi"),
         e("start.tilenames", Start, R.string.theme_tile_names, "labels", "titles", "etichette", "titoli", "nomi"),
         e("start.spacing", Start, R.string.theme_tile_spacing, "gap", "margin", "narrow", "wide", "margine", "stretta", "larga", "spaziatura"),
+        e("start.folderopen", Start, R.string.folder_open_title, "folder", "open", "cartella", "cartelle", "apertura", "posizione"),
+        e("start.folderanim", Start, R.string.folder_anim_title, "folder", "animation", "cartella", "cartelle", "animazione", "apertura"),
         e("start.pages", Start, R.string.theme_start_pages, "screens", "pages", "schermate", "pagine", "quante"),
         e("lock.overlay", Lock, R.string.lock_overlay, "lock", "screen", "standby", "wake", "blocco", "schermo", "standby", "accensione"),
         e("start.favorite", Start, R.string.theme_favorite_page, "favourite", "favorite", "return", "page", "screen", "preferito", "preferita", "ritorno", "pagina", "schermata"),
@@ -107,6 +109,7 @@ object SettingsIndex {
         e("statusbar.charge", StatusBar, R.string.charge_animation, "charging", "charge", "battery", "animation", "ricarica", "animazione", "batteria"),
         e("statusbar.apps", StatusBar, R.string.theme_metro_status_bar_apps, "windows phone", "status bar", "other apps", "over apps", "barra di stato", "altre app", "sopra le app"),
         e("statusbar.mainsim", StatusBar, R.string.statusbar_main_sim, "status bar", "sim", "main", "primary", "dual sim", "barra di stato", "sim principale", "doppia sim", "due sim"),
+        e("statusbar.icontime", StatusBar, R.string.statusbar_icon_time, "icons", "icone", "seconds", "secondi"),
         e("statusbar.roaming", StatusBar, R.string.statusbar_roaming, "status bar", "roaming", "abroad", "foreign", "barra di stato", "estero", "itineranza"),
         e("statusbar.dataSim", StatusBar, R.string.statusbar_data_sim, "status bar", "sim", "data", "mobile data", "dot", "barra di stato", "dati mobili", "puntino"),
         e("statusbar.notifications", StatusBar, R.string.statusbar_notifications, "status bar", "notifications", "bell", "barra di stato", "notifiche", "campanella"),
@@ -229,6 +232,7 @@ object SettingsIndex {
         e("lock.preview", Lock, R.string.lock_preview, "try", "see", "prova", "vedi"),
         e("lock.photo", Lock, R.string.lock_photo, "wallpaper", "picture", "image", "sfondo", "foto", "immagine"),
         e("lock.alarm", Lock, R.string.lock_show_alarm, "next alarm", "sveglia"),
+        e("lock.stacked", Lock, R.string.lock_stacked_clock, "clock", "orologio", "stacked", "righe"),
         e("lock.notifications", Lock, R.string.lock_show_notifications, "count", "notifiche", "numero"),
         e("lock.battery", Lock, R.string.lock_show_battery, "charge", "percentage", "batteria", "carica", "percentuale"),
         e("lock.weather", Lock, R.string.lock_show_weather, "forecast", "temperature", "meteo", "previsioni", "temperatura"),
@@ -247,6 +251,16 @@ object SettingsIndex {
         // --- screen: rotation, opening animation, refresh rate, language
         e("screen.orientation", Screen, R.string.screen_orientation, "rotate", "landscape", "portrait", "orientation", "orizzontale", "verticale", "orientamento"),
         e("screen.launch", Screen, R.string.screen_launch, "animation", "turnstile", "expand", "opening", "fade", "slide", "rise", "zoom", "none", "instant", "windows phone", "original", "animazione", "espansione", "apertura", "dissolvenza", "scorrimento", "salita", "nessuna", "originale"),
+        e("screen.tabletmode", Screen, R.string.tablet_mode, "tablet", "foldable", "desktop", "large screen", "pieghevole", "schermo grande"),
+        e("screen.splitlayouts", Screen, R.string.tablet_split, "tablet", "landscape", "portrait", "rotation", "layout", "orizzontale", "verticale"),
+        e("screen.wall", Screen, R.string.tablet_wall, "tablet", "wall", "panel", "plancia", "parete"),
+        e("screen.groupcolumns", Screen, R.string.tablet_groups, "tablet", "groups", "columns", "sideways", "gruppi", "colonne"),
+        e("screen.dock", Screen, R.string.tablet_dock, "tablet", "dock"),
+        e("screen.dockportrait", Screen, R.string.tablet_dock_portrait, "tablet", "dock"),
+        e("screen.docklandscape", Screen, R.string.tablet_dock_landscape, "tablet", "dock"),
+        e("screen.dockrecents", Screen, R.string.tablet_dock_recents, "tablet", "dock"),
+        e("screen.dockfloating", Screen, R.string.tablet_dock_floating, "tablet", "dock"),
+        e("screen.switcher", Screen, R.string.tablet_switcher, "tablet", "app"),
         e("screen.padding", Screen, R.string.screen_padding, "margin", "margins", "spacing", "edges", "sides", "padding", "compact", "wide", "margini", "bordi", "spazio", "larghezza"),
         e("screen.language", Screen, R.string.screen_language, "english", "italian", "italiano", "inglese", "lingua"),
         e("screen.refresh", Screen, R.string.screen_high_refresh, "120 hz", "60 hz", "fps", "smooth", "frequenza", "fluidita", "hertz"),
@@ -302,6 +316,7 @@ object SettingsIndex {
         e("ac.viblength", Notifications, R.string.ac_vib_length, "vibration", "length", "duration", "short", "long", "vibrazione", "durata", "breve", "lunga"),
         e("ac.sound", Notifications, R.string.ac_sound_title, "notification", "sound", "tone", "ringtone", "custom", "per app", "suono", "notifica", "personalizzato", "per app", "melodia"),
         e("ac.hide", Notifications, R.string.ac_hide_system, "hide", "double", "duplicate", "android notification", "system notification", "nascondi", "doppie", "notifica di android", "banner"),
+        e("ac.watch", Notifications, R.string.ac_watch, "watch", "smartwatch", "wear", "galaxy watch", "wearable", "orologio", "polso", "notifica", "notifiche"),
         e("ac.edge", Actions, R.string.ac_edge, "action center", "edge", "swipe", "pull down", "over other apps", "bordo", "sopra altre app", "centro notifiche", "striscia"),
         e("ac.volume", Actions, R.string.ac_volume_panel, "volume keys", "panel", "hud", "sound", "tasti del volume", "pannello", "suono"),
         e("ac.notifcontrol", Notifications, R.string.ac_notifcontrol, "per app", "app by app", "mute", "silence", "block", "app per app", "silenzia", "blocca"),
@@ -417,7 +432,7 @@ object SettingsIndex {
         e("about.phone", About, R.string.about_phone_title, "phone", "model", "ram", "patch", "telefono", "modello", "informazioni"),
         e("about.whatsnew", About, R.string.whatsnew_open, "news", "changes", "release notes", "what is new", "novita", "cambiamenti", "note di rilascio"),
         e("about.tutorial", About, R.string.tut_replay, "tour", "help", "guide", "intro", "aiuto", "guida", "tutorial"),
-        e("projects.foss", OtherProjects, R.string.prj_foss, "foss", "open source", "keyboard", "tastiera", "launcher", "github", "software libero"),
+        e("projects.foss", OtherProjects, R.string.prj_foss, "foss", "open source", "metrogram", "telegram", "keyboard", "tastiera", "launcher", "github", "software libero"),
         e("projects.nonfoss", OtherProjects, R.string.prj_nonfoss, "spesatracker", "play store", "google play", "spese", "budget", "non foss"),
         e("tip.kofi", Tip, R.string.tip_title, "tip", "donate", "donation", "support", "ko-fi", "kofi", "cat", "maty", "kenshi", "mancia", "offerta", "donazione", "gatta", "croccantini", "grazie"),
         e("about.credits", About, R.string.about_credits, "licenses", "thanks", "open source", "licenze", "ringraziamenti"),
@@ -448,7 +463,8 @@ object SettingsIndex {
                     add(SearchEntry(SettingHit(section, null), context.getString(section.title), listOf(context.getString(section.description), context.getString(section.category.title)) + words(context, section)))
                 }
             }
-            entries.forEach { entry ->
+            val noPhone = com.metrowin.launcher.data.TabletOptions.noPhone(context)
+            entries.filterNot { com.metrowin.launcher.data.TabletOptions.hidesSetting(it.id, noPhone) }.forEach { entry ->
                 val place = context.getString(entry.section.title) + " " + context.getString(entry.section.category.title)
                 // A switch of a mini app is also found by the name of the app ("messages", "calendar").
                 val app = MiniOptions.byId[entry.id]?.let { listOf(context.getString(MiniOptions.appLabel(it.app))) }.orEmpty()

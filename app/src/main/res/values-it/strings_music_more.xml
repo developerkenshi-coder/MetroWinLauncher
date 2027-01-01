@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- More of the Music hub: sorting, genres, counters, playlists, files of folders, M3U8, card of a song, fades, equalizer by bands. -->
+<resources>
+    <string name="music_genres">generi</string>
+    <string name="music_most_played">più ascoltati</string>
+    <string name="music_never_played">mai ascoltati</string>
+    <string name="music_duplicates">doppioni</string>
+    <string name="music_counter_empty">Ancora nulla. Un brano conta quando ne ascolti metà, e solo con la cronologia accesa.</string>
+    <string name="music_dupes_hint">Stesso titolo, artista e durata. Il launcher non cancella nulla: apri File per togliere una copia.</string>
+    <string name="music_open_files">Apri File</string>
+    <string name="music_dupes_empty">Nessun doppione.</string>
+    <string name="music_favorites">Preferiti</string>
+    <string name="music_favorite">Aggiungi ai preferiti</string>
+    <string name="music_unfavorite">Togli dai preferiti</string>
+    <string name="music_rename_list">Rinomina</string>
+    <string name="music_duplicate_list">Duplica</string>
+    <string name="music_reorder">Riordina</string>
+    <string name="music_reorder_done">Fatto</string>
+    <string name="music_move_up">Sposta su</string>
+    <string name="music_move_down">Sposta giù</string>
+    <string name="music_copy_of">%1$s copia</string>
+    <string name="music_export_list">Esporta come M3U8</string>
+    <string name="music_import_list">Importa un file M3U8</string>
+    <string name="music_imported">Trovati %1$d brani su %2$d.</string>
+    <string name="music_import_failed">Non riesco a leggere o scrivere quel file.</string>
+    <string name="music_exported">Playlist salvata.</string>
+    <string name="music_sort">Ordine: %1$s</string>
+    <string name="music_sort_name">nome</string>
+    <string name="music_sort_added">aggiunta</string>
+    <string name="music_sort_year">anno</string>
+    <string name="music_sort_length">durata</string>
+    <string name="music_options">Opzioni musica</string>
+    <string name="music_opt_note">Dissolvenza e senza pause usano un po’ più batteria. Sono spente finché non le accendi.</string>
+    <string name="music_opt_gapless">Senza pause tra i brani (non su ogni telefono)</string>
+    <string name="music_opt_crossfade">Dissolvenza incrociata: %1$s</string>
+    <string name="music_seconds">%1$d s</string>
+    <string name="music_opt_replay">Volume uniforme dai tag (ReplayGain)</string>
+    <string name="music_opt_history">Ricorda cosa ascolto (cronologia, contatori, coda salvata)</string>
+    <string name="music_resume_queue">Riprendi: %1$s</string>
+    <string name="music_minutes_today">%1$d min oggi</string>
+    <string name="music_card">Scheda del brano</string>
+    <string name="music_share_file">Condividi il file</string>
+    <string name="music_ringtone">Imposta come suoneria</string>
+    <string name="music_alarm_sound">Imposta come suono della sveglia</string>
+    <string name="music_ringtone_done">Suoneria impostata.</string>
+    <string name="music_alarm_done">Suono della sveglia impostato.</string>
+    <string name="music_sound_need">Consenti al launcher di modificare le impostazioni di sistema nella pagina che si apre, poi riprova.</string>
+    <string name="music_sound_fail">Non riesco a impostare quel suono.</string>
+    <string name="music_card_format">Formato</string>
+    <string name="music_card_bitrate">Bitrate</string>
+    <string name="music_card_rate">Frequenza</string>
+    <string name="music_card_year">Anno</string>
+    <string name="music_card_genre">Genere</string>
+    <string name="music_card_length">Durata</string>
+    <string name="music_card_size">Dimensione</string>
+    <string name="music_card_path">Percorso</string>
+    <string name="np_sleep_end_song">Timer: fine del brano</string>
+    <string name="np_sleep_end_album">Timer: fine dell’album</string>
+    <string name="np_eq">EQ</string>
+    <string name="np_eq_custom">Usa la mia curva</string>
+    <string name="np_eq_bass">Bassi: %1$d%%</string>
+    <string name="np_eq_reset">Azzera</string>
+    <plurals name="music_genres_count">
+        <item quantity="one">%d genere</item>
+        <item quantity="other">%d generi</item>
+    </plurals>
+    <plurals name="music_dupes_count">
+        <item quantity="one">%d gruppo</item>
+        <item quantity="other">%d gruppi</item>
+    </plurals>
+</resources>

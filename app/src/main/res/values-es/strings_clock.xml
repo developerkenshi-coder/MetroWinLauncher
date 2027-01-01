@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clk_alarms">Alarmas</string>
+    <string name="clk_timers">Temporizadores</string>
+    <string name="clk_stopwatch">Cronómetro</string>
+    <string name="clk_world">Reloj mundial</string>
+    <string name="clk_new_alarm">Nueva alarma</string>
+    <string name="clk_new_timer">Nuevo temporizador</string>
+    <string name="clk_add_city">Añadir una ciudad</string>
+    <string name="clk_reset">Reiniciar</string>
+    <string name="clk_no_alarms">Aún no hay alarmas. Toca + para añadir una.</string>
+    <string name="clk_no_timers">Aún no hay temporizadores. Toca + para añadir uno.</string>
+    <string name="clk_no_cities">Aún no hay ciudades. Toca + para añadir una.</string>
+    <string name="clk_rings_in">Suena en %1$s</string>
+    <string name="clk_once">Una vez</string>
+    <string name="clk_every_day">Todos los días</string>
+    <string name="clk_label_hint">Etiqueta (opcional)</string>
+    <string name="clk_save">Guardar</string>
+    <string name="clk_delete">Eliminar</string>
+    <string name="clk_pause">Pausa</string>
+    <string name="clk_start">Iniciar</string>
+    <string name="clk_stop">Detener</string>
+    <string name="clk_lap">Vuelta</string>
+    <string name="clk_lap_n">Vuelta %1$d</string>
+    <string name="clk_hours">horas</string>
+    <string name="clk_minutes">minutos</string>
+    <string name="clk_seconds">segundos</string>
+    <string name="clk_here">Aquí</string>
+    <string name="clk_today">Hoy</string>
+    <string name="clk_tomorrow">Mañana</string>
+    <string name="clk_yesterday">Ayer</string>
+    <string name="clk_tap_remove">toca para quitar</string>
+    <string name="clk_search_city">Buscar una ciudad o región</string>
+    <string name="clk_snooze">Posponer 10 min</string>
+    <string name="clk_alarm_title">Alarma</string>
+    <string name="clk_channel_alarm">Alarmas</string>
+    <string name="clk_channel_alarm_desc">Suena cuando se activa una alarma del reloj.</string>
+    <string name="clk_channel_timer">Temporizadores del reloj</string>
+    <string name="clk_channel_timer_desc">Suena cuando termina un temporizador del reloj.</string>
+</resources>

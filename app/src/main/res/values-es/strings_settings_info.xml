@@ -228,7 +228,6 @@
     <string name="settings_info_close">cerrar</string>
     <string name="settings_info_for">¿qué es «%1$s»?</string>
     <string name="settings_where">%1$s › %2$s</string>
-    <string name="settings_link_to">ir a %1$s</string>
     <string name="cat_look">aspecto y temas</string>
     <string name="cat_look_desc">Tema, colores, la foto detrás de Start, rotación de pantalla e idioma</string>
     <string name="cat_look_kw">aspecto, tema, colores, oscuro, claro, fondo, idioma, rotación</string>
@@ -503,4 +502,10 @@
     <!-- s_bars_info:end -->
     <string name="infom_maps_transit_stops">Dibuja en el mapa las paradas del transporte público desde un zoom cercano, con su nombre; un toque abre el tablero de salidas. Requiere el transporte público activado. Mientras está activa, la zona visible del mapa va a Transitous cuando el mapa se detiene. El botón junto al estilo del mapa muestra u oculta las paradas al instante.</string>
     <string name="infom_maps_transit_sheet">Muestra bajo el mapa de Explorar la tarjeta "Parada aquí" cuando el transporte público está activado (encuentra la parada más cercana). Desliza la tarjeta hacia abajo para quitarla; la lupa junto al estilo del mapa busca paradas cercanas en cualquier momento. Vuelve a activarla aquí o en las capas del mapa.</string>
+    <string name="info_screen_tabletmode">Decide si MetroWin se comporta como en una tableta: paneles lado a lado y páginas de tableta. Con nunca queda como en un teléfono, con siempre vale también en pantallas pequeñas.</string>
+    <string name="info_screen_splitlayouts">Da a Inicio una disposición para la tableta en vertical y otra en horizontal. La primera vez que la giras, la horizontal es una copia.</string>
+    <string name="info_screen_wall">Para una tableta en la pared: la pantalla queda encendida e Inicio solo se mira, los toques no hacen nada. Mantén pulsado para salir. También termina al cerrar el launcher.</string>
+    <string name="info_screen_groupcolumns">En una tableta los grupos de iconos con título van en paralelo e Inicio se desplaza también de lado. Pellizca o toca un título para ver todos los grupos; mantén pulsado un título para arrastrar el grupo.</string>
+    <string name="info_start_folderopen">Dónde aparecen las apps de una carpeta abierta: justo debajo, o en los huecos libres después de ella.</string>
+    <string name="info_start_folderanim">Cómo aparecen y desaparecen las apps de una carpeta.</string>
 </resources>

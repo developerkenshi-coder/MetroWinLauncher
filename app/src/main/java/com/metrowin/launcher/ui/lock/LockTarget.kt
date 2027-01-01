@@ -15,6 +15,7 @@ enum class LockTarget(private val activity: Class<out Activity>) {
     Todo(TodoActivity::class.java),
     Recorder(RecorderActivity::class.java),
     NowPlaying(NowPlayingActivity::class.java),
+    Emergency(EmergencyActivity::class.java),
     ;
 
     /** The mini app opens with the page turn (the turnstile), as it does from a tile. */

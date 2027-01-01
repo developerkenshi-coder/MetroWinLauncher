@@ -1,5 +1,6 @@
 package com.metrowin.launcher.messages
 
+import com.metrowin.launcher.data.logged
 import android.annotation.SuppressLint
 
 import com.metrowin.launcher.data.Prefs
@@ -42,7 +43,17 @@ data class Sms(
     val attachment: String? = null,
     /** Who wrote a received text (its number), to name the writer in a group. */
     val sender: String? = null,
+    /** When the other phone sent a received text (the time on the SMS centre), 0 when not known. */
+    val dateSent: Long = 0,
+    /** The id of the subscription (SIM) it went through, -1 when not known. */
+    val sub: Int = -1,
+    /** The size of a multimedia message in bytes, 0 for a text. */
+    val size: Long = 0,
 )
+
+/** A received text with a one-time code in it ([code]), for the page of codes. */
+@Immutable
+data class CodeMessage(val id: Long, val address: String, val name: String?, val body: String, val date: Long, val code: String)
 
 private data class ThreadRow(val thread: Long, val people: List<String>, val snippet: String, val date: Long)
 
@@ -160,15 +171,15 @@ class SmsRepository(context: Context) {
     private fun mmsOf(threadId: Long, limit: Int): List<Sms> = runCatching {
         val rows = ArrayList<List<Any?>>()
         resolver.query(
-            MMS, arrayOf("_id", "date", "msg_box", "m_type", "sub"), "thread_id = ?", arrayOf(threadId.toString()),
+            MMS, arrayOf("_id", "date", "msg_box", "m_type", "sub", "m_size", "sub_id"), "thread_id = ?", arrayOf(threadId.toString()),
             "date DESC" + if (limit > 0) " LIMIT $limit" else "",
-        )?.use { c -> while (c.moveToNext()) rows += listOf(c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3), c.getString(4).orEmpty()) }
+        )?.use { c -> while (c.moveToNext()) rows += listOf(c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3), c.getString(4).orEmpty(), c.getLong(5), c.getInt(6)) }
         val parts = mmsParts(rows.map { it[0] as Long })
         rows.map { r ->
             val (text, image, other) = parts.getValue(r[0] as Long)
             Sms(
                 r[0] as Long, text.ifEmpty { r[4] as String }, (r[1] as Long) * 1000, r[2] != MMS_INBOX, failed = r[2] == MMS_FAILED, image = image, mms = true,
-                pending = r[3] == NOTIFICATION_IND, attachment = other,
+                pending = r[3] == NOTIFICATION_IND, attachment = other, sub = r[6] as Int, size = r[5] as Long,
             )
         }
     }.getOrDefault(emptyList())
@@ -176,12 +187,12 @@ class SmsRepository(context: Context) {
     private fun smsOf(threadId: Long, limit: Int): List<Sms> = runCatching {
         buildList {
             resolver.query(
-                Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.STATUS, Telephony.Sms.ADDRESS),
+                Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.STATUS, Telephony.Sms.ADDRESS, Telephony.Sms.DATE_SENT, "sub_id"),
                 "${Telephony.Sms.THREAD_ID} = ?", arrayOf(threadId.toString()), "${Telephony.Sms.DATE} DESC" + if (limit > 0) " LIMIT $limit" else "",
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     val type = cursor.getInt(3)
-                    add(Sms(cursor.getLong(0), cursor.getString(1).orEmpty(), cursor.getLong(2), type != Telephony.Sms.MESSAGE_TYPE_INBOX, type == Telephony.Sms.MESSAGE_TYPE_FAILED, delivered = cursor.getInt(4) == Telephony.Sms.STATUS_COMPLETE, sender = cursor.getString(5)))
+                    add(Sms(cursor.getLong(0), cursor.getString(1).orEmpty(), cursor.getLong(2), type != Telephony.Sms.MESSAGE_TYPE_INBOX, type == Telephony.Sms.MESSAGE_TYPE_FAILED, delivered = cursor.getInt(4) == Telephony.Sms.STATUS_COMPLETE, sender = cursor.getString(5), dateSent = cursor.getLong(6), sub = cursor.getInt(7)))
                 }
             }
         }
@@ -196,19 +207,19 @@ class SmsRepository(context: Context) {
         runCatching {
             resolver.update(Telephony.Sms.CONTENT_URI, ContentValues().apply { put(Telephony.Sms.READ, 1); put(Telephony.Sms.SEEN, 1) }, "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.READ} = 0", arrayOf(threadId.toString()))
             written = true
-        }
-        runCatching { resolver.update(MMS, ContentValues().apply { put("read", 1); put("seen", 1) }, "thread_id = ? AND read = 0", arrayOf(threadId.toString())) }
+        }.logged("sms.read", withMessage = false)
+        runCatching { resolver.update(MMS, ContentValues().apply { put("read", 1); put("seen", 1) }, "thread_id = ? AND read = 0", arrayOf(threadId.toString())) }.logged("mms.read", withMessage = false)
         if (!written) options.markSeen(threadId)
     }
 
     fun delete(threadId: Long) {
-        runCatching { resolver.delete(Uri.withAppendedPath(Telephony.Threads.CONTENT_URI, threadId.toString()), null, null) }
+        runCatching { resolver.delete(Uri.withAppendedPath(Telephony.Threads.CONTENT_URI, threadId.toString()), null, null) }.logged("sms.deleteThread", withMessage = false)
     }
 
     /** Deletes one message (text or multimedia). */
     fun delete(message: Sms) {
         val base = if (message.mms) MMS else Telephony.Sms.CONTENT_URI
-        if (message.id > 0) runCatching { resolver.delete(ContentUris.withAppendedId(base, message.id), null, null) }
+        if (message.id > 0) runCatching { resolver.delete(ContentUris.withAppendedId(base, message.id), null, null) }.logged("sms.delete", withMessage = false)
     }
 
     /** The SIMs of the phone, or none when the permission to read them is not given. */
@@ -245,20 +256,20 @@ class SmsRepository(context: Context) {
             if (!isDefault) options.addSentLocal(address, System.currentTimeMillis(), body)
             saveDraft(address, "")
             true
-        }.getOrElse { row?.let(::markFailed); false }
+        }.logged("sms.send", withMessage = false).getOrElse { row?.let(::markFailed); false }
     }
 
     /** Sends the text of a failed message again and, once it left, drops the failed copy. */
     fun retry(address: String, failed: Sms, sub: Int = -1, report: Boolean = false): Boolean =
-        send(address, failed.body, sub, report).also { if (it) runCatching { resolver.delete(Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, failed.id.toString()), null, null) } }
+        send(address, failed.body, sub, report).also { if (it) runCatching { resolver.delete(Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, failed.id.toString()), null, null) }.logged("sms.resendCleanup", withMessage = false) }
 
     fun markFailed(row: Uri) {
-        runCatching { resolver.update(row, ContentValues().apply { put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_FAILED) }, null, null) }
+        runCatching { resolver.update(row, ContentValues().apply { put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_FAILED) }, null, null) }.logged("sms.markFailed", withMessage = false)
     }
 
     /** The delivery report of a message sent: delivered, or failed at the SMS centre. */
     fun markDelivered(row: Uri, status: Int) {
-        runCatching { resolver.update(row, ContentValues().apply { put(Telephony.Sms.STATUS, if (status >= 64) Telephony.Sms.STATUS_FAILED else if (status == 0) Telephony.Sms.STATUS_COMPLETE else Telephony.Sms.STATUS_PENDING) }, null, null) }
+        runCatching { resolver.update(row, ContentValues().apply { put(Telephony.Sms.STATUS, if (status >= 64) Telephony.Sms.STATUS_FAILED else if (status == 0) Telephony.Sms.STATUS_COMPLETE else Telephony.Sms.STATUS_PENDING) }, null, null) }.logged("sms.report", withMessage = false)
     }
 
     /** The conversations holding [query] in a message, each with its newest matching message as the line (the multimedia messages count by their text too). */
@@ -293,11 +304,58 @@ class SmsRepository(context: Context) {
                 ContentValues().apply {
                     put(Telephony.Sms.ADDRESS, address); put(Telephony.Sms.BODY, body); put(Telephony.Sms.DATE, date)
                     // A blocked sender is kept, as read: the messages are never dropped, only not told.
-                    val quiet = options.isBlocked(address)
+                    val quiet = options.isBlocked(address, body)
                     put(Telephony.Sms.READ, if (quiet) 1 else 0); put(Telephony.Sms.SEEN, if (quiet) 1 else 0)
                 },
             )
         }
+    }
+
+    // --- the page of codes, the backup
+
+    /** The received texts that carry a one-time code, newest first (the last 300 received are looked at). */
+    fun codeMessages(): List<CodeMessage> = runCatching {
+        buildList {
+            resolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE), null, null, "${Telephony.Sms.DATE} DESC LIMIT 300",
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val body = c.getString(2).orEmpty()
+                    val code = MessagesLogic.otpCode(body) ?: continue
+                    add(CodeMessage(c.getLong(0), c.getString(1).orEmpty(), null, body, c.getLong(3), code))
+                }
+            }
+        }.map { it.copy(name = nameOf(it.address)) }
+    }.getOrDefault(emptyList())
+
+    /** Deletes the received texts with a code that are older than [ms] (the launcher must be the messaging app: Android refuses otherwise). */
+    fun purgeCodes(ms: Long, now: Long = System.currentTimeMillis()) {
+        codeMessages().filter { now - it.date > ms }.forEach { runCatching { resolver.delete(ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, it.id), null, null) } }
+    }
+
+    /** Every text message of the phone, for the backup. */
+    fun allTexts(): List<SmsBackup.Item> = runCatching {
+        buildList {
+            resolver.query(Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE), null, null, "${Telephony.Sms.DATE} ASC")?.use { c ->
+                while (c.moveToNext()) {
+                    val type = c.getInt(3)
+                    if (type == Telephony.Sms.MESSAGE_TYPE_INBOX || type == Telephony.Sms.MESSAGE_TYPE_SENT) add(SmsBackup.Item(c.getString(0).orEmpty(), c.getString(1).orEmpty(), c.getLong(2), type == Telephony.Sms.MESSAGE_TYPE_SENT))
+                }
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    /** Writes the messages the phone does not hold yet among its own, as read; how many were written. Only the messaging app of the phone may. */
+    fun restore(items: List<SmsBackup.Item>): Int {
+        var written = 0
+        SmsBackup.fresh(allTexts(), items).forEach { item ->
+            val uri = if (item.outgoing) Telephony.Sms.Sent.CONTENT_URI else Telephony.Sms.Inbox.CONTENT_URI
+            val ok = runCatching {
+                resolver.insert(uri, ContentValues().apply { put(Telephony.Sms.ADDRESS, item.address); put(Telephony.Sms.BODY, item.body); put(Telephony.Sms.DATE, item.date); put(Telephony.Sms.READ, 1); put(Telephony.Sms.SEEN, 1) })
+            }.getOrNull() != null
+            if (ok) written++
+        }
+        return written
     }
 
     // --- multimedia messages that arrive (see MmsReceiver)
@@ -323,14 +381,14 @@ class SmsRepository(context: Context) {
         val id = ContentUris.parseId(uri)
         resolver.insert("content://mms/$id/addr".toUri(), ContentValues().apply { put("address", from); put("type", ADDR_FROM); put("charset", 106); put("msg_id", id) })
         id
-    }.getOrNull()
+    }.logged("mms.saveNotification", withMessage = false).getOrNull()
 
     /** The address of a message to fetch again (a notification the phone failed to download), asking the phone once more; false when there is nothing to fetch. */
     fun redownload(rowId: Long): Boolean = runCatching {
         resolver.query(MMS, arrayOf("ct_l", "tr_id", "m_type"), "_id = ?", arrayOf(rowId.toString()), null)?.use { c ->
             c.moveToFirst() && c.getInt(2) == NOTIFICATION_IND && MmsReceiver.download(context, rowId, c.getString(0).orEmpty(), c.getString(1).orEmpty())
         } == true
-    }.getOrDefault(false)
+    }.logged("mms.redownload", withMessage = false).getOrDefault(false)
 
     /**
      * Writes a fetched multimedia message among the received ones and removes the announcement [notificationRow] it replaces. All of it or
@@ -359,7 +417,7 @@ class SmsRepository(context: Context) {
             writeParts(id, message.parts)
             resolver.delete(ContentUris.withAppendedId(MMS, notificationRow), null, null)
             id
-        }.getOrElse {
+        }.logged("mms.store", withMessage = false).getOrElse {
             if (id > 0) runCatching { resolver.delete(ContentUris.withAppendedId(MMS, id), null, null) }
             null
         }
@@ -414,7 +472,7 @@ class SmsRepository(context: Context) {
             if (!isDefault) options.addSentLocal(address, System.currentTimeMillis(), text.ifBlank { attachment.name })
             saveDraft(address, "")
             true
-        }.getOrElse {
+        }.logged("mms.send", withMessage = false).getOrElse {
             if (id > 0) markMmsBox(id, MMS_FAILED)
             false
         }

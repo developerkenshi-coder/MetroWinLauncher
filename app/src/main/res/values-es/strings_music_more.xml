@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- More of the Music hub: sorting, genres, counters, playlists, files of folders, M3U8, card of a song, fades, equalizer by bands. -->
+<resources>
+    <string name="music_genres">géneros</string>
+    <string name="music_most_played">más escuchadas</string>
+    <string name="music_never_played">nunca escuchadas</string>
+    <string name="music_duplicates">duplicadas</string>
+    <string name="music_counter_empty">Aún nada. Una canción cuenta cuando oyes la mitad, y solo con el historial activado.</string>
+    <string name="music_dupes_hint">Mismo título, artista y duración. El launcher no borra nada: abre Archivos para quitar una copia.</string>
+    <string name="music_open_files">Abrir Archivos</string>
+    <string name="music_dupes_empty">No hay duplicadas.</string>
+    <string name="music_favorites">Favoritos</string>
+    <string name="music_favorite">Añadir a favoritos</string>
+    <string name="music_unfavorite">Quitar de favoritos</string>
+    <string name="music_rename_list">Renombrar</string>
+    <string name="music_duplicate_list">Duplicar</string>
+    <string name="music_reorder">Reordenar</string>
+    <string name="music_reorder_done">Hecho</string>
+    <string name="music_move_up">Subir</string>
+    <string name="music_move_down">Bajar</string>
+    <string name="music_copy_of">%1$s copia</string>
+    <string name="music_export_list">Exportar como M3U8</string>
+    <string name="music_import_list">Importar un archivo M3U8</string>
+    <string name="music_imported">Encontradas %1$d de %2$d canciones.</string>
+    <string name="music_import_failed">No se pudo leer o escribir ese archivo.</string>
+    <string name="music_exported">Lista guardada.</string>
+    <string name="music_sort">Orden: %1$s</string>
+    <string name="music_sort_name">nombre</string>
+    <string name="music_sort_added">añadida</string>
+    <string name="music_sort_year">año</string>
+    <string name="music_sort_length">duración</string>
+    <string name="music_options">Opciones de música</string>
+    <string name="music_opt_note">El fundido y sin pausas gastan algo más de batería. Están apagados hasta que los actives.</string>
+    <string name="music_opt_gapless">Sin pausa entre canciones (no en todos los móviles)</string>
+    <string name="music_opt_crossfade">Fundido cruzado: %1$s</string>
+    <string name="music_seconds">%1$d s</string>
+    <string name="music_opt_replay">Volumen uniforme de las etiquetas (ReplayGain)</string>
+    <string name="music_opt_history">Recordar lo que reproduzco (historial, contadores, cola guardada)</string>
+    <string name="music_resume_queue">Continuar: %1$s</string>
+    <string name="music_minutes_today">%1$d min hoy</string>
+    <string name="music_card">Ficha de la canción</string>
+    <string name="music_share_file">Compartir el archivo</string>
+    <string name="music_ringtone">Usar como tono de llamada</string>
+    <string name="music_alarm_sound">Usar como sonido de alarma</string>
+    <string name="music_ringtone_done">Tono de llamada establecido.</string>
+    <string name="music_alarm_done">Sonido de alarma establecido.</string>
+    <string name="music_sound_need">Permite al launcher modificar los ajustes del sistema en la página que se abre y vuelve a intentarlo.</string>
+    <string name="music_sound_fail">No se pudo establecer ese sonido.</string>
+    <string name="music_card_format">Formato</string>
+    <string name="music_card_bitrate">Tasa de bits</string>
+    <string name="music_card_rate">Frecuencia</string>
+    <string name="music_card_year">Año</string>
+    <string name="music_card_genre">Género</string>
+    <string name="music_card_length">Duración</string>
+    <string name="music_card_size">Tamaño</string>
+    <string name="music_card_path">Ruta</string>
+    <string name="np_sleep_end_song">Temporizador: fin de la canción</string>
+    <string name="np_sleep_end_album">Temporizador: fin del álbum</string>
+    <string name="np_eq">EQ</string>
+    <string name="np_eq_custom">Usar mi curva</string>
+    <string name="np_eq_bass">Refuerzo de graves: %1$d%%</string>
+    <string name="np_eq_reset">Restablecer</string>
+    <plurals name="music_genres_count">
+        <item quantity="one">%d género</item>
+        <item quantity="other">%d géneros</item>
+    </plurals>
+    <plurals name="music_dupes_count">
+        <item quantity="one">%d grupo</item>
+        <item quantity="other">%d grupos</item>
+    </plurals>
+</resources>

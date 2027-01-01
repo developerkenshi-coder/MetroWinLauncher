@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bug_report_action">Signaler</string>
+    <string name="bug_report_hint">Signalez-le dans Paramètres, signalement de bug.</string>
+    <string name="crash_notice_title">Le lanceur s\'est arrêté</string>
+    <string name="crash_notice_text">La dernière fois, le lanceur s\'est arrêté de façon inattendue. Signalez le problème : cela prend une minute et le journal est ajouté pour vous.</string>
+    <string name="crash_notice_report">signaler le problème</string>
+    <string name="crash_notice_close">pas maintenant</string>
+</resources>

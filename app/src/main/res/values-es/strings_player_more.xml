@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the video player: touch lock, chapters, night sound. -->
+<resources>
+    <string name="pl_unlock_hint">Mantén pulsado para desbloquear</string>
+    <string name="pl_chapters">Capítulos</string>
+    <string name="pl_chapter_n">Capítulo %1$d</string>
+    <string name="pl_night">Sonido nocturno: %1$s</string>
+</resources>

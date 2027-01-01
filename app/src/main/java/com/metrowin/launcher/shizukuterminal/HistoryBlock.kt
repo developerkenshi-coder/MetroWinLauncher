@@ -31,7 +31,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.BatteryHistory
+import com.metrowin.launcher.data.BatteryInsights
+import com.metrowin.launcher.data.BatteryNotes
 import com.metrowin.launcher.data.BatterySample
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
@@ -67,6 +68,7 @@ internal fun HistoryBlock(refresh: Int, beat: Int, opts: TerminalOptions) {
     var range by remember { mutableIntStateOf(0) }
     var on by remember { mutableStateOf(BatteryHistory.enabled(context)) }
     var cleared by remember { mutableIntStateOf(0) }
+    var notesTick by remember { mutableIntStateOf(0) }
     // A reading whenever the doctor opens (and the job of Android planned), unless the last one is only a couple of minutes old.
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -108,8 +110,11 @@ internal fun HistoryBlock(refresh: Int, beat: Int, opts: TerminalOptions) {
             val temps = samples.map { it.tenths / 10f }
             val capacity = BatteryHistory.capacityByDay(samples)
             val wide = isWide()
+            val overview = BatteryInsights.overview(samples)
+            val said = overview?.let { stringResource(R.string.bx_chart_said, stringResource(RANGES[range].label), it.from, it.to, it.charges, one(it.tempMax)) }
+            val marks = remember(samples, cleared, notesTick) { BatteryNotes.all(context).map { it.time } }
             val level = @Composable { m: Modifier ->
-                Chart(stringResource(R.string.bh_chart_level), samples.map { Point(it.time, it.level.toFloat(), it.charging) }, from, now, 0f, 100f, "%", BatteryHistory.GAP, m)
+                Chart(stringResource(R.string.bh_chart_level), samples.map { Point(it.time, it.level.toFloat(), it.charging) }, from, now, 0f, 100f, "%", BatteryHistory.GAP, m, description = said, marks = marks)
             }
             val temp = @Composable { m: Modifier ->
                 Chart(
@@ -136,6 +141,7 @@ internal fun HistoryBlock(refresh: Int, beat: Int, opts: TerminalOptions) {
                 if (capacity.size >= 2) cap(Modifier)
             }
         }
+        BatteryExtras(refresh, beat) { notesTick++ }
         ToggleSetting(
             label = stringResource(R.string.bh_recording), checked = on,
             onChange = { value -> BatteryHistory.setEnabled(context, value); on = value },
@@ -153,6 +159,10 @@ internal fun HistoryBlock(refresh: Int, beat: Int, opts: TerminalOptions) {
 internal fun Chart(
     title: String, points: List<Point>, from: Long, to: Long, lo: Float, hi: Float, unit: String, gap: Long,
     modifier: Modifier = Modifier, smoothed: Boolean = false, stamp: ((Point) -> String)? = null,
+    /** What TalkBack says of the chart, when there is more to say than the lowest and the highest value. */
+    description: String? = null,
+    /** The times of the notes of the user: a thin line each, where they fall in the range. */
+    marks: List<Long> = emptyList(),
 ) {
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
@@ -160,7 +170,7 @@ internal fun Chart(
     val high = points.maxOf { it.value }
     var touched by remember(points.size) { mutableStateOf<Int?>(null) }
     val picked = touched?.let { points.getOrNull(it) }
-    val summary = "$title ${one(low)} – ${one(high)} $unit"
+    val summary = description ?: "$title ${one(low)} – ${one(high)} $unit"
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier.padding(top = 6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             MetroText(title, size = 16.sp, weight = FontWeight.Normal, color = colors.subtle)
@@ -184,6 +194,9 @@ internal fun Chart(
                 listOf(0f, 0.5f, 1f).forEach { f ->
                     val y = pad + f * (size.height - 2 * pad)
                     drawLine(colors.inactive, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+                marks.forEach { m ->
+                    if (m in from..to) drawLine(colors.subtle, Offset(at(Point(m, lo, false)).x, 0f), Offset(at(Point(m, lo, false)).x, size.height), strokeWidth = 2.dp.toPx())
                 }
                 if (smoothed && points.size > 2) {
                     val path = Path()

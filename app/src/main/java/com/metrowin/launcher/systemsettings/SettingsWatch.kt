@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
 import android.net.Uri
+import android.provider.Settings
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.Composable
@@ -39,16 +40,33 @@ internal object Nudge {
     fun soon() { main.postDelayed({ tick.value++ }, 600) }
 }
 
-/** Runs the command through Shizuku, off the main thread; a refusal is said at once and the page goes back to what is true. */
-internal fun exec(context: Context, vararg args: String) {
+/**
+ * Runs the command through Shizuku, off the main thread; a refusal is said at once and the page goes back to what is true. [onFail] runs on the main thread after a refusal.
+ * Without Shizuku a `settings put system` still goes through when the user allowed this app to modify system settings (the reduced mode); the value it replaced goes into the log, to undo it.
+ */
+internal fun execOr(context: Context, onFail: (() -> Unit)?, vararg args: String) {
     val app = context.applicationContext
-    SettingsPrefs.log(app, arrayOf(*args))
+    val command = arrayOf(*args)
     Thread {
-        val result = ShizukuShell.run(arrayOf(*args))
-        if (!result.ok) Handler(Looper.getMainLooper()).post { MetroToast.show(app, R.string.ssx_failed) }
+        val put = SettingsLogic.settingsPut(command)
+        val shizuku = ShizukuShell.ready()
+        val history = SettingsPrefs.on(app, Option.History)
+        val before = if (put != null && history) runCatching {
+            if (shizuku) ShizukuShell.run(arrayOf("settings", "get", put.first, put.second)).stdout.trim()
+            else if (put.first == "system") Settings.System.getString(app.contentResolver, put.second) ?: "null" else null
+        }.getOrNull() else null
+        SettingsPrefs.log(app, command, before)
+        val ok = when {
+            shizuku -> ShizukuShell.run(command).ok
+            put != null && put.first == "system" && Settings.System.canWrite(app) -> runCatching { Settings.System.putString(app.contentResolver, put.second, put.third) }.getOrDefault(false)
+            else -> false
+        }
+        if (!ok) Handler(Looper.getMainLooper()).post { MetroToast.show(app, R.string.ssx_failed); onFail?.invoke() }
         Nudge.soon()
     }.start()
 }
+
+internal fun exec(context: Context, vararg args: String) = execOr(context, null, *args)
 
 /** A signal each time one of the [actions] is broadcast or one of the [uris] changes. */
 private fun changes(context: Context, actions: List<String>, uris: List<Uri>): Flow<Unit> = callbackFlow {

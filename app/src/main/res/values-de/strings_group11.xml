@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Weather alerts and radar, clear call log, lock screen torch and emergency card. -->
+<resources>
+    <string name="wxa_storm">Gewitter heute oder morgen möglich.</string>
+    <string name="wxa_heat">Hitze: bis zu %1$d° heute oder morgen.</string>
+    <string name="wxa_snow">Schnee heute oder morgen möglich.</string>
+    <string name="wxa_unofficial">Lokale Warnung, aus der Vorhersage auf dem Telefon berechnet, keine offizielle Warnung.</string>
+    <string name="wxa_channel">Lokale Wetterwarnungen</string>
+    <string name="wxa_title">Wetterwarnung</string>
+    <string name="wxa_heading">Wetterwarnungen</string>
+    <string name="wxa_show">Lokale Warnungen anzeigen</string>
+    <string name="wxa_notify">Bei neuer Warnung benachrichtigen</string>
+    <string name="wxa_hint">Hier aus der geladenen Vorhersage berechnet: keine offiziellen Warnungen. Benachrichtigung nur bei geöffnetem Launcher.</string>
+    <string name="wxr_tab">radar</string>
+    <string name="wxr_note">Das Radar lädt nur, wenn du die Schaltfläche berührst: Die Karte kommt von OpenStreetMap, der Regen von RainViewer, und beide Server sehen deine ungefähre Position.</string>
+    <string name="wxr_show">Radar anzeigen</string>
+    <string name="wxr_refresh">Radar aktualisieren</string>
+    <string name="wxr_loading">Radar wird geladen…</string>
+    <string name="wxr_failed">Das Radar konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.</string>
+    <string name="wxr_time">Radarbild von %1$s</string>
+    <string name="wxr_credit">Karte © OpenStreetMap-Mitwirkende · Radar RainViewer</string>
+    <string name="dialer_clear_log">Anrufliste leeren</string>
+    <string name="dialer_clear_title">Anrufliste leeren?</string>
+    <string name="dialer_clear_ask">Alle Anrufe werden endgültig vom Telefon gelöscht: gewählte, angenommene und verpasste. Das lässt sich nicht rückgängig machen. Beim ersten Mal fragt Android nach der Berechtigung, die Anrufliste zu ändern.</string>
+    <string name="dialer_clear_yes">alles löschen</string>
+    <string name="dialer_clear_done">%1$d Anrufe gelöscht</string>
+    <string name="wxe_torch_on">Taschenlampe einschalten</string>
+    <string name="wxe_torch_off">Taschenlampe ausschalten</string>
+    <string name="wxe_line">Notfallinformationen</string>
+    <string name="wxe_title">Notfallinformationen</string>
+    <string name="wxe_name">Name</string>
+    <string name="wxe_blood">Blutgruppe</string>
+    <string name="wxe_allergies">Allergien und Erkrankungen</string>
+    <string name="wxe_contacts">Kontakte zum Anrufen</string>
+    <string name="wxe_contacts_hint">Kontakte, einer pro Zeile (Name und Nummer)</string>
+    <string name="wxe_empty">Der Besitzer hat hier noch nichts eingetragen.</string>
+    <string name="wxe_heading">Extras des Sperrbildschirms</string>
+    <string name="wxe_torch_opt">Taschenlampe</string>
+    <string name="wxe_torch_hint">Fügt dem Metro-Sperrbildschirm eine Zeile hinzu, die die Taschenlampe ein- und ausschaltet. Keine Berechtigung nötig.</string>
+    <string name="wxe_emergency_opt">Notfallinformationen im Sperrbildschirm</string>
+    <string name="wxe_warning">Achtung: Diese Karte wird OHNE Entsperren des Telefons angezeigt, jeder, der es in der Hand hält, kann lesen, was du hier einträgst. Trage nur ein, was du zeigen willst. Sie wird verschlüsselt auf dem Telefon gespeichert.</string>
+</resources>

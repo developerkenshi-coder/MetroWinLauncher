@@ -1,21 +1,20 @@
 package com.metrowin.launcher.mail
 
 import androidx.compose.foundation.layout.PaddingValues
+import com.metrowin.launcher.ui.components.describe
 import com.metrowin.launcher.ui.mini.MiniFrame
-import com.metrowin.launcher.ui.components.centeredContent
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -38,15 +37,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.ui.anim.metroPress
+import com.metrowin.launcher.ui.tablet.dropTarget
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroProgressBar
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
-import com.metrowin.launcher.ui.components.topBarsPadding
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
-import com.metrowin.launcher.ui.theme.pageBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -84,7 +82,7 @@ internal const val MAX_ATTACHED = 20L * 1024 * 1024
 @Composable
 fun ComposeView(
     draft: Draft, onChange: (Draft) -> Unit, onClose: () -> Unit, files: List<Outgoing>, onFiles: (List<Outgoing>) -> Unit,
-    suggestContacts: Boolean, onSend: suspend (Draft, List<Outgoing>) -> Result<Unit>,
+    suggestContacts: Boolean, onSend: suspend (Draft, List<Outgoing>, Long) -> Result<Unit>,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -94,7 +92,17 @@ fun ComposeView(
     var failure by remember { mutableStateOf<String?>(null) }
     var tooBig by remember { mutableStateOf(false) }
     var showBcc by remember { mutableStateOf(draft.bcc.isNotBlank()) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+    var later by remember { mutableStateOf(false) }
+    fun send(at: Long) {
+        if (sending || current.to.isBlank()) return
+        sending = true
+        failure = null
+        scope.launch {
+            onSend(current, files, at).onSuccess { onClose() }.onFailure { failure = MailErrors.text(context, it) }
+            sending = false
+        }
+    }
+    fun attach(uris: List<Uri>) {
         scope.launch {
             val read = withContext(Dispatchers.IO) { uris.mapNotNull { runCatching { readFile(context, it) }.getOrNull() } }
             val all = files + read
@@ -102,17 +110,15 @@ fun ComposeView(
             if (!tooBig) onFiles(all)
         }
     }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { attach(it) }
+    // Pictures and files can be dragged in from the gallery and from File.
+    Box(Modifier.fillMaxSize().dropTarget({ types -> types.any { !it.startsWith("text/") } }) { if (it.uris.isNotEmpty()) attach(it.uris) }) {
     MiniFrame(ime = true, contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             MetroButton(stringResource(R.string.mail_back), onClick = onClose)
-            MetroButton(stringResource(if (sending) R.string.mail_sending else R.string.mail_send), Modifier.testTag("mail:send")) {
-                if (sending || current.to.isBlank()) return@MetroButton
-                sending = true
-                failure = null
-                scope.launch {
-                    onSend(current, files).onSuccess { onClose() }.onFailure { failure = MailErrors.text(context, it) }
-                    sending = false
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroButton(stringResource(R.string.mail_send_later), Modifier.testTag("mail:sendlater")) { if (!sending && current.to.isNotBlank()) later = true }
+                MetroButton(stringResource(if (sending) R.string.mail_sending else R.string.mail_send), Modifier.testTag("mail:send")) { send(0L) }
             }
         }
         if (sending) MetroProgressBar(Modifier.fillMaxWidth().testTag("mail:sending"))
@@ -126,7 +132,7 @@ fun ComposeView(
             else MetroText(stringResource(R.string.mail_bcc_add), size = 14.sp, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { showBcc = true }).padding(vertical = 4.dp).testTag("mail:compose:bccadd"))
             MetroTextField(current.subject, { current = current.copy(subject = it) }, stringResource(R.string.mail_subject))
             files.forEachIndexed { i, (name, mime, bytes) ->
-                Row(Modifier.fillMaxWidth().metroPress(onClick = { onFiles(files.filterIndexed { j, _ -> j != i }) }).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().describe(stringResource(R.string.a11y_remove_attachment, name)).metroPress(onClick = { onFiles(files.filterIndexed { j, _ -> j != i }) }).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     FileKindIcon(name, mime, 24.dp, LocalAccent.current)
                     MetroText(name, size = 15.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
                     MetroText("✕ ${bytes.size / 1024} KB", size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
@@ -135,6 +141,19 @@ fun ComposeView(
             MetroButton(stringResource(R.string.mail_attach), Modifier.fillMaxWidth().testTag("mail:attach")) { pick.launch("*/*") }
             MetroTextField(current.text, { current = current.copy(text = it) }, stringResource(R.string.mail_body), singleLine = false, modifier = Modifier.heightIn(min = 220.dp))
         }
+    }
+    if (later) {
+        val format = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
+        val names = mapOf(
+            MailSchedule.Preset.Tonight to stringResource(R.string.mail_when_tonight), MailSchedule.Preset.Tomorrow to stringResource(R.string.mail_when_tomorrow),
+            MailSchedule.Preset.Monday to stringResource(R.string.mail_when_monday),
+        )
+        MailChoices(
+            stringResource(R.string.mail_send_later),
+            MailSchedule.presets(System.currentTimeMillis()).map { (preset, at) -> "${names.getValue(preset)}  ·  ${format.format(java.util.Date(at))}" to { later = false; send(at) } },
+            onCancel = { later = false }, note = stringResource(R.string.mail_send_later_note),
+        )
+    }
     }
 }
 
@@ -149,7 +168,12 @@ private fun RecipientField(value: String, onValue: (String) -> Unit, hint: Strin
             found = withContext(Dispatchers.IO) { MailContacts.suggest(context, MailContacts.lastPart(value)) }
         }
     }
-    Column {
+    Column(
+        Modifier.dropTarget({ types -> types.any { it.startsWith("text/") } }) { dropped ->
+            val address = (dropped.local as? String ?: dropped.text).trim()
+            if ('@' in address && '\n' !in address) onValue(listOf(value.trim().trimEnd(','), address).filter { it.isNotEmpty() }.joinToString(", "))
+        },
+    ) {
         MetroTextField(value, onValue, hint, Modifier.testTag(tag), keyboardType = KeyboardType.Email)
         if (suggest) found.forEach { who ->
             MetroText(

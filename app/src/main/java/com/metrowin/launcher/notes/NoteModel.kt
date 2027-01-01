@@ -35,6 +35,10 @@ data class Note(
     val paper: Int = 0,
     /** Asks for the lock of the phone before it is opened. */
     val locked: Boolean = false,
+    /** Labels, besides the folder: a note can have several (see [NoteCodec.cleanTags]). */
+    val tags: List<String> = emptyList(),
+    /** The picture of [files] a sketch is drawn over, or "" for the plain paper. */
+    val backdrop: String = "",
 ) {
     val isBlank: Boolean get() = title.isBlank() && text.isBlank() && strokes.isEmpty() && files.isEmpty()
 }
@@ -56,6 +60,11 @@ object NoteCodec {
     /** The colours the notes can have besides none: the swatches of the menu, and what a backup is allowed to hold. */
     const val MAX_COLOR = 7
     const val PAPERS = 4
+    const val MAX_TAGS = 8
+    const val MAX_TAG = 30
+
+    /** The labels written in [text], separated by commas: trimmed, each cut to [MAX_TAG], no two alike (case aside), at most [MAX_TAGS]. */
+    fun cleanTags(text: String): List<String> = text.split(',').map { it.trim().take(MAX_TAG) }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.take(MAX_TAGS)
 
     fun encode(notes: List<Note>): String = JSONObject().put("version", 1).put("notes", JSONArray().also { array -> notes.forEach { array.put(encodeNote(it)) } }).toString()
 
@@ -68,6 +77,7 @@ object NoteCodec {
         .put("id", note.id).put("title", note.title).put("text", note.text).put("color", note.color).put("pinned", note.pinned)
         .put("folder", note.folder).put("created", note.created).put("updated", note.updated)
         .put("deleted", note.deleted).put("paper", note.paper).put("locked", note.locked)
+        .also { if (note.tags.isNotEmpty()) it.put("tags", JSONArray(note.tags)) }.also { if (note.backdrop.isNotEmpty()) it.put("backdrop", note.backdrop) }
         .put("strokes", JSONArray().also { array -> note.strokes.forEach { array.put(encodeStroke(it)) } })
         .put("files", JSONArray(note.files))
 
@@ -91,6 +101,8 @@ object NoteCodec {
             deleted = o.optLong("deleted"),
             paper = o.optInt("paper").coerceIn(0, PAPERS - 1),
             locked = o.optBoolean("locked"),
+            tags = o.optJSONArray("tags")?.let { a -> cleanTags((0 until minOf(a.length(), MAX_TAGS)).joinToString(",") { a.optString(it).replace(',', ' ') }) }.orEmpty(),
+            backdrop = o.optString("backdrop").takeIf(NoteFiles::valid).orEmpty(),
             // A name from a backup is never trusted: it becomes a path.
             files = o.optJSONArray("files")?.let { a -> (0 until minOf(a.length(), MAX_FILES)).mapNotNull { a.optString(it).takeIf(NoteFiles::valid) } }.orEmpty(),
         )

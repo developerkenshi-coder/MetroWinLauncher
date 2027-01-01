@@ -25,4 +25,18 @@ class CrashLogTest {
         val deep = RuntimeException("x".repeat(CrashLog.MAX_CHARS * 2))
         assertEquals(CrashLog.MAX_CHARS, CrashLog.text(0L, "v", "t", deep).length)
     }
+
+    @Test
+    fun aCrashIsToldOnlyOnce() {
+        assertTrue(CrashLog.isNew(100L, 0L))
+        assertTrue(!CrashLog.isNew(100L, 100L))
+        assertTrue(!CrashLog.isNew(0L, 0L))
+    }
+
+    @Test
+    fun onlyFailuresOfTheAppOfferTheReport() {
+        val f = com.metrowin.launcher.ui.actioncenter.MetroToast::isFailure
+        assertTrue(f("notes_save_failed") && f("mp_route_failed") && f("launch_failed") && f("nws_opml_error"))
+        assertTrue(!f("mail_login_failed") && !f("sync_wrong_passphrase") && !f("status_last_error") && !f("backup_imported"))
+    }
 }

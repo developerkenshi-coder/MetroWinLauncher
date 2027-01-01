@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Messages: send the position, share a contact, categories of the list. -->
+<resources>
+    <string name="messages_send_location">Envoyer ma position</string>
+    <string name="messages_location_wait">Recherche de votre position…</string>
+    <string name="messages_location_none">Aucune position disponible. Activez la localisation et réessayez.</string>
+    <string name="messages_location_denied">Sans l\'autorisation de localisation, la position ne peut pas être ajoutée.</string>
+    <string name="messages_share_contact">Partager un contact</string>
+    <string name="messages_contact_none">Ce contact n\'a pas pu être lu.</string>
+    <string name="messages_opt_categories">Filtres promotions et banques dans la liste</string>
+    <string name="messages_cat_promo">Promotions</string>
+    <string name="messages_cat_bank">Banques</string>
+</resources>

@@ -58,6 +58,13 @@ object FdG2 {
         return if (rest > 0.001f) head + rest else head
     }
 
+    /** How many times the size of the APK an install takes: the middle of what this phone showed (at least 3 installs), else 2.5 (FD12). */
+    fun spaceFactor(ratios: List<Double>): Double =
+        if (ratios.size < 3) 2.5 else ratios.sorted().let { (it[(it.size - 1) / 2] + it[it.size / 2]) / 2 }.coerceIn(1.2, 6.0)
+
+    /** The names of the repositories in use, to tell them in the rows; empty when one is enough (FD10). */
+    fun repoNames(repos: List<FdRepo>): Map<Long, String> = repos.filter { it.enabled }.let { on -> if (on.size > 1) on.associate { it.id to it.name } else emptyMap() }
+
     /** The groups of the options window, in the order they are shown (FG79). */
     enum class Group { Look, Search, Downloads, Updates, Shizuku, Privacy, More }
 
@@ -66,9 +73,9 @@ object FdG2 {
         FdOption.IconOnly, FdOption.SimpleMode, FdOption.ShowAnti, FdOption.OneHand -> Group.Look
         FdOption.DeepSearch, FdOption.AllLanguages, FdOption.ShowIncompat, FdOption.SearchHistory, FdOption.SearchGlobal, FdOption.HideAnti -> Group.Search
         FdOption.AskMetered, FdOption.WifiBig, FdOption.KeepApk, FdOption.AutoRetry, FdOption.DoneFeedback, FdOption.OpenAfter, FdOption.ConfirmInstall, FdOption.PauseScreenOff,
-        FdOption.Proxy -> Group.Downloads
+        FdOption.Proxy, FdOption.WhenIdle, FdOption.ResumeNotice -> Group.Downloads
         FdOption.AutoUpdate, FdOption.BgUpdates, FdOption.BgWifi, FdOption.BgCharge, FdOption.BatteryGuard, FdOption.Predownload, FdOption.Night, FdOption.Travel,
-        FdOption.NotifyTry, FdOption.NotifyUpdates, FdOption.TileExtra -> Group.Updates
+        FdOption.NotifyTry, FdOption.NotifyUpdates, FdOption.TileExtra, FdOption.LangRefresh -> Group.Updates
         FdOption.ShizukuInstall, FdOption.ShizukuGrant, FdOption.ShizukuTools -> Group.Shizuku
         FdOption.PrivateMode, FdOption.Lock, FdOption.ConfirmLinks, FdOption.AskFirst, FdOption.VerifyInstalled, FdOption.KeyRotation -> Group.Privacy
         FdOption.MoreRepos, FdOption.Adopt, FdOption.OriginLists, FdOption.RecentShortcuts, FdOption.CatalogOnly -> Group.More

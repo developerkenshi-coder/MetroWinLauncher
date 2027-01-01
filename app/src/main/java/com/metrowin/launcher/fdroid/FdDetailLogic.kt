@@ -181,7 +181,7 @@ object FdLinks {
 }
 
 /** What the APK that was fetched turned out to be, as Android reads it (F195). */
-class FdArchive(val packageName: String, val versionCode: Long, val signers: Set<String>)
+class FdArchive(val packageName: String, val versionCode: Long, val signers: Set<String>, val permissions: Set<String> = emptySet())
 
 /** What the check of a fetched APK says (F195, F196, F197). */
 enum class FdVerdict { Ok, Unreadable, WrongPackage, WrongVersion, SignatureMismatch, Older }
@@ -205,6 +205,32 @@ object FdInstallCheck {
         else -> FdVerdict.Ok
     }
 
+    /**
+     * The permissions the APK asks for that the index did not list (FD19), as the index writes them (without `android.permission.`), sorted. Nothing is
+     * said when the index lists none: then there is nothing to compare with.
+     */
+    fun extraPermissions(apk: Set<String>, index: List<String>): List<String> =
+        if (index.isEmpty()) emptyList() else apk.map { it.removePrefix("android.permission.") }.filter { it !in index }.distinct().sorted()
+
+    /** The lowest `targetSdkVersion` an app may have for this Android to install it: 23 from Android 14, 24 from 15 (FD4). */
+    fun minTarget(sdk: Int): Int = when { sdk >= 35 -> 24; sdk >= 34 -> 23; else -> 0 }
+
+    /** The app is made for a level this Android refuses to install (FD4); false when the index gives no level. */
+    fun targetTooOld(target: Int, sdk: Int): Boolean = target in 1 until minTarget(sdk)
+
     /** The certificate of the release does not match the one of the app on the phone: it cannot be updated, only replaced after removing it (F149, F150). */
     fun differs(installedSigners: Set<String>, releaseSigner: String): Boolean = installedSigners.isNotEmpty() && releaseSigner.isNotEmpty() && releaseSigner !in installedSigners
+}
+
+/** "Apps like this" (FD5): the apps of the same categories, those that share words with the name and the summary first, then the categories, then the freshest. All on the phone. */
+object FdSimilar {
+    private val STOP = setOf("with", "that", "this", "from", "your", "have", "free", "open", "source", "android", "application", "simple", "easy", "using", "based", "more", "into", "other", "which", "will", "just")
+
+    fun words(a: FdApp): Set<String> = FdText.words(a.name + " " + a.summary).filter { it.length >= 4 && it !in STOP }.toSet()
+
+    /** [candidates] come freshest first and stay in that order among equals. */
+    fun rank(app: FdApp, candidates: List<FdApp>): List<FdApp> {
+        val mine = words(app)
+        return candidates.sortedByDescending { c -> 2 * (words(c) intersect mine).size + c.categories.count { it in app.categories } }
+    }
 }

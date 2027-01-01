@@ -51,7 +51,7 @@
     <string name="rec_no_match">Nada encontrado.</string>
     <string name="rec_no_space">No hay espacio suficiente en el teléfono para grabar. Libera espacio e inténtalo de nuevo.</string>
     <string name="rec_note_updated">La nota se actualizó</string>
-    <string name="rec_open_settings">Abrir ajustes</string>
+    <string name="rec_open_settings">abrir ajustes</string>
     <string name="rec_opt_backup">Copiar grabaciones a una carpeta</string>
     <string name="rec_opt_contrast">Imagen de alto contraste</string>
     <string name="rec_opt_cut_any">Cortar otros formatos (los reescribe en AAC)</string>

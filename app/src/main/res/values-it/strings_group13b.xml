@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Group 13b: print a photo, PDF viewer and guarded folder of Files, one-touch saved commands of the Terminal. -->
+    <string name="pv_print">Stampa</string>
+    <string name="pdfv_locked">Questo PDF ha una password o non si legge qui: si apre in un\'altra app.</string>
+    <string name="pdfv_zoom_in">Ingrandisci</string>
+    <string name="pdfv_zoom_out">Riduci</string>
+    <string name="pdfv_opt">Apri i PDF nel gestore file</string>
+    <string name="fl_protect">Proteggi questa cartella con impronta o PIN</string>
+    <string name="fl_unprotect">Togli la protezione di %1$s</string>
+    <string name="fl_note">La cartella aperta chiede impronta o PIN prima di aprirsi in questa app. I file non sono cifrati: le altre app possono ancora leggerli.</string>
+    <string name="tm_o_taprun">Esegui un comando salvato con un tocco</string>
+    <string name="tm_o_taprun_h">Un tocco su un comando salvato lo esegue subito, dopo i controlli di sempre. Spento: riempie solo la riga.</string>
+</resources>

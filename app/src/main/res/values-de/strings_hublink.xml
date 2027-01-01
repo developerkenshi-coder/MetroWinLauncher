@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tiles on Start that open a place inside a hub (to do list, card, mail account, scene, data limit, recent apps). -->
+<resources>
+    <string name="hub_scene_gone">Diese Szene ist nicht mehr gespeichert.</string>
+    <string name="add_hublink">In einer App</string>
+    <string name="hub_pick_title">Auf Start behalten</string>
+    <string name="hub_row_todo">Aufgaben: %1$s</string>
+    <string name="hub_row_wallet">Wallet: %1$s</string>
+    <string name="hub_row_mail">E-Mail: %1$s</string>
+    <string name="hub_row_scene">Szene: %1$s</string>
+    <string name="hub_data_limit">Datenlimit</string>
+    <string name="hub_recents">Zuletzt genutzte Apps</string>
+    <string name="pp_opt_tile_numbers">Auf Kurzwahl-Kacheln die verpassten Anrufe und ungelesenen Nachrichten dieser Person zeigen</string>
+</resources>

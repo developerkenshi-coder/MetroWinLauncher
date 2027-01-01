@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Messages: send the position, share a contact, categories of the list. -->
+<resources>
+    <string name="messages_send_location">Meinen Standort senden</string>
+    <string name="messages_location_wait">Standort wird gesucht…</string>
+    <string name="messages_location_none">Kein Standort verfügbar. Schalte die Ortung ein und versuche es erneut.</string>
+    <string name="messages_location_denied">Ohne die Standortberechtigung lässt sich der Standort nicht hinzufügen.</string>
+    <string name="messages_share_contact">Kontakt teilen</string>
+    <string name="messages_contact_none">Dieser Kontakt konnte nicht gelesen werden.</string>
+    <string name="messages_opt_categories">Filter für Werbung und Banken in der Liste</string>
+    <string name="messages_cat_promo">Werbung</string>
+    <string name="messages_cat_bank">Banken</string>
+</resources>

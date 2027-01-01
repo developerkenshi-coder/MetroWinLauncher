@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the reminder and the dictation of the notes (notes/). -->
+<resources>
+    <string name="notes_remind">Recuérdamelo</string>
+    <string name="notes_remind_at">Recordatorio: %s</string>
+    <string name="notes_remind_clear">Quitar el recordatorio</string>
+    <string name="notes_remind_done">Recordatorio creado.</string>
+    <string name="notes_remind_failed">No se pudo crear el recordatorio. Elige un momento que aún no haya pasado.</string>
+    <string name="notes_dictate">Dictar</string>
+    <string name="notes_limit_text">La nota está llena: las palabras no cabían.</string>
+</resources>

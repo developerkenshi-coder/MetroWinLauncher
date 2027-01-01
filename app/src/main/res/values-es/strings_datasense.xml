@@ -74,8 +74,6 @@
     <string name="dsx_free_trend">espacio libre en el tiempo</string>
     <string name="dsx_free_trend_wait">El espacio libre se anota una vez al día: la línea aparece tras dos días.</string>
     <string name="dsx_free_range">de %1$s a %2$s libres</string>
-    <string name="dsx_big_files">archivos más grandes</string>
-    <string name="dsx_big_none">Nada que mostrar: hace falta el acceso a fotos, vídeos o música que ya diste al launcher.</string>
     <string name="dsx_duplicates">posibles duplicados</string>
     <string name="dsx_gauge_battery">Batería %1$d %%</string>
     <string name="dsx_to_full">Unos %1$s hasta la carga completa</string>
@@ -95,7 +93,6 @@
     <string name="dsx_opt_hide">Dejar el launcher fuera del tiempo de pantalla</string>
     <string name="dsx_opt_live">Lecturas en vivo de batería y red (usa algo de batería)</string>
     <string name="dsx_opt_history">Guardar mi propio historial de uso, espacio y batería, solo en este teléfono</string>
-    <string name="dsx_opt_big">Archivos más grandes y duplicados (lee las fotos, vídeos y música ya permitidos)</string>
     <string name="dsx_opt_cost">Coste del plan: precio y coste por encima del límite</string>
     <string name="dsx_opt_extra">Gráficos extra: calendario, horas y flujo</string>
     <string name="dsx_opt_overview">Página de resumen con teselas</string>

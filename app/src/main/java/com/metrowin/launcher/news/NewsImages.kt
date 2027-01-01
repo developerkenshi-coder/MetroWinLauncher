@@ -22,6 +22,8 @@ fun interface NewsPictures {
  * them, and only when its switch for pictures is on, because each picture is a request to the site of the article's picture.
  */
 class NewsImages(context: Context) : NewsPictures {
+    private val app = context.applicationContext
+    private val options = com.metrowin.launcher.data.Prefs.open(app, com.metrowin.launcher.data.Prefs.NEWS)
     private val dir = File(context.cacheDir, "news-images").apply { mkdirs() }
 
     /** Blocking, call it off the main thread. The picture at [url] no wider than [maxWidth] pixels, or null when it cannot be had. */
@@ -30,7 +32,7 @@ class NewsImages(context: Context) : NewsPictures {
         memory.get(cacheKey)?.let { return it }
         val file = File(dir, key(url))
         // One download per address at a time: the hero and a thumbnail (or two pages) that ask for the same picture wait for the first.
-        val ready = synchronized(locks[(file.name.hashCode() and Int.MAX_VALUE) % locks.size]) { file.exists() || download(url, file) }
+        val ready = synchronized(locks[(file.name.hashCode() and Int.MAX_VALUE) % locks.size]) { file.exists() || (!blocked() && download(url, file)) }
         if (!ready) return null
         file.setLastModified(System.currentTimeMillis())
         val bitmap = decode(file, maxWidth) ?: run { file.delete(); return null }
@@ -38,10 +40,15 @@ class NewsImages(context: Context) : NewsPictures {
         return bitmap
     }
 
+    /** The option "pictures on a line that is not metered only" is on and the line is metered. */
+    private fun blocked(): Boolean = NewsOptionsStore.load(options).imagesUnmetered && newsMetered(app)
+
     private fun download(address: String, target: File): Boolean {
         // A picture comes from a public https address only, also after a redirect: a feed must not make the phone reach into the local network.
         val request = HttpRequest(address, { NewsHttp.isPublicHost(it.host) }, accepts = { type -> type?.lowercase()?.let { it.startsWith("image/") || it.startsWith("application/octet-stream") || it.startsWith("binary/octet-stream") } == true })
         if (Http.download(request, target, MAX_PICTURE.toLong()) !is HttpReply.Body) return false
+        NewsUsage.attach(app)
+        NewsUsage.record(target.length())
         trim()
         return true
     }

@@ -16,7 +16,6 @@
     <string name="fd_cinst_title">Installieren?</string>
     <string name="fd_confirm_body">%1$s werden heruntergeladen, geprüft und an Android übergeben, das auch seine eigene Frage stellt.</string>
     <string name="fd_confirm_go">Herunterladen und installieren</string>
-    <string name="fd_catalog_only_note">„Nur der Katalog“ ist an: von hier kann nichts installiert werden.</string>
     <string name="fd_i_gone">Nicht mehr im Katalog</string>
     <string name="fd_i_gone_note">Apps von F-Droid, die der Katalog nicht mehr führt. F-Droid nennt keinen Grund: meist wurde die App entfernt oder umbenannt.</string>
     <string name="fd_i_gone_open">App-Info</string>

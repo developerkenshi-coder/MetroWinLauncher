@@ -188,6 +188,8 @@ data class TileFeatures(
     val tileOpacity: Int = 100,
     /** Icons of third-party apps are glass: their tiles are see-through. */
     val glassIcons: Boolean = false,
+    val folderOpening: com.metrowin.launcher.data.FolderOpening = com.metrowin.launcher.data.FolderOpening.Below,
+    val folderAnimation: com.metrowin.launcher.data.FolderAnimation = com.metrowin.launcher.data.FolderAnimation.Bloom,
 )
 
 val LocalTileFeatures = staticCompositionLocalOf { TileFeatures() }
@@ -269,14 +271,17 @@ internal fun MusicControls(playing: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun TransportButton(kind: Transport, tag: String, ink: Color = LocalMetroColors.current.tileContent, label: String = "", box: Dp = 48.dp, ring: Boolean = false, onClick: () -> Unit) {
+internal fun TransportButton(kind: Transport, tag: String, ink: Color = LocalMetroColors.current.tileContent, label: String = "", box: Dp = 48.dp, ring: Boolean = false, onHold: ((Boolean) -> Unit)? = null, onClick: () -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     // With [ring] the glyph sits in a circle like the buttons of the Windows Phone bar, which fills with the accent while it is touched.
     val glyph = if (ring && pressed) onAccent() else ink
     val circle = if (ring) Modifier.padding(4.dp).border(2.dp, ink, CircleShape).clip(CircleShape).background(if (pressed) LocalAccent.current else Color.Transparent) else Modifier
     Box(
         Modifier.size(box).testTag(tag).semantics { if (label.isNotEmpty()) { contentDescription = label; role = Role.Button } }
-            .metroPress(onClick = onClick, onPressedChange = if (ring) { { pressed = it } } else null).then(circle),
+            .metroPress(
+                onClick = onClick, onLongClick = onHold?.let { hold -> { hold(true) } },
+                onPressedChange = if (ring || onHold != null) { down -> pressed = down; if (!down) onHold?.invoke(false) } else null,
+            ).then(circle),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(box * 0.375f)) {

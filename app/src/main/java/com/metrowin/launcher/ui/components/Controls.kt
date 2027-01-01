@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
 import java.util.Locale
@@ -32,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
 import androidx.compose.foundation.background
@@ -47,6 +45,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
@@ -57,10 +56,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.metrowin.launcher.data.ThemeStyle
@@ -181,7 +178,7 @@ fun ChoiceRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
     }
 }
 
-/** The rail of the Classic slider: 4 dp, thin as the original's, against a thumb of 9 x 24 dp. */
+/** The rail of the Classic slider: 4 dp, thin as the original's, against a thumb of 9 x 18 dp. */
 private val SLIDER_RAIL = 4.dp
 
 /** What the tests look for to measure the switch: the track, and the block that slides in it. */
@@ -244,11 +241,30 @@ fun MetroToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit, mo
                     currentChange(!checked)
                 }
             }
+            // The block is dragged across too, as on the phone.
+            .pointerInput(checked) {
+                detectHorizontalDragGestures { change, amount ->
+                    change.consume()
+                    if (amount != 0f && (amount > 0f) != checked) { currentFeedback(); currentChange(!checked) }
+                }
+            }
             .keyboardControl { key -> isActivateKey(key).also { if (it) currentChange(!checked) } }
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MetroText(label, size = MetroType.Subtitle, modifier = Modifier.weight(1f))
+        if (style.isClassic) {
+            // Windows Phone: the header small and grey, the state in large light letters under it, the switch on the right.
+            Column(Modifier.weight(1f)) {
+                MetroText(label, size = 15.sp, weight = FontWeight.Normal, color = colors.subtle)
+                // Both words take their room whatever the state, so nothing moves when the switch flips.
+                Box {
+                    ToggleWord(R.string.toggle_on, visible = checked)
+                    ToggleWord(R.string.toggle_off, visible = !checked)
+                }
+            }
+        } else {
+            MetroText(label, size = MetroType.Subtitle, modifier = Modifier.weight(1f))
+        }
         when (style.kind) {
             ThemeStyle.Classic -> {
                 // The block runs across and settles with a small bounce (a plain slide when the motion is reduced).
@@ -256,14 +272,6 @@ fun MetroToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit, mo
                     (ToggleGeometry.thumbLeft(checked) - ToggleGeometry.INSET).dp,
                     if (LocalReduceMotion.current) metroTween(160) else spring(dampingRatio = 0.65f, stiffness = 380f), label = "toggleThumb",
                 )
-                // The word beside the switch only repeats what the switch shows: at the biggest text it must not take the room of the label.
-                // Both words take their room whatever the state, so the label does not wrap differently when the switch flips.
-                FontScaleAtMost(1f) {
-                    Box(Modifier.padding(end = Spacing.Large), contentAlignment = Alignment.CenterEnd) {
-                        ToggleWord(R.string.toggle_on, visible = checked)
-                        ToggleWord(R.string.toggle_off, visible = !checked)
-                    }
-                }
                 Box(
                     Modifier
                         .testTag(TOGGLE_TRACK_TAG)
@@ -335,7 +343,7 @@ fun MetroToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit, mo
 private fun ToggleWord(@StringRes text: Int, visible: Boolean) {
     MetroText(
         stringResource(text),
-        size = 15.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle,
+        size = 22.sp, weight = FontWeight.Light,
         modifier = Modifier.alpha(if (visible) 1f else 0f).clearAndSetSemantics { },
     )
 }
@@ -392,12 +400,12 @@ fun MetroSlider(
         if (track == null) {
             Box(Modifier.fillMaxWidth(fraction).height(if (style.isClassic) SLIDER_RAIL else 12.dp).clip(shape).background(accent))
         }
-        // Windows Phone: a thin rail (full to the left of the thumb, empty to the right) and a tall rectangular thumb of 12 x 32 px.
+        // Windows Phone: a thin rail (full to the left of the thumb, empty to the right) and a tall rectangular thumb of 12 x 24 px.
         val thumb = if (style.isClassic) 9.dp else 28.dp
         Box(
             Modifier
                 .offset { IntOffset(((width - thumb.toPx()) * fraction).roundToInt(), 0) }
-                .size(thumb, if (style.isClassic) 24.dp else 28.dp)
+                .size(thumb, if (style.isClassic) 18.dp else 28.dp)
                 .clip(if (style.isClassic) RectangleShape else CircleShape)
                 .background(if (style.isClassic) colors.foreground else Color.White)
                 .border(if (style.isClassic) 0.dp else 1.dp, Color.Black.copy(alpha = 0.18f), if (style.isClassic) RectangleShape else CircleShape),
@@ -437,16 +445,17 @@ fun MetroTextField(
     val colors = LocalMetroColors.current
     val style = LocalStyle.current
     val field = style.innerShape
-    // The TextBox of Windows Phone: a filled box at rest (75% white with black text on the dark theme, 15% black on the light one), and
-    // while it is typed in a white box (dark) or the page itself (light) with a border of 3 px in the accent.
+    // The TextBox of Windows Phone: a filled box (the dark surface on the dark theme, 15% black on the light one), and while it is
+    // typed in a border of 3 px in the accent. Windows Phone had it white on the dark theme too: a dark theme here is dark everywhere.
     var focused by remember { mutableStateOf(false) }
     val lit = style.isClassic && focused
-    val classicInk = if (colors.dark) Color.Black else colors.foreground
+    val classicInk = colors.foreground
     val ink = if (style.isClassic) classicInk else colors.foreground
     val accent = LocalAccent.current
+    var reveal by remember { mutableStateOf(false) }
     val surface = when (style.kind) {
         ThemeStyle.Classic -> modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .background(if (lit) (if (colors.dark) Color.White else Color.Transparent) else (if (colors.dark) Color.White.copy(alpha = 0.75f) else Color.Black.copy(alpha = 0.15f)))
+            .background(if (colors.dark) colors.surface else if (lit) Color.Transparent else Color.Black.copy(alpha = 0.15f))
             .border(BUTTON_BORDER, if (lit) accent else Color.Transparent)
         ThemeStyle.Glass -> modifier.fillMaxWidth().heightIn(min = 52.dp).glass(field, veil = if (colors.dark) 0.12f else 0.55f)
         ThemeStyle.Droid -> modifier.fillMaxWidth().heightIn(min = 52.dp).clip(field).background(colors.surface).highContrastEdge(field)
@@ -470,10 +479,22 @@ fun MetroTextField(
                         keyboardType = if (password) KeyboardType.Password else keyboardType,
                         autoCorrectEnabled = !password,
                     ),
-                    visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+                    visualTransformation = if (password && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
                     keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
                     modifier = Modifier.fillMaxWidth().hideKeyboardWhenGone().onFocusChanged { focused = it.isFocused },
                 )
+            }
+        }
+        if (lit && password && value.isNotEmpty()) {
+            val shown = stringResource(R.string.ssx_show_password)
+            // The eye of Windows Phone: the letters show for as long as it is held.
+            Canvas(
+                Modifier.size(36.dp).semantics { contentDescription = shown; onClick { reveal = !reveal; true } }
+                    .pointerInput(Unit) { detectTapGestures(onPress = { reveal = true; tryAwaitRelease(); reveal = false }) }.padding(Spacing.Medium),
+            ) {
+                val line = 2.dp.toPx()
+                drawOval(ink, Offset(0f, size.height * 0.2f), androidx.compose.ui.geometry.Size(size.width, size.height * 0.6f), style = androidx.compose.ui.graphics.drawscope.Stroke(line))
+                drawCircle(ink, size.minDimension * 0.15f)
             }
         }
         if (lit && value.isNotEmpty()) {

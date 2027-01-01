@@ -13,7 +13,6 @@ import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.LiveEvent
 import com.metrowin.launcher.data.LockInfoSource
 import com.metrowin.launcher.data.LockText
-import com.metrowin.launcher.data.OpenMeteo
 import com.metrowin.launcher.data.SettingsCodec
 import com.metrowin.launcher.data.ThemeMode
 import com.metrowin.launcher.data.WeatherCondition

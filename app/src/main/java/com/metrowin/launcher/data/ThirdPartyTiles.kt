@@ -48,8 +48,10 @@ object ThirdPartyTiles {
         value.orEmpty().map { if (it.isISOControl() || it == ' ' || it == ' ') ' ' else it }
             .joinToString("").replace(Regex(" {2,}"), " ").trim().take(max).trim()
 
-    fun publish(current: Map<String, ThirdPartyTile>, packageName: String, title: String?, text: String?, count: Int, now: Long): Map<String, ThirdPartyTile> {
-        val tile = ThirdPartyTile(packageName, clean(title, MAX_TITLE), clean(text, MAX_TEXT), count.coerceIn(0, MAX_COUNT), now)
+    fun publish(current: Map<String, ThirdPartyTile>, packageName: String, title: String?, text: String?, count: Int, now: Long, trusted: Boolean = false): Map<String, ThirdPartyTile> {
+        // In MetroGram's package, words (a name, a line of a chat) are kept only from the MetroGram signed with our key.
+        val words = packageName != MetroGram.PACKAGE || trusted
+        val tile = ThirdPartyTile(packageName, clean(title.takeIf { words }, MAX_TITLE), clean(text.takeIf { words }, MAX_TEXT), count.coerceIn(0, MAX_COUNT), now)
         // The same words again change nothing, and an app that says them every few seconds must not make the launcher write them
         // to the disk and redraw its tile every time.
         current[packageName]?.let { if (it.title == tile.title && it.text == tile.text && it.count == tile.count) return current }
@@ -72,7 +74,9 @@ object ThirdPartyTiles {
 
     fun encode(tiles: Map<String, ThirdPartyTile>): String = JSONArray().apply {
         tiles.values.forEach {
-            put(JSONObject().put("pkg", it.packageName).put(KEY_TITLE, it.title).put(KEY_TEXT, it.text).put(KEY_COUNT, it.count).put("at", it.updatedAt))
+            // The words of a chat stay in memory: never on the disk or in a backup.
+            val words = it.packageName != MetroGram.PACKAGE
+            put(JSONObject().put("pkg", it.packageName).put(KEY_TITLE, if (words) it.title else "").put(KEY_TEXT, if (words) it.text else "").put(KEY_COUNT, it.count).put("at", it.updatedAt))
         }
     }.toString()
 
@@ -155,14 +159,15 @@ object TileFeed {
                 load(context)
                 val before = _tiles.value
                 // The same values again are no change: accepted, nothing written. A change that comes too soon after the last one is refused.
-                if (ThirdPartyTiles.publish(before, caller, title, text, count, now) != before) {
+                val trusted = caller == MetroGram.PACKAGE && MetroGram.signedByUs(context)
+                if (ThirdPartyTiles.publish(before, caller, title, text, count, now, trusted) != before) {
                     synchronized(lastChange) {
                         val last = lastChange[caller]
                         if (last != null && now - last in 0 until ThirdPartyTiles.MIN_INTERVAL_MS) return answer(false, "too fast")
                         lastChange[caller] = now
                         if (lastChange.size > ThirdPartyTiles.MAX_TILES * 4) lastChange.entries.removeAll { now - it.value > 60_000 }
                     }
-                    update(context) { ThirdPartyTiles.publish(it, caller, title, text, count, now) }
+                    update(context) { ThirdPartyTiles.publish(it, caller, title, text, count, now, trusted) }
                 }
                 answer(true)
             }

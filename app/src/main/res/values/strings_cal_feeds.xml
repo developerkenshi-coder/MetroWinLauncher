@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calendar subscriptions by address and "remind me later" on an event (calendar/). -->
+<resources>
+    <string name="cal_feeds_title">Calendar subscriptions</string>
+    <string name="cal_feeds_note">Add the address of an ICS calendar on the web (https:// or webcal://). It is read again by itself when the calendar opens and shown over your calendars, read only. Nothing is written to the calendars of the phone. The address is asked from its own site only.</string>
+    <string name="cal_feeds_none">No subscriptions.</string>
+    <string name="cal_feeds_hint">Address (webcal:// or https://)</string>
+    <string name="cal_feeds_add">Add</string>
+    <string name="cal_feeds_remove">Remove</string>
+    <string name="cal_feeds_bad">This is not a public https address.</string>
+    <string name="cal_feeds_full">At most 5 subscriptions.</string>
+    <string name="cal_feeds_ok">%1$d events read.</string>
+    <string name="cal_feeds_fail">No calendar could be read from that address.</string>
+    <string name="cal_remind_later">Remind me later</string>
+    <string name="cal_remind_later_done">Reminder set</string>
+</resources>

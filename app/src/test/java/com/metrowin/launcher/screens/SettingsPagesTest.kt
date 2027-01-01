@@ -17,13 +17,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.test.centerX
-import androidx.compose.ui.geometry.Offset
 import com.metrowin.launcher.data.AboutInfo
 import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.ThemeMode
@@ -160,10 +153,12 @@ class SettingsPagesTest : ScreenshotBase() {
         tap("access:font:header")
         advance(100)
         tap("access:font:3")
+        advance(100)
         assertEquals(com.metrowin.launcher.ui.theme.AppFonts.all[2].code, current.appFont)
         tap("access:font:header")
         advance(100)
         tap("access:font:0")
+        advance(100)
         assertEquals("", current.appFont)
     }
 

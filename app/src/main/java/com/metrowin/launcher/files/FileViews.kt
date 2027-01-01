@@ -24,8 +24,8 @@ object FileViews {
             val dir = queue.removeFirst()
             for (child in dir.listFiles().orEmpty()) {
                 if (stop() || !active()) return
-                if (!showHidden && child.name.startsWith(".")) continue
-                if (child.isDirectory) { if (!FileOps.isLink(child) && !isOtherAppsData(child)) queue.add(child); continue }
+                if (child.name == TrashSet.DIR || !showHidden && child.name.startsWith(".")) continue
+                if (child.isDirectory) { if (!FileOps.isLink(child) && !isOtherAppsData(child) && !FilesLock.shut(child)) queue.add(child); continue }
                 visit(child)
             }
         }
@@ -106,18 +106,27 @@ object FileViews {
      * [replace] in it) and {n} (a number from [start], with as many digits as the biggest needs), and the extension kept. A plan is not
      * ok when its name is not allowed, is given twice, or is taken by a file that is not one of [files].
      */
-    fun renamePlan(files: List<File>, template: String, find: String = "", replace: String = "", start: Int = 1): List<RenamePlan> {
+    fun renamePlan(files: List<File>, template: String, find: String = "", replace: String = "", start: Int = 1, case: Int = 0): List<RenamePlan> {
+        val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT)
         val width = (start + files.size - 1).toString().length
         val names = files.mapIndexed { i, f ->
             val stem = f.nameWithoutExtension.let { if (find.isEmpty()) it else it.replace(find, replace, ignoreCase = true) }
-            val base = template.replace("{name}", stem).replace("{n}", (start + i).toString().padStart(width, '0'))
+            val raw = template.replace("{name}", stem).replace("{n}", (start + i).toString().padStart(width, '0')).replace("{date}", day.format(java.util.Date(f.lastModified())))
+            // 1: all small; 2: all capitals; 3: each word begins with a capital.
+            val base = when (case) {
+                1 -> raw.lowercase()
+                2 -> raw.uppercase()
+                3 -> raw.lowercase().split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercaseChar() } }
+                else -> raw
+            }
             base + if (f.extension.isEmpty() || f.isDirectory) "" else "." + f.extension
         }
-        val own = files.map { it.absolutePath }.toSet()
-        val taken = names.groupingBy { it }.eachCount()
+        // The shared storage does not tell capitals apart: "A" and "a" are one name there.
+        val taken = names.groupingBy { it.lowercase() }.eachCount()
+        fun same(a: File, b: File) = runCatching { java.nio.file.Files.isSameFile(a.toPath(), b.toPath()) }.getOrDefault(false)
         return files.mapIndexed { i, f ->
             val name = names[i]
-            val clash = taken.getValue(name) > 1 || File(f.parentFile, name).let { it.exists() && it.absolutePath !in own }
+            val clash = taken.getValue(name.lowercase()) > 1 || File(f.parentFile, name).let { to -> to.exists() && !same(f, to) && files.none { same(it, to) } }
             RenamePlan(f, name, FileOps.validName(name) && !clash)
         }
     }

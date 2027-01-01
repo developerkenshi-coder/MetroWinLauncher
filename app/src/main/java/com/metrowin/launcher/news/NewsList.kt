@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -74,6 +73,8 @@ data class NewsView(
     val fresh: Set<String> = emptySet(),
     val now: Long = System.currentTimeMillis(),
     val query: String = "",
+    /** By the link of a headline: the other sources that have the same story (see [NewsMerged.also]). */
+    val also: Map<String, List<String>> = emptyMap(),
 )
 
 private fun sized(base: Int, scale: Float): TextUnit = (base * scale).sp
@@ -150,6 +151,7 @@ private fun Story(item: NewsItem, index: Int, images: NewsPictures, pictured: Bo
             }
             MetroText(item.title, size = sized(30, k), weight = FontWeight.SemiBold, maxLines = 5, lineHeight = sized(36, k), color = colour, highlight = view.query)
             SourceLine(item, sized(17, k), view, isNew, Modifier.padding(top = 6.dp))
+            AlsoLine(item, view, Modifier.padding(top = 2.dp))
         }
     } else {
         Row(Modifier.fillMaxWidth().testTag("nws:item").then(press).padding(vertical = tight)) {
@@ -164,6 +166,7 @@ private fun Story(item: NewsItem, index: Int, images: NewsPictures, pictured: Bo
                     weight = if (pictured) FontWeight.Normal else FontWeight.Light, color = colour, highlight = view.query,
                 )
                 SourceLine(item, sized(14, k), view, isNew, Modifier.padding(top = 3.dp))
+                AlsoLine(item, view, Modifier.padding(top = 1.dp))
             }
         }
     }
@@ -173,7 +176,10 @@ private fun Story(item: NewsItem, index: Int, images: NewsPictures, pictured: Bo
 @Composable
 private fun SourceLine(item: NewsItem, size: TextUnit, view: NewsView, isNew: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalMetroColors.current
-    val age = ageText(item.publishedAt, view.now)
+    val age = listOfNotNull(
+        ageText(item.publishedAt, view.now),
+        remember(item.body) { ReadTime.ofBody(item.body) }.takeIf { it > 0 }?.let { stringResource(R.string.nws_read_min, it) },
+    ).joinToString("  ·  ").ifEmpty { null }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (isNew) Box(Modifier.padding(end = 8.dp).size(8.dp).background(LocalAccent.current).clearAndSetSemantics { })
         if (item.source.isNotEmpty()) MetroText(item.source, size = size, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
@@ -181,6 +187,17 @@ private fun SourceLine(item: NewsItem, size: TextUnit, view: NewsView, isNew: Bo
         if (item.source.isNotEmpty() && age != null) MetroText("  ·  ", size = size, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.clearAndSetSemantics { })
         if (age != null) MetroText(age, size = size, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
     }
+}
+
+/** "Also on Il Post, ANSA": the other sources that have the same story (the page of all the sources joins them). */
+@Composable
+private fun AlsoLine(item: NewsItem, view: NewsView, modifier: Modifier) {
+    val others = view.also[item.link].orEmpty()
+    if (others.isEmpty()) return
+    MetroText(
+        stringResource(R.string.nws_also, others.joinToString(", ")), size = sized(13, view.opts.scale), weight = FontWeight.Normal, color = LocalMetroColors.current.subtle,
+        maxLines = 2, modifier = modifier.testTag("nws:also"),
+    )
 }
 
 private sealed interface Picture {

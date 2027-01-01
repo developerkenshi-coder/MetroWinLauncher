@@ -73,8 +73,7 @@ fun StepsPage(
 ) {
     PageFrame(stringResource(R.string.steps_header), label, modifier) {
         if (!allowed) {
-            PageNote(stringResource(R.string.steps_need_permission))
-            MetroButton(stringResource(R.string.steps_allow), Modifier.padding(top = 14.dp).testTag("steps:allow"), onClick = onAllow)
+            PermissionAsk(stringResource(R.string.steps_need_permission), "steps:allow", onAllow)
         } else {
             MetroText((steps ?: 0).toString(), size = 84.sp, maxLines = 1, modifier = Modifier.testTag("steps:page:count"))
             val day = today.toEpochDay()
@@ -123,8 +122,7 @@ fun RecorderPage(label: String, allowed: Boolean, onAllow: () -> Unit, modifier:
     }
     PageFrame(stringResource(R.string.recorder_header), label, modifier) {
         if (!allowed) {
-            PageNote(stringResource(R.string.recorder_need_permission))
-            MetroButton(stringResource(R.string.recorder_allow), Modifier.padding(top = 14.dp).testTag("recorder:allow"), onClick = onAllow)
+            PermissionAsk(stringResource(R.string.recorder_need_permission), "recorder:allow", onAllow)
         } else {
             MetroText(TimerFormat.stopwatch(if (recording) elapsed else 0L, tenths = false), size = 72.sp, maxLines = 1, modifier = Modifier.testTag("recorder:time"))
             MetroButton(
@@ -326,8 +324,7 @@ fun WhereAmIPage(
     LaunchedEffect(allowed) { if (allowed) find() }
     PageFrame(stringResource(R.string.where_header), label, modifier) {
         if (!allowed) {
-            PageNote(stringResource(R.string.where_need_permission))
-            MetroButton(stringResource(R.string.where_allow), Modifier.padding(top = 14.dp).testTag("where:allow"), onClick = onAllow)
+            PermissionAsk(stringResource(R.string.where_need_permission), "where:allow", onAllow)
             return@PageFrame
         }
         val here = where
@@ -398,8 +395,7 @@ fun ParkingPage(
     val scope = rememberCoroutineScope()
     PageFrame(stringResource(R.string.parking_header), label, modifier) {
         if (!allowed) {
-            PageNote(stringResource(R.string.parking_need_permission))
-            MetroButton(stringResource(R.string.where_allow), Modifier.padding(top = 14.dp).testTag("parking:allow"), onClick = onAllow)
+            PermissionAsk(stringResource(R.string.parking_need_permission), "parking:allow", onAllow)
             return@PageFrame
         }
         if (car != null) {

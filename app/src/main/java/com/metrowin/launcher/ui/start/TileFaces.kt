@@ -1,5 +1,18 @@
 package com.metrowin.launcher.ui.start
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import com.metrowin.launcher.ui.anim.LaunchedWhileStarted
+import com.metrowin.launcher.ui.anim.LocalPowerSaving
+import com.metrowin.launcher.ui.theme.LocalStyle
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import com.metrowin.launcher.ui.components.TextScaleCap
 import com.metrowin.launcher.ui.components.FontScaleAtMost
 import com.metrowin.launcher.notifications.LiveCard
@@ -36,6 +49,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.graphics.graphicsLayer
+import com.metrowin.launcher.data.MiniTiles
 import com.metrowin.launcher.data.WidgetSizing
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,6 +78,7 @@ import com.metrowin.launcher.notifications.TilePeek
 import com.metrowin.launcher.ui.anim.LocalTapFeedback
 import com.metrowin.launcher.ui.anim.metroTween
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
+import androidx.compose.animation.togetherWith
 import com.metrowin.launcher.ui.components.AppArt
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.theme.LocalMetroColors
@@ -75,11 +90,11 @@ import android.view.View
 val LocalTileNames = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 /** The number in the corner of a tile (and the one TalkBack reads): missed calls on Phone, unread mail on Mail, else the notifications of the app. */
-fun tileCount(item: AppItem, live: LiveTileData, notifications: Int): Int = when (item.live) {
+fun tileCount(item: AppItem, live: LiveTileData, notifications: Int): Int = maxOf(live.extras.links[item.id] ?: 0, when (item.live) {
     LiveKind.Phone -> maxOf(live.missedCalls, notifications)
     LiveKind.Mail -> maxOf(live.unreadMail, notifications)
     else -> notifications
-}
+})
 
 /**
  * What a tile looks like. Static for most apps, a flipping live tile for the ones in [LiveKind].
@@ -108,7 +123,10 @@ fun TileFace(
     /** The "one less" button of a counter: called with -1. */
     onCounterStep: (Int) -> Unit = {},
 ) {
-    val count = tileCount(item, live, notifications)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // FD13: the updates waiting in F-Droid are a number in the corner, when the face of its tile is on (the same data the face tells).
+    val fdUpdates = if (item.id == "stock:fdroid") remember(cards) { if (com.metrowin.launcher.data.MiniTiles.on(context, "fdroid")) com.metrowin.launcher.fdroid.FdStore(context).updateCount else 0 } else 0
+    val count = maxOf(tileCount(item, live, notifications), fdUpdates)
     // The Iconic template shows the counter big, in the middle; a small tile has no room for that.
     val iconic = style == TileStyle.Iconic && size != TileSize.Small && item.live != LiveKind.Torch
     // The photos a Cycle tile fades through: the latest of the phone, or those of the album the tile stands for.
@@ -133,12 +151,14 @@ fun TileFace(
     ) {
         Box(modifier.fillMaxSize()) {
             val widget = item.launch as? Launch.Widget
+            val big = rememberBigFace(item, width, height, live, seed, interactive)
             when {
                 widget != null -> WidgetFace(item, size, width, height, widget.appWidgetId, interactive, onLongClick)
+                big != null && own == null -> big()
                 item.note != null -> NoteFace(item, size, width, height)
                 item.targetDay != 0L -> CountdownFace(item, size, width, height)
                 own != null -> PhotoShortcutFace(item.copy(photoPath = own.path), size, width, height, com.metrowin.launcher.ui.components.LocalIconLoader.current?.revision ?: 0)
-                item.data is TileData.Counter -> CounterFace(item, size, width, height, item.data.count, onCounterStep)
+                item.data is TileData.Counter -> CounterFace(item, size, height, item.data.count, onCounterStep)
                 item.data is TileData.Checklist -> ChecklistFace(item, size, width, height, item.data.raw)
                 item.data is TileData.WorldClock -> WorldClockFace(item, size, width, height, item.data.zone)
                 item.data is TileData.Info -> InfoFace(item, size, width, height, item.data.config, live, seed)
@@ -201,15 +221,24 @@ fun TileFace(
                     LiveKind.Memories -> StaticFace(item, size, width, height)
                     LiveKind.Phone, LiveKind.Messages, LiveKind.Mail, null ->
                         if (item.photoPath != null) PhotoShortcutFace(item, size, width, height)
-                        else if (faces.isNotEmpty()) CardsFace(item, size, width, height, faces, seed)
-                        else StaticFace(item, size, width, height)
+                        else if (faces.isNotEmpty()) {
+                            CardsFace(item, size, width, height, faces, seed)
+                            // The tile of Now Playing has its own three controls when it is wide.
+                            val song = faces.firstOrNull { it is LiveCard.Playing } as? LiveCard.Playing
+                            if (song != null && size == TileSize.Wide && item.id == MiniTiles.tileId("nowplaying") && rememberNpFlag(com.metrowin.launcher.music.NpFlag.TileControls)) {
+                                MusicControls(song.playing, Modifier.align(Alignment.BottomEnd))
+                            }
+                        } else StaticFace(item, size, width, height)
                 }
             }
             // The faces of an app with something to say (the list of what is waiting, a chat) fill the top right with who and when: the
             // number goes to the bottom right corner, where the name of the app does not reach.
             val cardsTile = size != TileSize.Small && widget == null && item.data == null && item.photoPath == null && own == null && faces.isNotEmpty() &&
                 (item.live == null || item.live == LiveKind.Phone || item.live == LiveKind.Messages || item.live == LiveKind.Mail)
-            if (!iconic) CountBadge(count, size, Modifier.align(if (cardsTile) Alignment.BottomEnd else Alignment.TopEnd))
+            if (item.packageName == com.metrowin.launcher.data.MetroGram.PACKAGE) {
+                com.metrowin.launcher.ui.anim.PaperPlane(count, faces.filterIsInstance<LiveCard.Digest>().joinToString { it.toString() }, Modifier.fillMaxSize())
+            }
+            if (!iconic) CountBadge(count, size, Modifier.align(if (cardsTile) Alignment.BottomEnd else Alignment.TopEnd), roll = item.packageName == com.metrowin.launcher.data.MetroGram.PACKAGE)
         }
     }
 }
@@ -258,7 +287,7 @@ internal fun TodoFace(item: AppItem, size: TileSize, width: Dp, height: Dp, todo
 
 /** A counter: the number in large type, and a small button for one less. A touch on the tile (not here) adds one. */
 @Composable
-private fun CounterFace(item: AppItem, size: TileSize, width: Dp, height: Dp, count: Int, onStep: (Int) -> Unit) {
+private fun CounterFace(item: AppItem, size: TileSize, height: Dp, count: Int, onStep: (Int) -> Unit) {
     val digits = with(LocalDensity.current) { (height * if (size == TileSize.Small) 0.34f else 0.42f).toSp() }
     val ink = LocalMetroColors.current.tileContent
     val feedback by rememberUpdatedState(LocalTapFeedback.current)
@@ -320,7 +349,7 @@ private fun ChecklistFace(item: AppItem, size: TileSize, width: Dp, height: Dp, 
 
 /** The number in the top right corner of a tile. When it goes to zero (the app was opened and its notifications cleared) it fades out instead of vanishing. */
 @Composable
-fun CountBadge(count: Int, size: TileSize, modifier: Modifier = Modifier) {
+fun CountBadge(count: Int, size: TileSize, modifier: Modifier = Modifier, roll: Boolean = false) {
     // The last number above zero stays on while it fades.
     var shown by remember { androidx.compose.runtime.mutableIntStateOf(count) }
     if (count > 0) shown = count
@@ -330,11 +359,18 @@ fun CountBadge(count: Int, size: TileSize, modifier: Modifier = Modifier) {
         label = "badge",
     )
     if (shown <= 0 || (count <= 0 && alpha == 0f)) return
-    MetroText(
-        text = if (shown > 99) "99+" else shown.toString(),
-        size = if (size == TileSize.Small) 16.sp else 30.sp,
-        modifier = modifier.padding(horizontal = FACE_MARGIN, vertical = 4.dp).graphicsLayer { this.alpha = alpha },
-    )
+    val box = modifier.padding(horizontal = FACE_MARGIN, vertical = 4.dp).graphicsLayer { this.alpha = alpha }
+    val number: @Composable (Int, Modifier) -> Unit = { n, m -> MetroText(if (n > 99) "99+" else n.toString(), size = if (size == TileSize.Small) 16.sp else 30.sp, modifier = m) }
+    if (!roll || LocalReduceMotion.current) return number(shown, box)
+    // The new number comes up from below as the old one leaves at the top.
+    androidx.compose.animation.AnimatedContent(
+        shown, box,
+        transitionSpec = {
+            androidx.compose.animation.slideInVertically(metroTween(BADGE_FADE_MS)) { it } + androidx.compose.animation.fadeIn(metroTween(BADGE_FADE_MS)) togetherWith
+                androidx.compose.animation.slideOutVertically(metroTween(BADGE_FADE_MS)) { -it } + androidx.compose.animation.fadeOut(metroTween(BADGE_FADE_MS))
+        },
+        label = "badge:roll",
+    ) { number(it, Modifier) }
 }
 
 private const val BADGE_FADE_MS = 260
@@ -356,7 +392,27 @@ fun FolderFace(
 ) {
     CompositionLocalProvider(LocalMetroColors provides LocalMetroColors.current.onTile()) {
         Box(modifier.fillMaxSize()) {
-            val shown = items.take(4)
+            // Windows Phone: the little squares of a closed folder turn over one at a time, and show the apps that do not fit in turn.
+            val still = LocalReduceMotion.current || LocalPowerSaving.current || expanded || size == TileSize.Small || !LocalStyle.current.isClassic
+            val order = remember(items.map { it.id }) { mutableStateListOf<Int>().apply { addAll(0 until minOf(4, items.size)) } }
+            val turns = remember(order) { mutableStateListOf<Int>().apply { repeat(order.size) { add(0) } } }
+            LaunchedWhileStarted(order to still) {
+                if (still || order.isEmpty()) return@LaunchedWhileStarted
+                val random = java.util.Random(folder.id.hashCode().toLong())
+                // With more than four apps the fourth square is the "+N": only the three before it change app.
+                val moving = if (items.size > 4) 3 else order.size
+                var next = 3
+                while (true) {
+                    delay(FOLDER_TURN_MS)
+                    val at = random.nextInt(moving)
+                    if (items.size > 4) {
+                        while (next % items.size in order.take(3)) next++
+                        order[at] = next++ % items.size
+                    }
+                    turns[at] = turns[at] + 1
+                }
+            }
+            val shown = order.map { items[it] }
             // More than four apps: the fourth square says how many are in the folder beyond the three shown.
             val more = (items.size - 3).takeIf { items.size > 4 }
             val side = minOf(width, height)
@@ -364,7 +420,7 @@ fun FolderFace(
                 TileSize.Wide -> Row(
                     Modifier.align(Alignment.Center),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) { shown.forEachIndexed { index, app -> MiniApp(app, side * 0.34f, more.takeIf { index == 3 }) } }
+                ) { shown.forEachIndexed { index, app -> TurningMini(app, turns[index], side * 0.34f, more.takeIf { index == 3 }) } }
                 else -> {
                     val mini = side * if (size == TileSize.Small) 0.34f else 0.3f
                     Column(
@@ -373,7 +429,7 @@ fun FolderFace(
                     ) {
                         shown.withIndex().chunked(2).forEach { pair ->
                             Row(horizontalArrangement = Arrangement.spacedBy(if (size == TileSize.Small) 3.dp else 6.dp)) {
-                                pair.forEach { (index, app) -> MiniApp(app, mini, more.takeIf { index == 3 }) }
+                                pair.forEach { (index, app) -> TurningMini(app, turns[index], mini, more.takeIf { index == 3 }) }
                             }
                         }
                     }
@@ -382,10 +438,41 @@ fun FolderFace(
             if (size != TileSize.Small) {
                 TileLabel(folder.name.ifBlank { stringResource(R.string.folder_default_name) }, Modifier.align(Alignment.BottomStart))
             }
-            if (expanded) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(LocalMetroColors.current.tileContent))
+            if (expanded) {
+                // The open folder: a line along its bottom with the point of Windows Phone 8.1 towards its apps.
+                val ink = LocalMetroColors.current.tileContent
+                Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(10.dp)) {
+                    val line = 4.dp.toPx()
+                    drawRect(ink, topLeft = Offset(0f, this.size.height - line), size = Size(this.size.width, line))
+                    val half = 8.dp.toPx()
+                    drawPath(Path().apply { moveTo(center.x - half, this@Canvas.size.height - line); lineTo(center.x, 0f); lineTo(center.x + half, this@Canvas.size.height - line); close() }, ink)
+                }
+            }
             CountBadge(notifications, size, Modifier.align(Alignment.TopEnd))
         }
     }
+}
+
+private const val FOLDER_TURN_MS = 3_000L
+
+/** A [MiniApp] that turns over when [turn] changes, and shows [item] from the far side of the turn on. */
+@Composable
+private fun TurningMini(item: AppItem, turn: Int, side: Dp, more: Int?) {
+    val angle = remember { Animatable(0f) }
+    var shown by remember { mutableStateOf(item) }
+    var done by remember { mutableIntStateOf(turn) }
+    LaunchedEffect(turn, item) {
+        if (turn != done) {
+            done = turn
+            angle.animateTo(90f, metroTween(200))
+            shown = item
+            angle.snapTo(-90f)
+        } else {
+            shown = item
+        }
+        angle.animateTo(0f, metroTween(200))
+    }
+    Box(Modifier.graphicsLayer { rotationX = angle.value }) { MiniApp(shown, side, more) }
 }
 
 @Composable

@@ -2,7 +2,6 @@ package com.metrowin.launcher.screens
 
 import androidx.compose.ui.test.onAllNodesWithTag
 import com.metrowin.launcher.fdroid.FdApp
-import com.metrowin.launcher.fdroid.FdItem
 import com.metrowin.launcher.fdroid.FdList
 import com.metrowin.launcher.fdroid.FdNames
 import com.metrowin.launcher.fdroid.FdSort

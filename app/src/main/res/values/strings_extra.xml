@@ -5,7 +5,7 @@
     <string name="splash_time">App start screen</string>
     <string name="splash_time_off">as usual</string>
     <string name="splash_time_seconds">%1$s s</string>
-    <string name="splash_time_hint">How long the icon of an app stays on screen before the app opens.</string>
+    <string name="splash_time_hint">How long the icon stays on screen while the app opens behind it.</string>
     <string name="info_start_free_sizes">In edit mode, drag the arrow at the bottom right of a tile: it takes any number of columns and rows. A tap on the arrow goes back to the usual sizes.</string>
     <string name="info_splash_time">Holds the coloured screen with the icon of the app for the time you choose, then opens the app. On at 0.5 s; “off” adds no wait.</string>
     <string name="a11y_wider">Wider</string>

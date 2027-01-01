@@ -11,8 +11,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.centerX
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput

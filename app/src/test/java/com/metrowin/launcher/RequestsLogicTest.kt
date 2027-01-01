@@ -38,14 +38,12 @@ class RequestsLogicTest {
     fun theNewSettingsSurviveTheFileAndStartOn() {
         val defaults = LauncherSettings()
         assertEquals(true, defaults.todayWeather && defaults.todayNear && defaults.todayDate && defaults.todayAlarm && defaults.panelSounds && defaults.assistantIcon)
-        assertEquals("", defaults.galleryApp)
         val changed = defaults.copy(
             todayWeather = false, todayNear = false, todayDate = false, todayAlarm = false, panelSounds = false, assistantIcon = false,
-            galleryApp = "com.example.gallery", galleryAlbums = setOf("11", "22"),
+            galleryAlbums = setOf("11", "22"),
         )
         val back = SettingsCodec.decode(SettingsCodec.encode(changed))!!
         assertFalse(back.todayWeather || back.todayNear || back.todayDate || back.todayAlarm || back.panelSounds || back.assistantIcon)
-        assertEquals("com.example.gallery", back.galleryApp)
         assertEquals(setOf("11", "22"), back.galleryAlbums)
     }
 

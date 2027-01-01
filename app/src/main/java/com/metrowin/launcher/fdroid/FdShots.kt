@@ -1,6 +1,7 @@
 package com.metrowin.launcher.fdroid
 
 import android.graphics.Bitmap
+import com.metrowin.launcher.ui.components.describe
 import android.text.format.Formatter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -50,7 +51,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -170,7 +170,7 @@ fun FdShotViewer(urls: List<String>, start: Int, onClose: () -> Unit) {
             HorizontalPager(pager, Modifier.fillMaxSize().graphicsLayer { translationY = pull }, userScrollEnabled = !zoomed) { page ->
                 ZoomShot(urls[page]) { if (pager.currentPage == page) zoomed = it }
             }
-            MetroText("✕", size = 28.sp, color = Color.White, maxLines = 1, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).testTag("fd:viewer:close").semantics { contentDescription = "×" }.metroPress(onClick = onClose).padding(12.dp))
+            MetroText("✕", size = 28.sp, color = Color.White, maxLines = 1, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).testTag("fd:viewer:close").describe(stringResource(R.string.a11y_close)).metroPress(onClick = onClose).padding(12.dp))
             if (urls.size > 1) MetroText("${pager.currentPage + 1} / ${urls.size}", size = 14.sp, weight = FontWeight.Normal, color = Color.White, maxLines = 1, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
         }
     }

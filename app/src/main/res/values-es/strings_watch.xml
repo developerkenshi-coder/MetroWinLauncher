@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_watch">Notificaciones en el smartwatch</string>
+    <string name="ac_watch_hint">Dónde llegan las notificaciones. Las llamadas suenan siempre en el teléfono. Hasta que elijas, todo sigue igual.</string>
+    <string name="ac_watch_both">Los dos dispositivos, siempre</string>
+    <string name="ac_watch_off">Solo el reloj con la pantalla apagada</string>
+    <string name="ac_watch_always">Solo el reloj, siempre (las llamadas suenan también en el teléfono)</string>
+    <string name="ac_watch_never">Nunca en el reloj</string>
+    <string name="info_ac_watch">El reloj copia lo que muestra Android. Los dos: las notificaciones nunca se quitan de Android. Solo reloj: el teléfono no suena ni vibra (las llamadas sí), el reloj las recibe como siempre. Nunca: el launcher quita cada una de Android al instante; el reloj puede mostrarla un momento, así que desactívalas también en la app del reloj. Necesita “ocultar las notificaciones de Android”.</string>
+</resources>

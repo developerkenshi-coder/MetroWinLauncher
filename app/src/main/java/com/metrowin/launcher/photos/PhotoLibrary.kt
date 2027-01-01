@@ -20,9 +20,38 @@ data class Photo(
     val bytes: Long = 0,
     val mime: String = "",
     val modified: Long = 0,
+    /** A video of the phone; [durationMs] is its length. */
+    val video: Boolean = false,
+    val durationMs: Long = 0,
+    /** MediaStore's number for the folder, its path from the storage root ("DCIM/Camera/", Android 10 and later), the name of the file, and the app that wrote it ("" when not told). */
+    val bucketId: Long = 0,
+    val path: String = "",
+    val name: String = "",
+    val owner: String = "",
 ) {
     /** Width over height, 1 when the size is not known. */
     val ratio: Float get() = if (width > 0 && height > 0) width.toFloat() / height else 1f
+
+    /** Tells this one from every other (MediaStore numbers pictures and videos apart before Android 10, so a video takes the negative number). */
+    val key: Long get() = if (video) -id else id
+
+    val gif: Boolean get() = !video && mime.equals("image/gif", ignoreCase = true)
+
+    /** The folder it is in (see [Folders.key]) and its place by name ([HubAlbums.pathOf]); each worked out once, however many times a page asks (a library has tens of thousands). */
+    val folder: String by lazy(LazyThreadSafetyMode.PUBLICATION) { Folders.compute(this) }
+    val pathKey: String by lazy(LazyThreadSafetyMode.PUBLICATION) { if (name.isEmpty()) "" else "$volume:$path$name".lowercase() }
+}
+
+/** What the hub shows: everything, or only one sort of thing. */
+enum class PhotoCategory {
+    All, Photos, Videos, Gifs;
+
+    fun matches(photo: Photo): Boolean = when (this) {
+        All -> true
+        Photos -> !photo.video && !photo.gif
+        Videos -> photo.video
+        Gifs -> photo.gif
+    }
 }
 
 /** A folder of pictures; [key] tells two folders of the same name on different storages apart. */
@@ -34,6 +63,8 @@ data class Section(val key: String, val date: LocalDate, val photos: List<Photo>
 /** The pages of the hub as plain lists, so they can be tested without a phone. Every list is newest first. */
 object PhotoLibrary {
     private val cameraNames = setOf("camera", "100andro", "dcim")
+
+    internal fun isCamera(name: String) = name.lowercase() in cameraNames
 
     /** The albums by storage and name (the nameless ones last), each with its pictures; with [cameraFirst] the camera folder leads. */
     fun albums(photos: List<Photo>, cameraFirst: Boolean = false): List<Album> =
@@ -53,29 +84,60 @@ object PhotoLibrary {
 
     fun favorites(photos: List<Photo>): List<Photo> = newestFirst(photos).filter { it.favorite }
 
+    fun only(photos: List<Photo>, category: PhotoCategory): List<Photo> = if (category == PhotoCategory.All) photos else photos.filter(category::matches)
+
     /** The pictures taken on the day of [today] in earlier years, the nearest year first. */
-    fun memories(photos: List<Photo>, today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Pair<Int, List<Photo>>> =
-        newestFirst(photos).filter { val d = dayOf(it, zone); d.year < today.year && d.monthValue == today.monthValue && d.dayOfMonth == today.dayOfMonth }
+    fun memories(photos: List<Photo>, today: LocalDate, zone: ZoneId = ZoneId.systemDefault(), around: Long = 0): List<Pair<Int, List<Photo>>> =
+        // [around] days on each side of today in that year make "this week" of earlier years.
+        newestFirst(photos).filter { val d = dayOf(it, zone); d.year < today.year && kotlin.math.abs(java.time.temporal.ChronoUnit.DAYS.between(today.minusYears((today.year - d.year).toLong()), d)) <= around }
             .groupBy { today.year - dayOf(it, zone).year }.toList().sortedBy { it.first }
 
     /**
      * The pictures whose album, month name, year or ISO date (2026-11-08) contains every word of [query]; [monthName] gives the name of a month.
-     * Searching by place needs the GPS of the pictures, which needs one more permission: not done.
+     * [colors] gives the words of the main colour of a picture (known after a scan). Searching by place needs the GPS of the pictures, which needs one more permission: not done.
      */
-    fun search(photos: List<Photo>, query: String, monthName: (Int) -> String, zone: ZoneId = ZoneId.systemDefault()): List<Photo> {
+    fun search(photos: List<Photo>, query: String, monthName: (Int) -> String, zone: ZoneId = ZoneId.systemDefault(), colors: Map<Long, String> = emptyMap()): List<Photo> {
         val words = query.lowercase().split(' ', ',').filter { it.isNotBlank() }
         if (words.isEmpty()) return photos
+        // ">10mb", "<2mb", ">60s", "<5min": limits on the weight of the file and on the length of a video.
+        val limits = words.mapNotNull { LIMIT.matchEntire(it) }
+        val plain = words.filterNot { LIMIT.matches(it) }
         return photos.filter { photo ->
+            val fits = limits.all { m ->
+                val (sign, number, unit) = m.destructured
+                val value = if (unit == "mb") photo.bytes else photo.durationMs
+                val limit = (number.toLongOrNull() ?: 0L) * when (unit) { "mb" -> 1_048_576L; "s" -> 1_000L; else -> 60_000L }
+                (unit == "mb" || photo.video) && if (sign == ">") value > limit else value < limit
+            }
+            if (!fits) return@filter false
             val day = dayOf(photo, zone)
-            val text = "${photo.album} ${monthName(day.monthValue)} ${day.year} $day ${day.dayOfMonth}".lowercase()
-            words.all { it in text }
+            // The kind of picture is a word too ("video", "gif", "photo"), and so is the name of the file.
+            val kind = if (photo.video) "video" else if (photo.gif) "gif animated" else "photo picture"
+            val text = "${photo.album} ${monthName(day.monthValue)} ${day.year} $day ${day.dayOfMonth} ${photo.name} $kind ${colors[photo.key].orEmpty()}".lowercase()
+            plain.all { it in text }
         }
     }
+
+    private val LIMIT = Regex("([<>])(\\d{1,9})(mb|s|min)")
 
     /** Groups of pictures that look like the same file: same size in bytes, same dimensions and same moment; metadata only, nothing is opened. */
     fun duplicates(photos: List<Photo>): List<List<Photo>> =
         photos.filter { it.bytes > 0 && it.width > 0 }.groupBy { Triple(it.bytes, it.width to it.height, it.takenAt) }.values.filter { it.size > 1 }
             .map { newestFirst(it) }.sortedByDescending { it.first().takenAt }
+
+    /**
+     * Bursts: three or more pictures of the same folder, each taken within [gapMs] of the one before. Pictures only; the newest burst first, each burst from its first shot to its last.
+     * Cameras that write whole seconds still fit: a burst lands in the same second or the next.
+     */
+    fun bursts(photos: List<Photo>, gapMs: Long = 1500): List<List<Photo>> =
+        photos.filter { !it.video && it.takenAt > 0 }.groupBy { it.volume to it.bucketId }.values.flatMap { folder ->
+            val runs = ArrayList<MutableList<Photo>>()
+            folder.sortedBy { it.takenAt }.forEach { p ->
+                val run = runs.lastOrNull()
+                if (run != null && p.takenAt - run.last().takenAt <= gapMs) run += p else runs += mutableListOf(p)
+            }
+            runs.filter { it.size >= 3 }
+        }.sortedByDescending { it.first().takenAt }
 
     fun dayOf(photo: Photo, zone: ZoneId = ZoneId.systemDefault()): LocalDate = Instant.ofEpochMilli(photo.takenAt).atZone(zone).toLocalDate()
 

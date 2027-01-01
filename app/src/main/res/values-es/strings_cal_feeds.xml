@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calendar subscriptions by address and "remind me later" on an event (calendar/). -->
+<resources>
+    <string name="cal_feeds_title">Suscripciones de calendario</string>
+    <string name="cal_feeds_note">Añade la dirección de un calendario ICS en la web (https:// o webcal://). Se actualiza solo al abrir el calendario y se muestra sobre tus calendarios, solo lectura. No se escribe nada en los calendarios del teléfono. La dirección se pide solo a su propio sitio.</string>
+    <string name="cal_feeds_none">Sin suscripciones.</string>
+    <string name="cal_feeds_hint">Dirección (webcal:// o https://)</string>
+    <string name="cal_feeds_add">Añadir</string>
+    <string name="cal_feeds_remove">Quitar</string>
+    <string name="cal_feeds_bad">No es una dirección https pública.</string>
+    <string name="cal_feeds_full">Como máximo 5 suscripciones.</string>
+    <string name="cal_feeds_ok">%1$d eventos leídos.</string>
+    <string name="cal_feeds_fail">No se pudo leer un calendario de esa dirección.</string>
+    <string name="cal_remind_later">Recordármelo luego</string>
+    <string name="cal_remind_later_done">Recordatorio creado</string>
+</resources>

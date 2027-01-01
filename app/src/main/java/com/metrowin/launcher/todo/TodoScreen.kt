@@ -1,5 +1,8 @@
 package com.metrowin.launcher.todo
 
+import com.metrowin.launcher.ui.components.PivotPager
+import com.metrowin.launcher.ui.anim.metroTween
+import com.metrowin.launcher.ui.components.metroItem
 import com.metrowin.launcher.ui.components.PageSwitch
 import com.metrowin.launcher.ui.components.isWide
 import com.metrowin.launcher.ui.actioncenter.MetroToast
@@ -39,10 +42,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -74,10 +75,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -93,7 +91,6 @@ import com.metrowin.launcher.ui.components.AppBarItem
 import com.metrowin.launcher.ui.components.GlyphIcon
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.MetroButton
-import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.ui.components.PivotHeader
 import com.metrowin.launcher.ui.components.featherRow
@@ -135,14 +132,15 @@ private fun rememberMinute(): State<Long> = produceState(System.currentTimeMilli
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TodoScreen(openId: Long = 0L) {
+fun TodoScreen(openId: Long = 0L, openList: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember { TodoStore(context) }
     val optionStore = remember { TodoOptionStore(context) }
     var items by remember { mutableStateOf<List<TodoItem>?>(null) }
     var options by remember { mutableStateOf(optionStore.load()) }
-    var list by rememberSaveable { mutableStateOf<String?>(null) }
+    var list by rememberSaveable { mutableStateOf<String?>(openList) }
+    LaunchedEffect(openList) { if (openList != null) list = openList }
     var editing by remember { mutableStateOf<TodoItem?>(null) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     // The item open in the editor is kept by its id and found again when the items are read; the fields typed in it are kept by the form.
@@ -160,13 +158,23 @@ fun TodoScreen(openId: Long = 0L) {
     val now by rememberMinute()
     val pager = rememberPagerState { 2 }
     val syncLock = remember { Mutex() }
+    var selecting by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(emptySet<Long>()) }
+    var bulkDate by remember { mutableStateOf(false) }
+    var bulkList by remember { mutableStateOf(false) }
+    // A copy under a password: what is asked ("save" or "open"), the password once typed, and the file to open.
+    var sealAsk by remember { mutableStateOf<String?>(null) }
+    var sealPw by remember { mutableStateOf<String?>(null) }
+    var sealUri by remember { mutableStateOf<Uri?>(null) }
     val all = items.orEmpty()
 
-    fun toast(res: Int, vararg args: Any) = MetroToast.show(context, context.getString(res, *args))
+    fun toast(res: Int, vararg args: Any) = MetroToast.show(context, res, *args)
 
     fun setOptions(next: TodoOptions) {
+        val digestChanged = next.digestHour != options.digestHour
         options = next
         optionStore.save(next)
+        if (digestChanged) TodoDigest.sync(context)
     }
 
     /** What is on the page is what is saved: the save goes to a thread that keeps the order of the saves. */
@@ -235,14 +243,45 @@ fun TodoScreen(openId: Long = 0L) {
         syncItem(item.id, before)
     }
 
-    fun create(text: String, due: Long, listName: String): Boolean {
+    fun create(text: String, due: Long, listName: String, allDay: Boolean = false): Boolean {
         val cur = items.orEmpty()
         if (Todos.isFull(cur)) { toast(R.string.todo_full); return false }
         val added = Todos.add(cur, text, due, listName, now = System.currentTimeMillis(), id = store.reserve(cur))
         if (added.size == cur.size) return false
-        commit(added)
-        syncItem(added.last().id, null)
+        val next = if (allDay && due != 0L) Todos.replace(added, added.last().copy(allDay = true)) else added
+        commit(next)
+        syncItem(next.last().id, null)
         return true
+    }
+
+    /** A pasted text with several lines: one item for each, and a word if some did not fit. */
+    fun createMany(texts: List<String>, due: Long, listName: String) {
+        val cur = items.orEmpty()
+        val result = Todos.addAll(cur, texts, due, listName, System.currentTimeMillis(), store.reserve(cur, texts.size))
+        commit(result.items)
+        result.items.drop(cur.size).forEach { syncItem(it.id, null) }
+        if (result.skipped > 0) toast(R.string.todo_paste_cut, result.skipped)
+    }
+
+    /** The picked rows changed by [next] (a list that has them changed); their reminders follow. */
+    fun applyBulk(next: List<TodoItem>) {
+        val before = items.orEmpty().associateBy { it.id }
+        commit(next)
+        next.filter { it.id in picked }.forEach { syncItem(it.id, before[it.id]) }
+    }
+
+    fun uncheckList() {
+        val cur = items.orEmpty()
+        val next = Todos.uncheckAll(cur, list)
+        val changed = next.filterIndexed { i, n -> n != cur[i] }.map { it.id }.toSet()
+        if (changed.isEmpty()) { toast(R.string.todo_uncheck_none); return }
+        val old = cur.filter { it.id in changed }.associateBy { it.id }
+        commit(next)
+        changed.forEach { syncItem(it, old[it]) }
+        MetroToast.show(context, context.getString(R.string.todo_unchecked, changed.size), context.getString(R.string.todo_undo)) {
+            commit(items.orEmpty().map { old[it.id] ?: it })
+            changed.forEach { syncItem(it, null) }
+        }
     }
 
     fun restore(removed: List<TodoItem>) {
@@ -283,7 +322,14 @@ fun TodoScreen(openId: Long = 0L) {
     }
 
     LaunchedEffect(Unit) {
-        val loaded = withContext(Dispatchers.IO) { store.load() }
+        val stored = withContext(Dispatchers.IO) { store.load() }
+        val attached = TodoAttach.files(context)
+        // The files of the things deleted or purged go now (not while a banner may still bring one back), and a name whose file is not here is let go.
+        val loaded = withContext(Dispatchers.IO) {
+            TodoAttach.reconcile(Todos.purge(stored, System.currentTimeMillis(), options.purgeDays)) { attached.file(it)?.isFile == true }
+                .also { if (it.isNotEmpty()) TodoAttach.sweep(attached, it) }
+        }
+        if (loaded != stored) store.saveLater(loaded)
         items = loaded
         // A result of the search opens its item at once.
         // Once: after the screen was recreated, the item that was open is the one to give back, not the one of the search again.
@@ -318,6 +364,18 @@ fun TodoScreen(openId: Long = 0L) {
     val exportMd = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(TodoFormats.Format.Markdown.mime)) { export(TodoFormats.Format.Markdown, it) }
     val exportTxt = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(TodoFormats.Format.TodoTxt.mime)) { export(TodoFormats.Format.TodoTxt, it) }
     val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(TodoFormats.Format.Csv.mime)) { export(TodoFormats.Format.Csv, it) }
+    val exportIcs = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(TodoFormats.Format.Ics.mime)) { export(TodoFormats.Format.Ics, it) }
+    val sealSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val pw = sealPw
+        sealPw = null
+        if (uri == null || pw == null) return@rememberLauncherForActivityResult
+        val snapshot = items.orEmpty()
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(TodoSeal.seal(snapshot, pw)) } }.isSuccess }
+            toast(if (ok) R.string.todo_exported else R.string.todo_export_failed)
+        }
+    }
+    val sealOpener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) { sealUri = uri; sealAsk = "open" } }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -353,7 +411,11 @@ fun TodoScreen(openId: Long = 0L) {
         Todos.groups(all, list, if (kanban) Todos.GroupBy.List else options.group, now, options.filter, query)
     }
     val finished = remember(all, list, query) { Todos.finished(all, list, query) }
-    val env = RowEnv(now, options, colorOf, completing, onToggle = ::tick, onEdit = { editing = it })
+    val env = RowEnv(
+        now, options, colorOf, completing, onToggle = ::tick,
+        onEdit = { if (selecting) picked = if (it.id in picked) picked - it.id else picked + it.id else editing = it },
+        picked = picked,
+    )
     val wide = isWide()
     val editPage = editing != null && options.editPage
 
@@ -399,7 +461,7 @@ fun TodoScreen(openId: Long = 0L) {
                                 names.forEach { name -> TodoChip(chipName(name, if (options.counts) Todos.openCount(all, name) else null), list == name, "todo:list:$name", tint = colorOf(name)) { list = name } }
                             }
                         }
-                        HorizontalPager(pager, Modifier.weight(1f).fillMaxSize()) { page ->
+                        PivotPager(pager, Modifier.weight(1f).fillMaxSize()) { page ->
                             if (page == 0) {
                                 OpenPage(
                                     groups, items != null, all.any { it.done }, query.isNotBlank() || options.filter != Todos.Filter.All, env, list.orEmpty(), kanban,
@@ -407,7 +469,7 @@ fun TodoScreen(openId: Long = 0L) {
                                     spoken, { spoken = null }, if (options.dictation) {
                                         { runCatching { dictate.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)) }.onFailure { toast(R.string.todo_dictation_missing) } }
                                     } else null,
-                                    onAdd = ::create, onReorder = { ids -> commit(Todos.reorder(items.orEmpty(), ids)) }, onDelete = ::delete,
+                                    onAdd = ::create, onAddMany = ::createMany, onReorder = { ids -> commit(Todos.reorder(items.orEmpty(), ids)) }, onDelete = ::delete,
                                     tipSeen = tipSeen, onTipSeen = { tipSeen = true; optionStore.dragTipSeen = true },
                                 )
                             } else {
@@ -415,13 +477,30 @@ fun TodoScreen(openId: Long = 0L) {
                             }
                         }
                     }
+                    if (selecting) {
+                        SelectBar(
+                            picked.size,
+                            onStar = { applyBulk(Todos.setStar(items.orEmpty(), picked, true)) },
+                            onDate = { bulkDate = true },
+                            onList = { bulkList = true },
+                            onDelete = {
+                                val removed = items.orEmpty().filter { it.id in picked }
+                                commit(Todos.removeAll(items.orEmpty(), picked))
+                                scope.launch(Dispatchers.IO) { TodoReminders.releaseAll(context, removed) }
+                                if (removed.isNotEmpty()) offerUndo(removed)
+                                picked = emptySet()
+                            },
+                            onClose = { selecting = false; picked = emptySet() },
+                        )
+                    }
                 }
             },
             detail = { page ->
-                if (page is TodoItem) EditPage(page, names, now, { change(it); editing = null }, { delete(page); editing = null })
+                if (page is TodoItem) EditPage(page, names, now, { change(it); editing = null }, { delete(page); editing = null }, onPromote = { create(it, 0L, page.list) })
                 else FocusPage(
                     Todos.groups(all, list, Todos.GroupBy.Section, now, options.filter).flatMap { it.items },
                     onDone = { toggle(it) }, onClose = { panel = null },
+                    onSpent = { item, sec -> items.orEmpty().firstOrNull { it.id == item.id }?.let { live -> commit(Todos.replace(items.orEmpty(), Todos.spend(live, sec))) } },
                 )
             },
         )
@@ -436,6 +515,8 @@ fun TodoScreen(openId: Long = 0L) {
                     AppBarItem(Mark.Menu, stringResource(R.string.todo_menu_lists)) { panel = Panel.Lists },
                     AppBarItem(Mark.Folder, stringResource(R.string.todo_menu_stats)) { panel = Panel.Stats },
                     AppBarItem(Mark.Upload, stringResource(R.string.todo_menu_share)) { panel = Panel.Data },
+                    AppBarItem(Mark.Checked, stringResource(R.string.todo_select)) { selecting = !selecting; picked = emptySet() },
+                    AppBarItem(Mark.Close, stringResource(R.string.todo_uncheck_all)) { uncheckList() },
                     AppBarItem(Mark.Gear, stringResource(R.string.todo_menu_options)) { panel = Panel.Options },
                 ),
             )
@@ -443,7 +524,7 @@ fun TodoScreen(openId: Long = 0L) {
     }
     if (editing != null && !options.editPage) {
         val item = editing!!
-        EditDialog(item, names, now, onSave = { change(it); editing = null }, onDelete = { delete(item); editing = null }, onCancel = { editing = null })
+        EditDialog(item, names, now, onSave = { change(it); editing = null }, onDelete = { delete(item); editing = null }, onCancel = { editing = null }, onPromote = { create(it, 0L, item.list) })
     }
     when (panel) {
         Panel.Options -> OptionsPanel(options, ::setOptions) { panel = null }
@@ -459,7 +540,7 @@ fun TodoScreen(openId: Long = 0L) {
             onDelete = { name -> commit(Todos.deleteList(items.orEmpty(), name)); optionStore.setListColor(name, 0); if (list == name) list = null; colorTick++ },
             onClose = { panel = null },
         )
-        Panel.Stats -> StatsPanel(Todos.stats(all, now), now) { panel = null }
+        Panel.Stats -> StatsPanel(all, now) { panel = null }
         Panel.Data -> DataPanel(
             onShare = {
                 val text = TodoFormats.export(all.filter { !it.done && (list == null || it.list == list) }, TodoFormats.Format.Markdown)
@@ -471,13 +552,35 @@ fun TodoScreen(openId: Long = 0L) {
                     TodoFormats.Format.Markdown -> exportMd.launch("todo.md")
                     TodoFormats.Format.TodoTxt -> exportTxt.launch("todo.txt")
                     TodoFormats.Format.Csv -> exportCsv.launch("todo.csv")
+                    TodoFormats.Format.Ics -> exportIcs.launch("todo.ics")
                 }
                 panel = null
             },
             onImport = { importer.launch(arrayOf("text/*", "application/octet-stream")); panel = null },
+            onSealedSave = { sealAsk = "save"; panel = null },
+            onSealedOpen = { sealOpener.launch(arrayOf("*/*")); panel = null },
             onClose = { panel = null },
         )
         else -> {}
+    }
+    if (bulkDate) DateTimeDialog(now + Todos.DEFAULT_DUE_OFFSET_MS, onChoose = { applyBulk(Todos.setDue(items.orEmpty(), picked, it)); bulkDate = false }, onCancel = { bulkDate = false })
+    if (bulkList) ListPickDialog(names, onChoose = { applyBulk(Todos.setList(items.orEmpty(), picked, it)); bulkList = false }, onCancel = { bulkList = false })
+    when (sealAsk) {
+        "save" -> PasswordDialog(stringResource(R.string.todo_seal_save), onChoose = { sealPw = it; sealAsk = null; sealSaver.launch("todo.mwts") }, onCancel = { sealAsk = null })
+        "open" -> PasswordDialog(stringResource(R.string.todo_seal_open), onChoose = { pw ->
+            val uri = sealUri
+            sealAsk = null; sealUri = null
+            if (uri != null) scope.launch {
+                val bytes = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(uri)?.use { it.readAtMost(IMPORT_LIMIT) } }.getOrNull() }
+                val drafts = bytes?.takeIf { TodoSeal.isSealed(it) }?.let { runCatching { TodoSeal.open(it, pw) }.getOrNull() }
+                if (drafts == null) { toast(R.string.todo_seal_failed); return@launch }
+                val cur = items.orEmpty()
+                val merged = TodoFormats.merge(cur, drafts, store.reserve(cur, drafts.size))
+                commit(merged)
+                merged.drop(cur.size).forEach { syncItem(it.id, null) }
+                toast(R.string.todo_imported, merged.size - cur.size)
+            }
+        }, onCancel = { sealAsk = null; sealUri = null })
     }
 }
 
@@ -500,7 +603,8 @@ private fun OpenPage(
     spoken: String?,
     onSpokenUsed: () -> Unit,
     onDictate: (() -> Unit)?,
-    onAdd: (String, Long, String) -> Boolean,
+    onAdd: (String, Long, String, Boolean) -> Boolean,
+    onAddMany: (List<String>, Long, String) -> Unit,
     onReorder: (List<Long>) -> Unit,
     onDelete: (TodoItem) -> Unit,
     tipSeen: Boolean,
@@ -510,6 +614,7 @@ private fun OpenPage(
     val now = env.now
     var text by rememberSaveable { mutableStateOf("") }
     var due by rememberSaveable { mutableLongStateOf(0L) }
+    var allDay by rememberSaveable { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     val quick = remember { Reminders.QuickTime.entries }
     val listState = rememberLazyListState()
@@ -530,9 +635,9 @@ private fun OpenPage(
 
     LaunchedEffect(spoken) {
         val said = spoken ?: return@LaunchedEffect
-        val parsed = SpokenDate.parse(said, System.currentTimeMillis())
+        val parsed = SpokenDate.parse(said, System.currentTimeMillis(), allDayWhenNoTime = env.options.allDayDefault)
         text = parsed.text
-        if (parsed.due != 0L) due = parsed.due
+        if (parsed.due != 0L) { due = parsed.due; allDay = parsed.allDay }
         onSpokenUsed()
     }
 
@@ -585,16 +690,27 @@ private fun OpenPage(
     fun submit() {
         if (text.isBlank()) return
         // "call Anna tomorrow at 9" typed: the words of the day and the hour become the due time, unless one was chosen with the chips.
-        val said = if (due == 0L) SpokenDate.parse(text, System.currentTimeMillis()) else null
-        val (what, at) = if (said != null && said.due != 0L) said.text to said.due else text to due
-        if (what.isNotBlank() && onAdd(what, at, listName)) { text = ""; due = 0L }
+        val said = if (due == 0L) SpokenDate.parse(text, System.currentTimeMillis(), allDayWhenNoTime = env.options.allDayDefault) else null
+        val useSaid = said != null && said.due != 0L
+        val what = if (useSaid) said!!.text else text
+        val at = if (useSaid) said!!.due else due
+        val whole = if (useSaid) said!!.allDay else allDay
+        if (what.isNotBlank() && onAdd(what, at, listName, whole)) { text = ""; due = 0L; allDay = false }
+    }
+
+    /** A text with line breaks: pasted lines are one item each; a single line with the break of the key "enter" is added like the button does. */
+    fun typed(value: String) {
+        if (!value.contains('\n')) { text = value.take(Todos.MAX_TEXT); return }
+        val lines = Todos.lines(value)
+        if (lines.size <= 1) { text = lines.firstOrNull().orEmpty(); submit() }
+        else { onAddMany(lines, due, listName); text = ""; due = 0L; allDay = false }
     }
 
     Column(Modifier.fillMaxSize().miniPageSide()) {
         if (day != null) DashboardCard(day)
         if (loaded && groups.isEmpty()) {
             val state = remember { MutableTransitionState(false).apply { targetState = true } }
-            AnimatedVisibility(state, enter = scaleIn(initialScale = 0.6f) + fadeIn()) {
+            AnimatedVisibility(state, enter = scaleIn(metroTween(220), initialScale = 0.6f) + fadeIn(metroTween(220))) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("todo:empty"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     EmptyArt(done = hasDone && !filtering)
                     PageNote(stringResource(if (filtering) R.string.todo_no_match else if (hasDone) R.string.todo_all_done else R.string.todo_empty), Modifier.fillMaxWidth(), )
@@ -615,7 +731,7 @@ private fun OpenPage(
                 itemsIndexed(rows, key = { _, it -> it.id }) { index, item ->
                     val dragging = dragId == item.id
                     Box(
-                        (if (dragging) Modifier.zIndex(1f) else Modifier.animateItem()).featherRow(index).swivel(swivel, item.id)
+                        (if (dragging) Modifier.zIndex(1f) else metroItem()).featherRow(index).swivel(swivel, item.id)
                             .semantics {
                                 customActions = listOf(
                                     CustomAccessibilityAction(up) { onReorder(Todos.moved(rows.map { it.id }, item.id, -1)); true },
@@ -649,10 +765,10 @@ private fun OpenPage(
         }
         if (!landscapeKeyboard) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp).fadeEdges()) {
-                item { TodoChip(stringResource(R.string.todo_no_date), due == 0L, "todo:due:none") { due = 0L } }
+                item { TodoChip(stringResource(R.string.todo_no_date), due == 0L, "todo:due:none") { due = 0L; allDay = false } }
                 items(quick) { which ->
                     val at = Reminders.quickTime(which, LocalDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    TodoChip(stringResource(quickName(which)), due == at, "todo:due:${which.name}") { due = at }
+                    TodoChip(stringResource(quickName(which)), due == at, "todo:due:${which.name}") { due = at; allDay = false }
                 }
                 item {
                     val custom = due != 0L && quick.none { w -> Reminders.quickTime(w, LocalDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() == due }
@@ -664,14 +780,14 @@ private fun OpenPage(
         val addLabel = stringResource(R.string.todo_cd_add)
         val micLabel = stringResource(R.string.todo_cd_mic)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroTextField(text, { text = it.take(Todos.MAX_TEXT) }, stringResource(R.string.todo_hint), Modifier.weight(1f).testTag("todo:input"), onSearch = { submit() })
+            MetroTextField(text, ::typed, stringResource(R.string.todo_hint), Modifier.weight(1f).testTag("todo:input"), onSearch = { submit() }, singleLine = false)
             if (onDictate != null) {
                 Box(Modifier.size(48.dp).testTag("todo:mic").semantics { contentDescription = micLabel }.metroPress(onClick = onDictate), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.Mic, 26.dp) }
             }
             MetroButton("＋", Modifier.semantics { contentDescription = addLabel }.testTag("todo:add")) { submit() }
         }
     }
-    if (picking) DateTimeDialog(if (due != 0L) due else now + Todos.DEFAULT_DUE_OFFSET_MS, onChoose = { due = it; picking = false }, onCancel = { picking = false })
+    if (picking) DateTimeDialog(if (due != 0L) due else now + Todos.DEFAULT_DUE_OFFSET_MS, onChoose = { due = it; allDay = false; picking = false }, onCancel = { picking = false })
 }
 
 private const val SWAP_PAUSE_NS = 90_000_000L

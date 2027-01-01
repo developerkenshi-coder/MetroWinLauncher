@@ -60,6 +60,8 @@ data class CalEvent(
     val ownColor: Int = 0,
     val birthday: Boolean = false,
     val rule: String = "",
+    /** A public holiday worked out on the phone: read only, like a birthday. */
+    val holiday: Boolean = false,
 )
 
 /** What the calendar does with days and events. Pure, so it is tested. */
@@ -171,16 +173,6 @@ object CalendarLogic {
     /** What the screens show: no cancelled event, none of the [hidden] calendars, and the ones the user declined only when [showDeclined]. */
     fun visible(events: List<CalEvent>, hidden: Set<Long> = emptySet(), showDeclined: Boolean = true): List<CalEvent> =
         events.filter { it.status != 2 && it.calendarId !in hidden && (showDeclined || it.selfStatus != 2) }
-
-    /** How many minutes of [day] are taken by timed events (an all-day one counts as a whole day), for the heat of a month. */
-    fun busyMinutes(events: List<CalEvent>, day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Int {
-        var total = 0
-        for (e in events) {
-            if (!isOn(e, day, zone)) continue
-            total += if (e.allDay) DayLayout.MINUTES_IN_DAY else (wallMinutes(e.end, day, zone) - wallMinutes(e.start, day, zone)).coerceAtLeast(0)
-        }
-        return total.coerceAtMost(DayLayout.MINUTES_IN_DAY)
-    }
 
     /** The free stretches of [day] between the minutes [from] and [to] that last at least [minLength] minutes, as (start, end) minutes. */
     fun freeSlots(events: List<CalEvent>, day: LocalDate, zone: ZoneId = ZoneId.systemDefault(), from: Int = 8 * 60, to: Int = 20 * 60, minLength: Int = 30): List<Pair<Int, Int>> {

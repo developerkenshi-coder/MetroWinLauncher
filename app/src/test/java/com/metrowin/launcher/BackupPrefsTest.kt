@@ -46,6 +46,19 @@ class BackupPrefsTest {
     }
 
     @Test
+    fun theOptionsAndScenesOfTheSystemSettingsComeBackButTheLogDoesNot() {
+        Prefs.open(context, "system_settings").edit { putBoolean("dev_page", true); putString("scenes", "Notte\t10\t\t1\t\t\t"); putString("log", "12-01 10:00  cmd wifi connect-network Casa") }
+        val text = LayoutBackupCodec.encode(LayoutBackup(emptyList(), emptyList(), LauncherSettings(), BackupExtrasStore.read(context)), 1L)
+        assertFalse(text.contains("connect-network"))
+        Prefs.open(context, "system_settings").edit { clear() }
+        BackupExtrasStore.apply(context, LayoutBackupCodec.decode(text, LauncherSettings())!!.extras!!)
+        val prefs = Prefs.open(context, "system_settings")
+        assertTrue(prefs.getBoolean("dev_page", false))
+        assertEquals("Notte\t10\t\t1\t\t\t", prefs.getString("scenes", ""))
+        assertFalse(prefs.contains("log"))
+    }
+
+    @Test
     fun aFileWithoutThemLeavesThePhoneAsItIs() {
         Prefs.open(context, Prefs.DATA_SENSE).edit { putInt("bill_day", 9) }
         val old = LayoutBackupCodec.encode(LayoutBackup(emptyList(), emptyList(), LauncherSettings(), BackupExtrasStore.read(context).copy(prefs = emptyMap())), 1L)

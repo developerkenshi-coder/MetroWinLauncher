@@ -144,7 +144,7 @@ fun Modifier.scrollIndicator(state: LazyListState): Modifier {
     val scrolling = state.isScrollInProgress
     val alpha by animateFloatAsState(
         if (scrolling) 0.6f else 0f,
-        if (reduced) snap() else if (scrolling) tween(80) else tween(500, delayMillis = 700),
+        if (reduced) snap() else if (scrolling) metroTween(80) else metroTween(500, delayMillis = 700),
         label = "scrollIndicator",
     )
     if (!classic) return this

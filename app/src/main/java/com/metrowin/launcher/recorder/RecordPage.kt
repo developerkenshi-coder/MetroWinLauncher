@@ -64,7 +64,7 @@ internal fun RecordPage(
             MicIllustration(Modifier.padding(bottom = 14.dp), crossed = state.denied)
             PageNote(stringResource(if (state.denied) R.string.rec_denied else R.string.recorder_need_permission))
             MetroButton(
-                stringResource(if (state.denied) R.string.rec_open_settings else R.string.recorder_allow),
+                stringResource(if (state.denied) R.string.rec_open_settings else R.string.page_allow),
                 Modifier.padding(top = 14.dp).testTag("rec:allow"),
             ) { if (state.denied) onSettings() else onAllow() }
             return@Column

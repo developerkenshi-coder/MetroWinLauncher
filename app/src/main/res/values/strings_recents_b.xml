@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the second batch of the recent apps (recents/). -->
+<resources>
+    <string name="rcb_menu_info">App info</string>
+    <string name="rcb_menu_start">Add to Start</string>
+    <string name="rcb_menu_uninstall">Uninstall</string>
+    <string name="rcb_menu_hide">Leave out of this list</string>
+    <string name="rcb_menu_nopic">Never show its picture</string>
+    <string name="rcb_menu_pic">Show its picture again</string>
+    <string name="rcb_open">Open</string>
+    <string name="rcb_undo_one">%1$s closed. The card comes back; the app stays stopped.</string>
+    <string name="rcb_undo_all">%1$d apps closed. The cards come back; the apps stay stopped.</string>
+    <string name="rcb_age_now">just now</string>
+    <string name="rcb_age_min">%1$d min ago</string>
+    <string name="rcb_age_hour">%1$d h ago</string>
+    <string name="rcb_age_day">%1$d d ago</string>
+    <string name="rcb_today_min">%1$d min today</string>
+    <string name="rcb_today_hm">%1$d h %2$d min today</string>
+    <string name="rcb_mem_free">%1$s of memory free</string>
+    <string name="rcb_mem_gain">%1$s of memory free, %2$s more than before</string>
+    <string name="rcb_bg_title">in the background</string>
+    <string name="rcb_bg_hint">Apps with a service in front (the notification you cannot swipe away), seen in the last 24 hours. Touch one to open its settings and stop it there.</string>
+    <string name="rcb_options">options</string>
+    <string name="rcb_opt_title">recent apps options</string>
+    <string name="rcb_opt_window">Look back: %1$d h (touch to change)</string>
+    <string name="rcb_opt_cards">Cards: %1$d at most (touch to change)</string>
+    <string name="rcb_opt_idle">Idle for %1$d h (touch to change)</string>
+    <string name="rcb_t_age">Time of last use</string>
+    <string name="rcb_t_age_h">A grey line on each card: how long ago the app was used.</string>
+    <string name="rcb_t_today">Minutes used today</string>
+    <string name="rcb_t_today_h">Under the name of each app, from the usage access. Numbers only, nothing leaves the phone. Off at first.</string>
+    <string name="rcb_t_memory">Free memory at the top</string>
+    <string name="rcb_t_memory_h">How much memory is free, and how much closing all freed.</string>
+    <string name="rcb_t_bg">Section: in the background</string>
+    <string name="rcb_t_bg_h">Lists the apps that keep a service in front, to see why the battery goes down. Off at first.</string>
+    <string name="rcb_t_sort">Most used first</string>
+    <string name="rcb_t_sort_h">Orders the cards by the minutes of use in the last 7 days instead of the last use.</string>
+    <string name="rcb_t_minithumb">Pictures of the mini apps</string>
+    <string name="rcb_t_minithumb_h">The launcher copies the screen of a mini app when you leave it, with no Shizuku. Kept in memory only (6 at most) and thrown away when you turn this off. Off at first: they are screens of personal data.</string>
+    <string name="rcb_mini_nopic">No picture of %1$s</string>
+    <string name="rcb_t_auto">Close idle apps</string>
+    <string name="rcb_t_auto_h">Every 15 minutes the launcher ends the apps left alone for the hours below, the way a swipe away does. Spared: locked cards, apps that play or have a notification up, system apps. Off at first: an app with no service in front may get its messages late.</string>
+    <string name="rcb_left_out">Apps left out of the list (%1$d)</string>
+    <string name="rcb_left_out_h">They never show as cards, so they never have a picture. For a bank or a health app.</string>
+    <string name="rcb_nopic_apps">Apps that always show the icon (%1$d)</string>
+    <string name="rcb_nopic_h">Even with the previews on, these show only their icon.</string>
+    <string name="rcb_diag_title">Overview of Android</string>
+    <string name="rcb_diag_last">Last window seen: %1$s</string>
+    <string name="rcb_diag_none">none yet (the accessibility service has not seen a window)</string>
+    <string name="rcb_diag_copy">Copy the last window</string>
+    <string name="rcb_diag_copied">Copied</string>
+    <string name="rcb_diag_names">Names of the overview window, one per line</string>
+    <string name="rcb_diag_hint">Open Android\'s recent apps, come back here, copy the last window and paste its class name above: the launcher then takes that window over too (if the replacement is on). The window is kept in memory only.</string>
+    <string name="rcb_tip_keys">Arrows move, Enter opens, Delete closes, Escape leaves.</string>
+</resources>

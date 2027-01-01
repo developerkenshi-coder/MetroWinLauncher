@@ -16,7 +16,6 @@
     <string name="fd_cinst_title">Installer ?</string>
     <string name="fd_confirm_body">%1$s seront téléchargés, vérifiés et remis à Android, qui pose aussi sa propre question.</string>
     <string name="fd_confirm_go">Télécharger et installer</string>
-    <string name="fd_catalog_only_note">« Catalogue seul » est actif : rien ne peut être installé d\'ici.</string>
     <string name="fd_i_gone">Plus dans le catalogue</string>
     <string name="fd_i_gone_note">Applications venant de F-Droid que le catalogue ne liste plus. F-Droid n\'en dit pas la raison : en général l\'application a été retirée ou renommée.</string>
     <string name="fd_i_gone_open">Infos sur l\'app</string>

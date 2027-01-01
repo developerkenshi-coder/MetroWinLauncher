@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- More of the Music hub: sorting, genres, counters, playlists, files of folders, M3U8, card of a song, fades, equalizer by bands. -->
+<resources>
+    <string name="music_genres">genres</string>
+    <string name="music_most_played">most played</string>
+    <string name="music_never_played">never played</string>
+    <string name="music_duplicates">duplicates</string>
+    <string name="music_counter_empty">Nothing counted yet. A song counts when you hear half of it, and only while the history is on.</string>
+    <string name="music_dupes_hint">Same title, artist and length. The launcher deletes nothing: open Files to remove a copy.</string>
+    <string name="music_open_files">Open Files</string>
+    <string name="music_dupes_empty">No copies found.</string>
+    <string name="music_favorites">Favourites</string>
+    <string name="music_favorite">Add to favourites</string>
+    <string name="music_unfavorite">Remove from favourites</string>
+    <string name="music_rename_list">Rename</string>
+    <string name="music_duplicate_list">Duplicate</string>
+    <string name="music_reorder">Reorder</string>
+    <string name="music_reorder_done">Done</string>
+    <string name="music_move_up">Move up</string>
+    <string name="music_move_down">Move down</string>
+    <string name="music_copy_of">%1$s copy</string>
+    <string name="music_export_list">Export as M3U8</string>
+    <string name="music_import_list">Import an M3U8 file</string>
+    <string name="music_imported">Found %1$d of %2$d songs.</string>
+    <string name="music_import_failed">That file could not be read or written.</string>
+    <string name="music_exported">Playlist saved.</string>
+    <string name="music_sort">Order: %1$s</string>
+    <string name="music_sort_name">name</string>
+    <string name="music_sort_added">added</string>
+    <string name="music_sort_year">year</string>
+    <string name="music_sort_length">length</string>
+    <string name="music_options">Music options</string>
+    <string name="music_opt_note">Fading and no-gap use a little more battery. They are off until you turn them on.</string>
+    <string name="music_opt_gapless">No pause between songs (not on every phone)</string>
+    <string name="music_opt_crossfade">Crossfade: %1$s</string>
+    <string name="music_seconds">%1$d s</string>
+    <string name="music_opt_replay">Even volume from the tags (ReplayGain)</string>
+    <string name="music_opt_history">Remember what I play (history, counters, saved queue)</string>
+    <string name="music_resume_queue">Go on: %1$s</string>
+    <string name="music_minutes_today">%1$d min today</string>
+    <string name="music_card">Song details</string>
+    <string name="music_share_file">Share the file</string>
+    <string name="music_ringtone">Set as ringtone</string>
+    <string name="music_alarm_sound">Set as alarm sound</string>
+    <string name="music_ringtone_done">Ringtone set.</string>
+    <string name="music_alarm_done">Alarm sound set.</string>
+    <string name="music_sound_need">Allow the launcher to change system settings in the page that opens, then try again.</string>
+    <string name="music_sound_fail">That sound could not be set.</string>
+    <string name="music_card_format">Format</string>
+    <string name="music_card_bitrate">Bitrate</string>
+    <string name="music_card_rate">Sampling rate</string>
+    <string name="music_card_year">Year</string>
+    <string name="music_card_genre">Genre</string>
+    <string name="music_card_length">Length</string>
+    <string name="music_card_size">Size</string>
+    <string name="music_card_path">Path</string>
+    <string name="np_sleep_end_song">Sleep timer: end of the song</string>
+    <string name="np_sleep_end_album">Sleep timer: end of the album</string>
+    <string name="np_eq">EQ</string>
+    <string name="np_eq_custom">Use my curve</string>
+    <string name="np_eq_bass">Bass boost: %1$d%%</string>
+    <string name="np_eq_reset">Reset</string>
+    <plurals name="music_genres_count">
+        <item quantity="one">%d genre</item>
+        <item quantity="other">%d genres</item>
+    </plurals>
+    <plurals name="music_dupes_count">
+        <item quantity="one">%d group</item>
+        <item quantity="other">%d groups</item>
+    </plurals>
+</resources>

@@ -170,12 +170,15 @@ object UpdateInstaller {
     fun install(context: Context, apk: File, packageName: String = context.packageName): Boolean = installSession(context, apk, packageName) >= 0
 
     /** The same, and the number of the session (it can be abandoned with `PackageInstaller.abandonSession`), or -1 when it could not be made. */
-    fun installSession(context: Context, apk: File, packageName: String = context.packageName): Int = runCatching {
+    fun installSession(context: Context, apk: File, packageName: String = context.packageName, asStore: Boolean = false, whenIdle: Boolean = false): Int = runCatching {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(packageName)
             // From Android 12 an update of an app by the one that installed it can go without the confirmation screen.
             if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            // The F-Droid mini app is a store (FD1): Android says so, and from 14 another store cannot overwrite the app without asking.
+            if (asStore && Build.VERSION.SDK_INT >= 33) setPackageSource(PackageInstaller.PACKAGE_SOURCE_STORE)
+            if (asStore && Build.VERSION.SDK_INT >= 34) setRequestUpdateOwnership(true)
         }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
@@ -184,7 +187,10 @@ object UpdateInstaller {
                 context, id, Intent(context, UpdateResultReceiver::class.java).setAction(ACTION_RESULT).putExtra(EXTRA_SELF, packageName == context.packageName).putExtra(EXTRA_PACKAGE, packageName),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
-            session.commit(result.intentSender)
+            // FD2: from Android 14 the system itself waits until the app is not on screen, and says so with a timeout if it never is.
+            if (whenIdle && Build.VERSION.SDK_INT >= 34) {
+                installer.commitSessionAfterInstallConstraintsAreMet(id, result.intentSender, PackageInstaller.InstallConstraints.Builder().setAppNotForegroundRequired().build(), 540_000L)
+            } else session.commit(result.intentSender)
         }
         id
     }.getOrDefault(-1)
@@ -205,6 +211,8 @@ class UpdateResultReceiver : BroadcastReceiver() {
         val forApp = intent.getStringExtra(UpdateInstaller.EXTRA_PACKAGE)
         val handled = forApp != null &&
             com.metrowin.launcher.fdroid.FdTransfers.onInstallResult(context, forApp, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+        if (forApp == MetroGram.PACKAGE) MetroGramFlow.installEnded(status == PackageInstaller.STATUS_PENDING_USER_ACTION)
+        if (forApp == MetroGram.PACKAGE && status == PackageInstaller.STATUS_SUCCESS) com.metrowin.launcher.ui.anim.PlaneLog.landing = true
         if (forApp != null && status != PackageInstaller.STATUS_PENDING_USER_ACTION) context.getSystemService(NotificationManager::class.java)?.cancel(forApp, CONFIRM_NOTIF)
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {

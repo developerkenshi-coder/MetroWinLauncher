@@ -26,10 +26,19 @@ enum class Opt(val key: String, val default: Boolean, val label: Int) {
     HideLauncher("hide_launcher", true, R.string.dsx_opt_hide),
     Live("live", false, R.string.dsx_opt_live),
     History("history", false, R.string.dsx_opt_history),
-    BigFiles("big_files", false, R.string.dsx_opt_big),
     Cost("plan_cost", false, R.string.dsx_opt_cost),
     Extra("extra_charts", false, R.string.dsx_opt_extra),
     Overview("overview", false, R.string.dsx_opt_overview),
+    Adaptive("adaptive", true, R.string.dsx_opt_adaptive),
+    Renew("renew", false, R.string.dsx_opt_renew),
+    AppLimits("app_limits", false, R.string.dsx_opt_app_limits),
+    TimeGoals("time_goals", false, R.string.dsx_opt_time_goals),
+    TimePause("time_pause", false, R.string.dsx_opt_time_pause),
+    RoamingAlert("roaming_alert", false, R.string.dsx_opt_roaming),
+    Unused("unused", true, R.string.dsx_opt_unused),
+    Hot("hot", false, R.string.dsx_opt_hot),
+    Charge80("charge80", false, R.string.dsx_opt_charge80),
+    Table("table", false, R.string.dsx_opt_table),
 }
 
 class DsOptions(private val prefs: SharedPreferences) {

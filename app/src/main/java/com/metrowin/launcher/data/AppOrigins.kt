@@ -1,7 +1,6 @@
 package com.metrowin.launcher.data
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import com.metrowin.launcher.R
 import com.metrowin.launcher.model.AppItem

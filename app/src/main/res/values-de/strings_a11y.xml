@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names for a screen reader (TalkBack) on controls that show only a sign. -->
+<resources>
+    <string name="a11y_close">Schließen</string>
+    <string name="a11y_cancel_scheduled">Diese geplante Nachricht abbrechen</string>
+    <string name="a11y_remove_rule">Die Regel %1$s entfernen</string>
+    <string name="a11y_delete_draft">Diesen Entwurf löschen</string>
+    <string name="a11y_remove_account">Dieses Konto entfernen</string>
+    <string name="a11y_close_tab">Diesen Tab schließen</string>
+    <string name="a11y_close_search">Die Suche schließen</string>
+    <string name="a11y_add_time">Weitere Uhrzeit hinzufügen</string>
+    <string name="a11y_toggle_controls">Steuerung ein- oder ausblenden</string>
+    <string name="a11y_remove_from_queue">Aus der Warteschlange entfernen</string>
+    <string name="a11y_delete_bookmark">Dieses Lesezeichen löschen</string>
+    <string name="a11y_remove_attachment">Den Anhang %1$s entfernen</string>
+    <string name="a11y_unblock">%1$s entsperren</string>
+    <string name="a11y_delete_scene">Die Szene %1$s löschen</string>
+    <string name="a11y_delete_saved_search">Diese gespeicherte Suche löschen</string>
+</resources>

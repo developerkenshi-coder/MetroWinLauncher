@@ -6,7 +6,7 @@ come si rilascia una versione nuova e che cosa succede quando si manda l'app in 
 ## Stato
 
 La richiesta a F-Droid è **rimandata**: la policy chiede almeno 3 mesi di sviluppo attivo e il primo commit è del 24 ottobre 2026, quindi
-si riprende **verso fine gennaio 2027**. Nel frattempo le versioni 26.1S, 26.2S, 26.3S, 26.4S, 26.5.5S, 26.6.2S, 26.6.3S, 26.7.2S, 26.8S, 26.9.2S, 26.10S, 26.10.2S, 26.10.3S, 26.10.4S, 26.10.5S, 26.10.6S, 26.11S, 26.11.2S, 26.11.3S, 26.11.4S, 26.11.5S e 26.11.6S, 26.11.7S sono pubbliche su GitHub, firmate con una chiave propria del
+si riprende **verso fine gennaio 2027**. Nel frattempo le versioni 26.1S, 26.2S, 26.3S, 26.4S, 26.5.5S, 26.6.2S, 26.6.3S, 26.7.2S, 26.8S, 26.9.2S, 26.10S, 26.10.2S, 26.10.3S, 26.10.4S, 26.10.5S, 26.10.6S, 26.11S, 26.11.2S, 26.11.3S, 26.11.4S, 26.11.5S, 26.11.6S, 26.11.7S e 27.1S sono pubbliche su GitHub, firmate con una chiave propria del
 progetto. Quando si riprende: porta la ricetta all'ultima versione (`versionName`, `versionCode`, `CurrentVersion*`), metti nel campo `commit`
 l'hash completo del tag, e segui la sezione «Che cosa succede quando mandi l'app in pubblicazione».
 
@@ -38,7 +38,7 @@ Tutti i file stanno in `fastlane/metadata/android/<lingua>/`. Le lingue ora sono
 | **Icona** | `images/icon.png` | PNG, 512×512 | |
 | **Screenshot** | `images/phoneScreenshots/1.png`, `2.png`, … | PNG o JPG | si mostrano in ordine numerico; ora sono 8 per lingua, 1080×2400 |
 | **Immagine in evidenza** (facoltativa) | `images/featureGraphic.png` | PNG, 1024×500 | il banner in cima alla scheda |
-| **Changelog di una versione** | `changelogs/<versionCode>.txt` | 500 caratteri | il nome è il `versionCode`: la versione 26.11.7S (codice 108) usa `108.txt` |
+| **Changelog di una versione** | `changelogs/<versionCode>.txt` | 500 caratteri | il nome è il `versionCode`: la versione 27.1S (codice 127) usa `127.txt` |
 | **Nome sotto l'icona sul telefono** | `app/src/main/res/values/strings.xml` e `values-it/strings.xml`, voce `app_name` | | è un cambio dell'app, esce con la versione |
 | **Categorie, licenza, autore, link, tipo di aggiornamento** | la ricetta in fdroiddata | | richiede una merge request |
 
@@ -108,6 +108,7 @@ repository, the release build is unsigned unless a local keystore.properties exi
 - **Marchi di terzi**: il nome «MetroWin» e i riferimenti a Windows Phone nei testi. I nomi dei riquadri stock sono ora generici
   (Browser, Hub giochi, Videochiamate, Documenti…) e il browser ha un glifo a finestra con globo. Restano i glifi di Skype (una S nel
   cerchio), Xbox (una X nel cerchio) e Cortana (due anelli): se i revisori lo chiedono, si cambiano in `Glyphs.kt`.
+- **Scarica e installa un APK da GitHub** (la tile «MetroGram»): su richiesta dell'utente (pulsante «Scarica») il launcher scarica da GitHub un APK di un'altra app (MetroGram, client Telegram dello stesso autore) e lo consegna all'installatore di Android, con controllo di checksum, pacchetto, firma fissata e versione. Va dichiarato nella descrizione dell'app e valutato rispetto alla politica di F-Droid: i revisori potrebbero contestare un'app che porta sul telefono un APK non costruito da F-Droid (il launcher non esegue quel codice, lo installa Android; non c'è un'anti-feature fatta apposta per questo caso: la decisione è dei revisori). Se i revisori obiettano, si toglie la tile da questa build (la costante `METROGRAM_CERT_SHA256` vuota già impedisce ogni installazione). Dettagli: [metrogram.md](../progetti/metrogram.md).
 - **Permessi e servizi**: `QUERY_ALL_PACKAGES` (vedere tutte le app per la lista), il servizio di accessibilità (solo per bloccare lo
   schermo e per l'Action Center sopra le altre app). Lo scopo di ciascuno è nella tabella dei permessi della [documentazione](../DOCUMENTAZIONE.md#permessi).
 

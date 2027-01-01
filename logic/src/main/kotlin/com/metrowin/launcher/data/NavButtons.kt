@@ -35,6 +35,12 @@ object NavButtons {
      * middle, 1 gathers them to the left, 2 to the right (a phone held in one hand), where the pull never takes the first or last button off the bar.
      */
     fun centers(width: Float, spacingPercent: Int, count: Int = 3, align: Int = 0): FloatArray {
+        if (align == ALIGN_EDGES) {
+            // Two thumbs: the first half of the buttons at one end, the rest at the other.
+            val slot = width / EDGE_SLOTS
+            val left = (count + 1) / 2
+            return FloatArray(count) { if (it < left) slot * (it + 0.5f) else width - slot * (count - it - 0.5f) }
+        }
         val step = width / count * spacingPercent / 100f
         val half = step * (count - 1) / 2f
         val low = half + step / 2f
@@ -59,6 +65,10 @@ object NavButtons {
     }
 
     private const val ONE_HAND_SHARE = 0.3f
+
+    /** The buttons at the two ends (a tablet held with two hands); not one of the choices of the settings. */
+    const val ALIGN_EDGES = 3
+    private const val EDGE_SLOTS = 12
 }
 
 /** Where the window of the bar may sit: its top edge never above the top of the bar of Android, or it covers the app in front. */

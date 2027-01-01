@@ -17,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
-import com.metrowin.launcher.data.Countdown
 import com.metrowin.launcher.data.GlobalSearch
 import com.metrowin.launcher.data.LiveTileData
 import com.metrowin.launcher.model.AppItem

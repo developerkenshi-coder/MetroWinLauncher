@@ -1,5 +1,7 @@
 package com.metrowin.launcher.ui.components
 
+import com.metrowin.launcher.ui.anim.Motion
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -50,6 +52,10 @@ fun LetterTile(letter: String, modifier: Modifier = Modifier, size: Dp = 52.dp, 
 
 /** How the rows of a list glide to their places when the order changes: soft, no bounce. */
 val ReorderSpring = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(stiffness = androidx.compose.animation.core.Spring.StiffnessLow)
+
+/** A row of a list that comes, goes and changes place: the same in every list of the launcher. */
+fun androidx.compose.foundation.lazy.LazyItemScope.metroItem(): Modifier =
+    Modifier.animateItem(metroTween(Motion.FADE_IN_MS), ReorderSpring, metroTween(Motion.FADE_OUT_MS))
 
 /** Where each section starts in a list: [sizes] are the rows of every section, each with one heading before them, from item [first]. */
 fun sectionStarts(sizes: List<Int>, first: Int = 0): List<Int> {

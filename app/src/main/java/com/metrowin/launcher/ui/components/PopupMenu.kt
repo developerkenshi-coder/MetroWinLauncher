@@ -52,15 +52,28 @@ fun MenuPanel(modifier: Modifier = Modifier, tag: String? = null, content: @Comp
     val timing = MotionTable.timing(Surface.Menu, LocalStyle.current.kind, reduce)
     LaunchedEffect(Unit) { if (!reduce) shown.animateTo(1f, metroTween(durationMillis = timing.inMs, easing = Motion.Decelerate)) }
     val order = remember { IntArray(1) }
-    CompositionLocalProvider(LocalMenuOrder provides order) {
+    val page = LocalMetroColors.current
+    val classic = LocalStyle.current.isClassic
+    // A dark theme stays dark everywhere; only the light one turns its menu over.
+    val inks = if (!classic || page.dark) page else page.copy(
+        dark = true, background = page.foreground, foreground = page.background, surface = page.foreground,
+        subtle = Color(0xFF999999),
+    )
+    CompositionLocalProvider(LocalMenuOrder provides order, LocalMetroColors provides inks) {
     Column(
         modifier
             .then(if (tag != null) Modifier.testTag(tag) else Modifier)
             .fillMaxWidth()
             .graphicsLayer {
-                val grow = POP_FROM + (1f - POP_FROM) * shown.value
-                scaleX = grow
-                scaleY = grow
+                // Windows Phone unrolls its menu downwards; the other looks grow a little.
+                if (classic) {
+                    scaleY = OPEN_FROM + (1f - OPEN_FROM) * shown.value
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                } else {
+                    val grow = POP_FROM + (1f - POP_FROM) * shown.value
+                    scaleX = grow
+                    scaleY = grow
+                }
                 alpha = shown.value
             }
             .panel()
@@ -122,6 +135,7 @@ private const val MENU_MAX_SHARE = 0.6f
 /** The entries of a menu are 21 sp. */
 private val MENU_TEXT = 21.sp
 private const val POP_FROM = 0.94f
+private const val OPEN_FROM = 0.4f
 private const val CASCADE_STEP_MS = 35
 private const val CASCADE_MAX = 8
 private const val CASCADE_MS = 180

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Audiobooks and scrobbling (music/), notices of new articles (news/), noise reduction (recorder/). -->
+<resources>
+    <string name="music_opt_books">Audiobooks: remember the position and the speed of each book, with bookmarks</string>
+    <string name="music_opt_books_note">Off. When on, mark an album or a folder as an audiobook from Now Playing (the button beside the equalizer). A .m4b file, or one of two hours or more, counts as a book unless you switch it off there. A book goes on from where you left it, whatever its length, and keeps its own speed. Nothing leaves the phone.</string>
+    <string name="music_opt_scrobble">Scrobbling to ListenBrainz</string>
+    <string name="music_opt_scrobble_note">Off. When on, after half of a song (or 30 seconds) the launcher sends the artist, the title, the album and the time it started to api.listenbrainz.org, with your user token. Nothing else is sent, and nothing at all while this is off. Listens that cannot be sent wait on the phone (500 at most) and are tried again; turning this off forgets them. Last.fm is not supported: it needs a key of the app.</string>
+    <string name="music_opt_scrobble_token">ListenBrainz user token</string>
+    <string name="music_opt_scrobble_save">Save token</string>
+    <string name="music_opt_scrobble_bad">That is not a ListenBrainz token (letters, digits and dashes).</string>
+    <string name="music_opt_scrobble_have">Token saved, kept encrypted on the phone.</string>
+    <string name="music_opt_scrobble_forget">Remove token</string>
+    <string name="music_opt_scrobble_waiting">%1$d listens waiting to be sent</string>
+    <string name="np_book_mark">Mark as audiobook</string>
+    <string name="np_book_unmark">Not an audiobook</string>
+    <string name="nws_notify_channel">New articles</string>
+    <string name="nws_notify_text">%1$d new articles: %2$s</string>
+    <string name="nws_notify_on">Notify of new articles of this source</string>
+    <string name="nws_notify_off">Stop notifying of this source</string>
+    <string name="nws_notify_note">◉ marks the sources that notify you of new articles. Off until you choose. The sources are checked once a day, in the background, on a network that is not metered and with the battery not low (the same job as the daily reading).</string>
+    <string name="rec_tool_denoise">Reduce noise (new recording)</string>
+    <string name="rec_chip_denoised">less noise</string>
+</resources>

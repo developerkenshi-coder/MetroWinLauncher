@@ -1,5 +1,6 @@
 package com.metrowin.launcher.ui.settings
 
+import com.metrowin.launcher.ui.components.PivotPager
 import com.metrowin.launcher.ui.components.WindowClass
 import com.metrowin.launcher.ui.components.windowClass
 import com.metrowin.launcher.ui.components.Spacing
@@ -8,7 +9,6 @@ import com.metrowin.launcher.ui.components.topBarsPadding
 import com.metrowin.launcher.ui.theme.LocalAccent
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import kotlinx.coroutines.delay
 import com.metrowin.launcher.data.SectionReset
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalFocusManager
@@ -16,8 +16,6 @@ import com.metrowin.launcher.ui.anim.metroTween
 import com.metrowin.launcher.ui.theme.pageBackground
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -36,7 +34,6 @@ import androidx.compose.ui.layout.positionInRoot
 import com.metrowin.launcher.ui.anim.Motion
 import com.metrowin.launcher.ui.anim.featherIn
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +45,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -302,7 +298,7 @@ private fun CategoryList(
                 Column(Modifier.weight(1f)) {
                     // The list of the Settings of Windows Phone: the names lowercase and big (34 sp, so that most fit on one line), with the grey line under.
                     val title = stringResource(category.title)
-                    MetroText(if (LocalStyle.current.isClassic) title.lowercase(Locale.getDefault()) else title, size = 34.sp, maxLines = Int.MAX_VALUE, lineHeight = 38.sp)
+                    MetroText(if (LocalStyle.current.isClassic) title.lowercase(Locale.getDefault()) else title, size = 28.sp, maxLines = Int.MAX_VALUE, lineHeight = 32.sp)
                     MetroText(
                         stringResource(category.description),
                         size = MetroType.Note, weight = FontWeight.Normal, color = colors.subtle, lineHeight = 19.sp, maxLines = Int.MAX_VALUE,
@@ -348,7 +344,11 @@ private fun CategoryPage(
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { page -> if (pages[page] != current) onSectionChange(pages[page]) }
     }
-    Column(modifier.fillMaxSize().pageBackground()) {
+    // The full-page lists of the settings are shown here, over the header and outside the scrolling pages.
+    val dialogs = remember { com.metrowin.launcher.ui.components.DialogSlot() }
+    CompositionLocalProvider(com.metrowin.launcher.ui.components.LocalDialogSlot provides dialogs) {
+    androidx.compose.foundation.layout.Box(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         SettingsHeader()
         MetroText(
             stringResource(category.title),
@@ -389,7 +389,7 @@ private fun CategoryPage(
                         modifier = Modifier.padding(horizontal = Spacing.Page).padding(bottom = Spacing.Small).testTag("settings:pagedesc"),
                     )
                 }
-                HorizontalPager(pager, Modifier.weight(1f), key = { pages[it].name }) { index ->
+                PivotPager(pager, Modifier.weight(1f), key = { pages[it].name }) { index ->
                     val page = pages[index]
                     CompositionLocalProvider(LocalSettingsTarget provides target?.takeIf { SettingsIndex.get(it)?.section == page }) {
                         // The page can be put back to the start when it allows it (see SectionReset).
@@ -400,6 +400,9 @@ private fun CategoryPage(
                 }
             }
         }
+    }
+    dialogs.content?.invoke()
+    }
     }
 }
 

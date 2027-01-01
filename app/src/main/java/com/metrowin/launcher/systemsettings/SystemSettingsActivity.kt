@@ -33,6 +33,23 @@ private fun ShizukuState.reason(): Int = when (this) {
  * (or, with the option on, shows what public APIs can do).
  */
 class SystemSettingsActivity : MiniActivity() {
+    /** The page a shortcut of the icon asked for. */
+    private var start by mutableStateOf<String?>(null)
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        if (savedInstanceState == null) start = intent?.getStringExtra(EXTRA_PAGE)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        start = intent.getStringExtra(EXTRA_PAGE)
+    }
+
+    companion object {
+        const val EXTRA_PAGE = "page"
+    }
+
     @Composable
     override fun Content() {
         val context = LocalContext.current
@@ -77,8 +94,8 @@ class SystemSettingsActivity : MiniActivity() {
             finishAndRemoveTask()
         }
         when (ready) {
-            true -> SystemSettingsScreen()
-            false -> SystemSettingsScreen(reduced = true, onRetry = { attempt++ })
+            true -> SystemSettingsScreen(start = start)
+            false -> SystemSettingsScreen(reduced = true, onRetry = { attempt++ }, start = start)
             null -> SettingsSplash()
         }
     }

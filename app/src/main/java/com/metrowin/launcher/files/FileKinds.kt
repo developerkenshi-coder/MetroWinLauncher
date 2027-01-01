@@ -90,9 +90,6 @@ object FileKinds {
     fun kindOf(name: String, header: () -> ByteArray? = { null }): Kind =
         byName(name) ?: header()?.let(::byHeader) ?: Kind(Category.Other)
 
-    /** True when the extension tells nothing, so [kindOf] would read the file. */
-    fun needsHeader(name: String): Boolean = byName(name) == null
-
     private fun contains(header: ByteArray, text: String, utf16: Boolean = false): Boolean {
         val needle = if (utf16) text.toByteArray(Charsets.UTF_16LE) else text.toByteArray(Charsets.ISO_8859_1)
         outer@ for (i in 0..header.size - needle.size) {

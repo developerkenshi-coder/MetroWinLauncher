@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of group 10a: default apps and VPN page of the system settings, cast link, pause over an app, scheduled notification summary. -->
+<resources>
+    <string name="ssx_page_defaults">Standard-Apps</string>
+    <string name="ssx_def_none">keine gewählt</string>
+    <string name="ssx_def_browser">Browser</string>
+    <string name="ssx_def_phone">Telefon</string>
+    <string name="ssx_def_sms">SMS</string>
+    <string name="ssx_def_launcher">Startbildschirm</string>
+    <string name="ssx_def_change">Standard-Apps ändern</string>
+    <string name="ssx_def_hint">Die Wahl liegt bei Android: Hier siehst du, wer jetzt antwortet, und öffnest dessen Bildschirm zum Ändern.</string>
+    <string name="ssx_vpn">VPN</string>
+    <string name="ssx_vpn_on">an</string>
+    <string name="ssx_vpn_off">aus</string>
+    <string name="ssx_vpn_open">VPN-Einstellungen</string>
+    <string name="cast_to_tv">Auf den Fernseher übertragen</string>
+    <string name="cast_missing">Dieses Telefon hat keinen Übertragungsbildschirm.</string>
+    <string name="dsx_opt_time_pause">Pausenbildschirm, wenn ein Zeitziel aufgebraucht ist (nur beim Öffnen über den Launcher)</string>
+    <string name="dsx_pause_title">Zeit für eine Pause</string>
+    <string name="dsx_pause_text">%1$s: heute %2$d Min. genutzt, Ziel %3$d Min.</string>
+    <string name="dsx_pause_close">Jetzt nicht</string>
+    <string name="dsx_pause_open">Trotzdem öffnen</string>
+    <string name="digest_channel">Benachrichtigungsübersicht</string>
+    <string name="digest_title">Benachrichtigungsübersicht</string>
+    <string name="digest_setting">Geplante Übersicht der Benachrichtigungen</string>
+    <string name="digest_hint">Die Benachrichtigungen der gewählten Apps warten und kommen zu den gewählten Uhrzeiten gemeinsam. Das Aktionscenter behält jede einzelne.</string>
+    <string name="digest_needs_center">Braucht das eingeschaltete Aktionscenter: Es behält die wartenden Benachrichtigungen.</string>
+    <string name="digest_hours">Uhrzeiten der Übersicht</string>
+    <string name="digest_apps">Apps in der Übersicht</string>
+    <plurals name="digest_text">
+        <item quantity="one">%1$d Benachrichtigung (Apps: %2$d)</item>
+        <item quantity="other">%1$d Benachrichtigungen (Apps: %2$d)</item>
+    </plurals>
+</resources>

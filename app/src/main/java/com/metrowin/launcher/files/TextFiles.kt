@@ -30,6 +30,8 @@ object TextFiles {
         if (bom && charset != null && charset != cs) bom = false
         val raw = chosen.decode(body).toString()
         val crlf = raw.contains("\r\n")
+        // shortcut: a file with both kinds of line end keeps its "\r" in the text, so it is written back as it was.
+        if (crlf && Regex("(?<!\r)\n").containsMatchIn(raw)) return TextDoc(raw, chosen, false, bom)
         return TextDoc(if (crlf) raw.replace("\r\n", "\n") else raw, chosen, crlf, bom)
     }
 
@@ -40,7 +42,7 @@ object TextFiles {
 
     /** [doc] as bytes: line ends as they were, the mark at the start when there was one. */
     fun encode(text: String, charset: Charset, crlf: Boolean, bom: Boolean): ByteArray {
-        val body = (if (crlf) text.replace("\n", "\r\n") else text).toByteArray(charset)
+        val body = (if (crlf) text.replace("\r\n", "\n").replace("\n", "\r\n") else text).toByteArray(charset)
         val mark = when {
             !bom -> ByteArray(0)
             charset == Charsets.UTF_8 -> UTF8_BOM

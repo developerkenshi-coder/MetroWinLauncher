@@ -16,7 +16,6 @@
     <string name="fd_cinst_title">Install?</string>
     <string name="fd_confirm_body">%1$s will be downloaded, checked and handed to Android, which asks its own question as well.</string>
     <string name="fd_confirm_go">Download and install</string>
-    <string name="fd_catalog_only_note">Only the catalog is on: nothing can be installed from here.</string>
     <string name="fd_i_gone">Not in the catalog</string>
     <string name="fd_i_gone_note">Apps you have from F-Droid that the catalog does not list any more. F-Droid does not say why: usually the app was removed or renamed.</string>
     <string name="fd_i_gone_open">App info</string>

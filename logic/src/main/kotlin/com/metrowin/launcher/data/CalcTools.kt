@@ -17,13 +17,6 @@ object CalcTools {
 
     enum class Op { Add, Sub, Mul, Div, And, Or, Xor, Shl, Shr, Not }
 
-    /** [text] as a whole number of [base], or null when it is empty or has a digit the base does not have. A sign is allowed. */
-    fun parseInt(text: String, base: Int): Long? = text.trim().replace("_", "").takeIf { it.isNotEmpty() }?.let {
-        runCatching { java.lang.Long.parseLong(it, base) }.getOrNull()
-    }
-
-    fun formatInt(value: Long, base: Int): String = java.lang.Long.toString(value, base).uppercase()
-
     /** [a] and [b] with [op] (a shift takes [b] bits, "not" ignores it); null for a division by zero or a shift of 64 or more. */
     fun apply(a: Long, op: Op, b: Long): Long? = when (op) {
         Op.Add -> a + b

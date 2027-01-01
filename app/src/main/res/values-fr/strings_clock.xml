@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clk_alarms">Alarmes</string>
+    <string name="clk_timers">Minuteurs</string>
+    <string name="clk_stopwatch">Chronomètre</string>
+    <string name="clk_world">Horloge mondiale</string>
+    <string name="clk_new_alarm">Nouvelle alarme</string>
+    <string name="clk_new_timer">Nouveau minuteur</string>
+    <string name="clk_add_city">Ajouter une ville</string>
+    <string name="clk_reset">Réinitialiser</string>
+    <string name="clk_no_alarms">Aucune alarme. Touchez + pour en ajouter une.</string>
+    <string name="clk_no_timers">Aucun minuteur. Touchez + pour en ajouter un.</string>
+    <string name="clk_no_cities">Aucune ville. Touchez + pour en ajouter une.</string>
+    <string name="clk_rings_in">Sonne dans %1$s</string>
+    <string name="clk_once">Une fois</string>
+    <string name="clk_every_day">Tous les jours</string>
+    <string name="clk_label_hint">Libellé (facultatif)</string>
+    <string name="clk_save">Enregistrer</string>
+    <string name="clk_delete">Supprimer</string>
+    <string name="clk_pause">Pause</string>
+    <string name="clk_start">Démarrer</string>
+    <string name="clk_stop">Arrêter</string>
+    <string name="clk_lap">Tour</string>
+    <string name="clk_lap_n">Tour %1$d</string>
+    <string name="clk_hours">heures</string>
+    <string name="clk_minutes">minutes</string>
+    <string name="clk_seconds">secondes</string>
+    <string name="clk_here">Ici</string>
+    <string name="clk_today">Aujourd\'hui</string>
+    <string name="clk_tomorrow">Demain</string>
+    <string name="clk_yesterday">Hier</string>
+    <string name="clk_tap_remove">touchez pour retirer</string>
+    <string name="clk_search_city">Chercher une ville ou une région</string>
+    <string name="clk_snooze">Reporter de 10 min</string>
+    <string name="clk_alarm_title">Alarme</string>
+    <string name="clk_channel_alarm">Alarmes</string>
+    <string name="clk_channel_alarm_desc">Sonne quand une alarme de l\'horloge se déclenche.</string>
+    <string name="clk_channel_timer">Minuteurs de l\'horloge</string>
+    <string name="clk_channel_timer_desc">Sonne quand un minuteur de l\'horloge se termine.</string>
+</resources>

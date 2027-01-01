@@ -1,5 +1,7 @@
 package com.metrowin.launcher.maps
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clipToBounds
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -26,7 +28,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.location.LocationManagerCompat
@@ -70,7 +70,6 @@ import com.metrowin.launcher.data.ParkedCarStore
 import com.metrowin.launcher.data.SettingsStore
 import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.ui.anim.metroPress
-import com.metrowin.launcher.ui.components.AppBar
 import com.metrowin.launcher.ui.components.AppBarItem
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.MetroProgressBar
@@ -80,12 +79,10 @@ import com.metrowin.launcher.ui.mini.MiniFrame
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
-import com.metrowin.launcher.ui.theme.onAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
@@ -94,14 +91,11 @@ import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Overlay
 import org.osmdroid.views.overlay.Polygon
-import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.ScaleBarOverlay
 import org.osmdroid.views.overlay.compass.InternalCompassOrientationProvider
 import org.osmdroid.views.overlay.gestures.RotationGestureOverlay
-import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 import java.io.File
 import java.util.Date
@@ -1013,8 +1007,6 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         }
     }
 
-    fun routeLine(): Route? = routes.getOrNull(routeIndex)
-
     fun parkHere(place: Place?) {
         val p = place ?: here() ?: return toast(R.string.mp_no_location)
         parkedStore.save(ParkedCar(p.lat, p.lon, address, System.currentTimeMillis()))
@@ -1181,6 +1173,20 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
         }
     }
 
+    // A GPX or KML file that another app opened here: a track is shown as a route, places as results; nothing is kept. Not a file of the launcher itself (its own provider).
+    LaunchedEffect(incoming) {
+        val uri = incoming?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.takeIf { it.scheme == "content" && it.authority?.startsWith(context.packageName) != true } ?: return@LaunchedEffect
+        val line = withContext(Dispatchers.IO) { gpxOrNull { runCatching { context.contentResolver.openInputStream(uri)?.use { MapsFiles.linePoints(it) } }.getOrNull().orEmpty() } }
+        val places = if (line != null && line.size < 2) withContext(Dispatchers.IO) { runCatching { readText(context, uri) }.getOrNull()?.let { MapsFiles.importPlaces(it) }.orEmpty() } else emptyList()
+        onIncomingDone()
+        when {
+            line == null -> toast(R.string.mt_file_too_big)
+            line.size >= 2 -> showLine(line)
+            places.isNotEmpty() -> { results = places; selected = null; fit(places.map { it.lat to it.lon }) }
+            else -> toast(R.string.mp3_import_route_failed)
+        }
+    }
+
     // A route or a track that was taken away stays for a few seconds, and Undo has it back; then it is really gone.
     fun pending() {
         trashTrack?.delete()
@@ -1282,8 +1288,9 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
     }
 
     CompositionLocalProvider(LocalMapsLook provides look, LocalCascade provides on(MapsOption.Cascade)) {
-    MiniFrame {
-        Box(Modifier.weight(1f).fillMaxSize().semantics { isTraversalGroup = true }) {
+    val tablet = remember(config) { com.metrowin.launcher.data.TabletOptions.active(context) }
+    MiniFrame(full = tablet) {
+        Box(Modifier.weight(1f).fillMaxSize().clipToBounds().semantics { isTraversalGroup = true }) {
             PageSwitch(
                 page = page,
                 onBack = { page = null },
@@ -1292,7 +1299,7 @@ fun MapsScreen(incoming: Intent? = null, onIncomingDone: () -> Unit = {}) {
                         // TalkBack reads the bar, then the controls over the map, the map, and last the sheet.
                         AndroidView({ map }, Modifier.fillMaxSize().testTag("maps:map").semantics { contentDescription = context.getString(R.string.mp_map_description); traversalIndex = 1f })
                         val driveNow = NavSession.route
-                        Column(Modifier.align(Alignment.TopStart).onSizeChanged { navTopPx = it.height.toFloat() }) {
+                        Column(Modifier.align(Alignment.TopStart).then(if (tablet) Modifier.widthIn(max = 560.dp) else Modifier).onSizeChanged { navTopPx = it.height.toFloat() }) {
                             if (navOn && driveNow != null) {
                                 val status = when {
                                     NavSession.paused -> stringResource(R.string.mp4_nav_paused)

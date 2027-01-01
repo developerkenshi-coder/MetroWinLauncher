@@ -1,7 +1,6 @@
 package com.metrowin.launcher.gestures
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -126,7 +125,4 @@ internal object NavActions {
         // Said once, so that nobody wonders why the app is still there: without Shizuku this only stops its background work.
         if (!ShizukuShell.ready()) com.metrowin.launcher.ui.actioncenter.MetroToast.show(service, com.metrowin.launcher.R.string.nav_close_no_shizuku)
     }
-
-    /** Whether [context] has the usage access the list of apps needs. */
-    fun hasList(context: Context) = com.metrowin.launcher.data.UsageAccess.granted(context)
 }

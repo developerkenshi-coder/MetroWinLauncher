@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- People app strings: delete a contact, ringtone, SIM import, last heard. -->
+<resources>
+    <string name="pp_write_denied">The right to change contacts was not given: nothing was changed.</string>
+    <string name="pp_ringtone">Ringtone</string>
+    <string name="pp_ringtone_title">Ringtone of %1$s</string>
+    <string name="pp_ringtone_saved">Ringtone saved</string>
+    <string name="pp_ringtone_fail">The ringtone could not be saved</string>
+    <string name="pp_delete">Delete contact</string>
+    <string name="pp_delete_confirm">Delete %1$s from the phone? The contact goes from every account that keeps it, and it cannot be brought back.</string>
+    <string name="pp_delete_yes">Delete</string>
+    <string name="pp_deleted">Contact deleted</string>
+    <string name="pp_delete_fail">The contact could not be deleted</string>
+    <string name="pp_sim_import">Import from SIM</string>
+    <string name="pp_sim_title">Contacts on the SIM</string>
+    <string name="pp_sim_empty">There is no contact on the SIM.</string>
+    <string name="pp_sim_error">This phone does not let apps read the contacts of the SIM.</string>
+    <string name="pp_sim_go">Import %1$d</string>
+    <string name="pp_sim_done">%1$d contacts imported</string>
+    <string name="pp_opt_last_heard">Show when last heard, and a filter for people not heard for a while</string>
+    <string name="pp_not_heard">Not heard for a while</string>
+    <string name="pp_ago_today">today</string>
+    <plurals name="pp_ago_days">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <plurals name="pp_ago_weeks">
+        <item quantity="one">%d week ago</item>
+        <item quantity="other">%d weeks ago</item>
+    </plurals>
+    <plurals name="pp_ago_months">
+        <item quantity="one">%d month ago</item>
+        <item quantity="other">%d months ago</item>
+    </plurals>
+    <plurals name="pp_ago_years">
+        <item quantity="one">%d year ago</item>
+        <item quantity="other">%d years ago</item>
+    </plurals>
+</resources>

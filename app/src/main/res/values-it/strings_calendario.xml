@@ -96,5 +96,6 @@
         <item quantity="one">%d evento</item>
         <item quantity="other">%d eventi</item>
     </plurals>
+    <string name="cal_opt_todo">Mostra le cose da fare con una data (sola lettura)</string>
     <string name="cal_delete_question">Eliminare questo evento?</string>
 </resources>

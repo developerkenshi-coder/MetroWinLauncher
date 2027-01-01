@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.ui.theme.ColorMath
-import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalStyle
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import kotlin.math.ceil
@@ -49,6 +48,10 @@ fun MetroText(
     /** Digits of one width each, so that a clock or a counter does not shift as the numbers change (a font with proportional digits would). */
     tabular: Boolean = false,
     letterSpacing: TextUnit = TextUnit.Unspecified,
+    /** A face of the text other than the one of the style (the reading page of the news can use a serif one). */
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+    /** Several words to show in the accent colour (a search with more than one word); used with or in place of [highlight]. */
+    highlightAll: List<String> = emptyList(),
 ) {
     val style = LocalStyle.current
     // An accent used as the color of text is made to read on the page (the yellow accent on the white of the light theme would not).
@@ -57,25 +60,49 @@ fun MetroText(
     val ink = if (color == accent) ColorMath.readableOn(color, background) else color
     val textStyle = TextStyle(
         color = ink,
-        fontSize = size,
+        fontSize = if (style.isClassic) phoneFontSize(size) else size,
         fontWeight = style.weight(weight),
-        fontFamily = style.font,
+        fontFamily = fontFamily ?: style.font,
         lineHeight = lineHeight,
         textAlign = textAlign,
         fontFeatureSettings = if (tabular) "tnum" else null,
         letterSpacing = letterSpacing,
     )
     val shaped = if (minScale < 1f) modifier.shrinkToFit(minScale, singleLine = maxLines == 1) else modifier
-    if (highlight.isBlank()) {
+    if (highlight.isBlank() && highlightAll.isEmpty()) {
         BasicText(text = text, modifier = shaped, style = textStyle, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     } else {
-        BasicText(text = remember(text, highlight, accent) { highlighted(text, highlight, accent) }, modifier = shaped, style = textStyle, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        BasicText(text = remember(text, highlight, highlightAll, accent) { highlightAll.fold(highlighted(text, highlight, accent)) { acc, w -> highlighted(acc, w, accent) } }, modifier = shaped, style = textStyle, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * The type ramp of Windows Phone (PhoneFontSize*, its pixels on a 480 wide page at 0.75): 14, 15, 17, 19, 24, 32. The classic look draws
+ * the sizes in between on the nearest step; captions under 13 and the big titles over 34 keep theirs.
+ */
+fun phoneFontSize(size: TextUnit): TextUnit {
+    if (!size.isSp) return size
+    val v = size.value
+    return when {
+        v < 13f || v > 34f -> size
+        v <= 14f -> 14.sp
+        v <= 16f -> 15.sp
+        v <= 18f -> 17.sp
+        v <= 21f -> 19.sp
+        // 22 and 23 stay: on the 24 step the titles of the settings broke in two lines.
+        v < 24f -> size
+        v <= 27f -> 24.sp
+        else -> 32.sp
     }
 }
 
 /** [text] with every place that has [term] (any case) in [color]. */
-fun highlighted(text: String, term: String, color: Color): AnnotatedString = buildAnnotatedString {
-    append(text)
+fun highlighted(text: String, term: String, color: Color): AnnotatedString = highlighted(AnnotatedString(text), term, color)
+
+/** The same on a text that already has marks: the new ones are added to them. */
+fun highlighted(source: AnnotatedString, term: String, color: Color): AnnotatedString = buildAnnotatedString {
+    append(source)
+    val text = source.text
     val word = term.trim()
     if (word.isEmpty()) return@buildAnnotatedString
     var from = text.indexOf(word, ignoreCase = true)

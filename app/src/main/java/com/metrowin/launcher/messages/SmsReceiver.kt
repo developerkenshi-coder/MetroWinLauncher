@@ -31,7 +31,10 @@ class SmsReceiver : BroadcastReceiver() {
                 parts.groupBy { it.originatingAddress.orEmpty() }.forEach { (address, pieces) ->
                     val body = pieces.joinToString("") { it.messageBody.orEmpty() }
                     repository.receive(address, body, pieces.first().timestampMillis)
-                    if (!options.isBlocked(address)) notify(context, repository, address, body)
+                    // A new message brings an archived conversation back; a silenced one is counted but not told.
+                    val lists = MessagesLists(context)
+                    lists.set(MessagesLists.Flag.Archived, address, false)
+                    if (!options.isBlocked(address, body) && !lists.has(MessagesLists.Flag.Muted, address)) notify(context, repository, address, body)
                 }
             } finally {
                 pending.finish()

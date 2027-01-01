@@ -45,7 +45,6 @@ import com.metrowin.launcher.ui.components.ButtonRole
 import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
-import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -123,8 +122,8 @@ fun FdBrowserSheet(store: FdStore, onClose: () -> Unit) {
     DialogFrame(onCancel = onClose, title = stringResource(R.string.fd_browser_title)) {
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PageNote(stringResource(R.string.fd_browser_note))
-            PageChip(stringResource(R.string.fd_browser_default), chosen.isEmpty(), "fd:browser:default") { chosen = ""; store.browser = "" }
-            browsers.forEachIndexed { i, (pkg, label) -> PageChip(label, chosen == pkg, "fd:browser:$i") { chosen = pkg; store.browser = pkg } }
+            FdChip(stringResource(R.string.fd_browser_default), chosen.isEmpty(), "fd:browser:default") { chosen = ""; store.browser = "" }
+            browsers.forEachIndexed { i, (pkg, label) -> FdChip(label, chosen == pkg, "fd:browser:$i") { chosen = pkg; store.browser = pkg } }
             MetroButton(stringResource(R.string.fd_close), Modifier.fillMaxWidth(), ButtonRole.Primary) { onClose() }
         }
     }
@@ -156,7 +155,7 @@ fun FdInstalledList(
     val now = System.currentTimeMillis()
     val names = listOf(R.string.fd_s_name, R.string.fd_i_category, R.string.fd_i_use, R.string.fd_i_space, R.string.fd_i_unused, R.string.fd_i_heavy, R.string.fd_i_anti, R.string.fd_i_key, R.string.fd_i_gone)
     FlowRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        names.forEachIndexed { i, n -> PageChip(stringResource(n), mode == i, "fd:inst:mode:$i") { onMode(i) } }
+        names.forEachIndexed { i, n -> FdChip(stringResource(n), mode == i, "fd:inst:mode:$i") { onMode(i) } }
     }
     if (store.installedCount > 0) PageNote(stringResource(R.string.fd_i_count, store.installedCount))
     // The guard as a light, and the room the packages of these apps take, in a flat bar cut by app (FG82, FG74).

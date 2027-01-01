@@ -94,6 +94,7 @@ object OpenMiniApps {
     /** The cross of a card: the app ends and leaves the list at once. False when it was not open. */
     fun close(id: String, context: Context? = null, end: (Activity) -> Unit = { (it as? MiniActivity)?.endQuietly() ?: it.finish() }): Boolean {
         val entry = synchronized(open) { open.remove(id)?.also { closed += id } } ?: return false
+        MiniThumbs.drop(id)
         val live = entry.activity.get()
         if (live != null) end(live)
         // The task goes too, with every screen the app opened in it: the one screen that ended left the others (and the task) up, and the card came back.

@@ -45,7 +45,7 @@ enum class Mark {
 
     // The rest of the signs of the bars and of the lists (see [Mark.of]): thin line, square ends, sharp corners.
     Search, Menu, Star, StarFill, Folder, Archive, Mail, Swap, Sort, Clock, Timer, Home, Calendar, Moon, Copy, Backspace,
-    Window, ReplyAll, FlagFill, Circle, Reading, Pin, Gift, Share, CallIn, CallMissed, Heart, HeartFill, Stop, Box, Line, Ellipse, Move;
+    Window, ReplyAll, FlagFill, Circle, Reading, Pin, Gift, Share, CallIn, CallMissed, Heart, HeartFill, Stop, Box, Line, Ellipse, Move, Person, Mic;
 
     /** A sign that points somewhere (back, forward, play, a call coming in): a layout that reads right to left draws it the other way round. */
     val directional: Boolean get() = this in DIRECTIONAL
@@ -226,6 +226,8 @@ internal fun markSpec(mark: Mark): Spec = when (mark) {
     Mark.Ellipse -> spec(stroke("M10 50A40 28 0 1 0 90 50A40 28 0 1 0 10 50Z"))
     Mark.Move -> spec(stroke("M10 50H90", "M28 32L10 50L28 68", "M72 32L90 50L72 68"))
     Mark.Box -> spec(stroke(rect(18f, 18f, 64f, 64f)))
+    Mark.Person -> spec(stroke(circle(50f, 32f, 16f), "M20 88C20 56 80 56 80 88Z"))
+    Mark.Mic -> spec(stroke(rect(38f, 10f, 24f, 46f), "M24 44C24 76 76 76 76 44", "M50 72V90", "M34 90H66"))
 }
 
 private const val STAR = "M50 10L61 38L91 40L68 59L76 88L50 72L24 88L32 59L9 40L39 38Z"
@@ -257,6 +259,7 @@ private fun build(glyph: Glyph): Spec = when (glyph) {
     )
     Glyph.Maps -> spec(stroke("M50 92C50 92 20 60 20 40A30 30 0 0 1 80 40C80 60 50 92 50 92Z", circle(50f, 40f, 10f)))
     Glyph.FDroid -> spec(stroke(rect(18f, 14f, 64f, 56f, 3f), "M50 28V54", "M36 42L50 56L64 42", "M18 84H82"))
+    Glyph.MetroGram -> spec(stroke("M10 46L90 12L68 88L46 60L10 46Z", "M46 60L90 12"))
     Glyph.Store -> spec(stroke(rect(20f, 34f, 60f, 54f, 3f), "M36 34V28A14 14 0 0 1 64 28V34"))
     Glyph.Settings -> spec(stroke(gear(), circle(50f, 50f, 12f)))
     Glyph.Launcher -> spec(stroke(rect(12f, 12f, 34f, 34f, 2f), rect(54f, 12f, 34f, 34f, 2f), rect(12f, 54f, 76f, 34f, 2f)))

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the files and photos of the things to do (todo/). -->
+<resources>
+    <string name="todo_attachments">Anhänge</string>
+    <string name="todo_attach_file">Datei anhängen</string>
+    <string name="todo_attach_photo">Foto aufnehmen</string>
+    <string name="todo_attach_remove">Anhang entfernen</string>
+    <string name="todo_attach_failed">Die Datei konnte nicht angehängt werden.</string>
+    <string name="todo_attach_full">Eine Aufgabe kann höchstens 10 Anhänge haben.</string>
+    <string name="todo_attach_open_failed">Keine App kann diese Datei öffnen.</string>
+</resources>

@@ -2,6 +2,8 @@
 <paths>
     <cache-path name="shared" path="shared/" />
     <files-path name="recordings" path="recordings/" />
+    <!-- The files and photos kept with a thing to do: opened by the app the user picks. -->
+    <files-path name="todo_files" path="todo_files/" />
     <!-- The APKs of the F-Droid mini app: the ones kept after a download, the ones saved on purpose and the ones taken off the phone to share. -->
     <cache-path name="fd_apk" path="fdroid-apk/" />
     <cache-path name="fd_export" path="fdroid-export/" />

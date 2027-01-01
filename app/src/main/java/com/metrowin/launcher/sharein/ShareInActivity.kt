@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
+import com.metrowin.launcher.files.FilePick
 import com.metrowin.launcher.notes.Note
 import com.metrowin.launcher.notes.NoteFiles
 import com.metrowin.launcher.notes.NoteStore
@@ -64,7 +65,7 @@ class SharedIn(val text: String, val subject: String, val pictures: List<Uri>) {
 
 /** "Share" in any app lists MetroWin: what comes is kept as a note, a thing to do or a card of the wallet. */
 class ShareInActivity : MiniActivity() {
-    private val shared by lazy { SharedIn.of(intent) }
+    private val shared by lazy { SharedIn.of(intent).let { s -> SharedIn(s.text, s.subject, s.pictures.filter { FilePick.incoming(this, it) }) } }
 
     @Composable
     override fun Content() {

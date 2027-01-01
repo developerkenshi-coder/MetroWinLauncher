@@ -18,7 +18,7 @@ object SectionReset {
         "Icons" to setOf("iconPack", "iconPicks", "iconShape", "iconTileColors", "largeTileIcons", "glassIcons"),
         "Start" to setOf(
             "batteryEstimate", "calendarAgenda", "favoritePage", "startAutoOrder", "collectionTiles", "groupTitles", "twoPanels", "largeTiles", "freeLayout", "layoutSchedule", "moreTiles", "appsHint", "showTileNames", "tileColumns",
-            "tileMusicControls", "tileSpacing",
+            "tileMusicControls", "tileSpacing", "folderStyle",
         ),
         "StartBars" to setOf(
             "appBar", "actionBar", "clockAlarm", "clockHours", "clockTaps", "clockWeek", "clockZone", "showClock",
@@ -48,7 +48,7 @@ object SectionReset {
         ),
         "LiveTiles" to setOf(
             "liveHideText", "liveMessages", "liveNowPlaying", "liveOffApps", "livePictures", "liveProgress", "thirdPartyTiles",
-            "galleryAlbums", "galleryApp", "gallerySource", "galleryPhotos", "weatherBlocks", "weatherFahrenheit",
+            "galleryAlbums", "gallerySource", "galleryPhotos", "weatherBlocks", "weatherFahrenheit",
         ),
         "Apps" to setOf("appLabels", "compactList", "showCategories", "showFrequentApps", "showNewApps", "showRecentApps", "hiddenAppsLock"),
         "Screen" to setOf("refreshRate", "launchAnimation", "orientation", "pagePadding"),

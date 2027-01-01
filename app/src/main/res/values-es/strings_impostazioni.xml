@@ -13,7 +13,7 @@
     <string name="ssx_opt_more">Más páginas</string>
     <string name="ssx_opt_more_hint">Añade Pantalla (brillo, apagado, rotación, tema oscuro) y Sistema (modo avión, NFC, ubicación, ahorro de batería).</string>
     <string name="ssx_opt_reduced">Funcionar sin Shizuku</string>
-    <string name="ssx_opt_reduced_hint">Cuando Shizuku no está listo, muestra los sonidos y la información del teléfono en lugar de abrir los ajustes de Android.</string>
+    <string name="ssx_opt_reduced_hint">Cuando Shizuku no está listo, muestra los sonidos, la pantalla y la información del teléfono en lugar de abrir los ajustes de Android.</string>
     <string name="ssx_opt_history">Registro de cambios</string>
     <string name="ssx_opt_history_hint">Guarda los últimos 50 comandos de esta app, solo en el teléfono.</string>
     <string name="ssx_history_title">cambios</string>
@@ -59,5 +59,5 @@
     <string name="ssx_dark">Tema oscuro</string>
     <string name="ssx_airplane_hint">Encenderlo puede cortar Shizuku si funciona por depuración inalámbrica.</string>
     <string name="ssx_saver">Ahorro de batería</string>
-    <string name="ssx_reduced_note">Shizuku no está listo: aquí solo hay los sonidos y la información del teléfono.</string>
+    <string name="ssx_reduced_note">Shizuku no está listo: aquí solo hay los sonidos, la pantalla y la información del teléfono.</string>
 </resources>

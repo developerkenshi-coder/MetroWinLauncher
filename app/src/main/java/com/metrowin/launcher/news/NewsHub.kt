@@ -22,7 +22,7 @@ import java.util.UUID
  * A place the news are read from: a [code] of [NewsSources] (Google News top stories or one of its topics) or a feed at [url]
  * (RSS or Atom). [name] is what the page is called.
  */
-data class NewsSourceDef(val id: String, val name: String, val code: String, val url: String = "")
+data class NewsSourceDef(val id: String, val name: String, val code: String, val url: String = "", /** The folder the source is in ("" for none): a folder is a page of the headlines of its sources. */ val folder: String = "")
 
 /** Feeds that are offered to add with a touch. The address is the one the publisher gives for its own feed. */
 object NewsPresets {
@@ -63,7 +63,8 @@ object NewsPresets {
 
 /** The sources of the news app, and what is done with a list of them. Pure, so it is tested with words. */
 object NewsSourceList {
-    const val MAX = 24
+    const val MAX = 40
+    const val MAX_FOLDER = 30
 
     fun googleTop(): NewsSourceDef = NewsSourceDef("google", "Google News", NewsSources.GOOGLE_TOP)
 
@@ -102,6 +103,13 @@ object NewsSourceList {
     fun add(list: List<NewsSourceDef>, source: NewsSourceDef): List<NewsSourceDef> =
         if (list.size >= MAX || list.any { it.id == source.id || (source.url.isNotEmpty() && it.url == source.url) }) list else list + source
 
+    /** [list] with the source [id] in [folder] (blank: out of any folder). */
+    fun inFolder(list: List<NewsSourceDef>, id: String, folder: String): List<NewsSourceDef> =
+        list.map { if (it.id == id) it.copy(folder = folder.replace(Regex("\\s+"), " ").trim().take(MAX_FOLDER)) else it }
+
+    /** The folders of [list] in the order of their first source. */
+    fun folders(list: List<NewsSourceDef>): List<String> = list.map { it.folder }.filter { it.isNotEmpty() }.distinct()
+
     /** Without [id]; the list is never left empty (Google News stays when it would be). */
     fun remove(list: List<NewsSourceDef>, id: String): List<NewsSourceDef> = list.filter { it.id != id }.ifEmpty { listOf(googleTop()) }
 
@@ -113,7 +121,7 @@ object NewsSourceList {
     }
 
     fun encode(list: List<NewsSourceDef>): String = JSONArray().also { array ->
-        list.forEach { array.put(JSONObject().put("id", it.id).put("name", it.name).put("code", it.code).put("url", it.url)) }
+        list.forEach { array.put(JSONObject().put("id", it.id).put("name", it.name).put("code", it.code).put("url", it.url).put("folder", it.folder)) }
     }.toString()
 
     fun decode(json: String?): List<NewsSourceDef> = runCatching {
@@ -124,7 +132,7 @@ object NewsSourceList {
                 val code = NewsSources.normalize(o.optString("code"))
                 val url = o.optString("url")
                 if (code == NewsSources.CUSTOM && NewsSources.customUrl(url) == null) return@runCatching null
-                NewsSourceDef(o.getString("id").take(80), o.getString("name").take(40), code, if (code == NewsSources.CUSTOM) url else "")
+                NewsSourceDef(o.getString("id").take(80), o.getString("name").take(40), code, if (code == NewsSources.CUSTOM) url else "", o.optString("folder").take(MAX_FOLDER))
             }.getOrNull()
         }
     }.getOrDefault(emptyList())
@@ -162,6 +170,31 @@ data class NewsOpts(
     val textPercent: Int = 100,
     /** How long a source is considered up to date, in minutes. */
     val freshMinutes: Int = 15,
+    /** Words whose headlines are hidden (one a line), in the lists and on the tile. */
+    val muted: String = "",
+    /** Only the headlines not read yet (needs [trackRead]). */
+    val unreadOnly: Boolean = false,
+    /** Keep the text and the main pictures of a saved headline, to read it with no network. Costs data when saving, so off. */
+    val offlineSaved: Boolean = false,
+    /** The pictures only on a connection that is not metered (the feeds follow [unmeteredOnly]). */
+    val imagesUnmetered: Boolean = false,
+    /** The face of the reading page: serif letters. */
+    val readSerif: Boolean = false,
+    /** The space between the lines of the reading page in percent; one of [LEADINGS]. */
+    val readLeading: Int = 100,
+    /** The paper of the reading page (see [NewsLook.PAPERS]). */
+    val readPaper: Int = 0,
+    /** The paper only in the evening (from 20 to 7 o'clock). */
+    val readEvening: Boolean = false,
+    /** Read the sources by themselves once a day at [bgHour], on a connection that is not metered and with the battery not low. Off. */
+    val bgRefresh: Boolean = false,
+    val bgHour: Int = 7,
+    /** The number of new headlines on the tile. */
+    val tileCount: Boolean = false,
+    /** The page of all the sources: 0 newest first, 1 source after source. */
+    val allOrder: Int = 0,
+    /** At most this many headlines of each source in the page of all of them (0: no limit). */
+    val allPerSource: Int = 0,
 ) {
     val max get() = if (moreHeadlines) Feeds.MAX_ITEMS_MORE else Feeds.MAX_ITEMS
     val freshMs get() = freshMinutes * 60_000L
@@ -174,6 +207,8 @@ data class NewsOpts(
         val TEXT_SIZES = listOf(90, 100, 120, 140)
         val READ_SIZES = listOf(80, 90, 100, 110, 120, 140, 160, 180, 200)
         val FRESH_MINUTES = listOf(5, 15, 30, 60)
+        val LEADINGS = listOf(100, 115, 130)
+        val PER_SOURCE = listOf(0, 3, 5, 10)
     }
 }
 
@@ -185,6 +220,9 @@ sealed interface ReadResult {
 
     class Failed(val why: NewsFailure, val code: Int = 0) : ReadResult
 }
+
+/** When a source last worked ([okAt], 0 if never) and why its last try did not ([failure], null if it did). */
+data class SourceHealth(val okAt: Long, val failure: NewsFailure?, val code: Int = 0)
 
 /** What a [NewsHub.load] came to. */
 sealed interface NewsResult {
@@ -201,6 +239,8 @@ sealed interface NewsResult {
 class NewsHub(private val context: Context, private val open: (java.net.URL) -> java.net.HttpURLConnection = NewsHttp.default) {
     private val prefs = Prefs.open(context, Prefs.NEWS)
     private val dir = File(context.filesDir, "news")
+
+    init { NewsUsage.attach(context) }
 
     fun sources(legacyCode: String, legacyUrl: String, topicName: (String) -> String): List<NewsSourceDef> {
         val saved = NewsSourceList.decode(prefs.getString(KEY_SOURCES, null))
@@ -236,7 +276,7 @@ class NewsHub(private val context: Context, private val open: (java.net.URL) -> 
         val names = keep.map { file(it.id).name }.toSet()
         dir.listFiles { f -> f.name.startsWith("d-") }.orEmpty().filter { it.name !in names }.forEach { it.delete() }
         val ids = keep.map { it.id }.toSet()
-        val stale = prefs.all.keys.filter { k -> listOf("data:", "http:", "new:").any { k.startsWith(it) } && k.substringAfter(':') !in ids }
+        val stale = prefs.all.keys.filter { k -> listOf("data:", "http:", "new:", "ok:", "err:", "seen:").any { k.startsWith(it) } && k.substringAfter(':') !in ids }
         if (stale.isNotEmpty()) prefs.edit { stale.forEach { remove(it) } }
     }
 
@@ -244,7 +284,25 @@ class NewsHub(private val context: Context, private val open: (java.net.URL) -> 
      * Blocking, call it off the main thread. The headlines of [source] brought up to date: the server is asked only whether they changed
      * when it said how to ask before. [force] is the user pressing refresh: it goes on even when only unmetered connections are allowed.
      */
-    fun load(source: NewsSourceDef, now: Long = System.currentTimeMillis(), force: Boolean = false): NewsResult {
+    fun load(source: NewsSourceDef, now: Long = System.currentTimeMillis(), force: Boolean = false): NewsResult =
+        read(source, now, force).also { result -> remember(source.id, result, now) }
+
+    /** What the last reading of [id] came to: when it last worked, and why the last try did not (null when it did). */
+    fun health(id: String): SourceHealth {
+        val failure = prefs.getString("err:$id", null)?.let { it.substringBefore(':') to it.substringAfter(':', "0").toIntOrNull() }
+            ?.let { (name, code) -> NewsFailure.entries.firstOrNull { it.name == name }?.let { it to (code ?: 0) } }
+        return SourceHealth(prefs.getLong("ok:$id", 0L), failure?.first, failure?.second ?: 0)
+    }
+
+    // A choice of the user (reading on a metered line is off) is not a fault of the feed.
+    private fun remember(id: String, result: NewsResult, now: Long) = prefs.edit {
+        when {
+            result is NewsResult.Ok -> { putLong("ok:$id", now); remove("err:$id") }
+            result is NewsResult.Failed && result.why != NewsFailure.Metered -> putString("err:$id", "${result.why.name}:${result.code}")
+        }
+    }
+
+    private fun read(source: NewsSourceDef, now: Long, force: Boolean): NewsResult {
         val opts = options
         if (opts.unmeteredOnly && !force && metered()) return NewsResult.Failed(NewsFailure.Metered)
         val edition = NewsEdition.of(Locale.getDefault())
@@ -283,6 +341,7 @@ class NewsHub(private val context: Context, private val open: (java.net.URL) -> 
      * Nothing in the page is run, and its pictures are not fetched here.
      */
     fun article(item: NewsItem): ReadResult {
+        keptArticle(item.link)?.let { return ReadResult.Ok(it) }
         if (item.body.isNotEmpty()) ReadableText.decodeStored(item.body).takeIf { it.isNotEmpty() }?.let { return ReadResult.Ok(it) }
         val link = (if (item.link.startsWith("http://", true)) "https://" + item.link.substring(7) else item.link)
         // A feed decides this address, not the user: only a public host (never a number or a name of the local network).
@@ -301,12 +360,31 @@ class NewsHub(private val context: Context, private val open: (java.net.URL) -> 
     fun fresh(id: String): Set<String> = prefs.getStringSet("new:$id", null).orEmpty()
 
     @Suppress("DEPRECATION")
-    private fun metered(): Boolean = runCatching { (context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered }.getOrDefault(false)
+    private fun metered(): Boolean = newsMetered(context)
+
+    /** The sources as they are kept, without the first-run setup (for the work in the background). */
+    fun keptSources(): List<NewsSourceDef> = NewsSourceList.decode(prefs.getString(KEY_SOURCES, null))
 
     fun forget(id: String) {
         file(id).delete()
-        prefs.edit { remove("data:$id"); remove("http:$id"); remove("new:$id") }
+        prefs.edit { remove("data:$id"); remove("http:$id"); remove("new:$id"); remove("ok:$id"); remove("err:$id"); remove("seen:$id"); putStringSet(KEY_NOTIFY, notifyIds() - id) }
     }
+
+    // --- the sources whose new articles are notified
+
+    /** The ids of the sources whose new articles the reading in the background tells about with a notification. None until the user picks one. */
+    fun notifyIds(): Set<String> = prefs.getStringSet(KEY_NOTIFY, null).orEmpty()
+
+    /** Starts or stops the notices for [id]. Starting marks what is kept now as already seen, so the first notice is about what comes after the touch. */
+    fun setNotify(id: String, on: Boolean) {
+        prefs.edit { putStringSet(KEY_NOTIFY, if (on) notifyIds() + id else notifyIds() - id) }
+        if (on && noticed(id) == null) cached(id)?.let { setNoticed(id, it.items.map { item -> item.link }.toSet()) }
+    }
+
+    /** The links the last check of [id] saw; null when there was none. */
+    fun noticed(id: String): Set<String>? = prefs.getStringSet("seen:$id", null)
+
+    fun setNoticed(id: String, links: Set<String>) = prefs.edit { putStringSet("seen:$id", links) }
 
     // --- what was read and what is saved for later
 
@@ -325,6 +403,14 @@ class NewsHub(private val context: Context, private val open: (java.net.URL) -> 
         return kept.toSet()
     }
 
+    /** Marks every one of [links] as read; the set after. */
+    @Synchronized
+    fun setReadAll(links: Collection<String>): Set<String> {
+        val kept = (LinkedHashSet(readLinks()).also { it.removeAll(links.toSet()); it.addAll(links) }).toList().takeLast(MAX_READ)
+        write(readFile, JSONArray(kept).toString())
+        return kept.toSet()
+    }
+
     @Synchronized
     fun saved(): List<NewsItem> = NewsCodec.decode(runCatching { savedFile.readText() }.getOrNull())?.items.orEmpty()
 
@@ -334,8 +420,52 @@ class NewsHub(private val context: Context, private val open: (java.net.URL) -> 
         val list = saved()
         val next = if (list.any { it.link == item.link }) list.filter { it.link != item.link } else (listOf(item) + list).take(Feeds.KEPT)
         write(savedFile, NewsCodec.encode(NewsData("saved", next, 0L, "saved")))
+        dropArticles(next)
         return next
     }
+
+    // --- the text of the saved headlines, kept to read with no network
+
+    private val articleDir get() = File(dir, "saved-articles")
+    private fun articleFile(link: String) = File(articleDir, NewsImages.key(link) + ".txt")
+
+    /** The kept text of the saved headline at [link], or null. */
+    fun keptArticle(link: String): List<ReadBlock>? =
+        runCatching { articleFile(link).takeIf { it.exists() }?.readText() }.getOrNull()?.let(ReadableText::decodeStored)?.takeIf { it.isNotEmpty() }
+
+    /**
+     * Blocking, off the main thread. Keeps the text of [item] (read now, or what is in the feed) and, with [images], its main pictures (into
+     * the cache of pictures, which can drop them later); the folder of kept texts holds at most [MAX_ARTICLES_BYTES], the oldest go first.
+     * False when there was no text to keep.
+     */
+    fun keepArticle(item: NewsItem, images: NewsPictures? = null): Boolean {
+        val blocks = (article(item) as? ReadResult.Ok)?.blocks ?: return false
+        val text = ReadableText.encode(blocks, MAX_KEPT_TEXT).ifEmpty { return false }
+        articleDir.mkdirs()
+        val target = articleFile(item.link)
+        val part = File(articleDir, target.name + ".part")
+        if (!runCatching { part.writeText(text); part.renameTo(target) }.getOrDefault(false)) return false
+        blocks.filterIsInstance<ReadBlock.Pic>().take(4).forEach { runCatching { images?.load(it.url, 1080) } }
+        var bytes = 0L
+        articleDir.listFiles { f -> f.name.endsWith(".txt") }.orEmpty().sortedByDescending { it.lastModified() }.forEach { f ->
+            bytes += f.length()
+            if (bytes > MAX_ARTICLES_BYTES && f != target) f.delete()
+        }
+        return true
+    }
+
+    /** Throws away the kept texts of what is no longer saved. */
+    private fun dropArticles(keep: List<NewsItem>) {
+        val names = keep.map { articleFile(it.link).name }.toSet()
+        articleDir.listFiles { f -> f.name.endsWith(".txt") }.orEmpty().filter { it.name !in names }.forEach { it.delete() }
+    }
+
+    // --- saved searches
+
+    /** The searches fixed as pages (at most [MAX_TOPICS]). */
+    fun topics(): List<String> = NewsFilter.words(prefs.getString("topics", "").orEmpty()).take(MAX_TOPICS)
+
+    fun setTopics(list: List<String>) = prefs.edit { putString("topics", list.take(MAX_TOPICS).joinToString("\n")) }
 
     // --- options
 
@@ -360,8 +490,24 @@ class NewsHub(private val context: Context, private val open: (java.net.URL) -> 
         private const val KEY_SOURCES = "sources"
         private const val KEY_ANSA = "ansa_offered"
         private const val KEY_TILE = "tile_source"
+        private const val KEY_NOTIFY = "notify_sources"
         private const val MAX_READ = 500
         private const val ARTICLE_BYTES = 2_000_000
+        private const val MAX_KEPT_TEXT = 60_000
+        const val MAX_ARTICLES_BYTES = 3L * 1024 * 1024
+        const val MAX_TOPICS = 8
+
+        /**
+         * What the News tile of Start shows of [news]: its headlines without the ones with a muted word, and how many of them the last reading in
+         * the app found new (0 while the count is off).
+         */
+        fun tileLook(context: Context, news: NewsData): Pair<List<NewsItem>, Int> {
+            val hub = NewsHub(context)
+            val opts = hub.options
+            val items = NewsFilter.hide(news.items, NewsFilter.words(opts.muted))
+            val fresh = if (opts.tileCount) hub.fresh(hub.tileSource) else emptySet()
+            return items to items.count { it.link in fresh }
+        }
 
         /** The code and address that the News tile reads, for the source the user chose in the app; null until they choose. */
         fun tileChoice(context: Context): Pair<String, String>? {
@@ -392,6 +538,19 @@ object NewsOptionsStore {
             readPercent = prefs.getInt("read_percent", d.readPercent).takeIf { it in NewsOpts.READ_SIZES } ?: d.readPercent,
             textPercent = prefs.getInt("text_percent", d.textPercent).takeIf { it in NewsOpts.TEXT_SIZES } ?: d.textPercent,
             freshMinutes = prefs.getInt("fresh_minutes", d.freshMinutes).takeIf { it in NewsOpts.FRESH_MINUTES } ?: d.freshMinutes,
+            muted = prefs.getString("muted", d.muted).orEmpty(),
+            unreadOnly = prefs.getBoolean("unread_only", d.unreadOnly),
+            offlineSaved = prefs.getBoolean("offline_saved", d.offlineSaved),
+            imagesUnmetered = prefs.getBoolean("images_unmetered", d.imagesUnmetered),
+            readSerif = prefs.getBoolean("read_serif", d.readSerif),
+            readLeading = prefs.getInt("read_leading", d.readLeading).takeIf { it in NewsOpts.LEADINGS } ?: d.readLeading,
+            readPaper = prefs.getInt("read_paper", d.readPaper).takeIf { it in NewsLook.PAPERS } ?: d.readPaper,
+            readEvening = prefs.getBoolean("read_evening", d.readEvening),
+            bgRefresh = prefs.getBoolean("bg_refresh", d.bgRefresh),
+            bgHour = prefs.getInt("bg_hour", d.bgHour).takeIf { it in NewsRefreshPlan.HOURS } ?: d.bgHour,
+            tileCount = prefs.getBoolean("tile_count", d.tileCount),
+            allOrder = prefs.getInt("all_order", d.allOrder).takeIf { it in 0..1 } ?: d.allOrder,
+            allPerSource = prefs.getInt("all_per_source", d.allPerSource).takeIf { it in NewsOpts.PER_SOURCE } ?: d.allPerSource,
         )
     }
 
@@ -401,6 +560,10 @@ object NewsOptionsStore {
         putBoolean("mark_new", o.markNew).putBoolean("days", o.days).putBoolean("compact", o.compact)
         putBoolean("dim_images", o.dimImages).putBoolean("all_page", o.allPage).putBoolean("read_mode", o.readMode).putInt("read_percent", o.readPercent)
         putInt("text_percent", o.textPercent).putInt("fresh_minutes", o.freshMinutes)
+        putString("muted", o.muted).putBoolean("unread_only", o.unreadOnly).putBoolean("offline_saved", o.offlineSaved)
+        putBoolean("images_unmetered", o.imagesUnmetered).putBoolean("read_serif", o.readSerif).putInt("read_leading", o.readLeading)
+        putInt("read_paper", o.readPaper).putBoolean("read_evening", o.readEvening).putBoolean("bg_refresh", o.bgRefresh).putInt("bg_hour", o.bgHour)
+        putBoolean("tile_count", o.tileCount).putInt("all_order", o.allOrder).putInt("all_per_source", o.allPerSource)
     }
 }
 

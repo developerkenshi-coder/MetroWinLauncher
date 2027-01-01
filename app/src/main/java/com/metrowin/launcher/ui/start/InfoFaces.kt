@@ -1,5 +1,6 @@
 package com.metrowin.launcher.ui.start
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -36,13 +36,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -317,7 +315,7 @@ internal fun sharePhoto(context: Context, uri: String, text: String) {
 /** The last message that came in a chat, from the notifications that are up. Blank with "hide what is written" on. */
 @Composable
 internal fun ChatFace(item: AppItem, size: TileSize, hideText: Boolean) {
-    val apps by NotificationHub.apps.collectAsState()
+    val apps by NotificationHub.apps.collectAsStateWithLifecycle()
     val last = apps.filter { !it.ongoing && !it.groupSummary && (it.messages.isNotEmpty() || it.category == "msg") }.maxByOrNull { it.postTime }
     val sender = last?.messages?.lastOrNull()?.sender?.takeIf { it.isNotBlank() } ?: last?.conversationTitle ?: last?.title.orEmpty()
     val text = if (hideText) "" else last?.messages?.lastOrNull()?.text ?: last?.text.orEmpty()
@@ -330,7 +328,7 @@ internal fun chatUp(): Boolean = NotificationHub.apps.value.any { !it.ongoing &&
 /** What an app published to its tile (see TilePublishProvider), as the user chose which app. */
 @Composable
 internal fun PublishedFace(item: AppItem, size: TileSize, packageName: String) {
-    val tiles by TileFeed.tiles.collectAsState()
+    val tiles by TileFeed.tiles.collectAsStateWithLifecycle()
     val tile: ThirdPartyTile? = tiles[packageName]
     WordsFace(item, size, null, tile?.title?.takeIf { it.isNotBlank() } ?: tile?.count?.takeIf { it > 0 }?.toString(), listOfNotNull(tile?.text?.takeIf { it.isNotBlank() }), "info:published")
 }

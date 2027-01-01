@@ -1,12 +1,12 @@
 package com.metrowin.launcher.ui.gesture
 
+import com.metrowin.launcher.ui.anim.turnToPage
 import com.metrowin.launcher.ui.anim.metroTween
 import android.annotation.SuppressLint
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import com.metrowin.launcher.ui.anim.Motion
@@ -116,11 +116,11 @@ class PagerBack(
 
     override fun onCommit() {
         if (onlyFromRight && !moved) return
-        scope.launch { state.animateScrollToPage(toPage) }
+        scope.launch { state.turnToPage(toPage) }
     }
 
     override fun onCancel() {
-        if (moved) scope.launch { state.animateScrollToPage(fromPage) }
+        if (moved) scope.launch { state.turnToPage(fromPage) }
     }
 }
 
@@ -155,10 +155,10 @@ class EdgePageBack(
 
     override fun onCommit() {
         val to = target ?: return
-        scope.launch { state.animateScrollToPage(to) }
+        scope.launch { state.turnToPage(to) }
     }
 
     override fun onCancel() {
-        if (target != null) scope.launch { state.animateScrollToPage(fromPage) }
+        if (target != null) scope.launch { state.turnToPage(fromPage) }
     }
 }

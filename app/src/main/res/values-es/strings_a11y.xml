@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names for a screen reader (TalkBack) on controls that show only a sign. -->
+<resources>
+    <string name="a11y_close">Cerrar</string>
+    <string name="a11y_cancel_scheduled">Cancelar este mensaje programado</string>
+    <string name="a11y_remove_rule">Quitar la regla %1$s</string>
+    <string name="a11y_delete_draft">Eliminar este borrador</string>
+    <string name="a11y_remove_account">Quitar esta cuenta</string>
+    <string name="a11y_close_tab">Cerrar esta pestaña</string>
+    <string name="a11y_close_search">Cerrar la búsqueda</string>
+    <string name="a11y_add_time">Añadir otra hora</string>
+    <string name="a11y_toggle_controls">Mostrar u ocultar los controles</string>
+    <string name="a11y_remove_from_queue">Quitar de la cola</string>
+    <string name="a11y_delete_bookmark">Eliminar este marcador</string>
+    <string name="a11y_remove_attachment">Quitar el adjunto %1$s</string>
+    <string name="a11y_unblock">Desbloquear %1$s</string>
+    <string name="a11y_delete_scene">Eliminar la escena %1$s</string>
+    <string name="a11y_delete_saved_search">Eliminar esta búsqueda guardada</string>
+</resources>

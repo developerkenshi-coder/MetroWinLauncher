@@ -19,26 +19,14 @@ import com.metrowin.launcher.data.AlbumInfo
 import com.metrowin.launcher.data.GallerySource
 import com.metrowin.launcher.data.SettingsCodec
 
-/** The Photos tile: the gallery app it opens, and the albums its pictures come from (the pictures of the gallery, not everything in the memory of the phone). */
+/** The turning pictures of the Photos tile and of the tiles of the gallery apps of the phone: where they come from (recent, some albums, or chosen pictures). */
 @Composable
 fun GallerySettings(env: SettingsEnv) {
-    val apps = env.galleryApps
     val chosen = env.settings.galleryAlbums
     // null until the albums are read; empty without the permission to read photos.
-    val albums by produceState<List<AlbumInfo>?>(null, env.settings.galleryApp) { value = runCatching { env.loadAlbums() }.getOrDefault(emptyList()) }
+    val albums by produceState<List<AlbumInfo>?>(null, Unit) { value = runCatching { env.loadAlbums() }.getOrDefault(emptyList()) }
     Column(androidx.compose.ui.Modifier.settingAnchor("live.gallery"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SettingHeading(stringResource(R.string.gallery_heading))
-        if (apps.isNotEmpty()) {
-            val names = listOf(stringResource(R.string.gallery_auto)) + apps.map { it.label }
-            OptionList(
-                label = stringResource(R.string.gallery_app),
-                options = names,
-                selected = apps.indexOfFirst { it.packageName == env.settings.galleryApp } + 1,
-                onSelect = { i -> env.onChange { it.copy(galleryApp = if (i == 0) "" else apps[i - 1].packageName) } },
-                hint = stringResource(R.string.gallery_app_hint),
-                tag = "gallery:app",
-            )
-        }
         val source = env.settings.gallerySource
         OptionList(
             label = stringResource(R.string.gallery_source),

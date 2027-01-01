@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Weather alerts and radar, clear call log, lock screen torch and emergency card. -->
+<resources>
+    <string name="wxa_storm">Trovoadas possíveis hoje ou amanhã.</string>
+    <string name="wxa_heat">Calor: até %1$d° hoje ou amanhã.</string>
+    <string name="wxa_snow">Neve possível hoje ou amanhã.</string>
+    <string name="wxa_unofficial">Alerta local calculado com a previsão no telefone, não é um aviso oficial.</string>
+    <string name="wxa_channel">Alertas meteorológicos locais</string>
+    <string name="wxa_title">Alerta meteorológico</string>
+    <string name="wxa_heading">Alertas meteorológicos</string>
+    <string name="wxa_show">Mostrar alertas locais</string>
+    <string name="wxa_notify">Avisar-me com uma notificação</string>
+    <string name="wxa_hint">Calculados aqui com a previsão já descarregada: não são avisos oficiais. Notifica só com o launcher aberto.</string>
+    <string name="wxr_tab">radar</string>
+    <string name="wxr_note">O radar só carrega quando toca no botão: o mapa vem do OpenStreetMap e a chuva do RainViewer, e ambos os servidores veem a sua posição aproximada.</string>
+    <string name="wxr_show">mostrar o radar</string>
+    <string name="wxr_refresh">atualizar o radar</string>
+    <string name="wxr_loading">A carregar o radar…</string>
+    <string name="wxr_failed">Não foi possível carregar o radar. Verifique a ligação e tente novamente.</string>
+    <string name="wxr_time">Imagem do radar das %1$s</string>
+    <string name="wxr_credit">Mapa © colaboradores do OpenStreetMap · radar RainViewer</string>
+    <string name="dialer_clear_log">Limpar o registo de chamadas</string>
+    <string name="dialer_clear_title">Limpar o registo de chamadas?</string>
+    <string name="dialer_clear_ask">Todas as chamadas serão eliminadas do telefone para sempre: feitas, recebidas e perdidas. Não é possível anular. Na primeira vez, o Android pede a permissão para alterar o registo de chamadas.</string>
+    <string name="dialer_clear_yes">eliminar tudo</string>
+    <string name="dialer_clear_done">%1$d chamadas eliminadas</string>
+    <string name="wxe_torch_on">Ligar a lanterna</string>
+    <string name="wxe_torch_off">Desligar a lanterna</string>
+    <string name="wxe_line">Informações de emergência</string>
+    <string name="wxe_title">Informações de emergência</string>
+    <string name="wxe_name">Nome</string>
+    <string name="wxe_blood">Grupo sanguíneo</string>
+    <string name="wxe_allergies">Alergias e condições</string>
+    <string name="wxe_contacts">Contactos a quem ligar</string>
+    <string name="wxe_contacts_hint">Contactos, um por linha (nome e número)</string>
+    <string name="wxe_empty">O proprietário ainda não escreveu nada aqui.</string>
+    <string name="wxe_heading">Extras do ecrã de bloqueio</string>
+    <string name="wxe_torch_opt">Botão da lanterna</string>
+    <string name="wxe_torch_hint">Adiciona ao ecrã de bloqueio Metro uma linha que liga e desliga a lanterna. Não precisa de permissões.</string>
+    <string name="wxe_emergency_opt">Informações de emergência no ecrã de bloqueio</string>
+    <string name="wxe_warning">Atenção: esta ficha é mostrada SEM desbloquear o telefone, por isso qualquer pessoa que o tenha na mão pode ler o que escrever aqui. Escreva apenas o que aceita mostrar. Fica guardada cifrada no telefone.</string>
+</resources>

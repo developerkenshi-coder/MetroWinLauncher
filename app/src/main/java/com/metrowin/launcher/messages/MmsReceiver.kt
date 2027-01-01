@@ -1,5 +1,6 @@
 package com.metrowin.launcher.messages
 
+import com.metrowin.launcher.data.logged
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -100,7 +101,7 @@ class MmsReceiver : BroadcastReceiver() {
             else if (android.os.Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
             manager.downloadMultimediaMessage(context, location, uri, null, done)
             true
-        }.getOrDefault(false)
+        }.logged("mms.download", withMessage = false).getOrDefault(false)
 
         /** Hands the message [pdu] (see [MmsPdu.send]) to the phone's MMS service through a file of the launcher; the answer comes back to [MmsReceiver] with [row] (the message kept among the outgoing ones, or 0). */
         fun send(context: Context, row: Long, pdu: ByteArray, transactionId: String, sub: Int = -1): Boolean {
@@ -120,7 +121,7 @@ class MmsReceiver : BroadcastReceiver() {
                 else if (android.os.Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
                 manager.sendMultimediaMessage(context, uri, null, null, done)
                 true
-            }.getOrElse { file.delete(); false }
+            }.logged("mms.acknowledge", withMessage = false).getOrElse { file.delete(); false }
         }
     }
 }

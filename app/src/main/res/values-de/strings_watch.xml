@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_watch">Benachrichtigungen auf der Smartwatch</string>
+    <string name="ac_watch_hint">Wo Benachrichtigungen ankommen. Anrufe klingeln immer am Telefon. Ohne Auswahl bleibt alles wie bisher.</string>
+    <string name="ac_watch_both">Beide Geräte, immer</string>
+    <string name="ac_watch_off">Nur die Uhr bei ausgeschaltetem Bildschirm</string>
+    <string name="ac_watch_always">Nur die Uhr, immer (Anrufe klingeln auch am Telefon)</string>
+    <string name="ac_watch_never">Nie auf der Uhr</string>
+    <string name="info_ac_watch">Eine Uhr übernimmt, was Android anzeigt. Beide: Benachrichtigungen werden nie aus Android entfernt. Nur Uhr: Das Telefon bleibt still (Anrufe klingeln), die Uhr erhält sie wie gewohnt. Nie: Der Launcher entfernt jede sofort aus Android; die Uhr kann sie kurz zeigen, daher zur Sicherheit auch in der Uhr-App ausschalten. Benötigt „Android-Benachrichtigungen ausblenden“.</string>
+</resources>

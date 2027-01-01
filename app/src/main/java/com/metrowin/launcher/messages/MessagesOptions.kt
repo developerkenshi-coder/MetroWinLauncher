@@ -29,10 +29,22 @@ class MessagesOptions(context: Context) {
         Sims("sim_choice", true),
         /** A "copy code" button on the notification of a message with a one-time code. */
         Otp("otp_copy", false),
+        /** Chips over the list to see only promotions or only banks (sorted on the phone by sender and words). */
+        Categories("categories", false),
         /** Messages of blocked numbers are kept but not told; blocking from the long press menu. */
         Block("spam_block", false),
         /** The notification shows the text of the message on the lock screen too (off: "new message" only). */
         Lock("lock_text", false),
+        /** After "send" the text waits a few seconds in a bar with a button to take it back. */
+        Undo("undo_send", false),
+        /** In the list, the one-time codes of a message are covered by dots. */
+        HideCodes("hide_codes", false),
+        /** No screenshots, and no picture of the messages in the list of recent apps. */
+        Secure("secure_screen", false),
+        /** The messages with a code are deleted after 24 hours (only when the launcher is the messaging app). */
+        PurgeCodes("purge_codes", false),
+        /** The app opens only after the fingerprint or the PIN of the phone (as the vault of the photos does). */
+        AppLock("app_lock", false),
     }
 
     private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -52,15 +64,29 @@ class MessagesOptions(context: Context) {
 
     fun markSeen(thread: Long, now: Long = System.currentTimeMillis()) = prefs.edit { putLong("seen:$thread", now) }
 
-    // --- blocked numbers (kept encrypted: it says whom the user avoids)
+    // --- blocked numbers and rules (kept encrypted: it says whom the user avoids). A line is a number, or a rule: "p:" prefix, "a:" sender name, "w:" word
 
-    fun blocked(): List<String> = prefs.getString(BLOCKED, null)?.let(SecureStore::decrypt)?.split('\n')?.filter(String::isNotEmpty).orEmpty()
+    private fun lines(): List<String> = prefs.getString(BLOCKED, null)?.let(SecureStore::decrypt)?.split('\n')?.filter(String::isNotEmpty).orEmpty()
 
-    fun isBlocked(address: String): Boolean = on(Key.Block) && blocked().any { PeopleBook.sameNumber(it, address) }
+    fun blocked(): List<String> = lines().filterNot(MessagesLogic::isRule)
+
+    fun rules(): List<String> = lines().filter(MessagesLogic::isRule)
+
+    /** True when the option is on and [address] is a blocked number, or a rule stops it (the rules of a word look at [body]). */
+    fun isBlocked(address: String, body: String = ""): Boolean =
+        on(Key.Block) && lines().any { if (MessagesLogic.isRule(it)) MessagesLogic.ruleMatches(it, address, body) else PeopleBook.sameNumber(it, address) }
 
     fun block(address: String, on: Boolean) {
-        val rest = blocked().filterNot { PeopleBook.sameNumber(it, address) }
+        val rest = lines().filterNot { !MessagesLogic.isRule(it) && PeopleBook.sameNumber(it, address) }
         SecureStore.putSecure(prefs, BLOCKED, (if (on) rest + address else rest).joinToString("\n"))
+    }
+
+    /** Adds ([on]) or takes away a rule: [kind] is p, a or w. */
+    fun rule(kind: Char, value: String, on: Boolean) {
+        val line = "$kind:" + value.replace('\n', ' ').trim()
+        if (line.length <= 2) return
+        val rest = lines().filterNot { it == line }
+        SecureStore.putSecure(prefs, BLOCKED, (if (on) rest + line else rest).joinToString("\n"))
     }
 
     /** The messages sent while the launcher was not the messaging app (Android keeps none of them), newest last, as "millis TAB text". */
@@ -89,5 +115,28 @@ internal object DraftKeys {
         val digits = address.filter { it.isDigit() }
         val basis = if (',' in address || digits.isEmpty()) address else digits.takeLast(9)
         return java.security.MessageDigest.getInstance("SHA-256").digest(basis.toByteArray()).take(12).joinToString("") { "%02x".format(it) }
+    }
+}
+
+/**
+ * What the user sets on a conversation: pinned (kept on top), silenced (no notification) and archived (out of the list). Each is a set of
+ * [DraftKeys], so the file holds no number in the clear.
+ */
+class MessagesLists(context: Context) {
+    enum class Flag(val id: String) { Pinned("pinned"), Muted("muted"), Archived("archived") }
+
+    private val prefs = context.applicationContext.getSharedPreferences("metrowin_messages", Context.MODE_PRIVATE)
+    private val tick = androidx.compose.runtime.mutableIntStateOf(0)
+
+    fun has(flag: Flag, address: String): Boolean {
+        tick.intValue
+        return DraftKeys.of(address) in (prefs.getStringSet(flag.id, null) ?: emptySet())
+    }
+
+    fun set(flag: Flag, address: String, on: Boolean) {
+        val key = DraftKeys.of(address)
+        val now = prefs.getStringSet(flag.id, null).orEmpty().toMutableSet()
+        if (if (on) now.add(key) else now.remove(key)) prefs.edit { putStringSet(flag.id, now) }
+        tick.intValue++
     }
 }

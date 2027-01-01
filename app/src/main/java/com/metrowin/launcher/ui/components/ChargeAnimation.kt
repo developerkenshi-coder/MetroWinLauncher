@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.BatteryInfo
+import com.metrowin.launcher.data.BatteryOptions
 import com.metrowin.launcher.gestures.ChargeAnnounce
 import com.metrowin.launcher.ui.anim.LaunchedWhileStarted
 import com.metrowin.launcher.ui.anim.Motion
@@ -124,7 +126,13 @@ fun ChargeBanner(
             Spacer(Modifier.width(14.dp))
             val left = battery.minutesToFull?.let { stringResource(R.string.battery_until_full, BatteryInfo.duration(it)) }
             val state = stringResource(R.string.battery_charging)
-            MetroText(if (left == null) state else "$state · $left", size = 15.sp, color = colors.subtle, maxLines = 2, modifier = Modifier.weight(1f))
+            // The watts are read again a moment after the cable (the current settles), and only when the user asked for them.
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val watts by produceState<Float?>(null) {
+                if (BatteryOptions.bannerWatts(context)) { delay(WATTS_AFTER_MS); value = BatteryInfo.read(context)?.watts ?: battery.watts }
+            }
+            val line = listOfNotNull(state, left, watts?.let { stringResource(R.string.bx_watts, it) }).joinToString(" · ")
+            MetroText(line, size = 15.sp, color = colors.subtle, maxLines = 2, modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(10.dp))
         Canvas(Modifier.fillMaxWidth().height(4.dp)) {
@@ -134,5 +142,6 @@ fun ChargeBanner(
     }
 }
 
+private const val WATTS_AFTER_MS = 1_200L
 private const val IN_MS = 260
 private const val OUT_MS = 200

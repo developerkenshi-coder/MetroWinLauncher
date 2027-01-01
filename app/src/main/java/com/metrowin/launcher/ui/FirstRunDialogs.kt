@@ -1,5 +1,12 @@
 package com.metrowin.launcher.ui
 
+import com.metrowin.launcher.ui.theme.LocalAccent
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +61,36 @@ fun WhatsNewDialog(versionName: String, onClose: () -> Unit) {
                 }
             }
             MetroButton(stringResource(R.string.whatsnew_close), Modifier.fillMaxWidth().testTag("whatsnew:close"), onClick = onClose)
+        }
+    }
+}
+
+/** The first run on a tablet: the profile to start with, each with a small picture of the screen. */
+@Composable
+fun TabletDialog(onPick: (tablet: Boolean?) -> Unit) {
+    DialogFrame({ onPick(null) }, title = stringResource(R.string.tablet_first_title)) {
+        Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingHint(stringResource(R.string.tablet_first_text))
+            ScreenPicture(panels = true)
+            MetroButton(stringResource(R.string.tablet_first_tablet), Modifier.fillMaxWidth().testTag("firsttablet:tablet")) { onPick(true) }
+            SettingHint(stringResource(R.string.tablet_first_tablet_hint))
+            ScreenPicture(panels = false)
+            MetroButton(stringResource(R.string.tablet_first_phone), Modifier.fillMaxWidth().testTag("firsttablet:phone")) { onPick(false) }
+            SettingHint(stringResource(R.string.tablet_first_phone_hint))
+        }
+    }
+}
+
+/** A drawing of the screen: tiles, and the app list beside them when [panels]. */
+@Composable
+private fun ScreenPicture(panels: Boolean) {
+    val accent = LocalAccent.current
+    Row(Modifier.fillMaxWidth().height(72.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            repeat(3) { Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(if (panels) 6 else 4) { Box(Modifier.weight(1f).height(22.dp).background(accent)) } } }
+        }
+        if (panels) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(4) { Box(Modifier.fillMaxWidth().height(12.dp).background(accent.copy(alpha = 0.4f))) }
         }
     }
 }

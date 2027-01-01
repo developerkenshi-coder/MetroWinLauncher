@@ -1,5 +1,9 @@
 package com.metrowin.launcher.ui.theme
 
+import androidx.compose.foundation.LocalOverscrollFactory
+import com.metrowin.launcher.ui.anim.CompressionFactory
+import com.metrowin.launcher.ui.anim.metroTween
+import com.metrowin.launcher.ui.components.LocalHubPanorama
 import com.metrowin.launcher.data.PagePadding
 import com.metrowin.launcher.ui.anim.MotionSpeed
 import com.metrowin.launcher.ui.anim.MotionStyle
@@ -15,12 +19,10 @@ import android.content.Context
 import android.os.Build
 import android.content.ContextWrapper
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.getValue
@@ -155,6 +157,7 @@ fun AccentScope(use: Boolean, content: @Composable () -> Unit) {
  */
 val MetroFont = FontFamily(
     Font(R.font.selawik_light, FontWeight.Light),
+    Font(R.font.selawik_semilight, FontWeight(350)),
     Font(R.font.selawik_regular, FontWeight.Normal),
     Font(R.font.selawik_semibold, FontWeight.SemiBold),
 )
@@ -190,6 +193,7 @@ fun MetroTheme(
     actionBar: ActionBarStyle = ActionBarStyle.Super,
     /** The headings of the sections of the hubs in the large size of Windows Phone. */
     hubHeadings: Boolean = false,
+    panoramaTitles: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     SideEffect { MotionSpeed.factor = speed.coerceIn(0.25f, 4f) }
@@ -218,8 +222,11 @@ fun MetroTheme(
         LocalPagePadding provides pagePadding,
         LocalActionBar provides actionBar,
         LocalHubHeadings provides hubHeadings,
+        LocalHubPanorama provides panoramaTitles,
         // The text of the phone times the launcher's own, never beyond what the screens can hold without cutting a word (the one fix for every page).
         LocalDensity provides density.let { Density(it.density, (it.fontScale * textScale).coerceAtMost(MAX_FONT_SCALE)) },
+        // Past the end of a list: the squash of Windows Phone; the other looks keep Android's own.
+        LocalOverscrollFactory provides if (typed.isClassic) CompressionFactory else LocalOverscrollFactory.current,
         content = content,
     )
 }
@@ -231,7 +238,7 @@ fun MetroTheme(
 @Composable
 private fun MetroColors.eased(reduceMotion: Boolean): MetroColors {
     if (reduceMotion) return this
-    val fade = tween<Color>(THEME_FADE_MS)
+    val fade = metroTween<Color>(THEME_FADE_MS)
     return copy(
         background = animateColorAsState(background, fade, label = "background").value,
         foreground = animateColorAsState(foreground, fade, label = "foreground").value,

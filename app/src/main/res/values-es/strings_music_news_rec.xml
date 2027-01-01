@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Audiobooks and scrobbling (music/), notices of new articles (news/), noise reduction (recorder/). -->
+<resources>
+    <string name="music_opt_books">Audiolibros: recordar la posición y la velocidad de cada libro, con marcadores</string>
+    <string name="music_opt_books_note">Apagado. Si lo enciendes, marca un álbum o una carpeta como audiolibro desde Reproduciendo (el botón junto al ecualizador). Un archivo .m4b, o uno de dos horas o más, cuenta como libro mientras no lo apagues ahí. Un libro sigue desde donde lo dejaste, sea cual sea su duración, y conserva su propia velocidad. Nada sale del teléfono.</string>
+    <string name="music_opt_scrobble">Scrobbling a ListenBrainz</string>
+    <string name="music_opt_scrobble_note">Apagado. Si lo enciendes, tras la mitad de una canción (o 30 segundos) el launcher envía el artista, el título, el álbum y la hora de inicio a api.listenbrainz.org, con tu token de usuario. No se envía nada más, y nada en absoluto mientras esté apagado. Las escuchas que no se pueden enviar esperan en el teléfono (500 como máximo) y se reintentan; al apagarlo se olvidan. Last.fm no es compatible: requiere una clave de la app.</string>
+    <string name="music_opt_scrobble_token">Token de usuario de ListenBrainz</string>
+    <string name="music_opt_scrobble_save">Guardar el token</string>
+    <string name="music_opt_scrobble_bad">Eso no es un token de ListenBrainz (letras, cifras y guiones).</string>
+    <string name="music_opt_scrobble_have">Token guardado, conservado cifrado en el teléfono.</string>
+    <string name="music_opt_scrobble_forget">Quitar el token</string>
+    <string name="music_opt_scrobble_waiting">%1$d escuchas en espera de envío</string>
+    <string name="np_book_mark">Marcar como audiolibro</string>
+    <string name="np_book_unmark">No es un audiolibro</string>
+    <string name="nws_notify_channel">Artículos nuevos</string>
+    <string name="nws_notify_text">%1$d artículos nuevos: %2$s</string>
+    <string name="nws_notify_on">Avisar de los artículos nuevos de esta fuente</string>
+    <string name="nws_notify_off">Dejar de avisar de esta fuente</string>
+    <string name="nws_notify_note">◉ marca las fuentes que te avisan de artículos nuevos. Apagado hasta que elijas. Las fuentes se revisan una vez al día, en segundo plano, en una red sin tarifa por consumo y con la batería no baja (es la misma lectura diaria).</string>
+    <string name="rec_tool_denoise">Reducir el ruido (nueva grabación)</string>
+    <string name="rec_chip_denoised">menos ruido</string>
+</resources>

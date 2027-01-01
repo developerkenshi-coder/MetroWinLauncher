@@ -1,5 +1,8 @@
 package com.metrowin.launcher.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
+import java.util.Locale
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -7,7 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -44,13 +46,17 @@ val LocalHubHeadings = staticCompositionLocalOf { false }
  */
 fun titleRoom(position: Float): Float = (1f - (position - 0.6f) / 0.4f).coerceIn(0f, 1f)
 
+/** The big titles that the hubs have only when asked for ("panorama titles"); without them they are headed as every other app. */
+val LocalHubPanorama = staticCompositionLocalOf { false }
+
 /** How much of the next section peeks in at the right edge, so it is clear the hub goes on. */
 private val PEEK = 24.dp
 
 /**
  * The panorama of a Windows Phone hub (Photos, News): a huge title cut by the left and right edge that moves at half the speed of the
  * sections, a backdrop that moves slower still, and sections side by side with their own accent header and a sliver of the next one in
- * view. Without the Classic look it is the plain title, pivot and pager the hubs always had. [content] draws one section.
+ * view. That is with [LocalHubPanorama] in the Classic look. Otherwise it is headed as every other app: its name small over the pivot.
+ * Without the Classic look it is the plain title, pivot and pager the hubs always had. [content] draws one section.
  */
 @Composable
 fun ColumnScope.HubPager(
@@ -70,7 +76,17 @@ fun ColumnScope.HubPager(
     if (!style.isClassic) {
         MetroText(title.lowercase(), size = 62.sp, modifier = Modifier.padding(start = side, top = Spacing.Small).testTag(titleTag))
         PivotHeader(titles, pager, Modifier.padding(start = side, top = 2.dp, bottom = Spacing.Medium), size = 27.sp, color = accent)
-        HorizontalPager(pager, modifier.weight(1f).fillMaxWidth().clipToBounds().testTag(pagerTag), beyondViewportPageCount = 0, userScrollEnabled = userScrollEnabled) { content(it) }
+        PivotPager(pager, modifier.weight(1f).fillMaxWidth().clipToBounds().testTag(pagerTag), beyondViewportPageCount = 0, userScrollEnabled = userScrollEnabled) { PivotStep(pager, it) { content(it) } }
+        return
+    }
+    if (!LocalHubPanorama.current) {
+        MetroText(
+            title.uppercase(Locale.getDefault()), size = MetroType.AppTitleClassic, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp,
+            modifier = Modifier.padding(start = side, top = 12.dp, bottom = 2.dp).testTag(titleTag),
+        )
+        // The name is just above: the pivot does not write it again.
+        CompositionLocalProvider(LocalAppTitle provides null) { PivotHeader(titles, pager, Modifier.padding(start = side, bottom = 8.dp)) }
+        PivotPager(pager, modifier.weight(1f).fillMaxWidth().clipToBounds().testTag(pagerTag), beyondViewportPageCount = 0, userScrollEnabled = userScrollEnabled) { PivotStep(pager, it) { content(it) } }
         return
     }
     val speed = if (LocalReduceMotion.current) 1f else PANORAMA_SPEED
@@ -112,15 +128,28 @@ fun ColumnScope.HubPager(
                     }
                     .padding(start = 16.dp).testTag(titleTag),
             )
-            HorizontalPager(
+            PivotPager(
                 pager, Modifier.weight(1f).fillMaxWidth().testTag(pagerTag), contentPadding = PaddingValues(end = PEEK),
                 beyondViewportPageCount = 0, userScrollEnabled = userScrollEnabled,
             ) { page ->
                 Column(Modifier.fillMaxSize()) {
                     MetroText(titles.getOrElse(page) { "" }, size = if (LocalHubHeadings.current) 49.5.sp else 27.sp, color = accent, maxLines = 1, letterSpacing = (-0.035).em, modifier = Modifier.padding(start = side, bottom = Spacing.Medium))
-                    Box(Modifier.weight(1f).fillMaxWidth()) { content(page) }
+                    Box(Modifier.weight(1f).fillMaxWidth()) { PivotStep(pager, page) { content(page) } }
                 }
             }
         }
     }
 }
+
+/** The content of a pivot comes in a step behind its page (150 of the 480 units of a Windows Phone), and settles with it. */
+@Composable
+private fun PivotStep(pager: PagerState, page: Int, content: @Composable () -> Unit) {
+    val reduced = LocalReduceMotion.current
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            if (!reduced) translationX = (page - pager.currentPage - pager.currentPageOffsetFraction) * size.width * PIVOT_STEP
+        },
+    ) { content() }
+}
+
+private const val PIVOT_STEP = 150f / 480f

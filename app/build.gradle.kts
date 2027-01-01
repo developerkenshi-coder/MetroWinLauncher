@@ -18,14 +18,22 @@ android {
     }
     namespace = "com.metrowin.launcher"
     compileSdk = 36
+    // RNNoise (voice against background noise in the video editor), built from the sources in app/src/main/cpp.
+    ndkVersion = "27.2.12479018"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 
     defaultConfig {
         applicationId = "com.metrowin.launcher"
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 108
-        versionName = "26.11.7S"
+        versionCode = 127
+        versionName = "27.1S"
     }
 
     // The key of the official release comes from keystore.properties in the root of the project (never committed: it is in
@@ -72,6 +80,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
         // The user service that Shizuku starts (shizukuservice/IShellService.aidl).
         aidl = true
     }
@@ -88,7 +97,7 @@ android {
             // Robolectric needs the merged resources and manifest for the screenshot tests.
             isIncludeAndroidResources = true
             // The screenshot tests of six languages in one process need more than the 512 MB a test process gets by default.
-            all { it.maxHeapSize = "2g" }
+            all { it.maxHeapSize = "3g" }
         }
     }
 }
@@ -105,6 +114,10 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.common)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

@@ -29,7 +29,6 @@
     <string name="infom_ds_hide_launcher">No cuenta en el tiempo de pantalla el tiempo que el propio launcher está en pantalla.</string>
     <string name="infom_ds_live">Vuelve a leer la batería y la red cada pocos segundos mientras la página está abierta. Gasta un poco de batería.</string>
     <string name="infom_ds_history">Guarda un historial propio de uso, espacio y batería, solo en este teléfono, más allá de lo que recuerda Android.</string>
-    <string name="infom_ds_big_files">Busca los archivos más grandes y los duplicados, leyendo las fotos, vídeos y música que ya permitiste.</string>
     <string name="infom_ds_plan_cost">Te deja escribir el precio de tu plan y muestra lo que pagas por encima del límite.</string>
     <string name="infom_ds_extra_charts">Añade gráficos por calendario, por hora y el flujo de app a red.</string>
     <string name="infom_ds_overview">Añade una primera página con mosaicos que resumen datos, batería y espacio.</string>
@@ -69,4 +68,21 @@
     <string name="infom_rec_start_on_open">Abrir la grabadora (también desde su mosaico) inicia una grabación al instante, con un solo toque. La notificación de la grabación aparece como siempre. Apagado de base.</string>
     <string name="infom_rec_volume_mark">Mientras graba, las teclas de volumen ponen un marcador en ese momento y no cambian el volumen (requiere marcadores activados). Apagado de base.</string>
     <string name="infom_news_read_mode">Un toque en un titular abre el artículo en una página de lectura de la app: solo el texto y las imágenes principales, sin publicidad, con el tamaño de texto que elijas. La página se lee solo cuando abres el titular. Las imágenes siguen la opción de imágenes de la app. Apagado: el titular se abre en el navegador.</string>
+    <string name="infom_cal_todo_due">Muestra en las vistas Agenda y Día las tareas con fecha, solo lectura. No se copia nada al calendario del teléfono.</string>
+    <string name="infom_cal_overlap_warning">Al guardar un evento que cae sobre otro, muestra sus títulos y pregunta si guardar de todos modos. Activado de serie.</string>
+    <string name="infom_cal_holidays">Muestra los festivos de los países elegidos, calculados en el teléfono: sin red, nada se envía, solo lectura. Apagado de serie.</string>
+    <string name="infom_ds_adaptive">La revisión horaria del límite se hace cada 6 horas mientras el consumo está bajo la mitad, y cada hora después. Menos despertares; un aviso puede llegar con hasta 6 horas de retraso.</string>
+    <string name="infom_ds_renew">Envía una notificación unos días antes de renovar el plan, con lo que queda del límite. Necesita un límite y el permiso de notificar. Apagado: sin recordatorio.</string>
+    <string name="infom_ds_app_limits">Permite fijar un umbral diario de datos móviles para una app (abre su fila en la página de datos). Una notificación avisa una vez al día si lo supera. Apagado: sin umbrales.</string>
+    <string name="infom_ds_time_goals">Permite fijar un objetivo de tiempo al día para una app (toca su fila en la página de tiempo) y avisa una vez al día si lo superas. El tiempo es aproximado, como lo cuenta Android. Apagado: sin objetivos.</string>
+    <string name="infom_ds_time_pause">Con los objetivos de tiempo activados, abrir desde el launcher una app cuyo objetivo de hoy está agotado muestra primero una pantalla de pausa: la cierras o abres la app de todos modos (luego se abre libremente hasta mañana). Solo pregunta el launcher; desde otro sitio la app se abre como siempre. Necesita el acceso de uso. Desactivado: sin pausa.</string>
+    <string name="infom_ds_roaming">Envía una notificación cuando el teléfono entra en roaming, una vez por cada estancia en el extranjero. Se revisa cada hora, así que puede llegar tarde. Apagado: sin aviso.</string>
+    <string name="infom_ds_unused">En la página de espacio lista las apps grandes sin abrir en 90 días, según recuerda Android. Un toque abre la pantalla de desinstalación, que pregunta antes de quitar. Apagado: sin lista.</string>
+    <string name="infom_ds_hot">Envía una notificación cuando la batería supera 42 °C, una vez por cada calentamiento. Lee la batería cada hora, así que puede llegar tarde. Apagado: sin aviso.</string>
+    <string name="infom_ds_charge80">Envía una notificación cuando la carga llega al 80 %&#160;con el cable puesto, una vez por carga. Lee la batería cada hora, así que puede llegar tarde. Apagado: sin aviso.</string>
+    <string name="infom_ds_table">Añade bajo el gráfico de la página de datos una tabla con una fila por barra, Wi-Fi y móvil, que un lector de pantalla puede leer. Apagado: solo el gráfico y su resumen.</string>
+    <string name="infom_msg_undo_send">Tras Enviar, el texto espera 5 segundos en una barra con el botón Deshacer. Útil contra envíos erróneos o de pago; el mensaje sale 5 segundos después.</string>
+    <string name="infom_msg_hide_codes">En la lista, los códigos de un solo uso de 4 a 8 cifras se ven como puntos hasta que abres la conversación. Los oculta a quien mire tu pantalla.</string>
+    <string name="infom_msg_secure_screen">Los mensajes no se pueden capturar en capturas ni grabaciones de pantalla, y la lista de apps recientes no muestra su imagen.</string>
+    <string name="infom_msg_purge_codes">En la página de códigos, los mensajes de más de 24 horas se eliminan para siempre. Solo funciona si MetroWin es la app de mensajes del teléfono.</string>
 </resources>

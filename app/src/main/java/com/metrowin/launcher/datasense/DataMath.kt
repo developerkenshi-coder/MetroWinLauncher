@@ -75,6 +75,7 @@ object DataMath {
         DataPeriod.Month30 -> from.minusDays(30)
         DataPeriod.ThisMonth -> from.minusMonths(1)
         DataPeriod.History -> from.minusDays(90)
+        DataPeriod.Year -> from.minusYears(1)
     }
 
     /** What the user has to pay over the [limit]: the bytes over it at [pricePerGb] each GB. */

@@ -94,6 +94,8 @@ object GlobalSearch {
         SystemSettingDef("hotspot", R.string.ss_hotspot, "android.settings.TETHER_SETTINGS", Glyph.Hotspot, listOf("hotspot", "tethering", "share internet", "condividi internet", "tethering", "hotspot personale")),
         SystemSettingDef("cast", R.string.ss_cast, Settings.ACTION_CAST_SETTINGS, Glyph.Cast, listOf("cast", "mirror", "screen sharing", "trasmetti", "specchia", "condivisione schermo")),
         SystemSettingDef("defaults", R.string.ss_defaults, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Glyph.Settings, listOf("default apps", "home app", "launcher", "browser", "app predefinite", "app home", "predefinite", "browser")),
+        // Not a screen of Android: the code reader of the launcher (see ScanActivity), found where the settings are.
+        SystemSettingDef("scan", R.string.scan_title, com.metrowin.launcher.scan.ScanActivity.ACTION, Glyph.Camera, listOf("scan", "qr", "barcode", "qr code", "code", "camera", "scansiona", "codice", "codice a barre", "inquadra", "fotocamera")),
         SystemSettingDef("developer", R.string.ss_developer, Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, Glyph.Settings, listOf("developer", "usb debugging", "sviluppatore", "debug usb", "opzioni sviluppatore")),
         SystemSettingDef("about", R.string.ss_about, Settings.ACTION_DEVICE_INFO_SETTINGS, Glyph.Settings, listOf("about", "phone info", "version", "model", "info", "informazioni", "versione", "modello", "telefono")),
     )

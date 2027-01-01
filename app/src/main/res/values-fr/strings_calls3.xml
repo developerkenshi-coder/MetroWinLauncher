@@ -7,7 +7,7 @@
     <string name="calls3_empty_missed">Aucun appel manqué. Tant mieux.</string>
     <string name="calls3_no_match">Aucun appel ne correspond à la recherche.</string>
     <string name="calls3_loading">Lecture du journal d\'appels…</string>
-    <string name="calls3_app_settings">Réglages de l\'app</string>
+    <string name="calls3_app_settings">réglages de l\'app</string>
     <string name="calls3_call">Appeler</string>
     <string name="calls3_open_contact">Ouvrir le contact</string>
     <string name="calls3_copy">Copier le numéro</string>

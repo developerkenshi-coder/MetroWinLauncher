@@ -26,3 +26,6 @@
 -keep class com.metrowin.launcher.shizukuservice.IShellService { *; }
 -keep class com.metrowin.launcher.shizukuservice.IShellService$Stub { *; }
 -keep class com.metrowin.launcher.shizukuservice.IShellService$Stub$Proxy { *; }
+
+# Run by name by the shell (app_process), see TetherMain.
+-keep class com.metrowin.launcher.shizukuservice.TetherMain { public static void main(java.lang.String[]); }

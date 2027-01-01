@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -90,6 +91,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.metrowin.launcher.R
 import com.metrowin.launcher.ui.anim.Motion
 import com.metrowin.launcher.ui.anim.metroPress
+import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.ui.anim.metroTween
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.theme.LocalAccent
@@ -119,6 +121,22 @@ internal fun fitSize(width: Float, height: Float, boxWidth: Float, boxHeight: Fl
     return width * k to height * k
 }
 
+/** A picture this much wider than tall (or taller than wide) is a panorama. */
+private const val PANORAMA_RATIO = 2.2f
+
+/**
+ * The zoom a double tap gives a panorama of [w] by [h] in a box [boxW] by [boxH]: the one that makes it fill the box along its short side, so it is looked at by dragging along. Null when
+ * the picture is not a panorama, or filling the box needs less than 1.5 times or more than [MAX_ZOOM]: then the ordinary double-tap zoom is used.
+ */
+// shortcut: only a viewer (double tap fills the short side, drag along); no gyroscope scrolling and no stitching of several shots, which needs a library like OpenCV.
+internal fun panoramaScale(w: Float, h: Float, boxW: Float, boxH: Float): Float? {
+    if (w <= 0f || h <= 0f || boxW <= 0f || boxH <= 0f) return null
+    if (max(w / h, h / w) < PANORAMA_RATIO) return null
+    val (fw, fh) = fitSize(w, h, boxW, boxH)
+    val fill = max(boxW / fw, boxH / fh)
+    return fill.takeIf { it in 1.5f..MAX_ZOOM }
+}
+
 /** Where the picture goes when the pinch is at [centroid] (from the middle of the box) and the zoom goes from [from] to [to]: the point under the fingers stays under them. */
 internal fun zoomAbout(offset: Offset, centroid: Offset, from: Float, to: Float): Offset = (offset - centroid) * (to / from) + centroid
 
@@ -144,6 +162,9 @@ fun PhotoViewer(
     prefs: PhotoPrefs = rememberPhotoPrefs(),
     onFavorite: ((Photo, Boolean) -> Unit)? = null,
     onWallpaper: ((Photo) -> Unit)? = null,
+    onStartBackground: ((Photo) -> Unit)? = null,
+    onEdit: ((Photo) -> Unit)? = null,
+    onRename: ((Photo, String) -> Unit)? = null,
 ) {
     if (photos.isEmpty()) {
         LaunchedEffect(Unit) { onClose() }
@@ -154,6 +175,10 @@ fun PhotoViewer(
     var chrome by remember { mutableStateOf(true) }
     var info by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
+    var meta by remember { mutableStateOf<Photo?>(null) }
+    var renaming by remember { mutableStateOf<Photo?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var studio by remember { mutableStateOf<Photo?>(null) }
     var pull by remember { mutableFloatStateOf(0f) }
     // A page swiped away is back at its own size.
     LaunchedEffect(pager.currentPage) { zoomed = false }
@@ -191,8 +216,8 @@ fun PhotoViewer(
     val tone by produceState<Color?>(null, current.id, prefs[PhotoOption.AdaptiveBackground]) {
         value = if (prefs[PhotoOption.AdaptiveBackground]) withContext(Dispatchers.Default) { PhotoThumbs.cached(current)?.let(::toneOf) } else null
     }
-    val background by animateColorAsState(tone ?: Color.Black, tween(if (reduced) 0 else 300), label = "viewer-tone")
-    val chromeAlpha by animateFloatAsState(if (chrome) 1f else 0f, tween(if (fx && !reduced) 180 else 0), label = "viewer-chrome")
+    val background by animateColorAsState(tone ?: Color.Black, metroTween(if (reduced) 0 else 300), label = "viewer-tone")
+    val chromeAlpha by animateFloatAsState(if (chrome) 1f else 0f, metroTween(if (fx && !reduced) 180 else 0), label = "viewer-chrome")
     var hint by remember { mutableStateOf(prefs[PhotoOption.Hints] && !prefs.hintSeen) }
     LaunchedEffect(Unit) { if (hint) { delay(4_000); hint = false; prefs.hintSeen = true } }
 
@@ -222,13 +247,13 @@ fun PhotoViewer(
         }
         if (fx && chromeAlpha > 0f) MetroText(
             "${pager.currentPage + 1} / ${photos.size}", size = 16.sp,
-            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp).graphicsLayer { alpha = chromeAlpha }.background(Color.Black.copy(alpha = 0.4f)).padding(horizontal = 10.dp, vertical = 2.dp).testTag("photoviewer:counter"),
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp).graphicsLayer { alpha = chromeAlpha }.background(Color.Black.copy(alpha = if (prefs[PhotoOption.HighContrast]) 0.85f else 0.4f)).padding(horizontal = 10.dp, vertical = 2.dp).testTag("photoviewer:counter"),
         )
         if (hint && !playing) MetroText(stringResource(R.string.ph_hint), size = 16.sp, modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 44.dp, start = 24.dp, end = 24.dp).background(Color.Black.copy(alpha = 0.6f)).padding(10.dp).testTag("photoviewer:hint"))
         if (chromeAlpha > 0f) {
-            if (info && wide) InfoPanel(current, prefs, { playing = true }, onWallpaper, Modifier.align(Alignment.CenterEnd).width(320.dp).graphicsLayer { alpha = chromeAlpha })
+            if (info && wide) InfoPanel(current, prefs, { playing = true }, onWallpaper, onStartBackground, onEdit, { meta = it }, { studio = it }, Modifier.align(Alignment.CenterEnd).width(320.dp).graphicsLayer { alpha = chromeAlpha })
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().graphicsLayer { alpha = chromeAlpha }) {
-                if (info && !wide) InfoPanel(current, prefs, { playing = true }, onWallpaper, Modifier)
+                if (info && !wide) InfoPanel(current, prefs, { playing = true }, onWallpaper, onStartBackground, onEdit, { meta = it }, { studio = it }, Modifier)
                 if (prefs[PhotoOption.Filmstrip]) Filmstrip(photos, pager, prefs)
                 PhotoBar(
                     buildList {
@@ -238,12 +263,19 @@ fun PhotoViewer(
                         }
                         add(BarItem(PhotoIcon.Trash, stringResource(R.string.pv_delete), tag = "photoviewer:delete") { onDelete(current) })
                         add(BarItem(PhotoIcon.Info, stringResource(R.string.pv_info), on = info, tag = "photoviewer:infobutton") { info = !info })
+                        add(BarItem(PhotoIcon.Copy, stringResource(R.string.hf_copy_image), tag = "photoviewer:copy") {
+                            context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newUri(context.contentResolver, current.name, PhotoReader.uriOf(current)))
+                        })
+                        if (onRename != null && current.name.isNotEmpty()) add(BarItem(PhotoIcon.TextT, stringResource(R.string.hf_rename_file), tag = "photoviewer:rename") { renaming = current })
                     },
-                    veil = if (fx) 0.8f else 1f,
+                    veil = if (fx && !prefs[PhotoOption.HighContrast]) 0.8f else 1f,
                 )
             }
         }
-        if (playing) Slideshow(photos, pager.currentPage, reduced) { index -> playing = false; scope.launch { pager.scrollToPage(index) } }
+        meta?.let { PhotoMetaPage(it) { meta = null } }
+        renaming?.let { ph -> NameBox(stringResource(R.string.hf_rename_file), ph.name.substringBeforeLast('.'), { name -> onRename?.invoke(ph, name); renaming = null }, { renaming = null }) }
+        studio?.let { ph -> com.metrowin.launcher.photos.edit.PhotoStudioPage(ph, { studio = null }, onEdit?.let { edit -> { studio = null; edit(ph) } }) }
+        if (playing) Slideshow(photos, pager.currentPage, reduced, prefs[PhotoOption.SlideshowMusic], prefs.slideSeconds * 1000L) { index -> playing = false; scope.launch { pager.scrollToPage(index) } }
     }
 }
 
@@ -261,8 +293,9 @@ private fun Filmstrip(photos: List<Photo>, pager: PagerState, prefs: PhotoPrefs)
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun InfoPanel(photo: Photo, prefs: PhotoPrefs, onSlideshow: () -> Unit, onWallpaper: ((Photo) -> Unit)?, modifier: Modifier) {
+private fun InfoPanel(photo: Photo, prefs: PhotoPrefs, onSlideshow: () -> Unit, onWallpaper: ((Photo) -> Unit)?, onStartBackground: ((Photo) -> Unit)?, onEdit: ((Photo) -> Unit)?, onMeta: (Photo) -> Unit, onStudio: (Photo) -> Unit, modifier: Modifier) {
     val context = LocalContext.current
     val data by produceState<PhotoInfo?>(null, photo.id) { value = withContext(Dispatchers.IO) { details(context, photo.id) } }
     val colors = LocalMetroColors.current
@@ -275,33 +308,65 @@ private fun InfoPanel(photo: Photo, prefs: PhotoPrefs, onSlideshow: () -> Unit, 
         }
         data?.camera?.takeIf { it.isNotEmpty() }?.let { MetroText(it, size = 16.sp, color = colors.subtle, maxLines = 1) }
         data?.exposure?.takeIf { it.isNotEmpty() }?.let { MetroText(it, size = 16.sp, color = colors.subtle, maxLines = 1) }
-        if (prefs[PhotoOption.Extras]) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val motion by produceState<Long?>(null, photo.id) { value = withContext(Dispatchers.IO) { PhotoMotion.startOf(context, photo) } }
+        // The commands wrap to a second line when they do not fit side by side (in a language with longer words, or on a narrow screen).
+        if (prefs[PhotoOption.Extras]) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroText(stringResource(R.string.ph_slideshow), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = onSlideshow).padding(8.dp).testTag("photoviewer:slideshow"))
+            motion?.let { start ->
+                val scope = rememberCoroutineScope()
+                MetroText(stringResource(R.string.ph_motion_play), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = {
+                    scope.launch { val uri = withContext(Dispatchers.IO) { PhotoMotion.cached(context, photo, start) }; if (uri != null) PhotoMotion.play(context, photo, uri) else MetroToast.show(context, R.string.ph_motion_failed) }
+                }).padding(8.dp).testTag("photoviewer:motion-play"))
+                MetroText(stringResource(R.string.ph_motion_save), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = {
+                    scope.launch { val saved = withContext(Dispatchers.IO) { PhotoMotion.save(context, photo, start) }; MetroToast.show(context, if (saved != null) R.string.ph_motion_saved else R.string.ph_motion_failed) }
+                }).padding(8.dp).testTag("photoviewer:motion-save"))
+            }
+            if (photo.mime.equals("image/jpeg", ignoreCase = true)) MetroText(stringResource(R.string.hf_meta_open), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { onMeta(photo) }).padding(8.dp).testTag("photoviewer:meta"))
+            VoiceCommands(photo)
+            if (!photo.video) MetroText(stringResource(R.string.ps_open), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { onStudio(photo) }).padding(8.dp).testTag("photoviewer:studio"))
+            if (onEdit != null) MetroText(stringResource(R.string.hf_edit), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { onEdit(photo) }).padding(8.dp).testTag("photoviewer:edit"))
+            if (onStartBackground != null) MetroText(stringResource(R.string.hf_start_bg), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { onStartBackground(photo) }).padding(8.dp).testTag("photoviewer:startbg"))
             if (onWallpaper != null) MetroText(stringResource(R.string.ph_wallpaper), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = { onWallpaper(photo) }).padding(8.dp))
+            if (!photo.video) {
+                val scope = rememberCoroutineScope()
+                MetroText(stringResource(R.string.pv_print), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.metroPress(onClick = {
+                    scope.launch {
+                        val bitmap = withContext(Dispatchers.IO) { decodeSoft(context, PhotoReader.uriOf(photo), 3000) }
+                        if (bitmap != null) PhotoPrint.print(context, data?.name ?: "", bitmap) else MetroToast.show(context, R.string.hf_open_failed)
+                    }
+                }).padding(8.dp).testTag("photoviewer:print"))
+            }
         }
     }
 }
 
 /** One picture after the other, each melting into the next and drifting slowly closer; a tap (or back) ends it on the picture then on show. */
 @Composable
-private fun Slideshow(photos: List<Photo>, start: Int, reduced: Boolean, onExit: (Int) -> Unit) {
+private fun Slideshow(photos: List<Photo>, start: Int, reduced: Boolean, music: Boolean, each: Long, onExit: (Int) -> Unit) {
     var index by remember { mutableIntStateOf(start) }
     val view = LocalView.current
+    // The song that is lined up in the player plays under the pictures when the option is on; it was started here, so it is stopped here.
+    DisposableEffect(music) {
+        val state = com.metrowin.launcher.player.PlayerEngine.state
+        val started = music && state.item != null && !state.playing
+        if (started) com.metrowin.launcher.player.PlayerEngine.resume()
+        onDispose { if (started) com.metrowin.launcher.player.PlayerEngine.pause() }
+    }
     DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
-    LaunchedEffect(Unit) { while (true) { delay(4_500); index = (index + 1) % photos.size } }
+    LaunchedEffect(Unit) { while (true) { delay(each); index = (index + 1) % photos.size } }
     BackHandler { onExit(index) }
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { onExit(index) } }.testTag("photoviewer:slides")) {
-        Crossfade(index, animationSpec = tween(if (reduced) 0 else 900), label = "slides") { i -> SlideImage(photos[i.coerceIn(0, photos.lastIndex)], reduced) }
+        Crossfade(index, animationSpec = metroTween(if (reduced) 0 else 900), label = "slides") { i -> SlideImage(photos[i.coerceIn(0, photos.lastIndex)], reduced, each.toInt() + 500) }
     }
 }
 
 @Composable
-private fun SlideImage(photo: Photo, reduced: Boolean) {
+private fun SlideImage(photo: Photo, reduced: Boolean, drifting: Int) {
     val context = LocalContext.current.applicationContext
     val full by produceState(FullCache.get(photo.id), photo.id) { if (value == null) value = withContext(Dispatchers.IO) { decodeFull(context, photo.id) }?.also { FullCache.put(photo.id, it) } }
     val shown = full ?: PhotoThumbs.load(photo)
     val drift = remember { Animatable(1f) }
-    LaunchedEffect(Unit) { if (!reduced) drift.animateTo(1.08f, tween(5_000, easing = LinearEasing)) }
+    LaunchedEffect(Unit) { if (!reduced) drift.animateTo(1.08f, tween(drifting, easing = LinearEasing)) }
     shown?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { scaleX = drift.value; scaleY = drift.value }, contentScale = ContentScale.Fit) }
 }
 
@@ -342,7 +407,12 @@ internal fun ZoomableImage(
     val shown: ImageBitmap? = full ?: thumb
     val reduced = LocalReduceMotion.current
     val melt = fx && !reduced
-    val fullAlpha by animateFloatAsState(if (full != null) 1f else 0f, tween(if (melt) 220 else 0), label = "full-in")
+    // A GIF or an animated WebP plays when it is the one on show; with reduced motion or the saving of power it stays a still picture.
+    val moving = canAnimate(photo) && active && !reduced && !com.metrowin.launcher.ui.anim.LocalPowerSaving.current
+    val animated by produceState<android.graphics.drawable.Drawable?>(null, photo.id, moving) {
+        value = if (moving && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) withContext(Dispatchers.IO) { decodeAnimated(context, photo) } else null
+    }
+    val fullAlpha by animateFloatAsState(if (full != null) 1f else 0f, metroTween(if (melt) 220 else 0), label = "full-in")
     val scope = rememberCoroutineScope()
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -395,7 +465,7 @@ internal fun ZoomableImage(
                     onDoubleTap = { at ->
                         glide?.cancel()
                         val centre = Offset(size.width / 2f, size.height / 2f)
-                        val toScale = if (scale > 1.01f) 1f else DOUBLE_TAP_ZOOM
+                        val toScale = if (scale > 1.01f) 1f else panoramaScale(shown?.width?.toFloat() ?: 0f, shown?.height?.toFloat() ?: 0f, box.width.toFloat(), box.height.toFloat()) ?: DOUBLE_TAP_ZOOM
                         val toOffset = if (toScale == 1f) Offset.Zero else zoomAbout(Offset.Zero, at - centre, 1f, toScale)
                         if (reduced) return@detectTapGestures set(toScale, toOffset)
                         val fromScale = scale
@@ -482,7 +552,12 @@ internal fun ZoomableImage(
             val k = scale * (1f - 0.15f * pullProgress(pulled, size.height))
             scaleX = k; scaleY = k; translationX = offset.x; translationY = offset.y + pulled
         }
-        if (thumb != null && (full == null || fullAlpha < 1f)) Image(thumb, null, modifier, contentScale = ContentScale.Fit)
-        full?.let { Image(it, null, modifier.graphicsLayer { alpha = fullAlpha }, contentScale = ContentScale.Fit) }
+        val playing = animated
+        if (playing != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) AnimatedPicture(playing as android.graphics.drawable.AnimatedImageDrawable, modifier)
+        else {
+            if (thumb != null && (full == null || fullAlpha < 1f)) Image(thumb, null, modifier, contentScale = ContentScale.Fit)
+            full?.let { Image(it, null, modifier.graphicsLayer { alpha = fullAlpha }, contentScale = ContentScale.Fit) }
+            if (full != null) SharpPart(photo, active, scale, offset, box)
+        }
     }
 }

@@ -33,8 +33,8 @@ object FdInstall {
 
     /** The file read as Android reads it; null when it is not an APK it can understand. */
     fun archive(context: Context, file: File): FdArchive? = runCatching {
-        val info = context.packageManager.getPackageArchiveInfo(file.path, flags()) ?: return null
-        FdArchive(info.packageName, PackageInfoCompat.getLongVersionCode(info), signersOf(info))
+        val info = context.packageManager.getPackageArchiveInfo(file.path, flags() or PackageManager.GET_PERMISSIONS) ?: return null
+        FdArchive(info.packageName, PackageInfoCompat.getLongVersionCode(info), signersOf(info), info.requestedPermissions?.toSet().orEmpty())
     }.getOrNull()
 
     /** Who put the app on the phone: the package of the installer, or null (a file, `adb`), and when. */
@@ -74,6 +74,11 @@ object FdInstall {
         context.getSystemService(android.app.usage.StorageStatsManager::class.java).queryStatsForPackage(android.os.storage.StorageManager.UUID_DEFAULT, id, android.os.Process.myUserHandle()).let { it.appBytes + it.dataBytes + it.cacheBytes }
     }.getOrNull()
 
+    /** The space of the code of the app alone (no data, no cache), or null (FD12). */
+    fun appBytes(context: Context, id: String): Long? = runCatching {
+        context.getSystemService(android.app.usage.StorageStatsManager::class.java).queryStatsForPackage(android.os.storage.StorageManager.UUID_DEFAULT, id, android.os.Process.myUserHandle()).appBytes
+    }.getOrNull()
+
     /** The app was on screen in the last ten minutes and not put away since: installing over it closes it (F212, F271). False when Android gives no usage log (no usage access). */
     fun inUse(context: Context, id: String): Boolean = runCatching {
         val now = System.currentTimeMillis()
@@ -103,6 +108,7 @@ object FdInstall {
         android.content.pm.PackageInstaller.STATUS_FAILURE_INVALID -> R.string.fd_fail_invalid
         android.content.pm.PackageInstaller.STATUS_FAILURE_BLOCKED -> R.string.fd_fail_blocked
         android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED -> R.string.fd_fail_aborted
+        android.content.pm.PackageInstaller.STATUS_FAILURE_TIMEOUT -> R.string.fd_fail_timeout
         else -> R.string.fd_install_failed
     }
 

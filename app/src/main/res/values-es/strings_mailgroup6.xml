@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail and Messages: unsubscribe, images, mark all read, out of office, lock. -->
+    <string name="mini_lock_title">Bloqueado</string>
+    <string name="mini_lock_hint">Confirma que eres tú con la huella o el PIN del teléfono.</string>
+    <string name="mini_lock_open">Desbloquear</string>
+    <string name="mini_lock_none">Primero configura un bloqueo de pantalla en Android: esta opción lo necesita.</string>
+    <string name="mail_unsubscribe">Cancelar suscripción</string>
+    <string name="mail_unsubscribe_failed">No se puede abrir este enlace.</string>
+    <string name="mail_images_always">Cargar siempre de este remitente</string>
+    <string name="mail_images_forget">Dejar de cargar las imágenes de %s</string>
+    <string name="mail_opt_image_senders">Remitentes cuyas imágenes se cargan</string>
+    <string name="mail_opt_remote">Cargar siempre las imágenes de otros servidores</string>
+    <string name="mail_opt_remote_hint">Apagada: las imágenes de otros servidores (y los píxeles de seguimiento) esperan un toque, porque avisan al remitente de que el mensaje se leyó.</string>
+    <string name="mail_opt_autoreply">Respuesta automática (fuera de la oficina)</string>
+    <string name="mail_opt_autoreply_hint">Responde una vez a cada remitente con el texto de abajo, solo en los días indicados (vacío: sin límite), nunca a listas, correo masivo, direcciones no-reply o mensajes automáticos. Funciona solo mientras la app revisa el correo (cada media hora, o al instante con el correo en tiempo real): un teléfono apagado o dormido no responde. El día se escribe aaaa-mm-dd; un día incorrecto apaga la respuesta.</string>
+    <string name="mail_auto_from">Primer día (aaaa-mm-dd)</string>
+    <string name="mail_auto_to">Último día (aaaa-mm-dd)</string>
+    <string name="mail_auto_text">Texto de la respuesta</string>
+    <string name="mail_opt_lock">Bloquear Correo</string>
+    <string name="mail_opt_lock_hint">Correo se abre solo con la huella o el PIN del teléfono, y de nuevo cada vez que sales. Necesita un bloqueo de pantalla en el teléfono.</string>
+    <string name="messages_opt_applock">Bloquear Mensajes con huella o PIN</string>
+    <string name="mail_mark_all_folder">Marcar la carpeta como leída</string>
+    <string name="mail_mark_all_account">Marcar la cuenta como leída</string>
+    <string name="mail_mark_all_ask_folder">¿Marcar como leídos todos los mensajes de %s?</string>
+    <string name="mail_mark_all_ask_account">¿Marcar como leídos todos los mensajes de %s, en todas sus carpetas?</string>
+    <string name="mail_mark_all_do">Marcar como leídos</string>
+</resources>

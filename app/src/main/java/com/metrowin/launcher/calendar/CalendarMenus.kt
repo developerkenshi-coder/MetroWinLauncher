@@ -42,7 +42,6 @@ import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.theme.LocalAccent
-import com.metrowin.launcher.ui.theme.LocalMetroColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -53,13 +52,27 @@ import java.time.format.FormatStyle
 
 /** The switches. A switch that needs the contacts asks for the permission first: [onBirthdays] says the new state and decides. */
 @Composable
-fun OptionsDialog(options: CalendarOptions, onBirthdays: (Boolean) -> Unit, onClose: () -> Unit) {
+fun OptionsDialog(options: CalendarOptions, onBirthdays: (Boolean) -> Unit, onHolidays: () -> Unit, onClose: () -> Unit, onFeeds: () -> Unit = {}) {
     DialogFrame(onCancel = onClose, title = stringResource(R.string.cal_options)) {
         Column(Modifier.height(420.dp)) {
             LazyColumn(Modifier.fillMaxSize()) {
+                item {
+                    PageNote(stringResource(R.string.cal_first_day))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                        item { PageChip(stringResource(R.string.cal_first_phone), options.firstDay.isBlank(), "cal:first:phone") { options.chooseFirstDay("") } }
+                        item { PageChip(java.time.DayOfWeek.MONDAY.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale.getDefault()), options.firstDay == "MONDAY", "cal:first:monday") { options.chooseFirstDay("MONDAY") } }
+                        item { PageChip(java.time.DayOfWeek.SUNDAY.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale.getDefault()), options.firstDay == "SUNDAY", "cal:first:sunday") { options.chooseFirstDay("SUNDAY") } }
+                    }
+                    PageNote(stringResource(R.string.cal_agenda_length))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                        items(CalendarTools.AGENDA_CHOICES) { d -> PageChip(stringResource(R.string.cal_days_n, d), options.agendaDays == d, "cal:agenda:$d") { options.chooseAgendaDays(d) } }
+                    }
+                }
                 items(Option.entries.toList()) { o ->
                     MetroToggle(stringResource(o.label), options[o], { if (o == Option.Birthdays) onBirthdays(it) else options.set(o, it) }, Modifier.testTag("cal:opt:${o.key}"))
                 }
+                item { MetroButton(stringResource(R.string.cal_holidays_countries), Modifier.padding(top = 8.dp).fillMaxWidth().testTag("cal:opt:countries")) { onHolidays() } }
+                item { MetroButton(stringResource(R.string.cal_feeds_title), Modifier.padding(top = 8.dp).fillMaxWidth().testTag("cal:opt:feeds")) { onFeeds() } }
             }
         }
     }
@@ -67,9 +80,10 @@ fun OptionsDialog(options: CalendarOptions, onBirthdays: (Boolean) -> Unit, onCl
 
 /** The calendars of the phone: which are shown, and a colour for each (these choices live in the app, the calendars themselves are not touched). */
 @Composable
-fun CalendarsDialog(calendars: List<CalendarInfo>, options: CalendarOptions, onClose: () -> Unit) {
+fun CalendarsDialog(calendars: List<CalendarInfo>, options: CalendarOptions, onCreateLocal: () -> Unit, onClose: () -> Unit) {
     DialogFrame(onCancel = onClose, title = stringResource(R.string.cal_calendars)) {
         if (calendars.isEmpty()) PageNote(stringResource(R.string.cal_no_calendars))
+        if (calendars.none { it.writable }) LocalCalendarOffer(onCreateLocal)
         Column(Modifier.height(380.dp)) {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(calendars) { c ->
@@ -86,6 +100,15 @@ fun CalendarsDialog(calendars: List<CalendarInfo>, options: CalendarOptions, onC
                 }
             }
         }
+    }
+}
+
+/** For a phone with no calendar that takes events: make one that lives on the phone only. It is not synced with anything, and the text says so. */
+@Composable
+fun LocalCalendarOffer(onCreate: () -> Unit) {
+    Column(Modifier.padding(vertical = 8.dp)) {
+        PageNote(stringResource(R.string.cal_local_note))
+        MetroButton(stringResource(R.string.cal_local_make), Modifier.padding(top = 6.dp).fillMaxWidth().testTag("cal:local:make")) { onCreate() }
     }
 }
 
@@ -116,9 +139,9 @@ fun SearchPage(repository: CalendarRepository, today: LocalDate, zone: ZoneId, h
     }
 }
 
-/** The free stretches of the day: touching one starts an event in it. */
+/** The free stretches of the day: touching one starts an event in it. [next] is the first stretch of the next seven days that is as long as [length]. */
 @Composable
-fun FreeTimeDialog(slots: List<Pair<Int, Int>>, day: LocalDate, zone: ZoneId, onPick: (Long, Long) -> Unit, onClose: () -> Unit) {
+fun FreeTimeDialog(slots: List<Pair<Int, Int>>, day: LocalDate, zone: ZoneId, length: Int, next: Pair<Long, Long>?, onPick: (Long, Long) -> Unit, onWork: () -> Unit, onClose: () -> Unit) {
     val env = LocalCal.current
     DialogFrame(onCancel = onClose, title = stringResource(R.string.cal_free_time)) {
         PageNote(day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)))
@@ -127,8 +150,12 @@ fun FreeTimeDialog(slots: List<Pair<Int, Int>>, day: LocalDate, zone: ZoneId, on
             slots.forEach { (s, e) ->
                 val start = CalendarLogic.timeAt(day, s, zone)
                 val end = CalendarLogic.timeAt(day, e, zone)
-                PageChip(env.time(start) + " – " + env.time(end) + "  (" + stringResource(R.string.cal_minutes_n, e - s) + ")", false, "cal:free:$s") { onPick(start, minOf(end, start + CalendarDefaults.DURATION_MS)) }
+                PageChip(env.time(start) + " – " + env.time(end) + "  (" + stringResource(R.string.cal_minutes_n, e - s) + ")", false, "cal:free:$s") { onPick(start, minOf(end, start + length * 60_000L)) }
             }
+            PageNote(stringResource(R.string.cal_free_next, length), Modifier.padding(top = 6.dp))
+            if (next == null) PageNote(stringResource(R.string.cal_free_next_none), Modifier.testTag("cal:free:next:none"))
+            else PageChip(java.time.Instant.ofEpochMilli(next.first).atZone(zone).toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) + ", " + env.time(next.first) + " – " + env.time(next.second), false, "cal:free:next") { onPick(next.first, minOf(next.second, next.first + length * 60_000L)) }
+            MetroButton(stringResource(R.string.cal_work_hours), Modifier.padding(top = 6.dp).fillMaxWidth().testTag("cal:free:work")) { onWork() }
         }
     }
 }
@@ -150,11 +177,11 @@ fun ZoneDialog(current: String, onChoose: (String) -> Unit, onClose: () -> Unit)
 
 /** What an import found: how many events, and in which calendar to write them. */
 @Composable
-fun ImportDialog(found: List<IcsEvent>, calendars: List<CalendarInfo>, onImport: (Long) -> Unit, onClose: () -> Unit) {
+fun ImportDialog(found: List<IcsEvent>, calendars: List<CalendarInfo>, onImport: (Long) -> Unit, onCreateLocal: () -> Unit, onClose: () -> Unit) {
     var chosen by remember { mutableStateOf(calendars.firstOrNull()?.id ?: 0L) }
     DialogFrame(onCancel = onClose, title = stringResource(R.string.cal_import)) {
         PageNote(stringResource(R.string.cal_import_found, found.size))
-        if (calendars.isEmpty()) PageNote(stringResource(R.string.cal_no_calendar))
+        if (calendars.isEmpty()) { PageNote(stringResource(R.string.cal_no_calendar)); LocalCalendarOffer(onCreateLocal) }
         else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 8.dp)) {
                 items(calendars) { c -> PageChip(c.name.ifBlank { c.account }, chosen == c.id, "cal:import:cal:${c.id}") { chosen = c.id } }
@@ -166,12 +193,14 @@ fun ImportDialog(found: List<IcsEvent>, calendars: List<CalendarInfo>, onImport:
 
 /** The tools of the "…" menu. */
 @Composable
-fun ToolsDialog(zone: String, onImport: () -> Unit, onExport: () -> Unit, onFree: () -> Unit, onZone: () -> Unit, onClose: () -> Unit) {
+fun ToolsDialog(zone: String, onImport: () -> Unit, onExport: () -> Unit, onFree: () -> Unit, onZone: () -> Unit, onPdfMonth: () -> Unit, onPdfWeek: () -> Unit, onClose: () -> Unit) {
     DialogFrame(onCancel = onClose, title = stringResource(R.string.cal_tools)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroButton(stringResource(R.string.cal_free_time), Modifier.fillMaxWidth().testTag("cal:tool:free")) { onFree() }
             MetroButton(stringResource(R.string.cal_import), Modifier.fillMaxWidth().testTag("cal:tool:import")) { onImport() }
             MetroButton(stringResource(R.string.cal_export), Modifier.fillMaxWidth().testTag("cal:tool:export")) { onExport() }
+            MetroButton(stringResource(R.string.cal_pdf_month), Modifier.fillMaxWidth().testTag("cal:tool:pdf:month")) { onPdfMonth() }
+            MetroButton(stringResource(R.string.cal_pdf_week), Modifier.fillMaxWidth().testTag("cal:tool:pdf:week")) { onPdfWeek() }
             MetroButton(stringResource(R.string.cal_second_zone) + if (zone.isNotBlank()) ": " + zone.substringAfter('/').replace('_', ' ') else "", Modifier.fillMaxWidth().testTag("cal:tool:zone")) { onZone() }
         }
     }

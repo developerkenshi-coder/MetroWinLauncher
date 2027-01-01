@@ -3,9 +3,11 @@ package com.metrowin.launcher
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.metrowin.launcher.data.LauncherSettings
+import com.metrowin.launcher.data.SafeStart
 import com.metrowin.launcher.data.SettingsStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,6 +22,13 @@ class SettingsStoreCacheTest {
     }
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    // A crash of an earlier test may have left the safe mode on, which answers with new default settings each time.
+    @Before
+    fun calm() {
+        SafeStart.leave(context)
+        SafeStart.init(context)
+    }
 
     @Test
     fun loadDecodesOnceUntilTheNextSave() {

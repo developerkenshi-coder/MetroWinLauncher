@@ -1,6 +1,6 @@
 # Mappe: documento tecnico di `maps/`
 
-Per chi deve toccare il codice di `app/src/main/java/com/metrowin/launcher/maps/`. Le regole di lavoro stanno in `docs/progetti/mappe-2-brief.md`, `mappe-3-brief.md` e `mappe-4-brief.md`; che cosa ha cambiato ogni sessione sta nei file `mappe-*-avanzamento.md`. Qui: com'è fatta, come passano i dati, quanta rete usa e dove stanno i tetti.
+Per chi deve toccare il codice di `app/src/main/java/com/metrowin/launcher/maps/`. Qui: com'è fatta, come passano i dati, quanta rete usa e dove stanno i tetti.
 
 ## Idee di base
 

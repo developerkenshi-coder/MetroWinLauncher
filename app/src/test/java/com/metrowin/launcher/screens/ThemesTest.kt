@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -37,7 +36,6 @@ import com.metrowin.launcher.model.Launch
 import com.metrowin.launcher.model.StartEntry
 import com.metrowin.launcher.ui.components.ChoiceRow
 import com.metrowin.launcher.ui.components.MetroButton
-import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.ui.components.MetroToggle
 import com.metrowin.launcher.ui.settings.SettingsEnv
 import com.metrowin.launcher.ui.settings.SettingsScreen

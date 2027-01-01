@@ -107,6 +107,7 @@ internal class WeatherController(
             if (fetched != null) {
                 _weather.value = fetched
                 repository.save(fetched)
+                withContext(Dispatchers.IO) { repository.alert(fetched) }
             }
         }
     }

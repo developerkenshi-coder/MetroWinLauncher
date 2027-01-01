@@ -46,6 +46,7 @@ data class ContactDetail(
     val websites: List<String> = emptyList(),
     val birthday: String? = null,
     val org: String = "",
+    val events: List<PersonEvent> = emptyList(),
     val note: String = "",
     val groups: List<String> = emptyList(),
     val accounts: List<String> = emptyList(),
@@ -78,6 +79,7 @@ object PeopleRepo {
         var org = ""
         val groups = HashSet<Long>()
         var birthday: String? = null
+        val events = ArrayList<PersonEvent>()
         val extra = StringBuilder()
     }
 
@@ -90,7 +92,7 @@ object PeopleRepo {
             // One pass over the data of every contact: numbers (the main one first), mails, company, groups, birthday, and the words the search needs.
             resolver.query(
                 ContactsContract.Data.CONTENT_URI,
-                arrayOf(ContactsContract.Data.CONTACT_ID, ContactsContract.Data.MIMETYPE, ContactsContract.Data.DATA1, ContactsContract.Data.DATA2, ContactsContract.Data.DATA4),
+                arrayOf(ContactsContract.Data.CONTACT_ID, ContactsContract.Data.MIMETYPE, ContactsContract.Data.DATA1, ContactsContract.Data.DATA2, ContactsContract.Data.DATA4, ContactsContract.Data.DATA3),
                 "${ContactsContract.Data.MIMETYPE} IN (${DATA_KINDS.joinToString(",") { "?" }})", DATA_KINDS,
                 "${ContactsContract.Data.IS_SUPER_PRIMARY} DESC",
             )?.use { c ->
@@ -102,7 +104,8 @@ object PeopleRepo {
                         CommonDataKinds.Email.CONTENT_ITEM_TYPE -> a.emails += v.trim()
                         CommonDataKinds.Organization.CONTENT_ITEM_TYPE -> if (a.org.isEmpty()) a.org = v.trim()
                         CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE -> v.toLongOrNull()?.let(a.groups::add)
-                        CommonDataKinds.Event.CONTENT_ITEM_TYPE -> if (c.getInt(3) == CommonDataKinds.Event.TYPE_BIRTHDAY && a.birthday == null) a.birthday = v
+                        CommonDataKinds.Event.CONTENT_ITEM_TYPE ->
+                            if (c.getInt(3) == CommonDataKinds.Event.TYPE_BIRTHDAY) { if (a.birthday == null) a.birthday = v } else if (a.events.size < MAX_EVENTS) a.events += PersonEvent(c.getInt(3), c.getString(5).orEmpty(), v)
                         else -> if (a.extra.length < EXTRA_MAX) a.extra.append(v.take(EXTRA_MAX)).append(' ')
                     }
                 }
@@ -118,7 +121,7 @@ object PeopleRepo {
                 ContactsContract.Contacts.CONTENT_URI,
                 arrayOf(
                     ContactsContract.Contacts._ID, ContactsContract.Contacts.LOOKUP_KEY, ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
-                    ContactsContract.Contacts.STARRED, ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
+                    ContactsContract.Contacts.STARRED, ContactsContract.Contacts.PHOTO_THUMBNAIL_URI, ContactsContract.Contacts.DISPLAY_NAME_ALTERNATIVE,
                 ),
                 "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} IS NOT NULL", null,
                 "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED ASC",
@@ -133,6 +136,7 @@ object PeopleRepo {
                     out += Person(
                         ContactsContract.Contacts.getLookupUri(id, key).toString(), name, c.getInt(3) == 1, c.getString(4), numbers, emails, a.org,
                         sources[id] ?: ContactSource.Phone.bit, a.groups, a.birthday, PeopleBook.haystackOf(name, numbers, emails, a.org, a.extra.toString()),
+                        c.getString(5)?.takeIf { it.isNotBlank() }.orEmpty(), a.events.toList(),
                     )
                 }
             }
@@ -169,6 +173,7 @@ object PeopleRepo {
             val sites = ArrayList<String>()
             val groups = ArrayList<String>()
             var birthday: String? = null
+            val events = ArrayList<PersonEvent>()
             var org = ""
             var note = ""
             context.contentResolver.query(
@@ -186,7 +191,7 @@ object PeopleRepo {
                         CommonDataKinds.Email.CONTENT_ITEM_TYPE -> if (emails.none { it.value.equals(v.trim(), true) }) emails += Labeled(CommonDataKinds.Email.getTypeLabel(res, type, custom).toString(), v.trim())
                         CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE -> addresses += Labeled(CommonDataKinds.StructuredPostal.getTypeLabel(res, type, custom).toString(), v.trim())
                         CommonDataKinds.Website.CONTENT_ITEM_TYPE -> sites += v.trim()
-                        CommonDataKinds.Event.CONTENT_ITEM_TYPE -> if (type == CommonDataKinds.Event.TYPE_BIRTHDAY && birthday == null) birthday = v
+                        CommonDataKinds.Event.CONTENT_ITEM_TYPE -> if (type == CommonDataKinds.Event.TYPE_BIRTHDAY) { if (birthday == null) birthday = v } else events += PersonEvent(type, custom.orEmpty(), v)
                         CommonDataKinds.Organization.CONTENT_ITEM_TYPE -> if (org.isEmpty()) org = listOf(v.trim(), c.getString(4).orEmpty().trim()).filter { it.isNotEmpty() }.joinToString(" · ")
                         CommonDataKinds.Note.CONTENT_ITEM_TYPE -> if (note.isEmpty()) note = v.trim()
                         CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE -> v.toLongOrNull()?.let { groupTitles[it] }?.let(groups::add)
@@ -203,7 +208,7 @@ object PeopleRepo {
                     accounts += listOf(source, c.getString(1).orEmpty()).filter { it.isNotBlank() }.distinct().joinToString(" · ")
                 }
             }
-            ContactDetail(phones, emails, addresses, sites, birthday, org, note, groups, accounts.toList())
+            ContactDetail(phones, emails, addresses, sites, birthday, org, events, note, groups, accounts.toList())
         }.getOrNull()
     }
 
@@ -274,6 +279,26 @@ object PeopleRepo {
         return out.sortedByDescending { it.date }
     }
 
+    /** The latest texts sent or received (any person), newest first, for the "recent" page; empty without the right to read the texts. */
+    fun recentTexts(context: Context, limit: Int = RECENT_TEXTS): List<RecentText> {
+        if (!LivePermissions.isGranted(context, Manifest.permission.READ_SMS)) return emptyList()
+        return runCatching {
+            val found = ArrayList<RecentText>(limit)
+            context.contentResolver.query(
+                Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.DATE, Telephony.Sms.TYPE), null, null, "${Telephony.Sms.DATE} DESC",
+            )?.use { c ->
+                while (found.size < limit && c.moveToNext()) {
+                    val address = c.getString(0)?.takeIf { it.isNotBlank() } ?: continue
+                    val type = c.getInt(2)
+                    if (type == Telephony.Sms.MESSAGE_TYPE_INBOX || type == Telephony.Sms.MESSAGE_TYPE_SENT) found += RecentText(address, c.getLong(1), type == Telephony.Sms.MESSAGE_TYPE_INBOX)
+                }
+            }
+            found
+        }.getOrDefault(emptyList())
+    }
+
+    const val RECENT_TEXTS = 80
+    private const val MAX_EVENTS = 5
     private const val EXTRA_MAX = 300
     private const val BIG_PX = 1024
     private const val LINES = 40

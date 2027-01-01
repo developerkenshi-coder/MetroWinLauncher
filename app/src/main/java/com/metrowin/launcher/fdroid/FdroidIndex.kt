@@ -161,8 +161,15 @@ object FdroidIndex {
         )
         val versions = kept.map { FdVersion(it.code, it.name, it.apk, it.sha, it.size, it.minSdk, it.added, it.beta, it.anti, it.compat, it.news, it.target, it.signer, it.abis, it.permissions) }
         // What is only searched: the long text, what the newest release says, and the names in the other languages.
-        return FdParsed(app, versions, listOf(clean(meta.description), best.news, meta.alt).filter { it.isNotBlank() }.joinToString(" "))
+        return FdParsed(app, versions, listOf(clean(meta.description), recentNews(listOf(best.news) + kept.take(3).map { it.news }), meta.alt).filter { it.isNotBlank() }.joinToString(" "))
     }
+
+    /** The lines of the notes of the last releases (the first one, and the three newest), each cut and the whole capped, to be searched (FD8). */
+    internal fun recentNews(notes: List<String>): String =
+        notes.map { it.trim().take(NEWS_EACH) }.filter { it.isNotEmpty() }.distinct().joinToString(" ").take(NEWS_ALL)
+
+    private const val NEWS_EACH = 500
+    private const val NEWS_ALL = 1500
 
     /** The newest release of the stable channel that runs here; else the newest that does not (shown with its reason); else, when there is only a beta, that. */
     internal fun chooseCurrent(releases: List<Release>): Release? {
@@ -178,8 +185,8 @@ object FdroidIndex {
         while (json.hasNext()) {
             when (json.nextName()) {
                 "name" -> meta.name = pick(texts(json, wanted, env, alt), wanted)
-                "summary" -> { val t = texts(json, wanted, env, alt); meta.summary = pick(t, wanted); meta.localized = meta.localized || hasLocale(t, wanted, env) }
-                "description" -> { val t = texts(json, wanted, keys = langs); meta.description = pick(t, wanted).trim().take(MAX_LONG); meta.localized = meta.localized || hasLocale(t, wanted, env) }
+                "summary" -> { val t = texts(json, wanted, env, alt); meta.summary = pick(t, wanted); meta.localized = meta.localized || hasLocale(t, env) }
+                "description" -> { val t = texts(json, wanted, keys = langs); meta.description = pick(t, wanted).trim().take(MAX_LONG); meta.localized = meta.localized || hasLocale(t, env) }
                 "icon" -> meta.icon = readIcon(json, wanted)
                 "categories" -> meta.categories = strings(json)
                 "lastUpdated" -> meta.updated = long(json)
@@ -206,7 +213,7 @@ object FdroidIndex {
         meta.alt = alt.joinToString(" ").take(MAX_ALT)
     }
 
-    private fun hasLocale(map: Map<String, String>, wanted: List<String>, env: FdEnv): Boolean {
+    private fun hasLocale(map: Map<String, String>, env: FdEnv): Boolean {
         val own = env.locales.firstOrNull()?.substringBefore('-') ?: return true
         // English phone: the English text is the one of the phone.
         return map.keys.any { it.substringBefore('-') == own } || (own == "en" && map.isNotEmpty())

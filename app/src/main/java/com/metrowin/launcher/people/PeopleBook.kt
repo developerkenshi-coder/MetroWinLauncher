@@ -23,7 +23,18 @@ data class Person(
     val birthday: String? = null,
     /** Name, numbers, emails, company, note and address, folded, for the search: built once, not at every key typed. */
     val haystack: String = "",
+    /** The name as "Surname, Name", for the order and the display that put the surname first; empty when the contacts do not have it. */
+    val alt: String = "",
+    /** The dates of the contact other than the birthday: anniversary, other, and the ones the user gave a name of their own. */
+    val events: List<PersonEvent> = emptyList(),
 )
+
+/** A date of a contact: [type] is the `Event.TYPE_*` of the contacts, [label] the name of a custom one, [raw] the date as the contacts keep it. */
+@Immutable
+data class PersonEvent(val type: Int, val label: String, val raw: String)
+
+/** A date that comes up: [event] is null for the birthday, [days] the days to go. */
+data class Upcoming(val person: Person, val event: PersonEvent?, val days: Int)
 
 /** The pure part of the People hub: how names are listed, found and compared. Nothing here touches Android. */
 object PeopleBook {
@@ -55,8 +66,8 @@ object PeopleBook {
     fun avatar(name: String): String = firstLetter(name)?.uppercase() ?: "#"
 
     /** The contacts under their letters: A to Z, then the letters of other alphabets, "#" last. */
-    fun grouped(people: List<Person>): List<Pair<String, List<Person>>> =
-        people.groupBy { initial(it.name) }.toList().sortedWith(compareBy({ it.first == "#" }, { it.first[0] !in 'A'..'Z' }, { it.first }))
+    fun grouped(people: List<Person>, nameOf: (Person) -> String = { it.name }): List<Pair<String, List<Person>>> =
+        people.groupBy { initial(nameOf(it)) }.toList().sortedWith(compareBy({ it.first == "#" }, { it.first[0] !in 'A'..'Z' }, { it.first }))
 
     /** True when two numbers are the same line however they are written (+39 333 1234567 and 3331234567). Two numbers with a country code must agree on all of it. */
     fun sameNumber(a: String, b: String): Boolean {
@@ -105,6 +116,23 @@ object PeopleBook {
     /** The people whose birthday is within [days] of [today], the nearest first: (person, days to go). */
     fun upcomingBirthdays(people: List<Person>, today: LocalDate, days: Int = 30): List<Pair<Person, Int>> =
         people.mapNotNull { p -> birthdayOf(p.birthday)?.let { (m, d) -> p to daysUntil(m, d, today) } }.filter { it.second <= days }.sortedBy { it.second }
+
+    /** The name of [p] as listed: "Surname, Name" when the user asks for it and the contacts have it. */
+    fun shownName(p: Person, surnameFirst: Boolean): String = if (surnameFirst && p.alt.isNotBlank()) p.alt else p.name
+
+    /** [people] in the order of the names as listed; the order of the contacts when the surname is not first. shortcut: folded text order, not the collation of the language; upgrade if a language sorts wrongly. */
+    fun sorted(people: List<Person>, surnameFirst: Boolean): List<Person> =
+        if (surnameFirst) people.sortedBy { fold(shownName(it, true)) } else people
+
+    /** The dates that come within [days] of [today], birthdays and the other events, the nearest first. */
+    fun upcomingEvents(people: List<Person>, today: LocalDate, days: Int = 30): List<Upcoming> {
+        val out = ArrayList<Upcoming>()
+        people.forEach { p ->
+            birthdayOf(p.birthday)?.let { (m, d) -> out += Upcoming(p, null, daysUntil(m, d, today)) }
+            p.events.forEach { e -> birthdayOf(e.raw)?.let { (m, d) -> out += Upcoming(p, e, daysUntil(m, d, today)) } }
+        }
+        return out.filter { it.days <= days }.sortedBy { it.days }
+    }
 
     /** The people that share a number or a whole name with another: each group is a list of two or more contacts that may be one person. */
     fun duplicates(people: List<Person>): List<List<Person>> {

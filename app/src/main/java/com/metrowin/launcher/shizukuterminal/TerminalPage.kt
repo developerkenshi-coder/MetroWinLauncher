@@ -1,6 +1,7 @@
 package com.metrowin.launcher.shizukuterminal
 
 import androidx.compose.animation.core.LinearEasing
+import com.metrowin.launcher.ui.components.describe
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -8,7 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import com.metrowin.launcher.ui.anim.metroPress
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -198,7 +199,7 @@ internal fun TerminalPage(state: ShizukuState, session: TerminalSession, opts: T
             }
             item { PageChip("+", false, "st:tab:add") { if (session.tabs.size < 6) { session.tabs.add(Tab((session.tabs.size + 1).toString())); session.current = session.tabs.lastIndex } } }
             if (session.tabs.size > 1) item {
-                PageChip("×", false, "st:tab:close") { session.tabs.removeAt(session.current); session.current = session.current.coerceAtMost(session.tabs.lastIndex) }
+                PageChip("×", false, "st:tab:close", Modifier.describe(stringResource(R.string.a11y_close_tab))) { session.tabs.removeAt(session.current); session.current = session.current.coerceAtMost(session.tabs.lastIndex) }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth().background(p.bg).padding(10.dp).verticalScroll(scroll)) {
@@ -211,7 +212,7 @@ internal fun TerminalPage(state: ShizukuState, session: TerminalSession, opts: T
                         val head = (if (block.collapsed) "▸ $ " else "▾ $ ") + block.command
                         BasicText(
                             head,
-                            Modifier.fillMaxWidth().clickable { block.collapsed = !block.collapsed },
+                            Modifier.fillMaxWidth().metroPress(onClick = { block.collapsed = !block.collapsed }),
                             style = TextStyle(color = p.prompt, fontSize = opts.fontSize.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, lineHeight = (opts.fontSize + 4).sp),
                         )
                         BasicText(
@@ -226,7 +227,7 @@ internal fun TerminalPage(state: ShizukuState, session: TerminalSession, opts: T
         if (!compact) {
             val shown = suggestions(saved, tab.line, names)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(shown) { command -> PageChip(names[command] ?: command, selected = command == tab.line.trim(), tag = "st:cmd") { tab.line = command } }
+                items(shown) { command -> PageChip(names[command] ?: command, selected = command == tab.line.trim(), tag = "st:cmd") { tab.line = command; if (opts.tapRun.on) submit() } }
             }
         }
         if (opts.quickKeys.on) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -277,7 +278,7 @@ private fun HistoryDialog(session: TerminalSession, onPick: (String) -> Unit) {
         LazyColumn(Modifier.fillMaxWidth().height(280.dp)) {
             items(shown) { command ->
                 BasicText(
-                    command, Modifier.fillMaxWidth().clickable { onPick(command) }.padding(vertical = 10.dp),
+                    command, Modifier.fillMaxWidth().metroPress(onClick = { onPick(command) }).padding(vertical = 10.dp),
                     style = TextStyle(color = LocalMetroColors.current.foreground, fontSize = 15.sp, fontFamily = FontFamily.Monospace),
                 )
             }

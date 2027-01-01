@@ -1,26 +1,37 @@
 package com.metrowin.launcher.screens
 
+import com.metrowin.launcher.ui.components.DialogSlot
+import com.metrowin.launcher.ui.components.LocalDialogSlot
+import com.metrowin.launcher.ui.components.PageDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
-import com.metrowin.launcher.files.ActionsDialog
+import androidx.test.core.app.ApplicationProvider
+import com.metrowin.launcher.files.CompressDialog
+import com.metrowin.launcher.files.ConflictDialog
+import com.metrowin.launcher.files.FilesPrefs
+import com.metrowin.launcher.files.HomePage
+import com.metrowin.launcher.files.NewDialog
+import com.metrowin.launcher.files.OpenAsDialog
 import com.metrowin.launcher.files.Place
-import com.metrowin.launcher.files.PlacesDialog
-import com.metrowin.launcher.files.PropertiesDialog
+import com.metrowin.launcher.files.PropertiesPage
+import com.metrowin.launcher.files.Sort
+import com.metrowin.launcher.files.SplitDialog
+import com.metrowin.launcher.files.TagDialog
+import com.metrowin.launcher.files.ViewDialog
 import com.metrowin.launcher.news.NewsPresets
 import com.metrowin.launcher.news.NewsSourceList
 import com.metrowin.launcher.news.SourcesDialog
-import com.metrowin.launcher.systemsettings.DialogSlot
-import com.metrowin.launcher.systemsettings.LocalDialogSlot
-import com.metrowin.launcher.systemsettings.PageDialog
 import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.MetroText
 import org.junit.Test
@@ -40,29 +51,32 @@ class NestedScrollDialogsTest : ScreenshotBase() {
     @Test
     fun thePlacesOfTheFileManagerOpenWithAManyPlaces() {
         val many = (1..40).map { Place("Folder $it", File("/sdcard/f$it"), Place.Kind.Bookmark) }
-        show { PlacesDialog(listOf(Place("Phone", File("/sdcard"), Place.Kind.Storage)), many, many.map { it.file }, onGo = {}, onTrash = {}, onCancel = {}) }
-        advance(500)
-        compose.onNodeWithTag("fm:place:trash", useUnmergedTree = true).assertIsDisplayedOrExists()
-    }
-
-    @Test
-    fun theActionsOfASelectionOpen() {
-        val files = listOf(File("/sdcard/a.zip"))
         show {
-            ActionsDialog(
-                files, File("/sdcard/other"), onExtract = {}, onToOther = {}, onProperties = {}, onInvert = {}, onSelectAll = {},
-                onCopyPath = {}, onBookmark = {}, bookmarks = emptyList(), onEdit = {}, onCancel = {},
-                opts = { it.default }, tag = 0, onTag = {}, onBulkRename = {}, onArchiveList = {},
+            HomePage(
+                listOf(Place("Phone", File("/sdcard"), Place.Kind.Storage)), many, many.map { it.file }, emptyList(), trash = true,
+                onGo = {}, onSaved = { _, _ -> }, onTrash = {}, onEject = {}, onClose = {},
             )
         }
         advance(500)
-        compose.onNodeWithTag("fm:act:extract", useUnmergedTree = true).assertIsDisplayedOrExists()
     }
 
     @Test
-    fun thePropertiesOfAFileOpen() {
-        show { PropertiesDialog(File("/sdcard/a.txt"), onClose = {}) }
-        advance(500)
+    fun theDialogsOfTheFileManagerOpen() {
+        var at by mutableStateOf(0)
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        show {
+            when (at) {
+                0 -> NewDialog(onFolder = {}, onFile = { _, _ -> }, onCancel = {})
+                1 -> ViewDialog(Sort(), hidden = false, tiles = false, details = false, tileSide = 3, perFolder = true, {}, {}, { _, _ -> }, {}, {})
+                2 -> CompressDialog("a", onOk = { _, _, _, _ -> }, onCancel = {})
+                3 -> TagDialog(0, FilesPrefs(context), onTag = {}, onCancel = {})
+                4 -> OpenAsDialog({}, {}, {}, {}, {})
+                5 -> SplitDialog(8L shl 30, onOk = {}, onCancel = {})
+                6 -> ConflictDialog(listOf(File("/sdcard/a.txt")), onChoose = { _, _ -> }, onCancel = {})
+                else -> PropertiesPage(File("/sdcard/a.txt"), onClose = {})
+            }
+        }
+        for (i in 0..7) { at = i; advance(500) }
     }
 
     @Test

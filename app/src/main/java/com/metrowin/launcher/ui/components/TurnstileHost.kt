@@ -3,7 +3,6 @@ package com.metrowin.launcher.ui.components
 import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,7 +16,7 @@ import com.metrowin.launcher.ui.anim.Motion
 import com.metrowin.launcher.ui.anim.MotionTable
 import com.metrowin.launcher.ui.anim.Surface
 import com.metrowin.launcher.ui.theme.LocalStyle
-import com.metrowin.launcher.ui.anim.turnstile
+import com.metrowin.launcher.ui.anim.pageTurnstile
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
 
 /**
@@ -40,12 +39,12 @@ fun TurnstileHost(
     LaunchedEffect(show) {
         if (show) {
             composed = true
-            away.animateTo(0f, metroTween(durationMillis = timing.inMs, easing = Motion.TurnstileIn))
+            away.animateTo(0f, metroTween(durationMillis = timing.inMs, easing = Motion.pageIn))
         } else {
-            away.animateTo(1f, metroTween(durationMillis = timing.outMs, easing = Motion.TurnstileOut))
+            away.animateTo(1f, metroTween(durationMillis = timing.outMs, easing = Motion.pageOut))
             composed = false
         }
     }
-    if (composed) Box(modifier.graphicsLayer { turnstile(away.value, reduced) }) { content() }
+    if (composed) Box(modifier.graphicsLayer { pageTurnstile(away.value, reduced) }) { content() }
 }
 

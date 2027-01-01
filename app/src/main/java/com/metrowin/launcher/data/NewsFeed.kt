@@ -383,5 +383,5 @@ object NewsCodec {
             )
         }
         NewsData(o.optString("title"), items.take(Feeds.KEPT), o.getLong("fetchedAt"), o.optString("key"))
-    }.getOrNull()
+    }.logged("news.saved", withMessage = false).getOrNull()
 }

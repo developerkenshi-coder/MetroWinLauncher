@@ -77,7 +77,7 @@ class VoiceRecorder(private val context: Context, private val recordings: Record
             }
             if (RecorderPrefs.on(app, Opt.FOCUS)) takeFocus(app)
             true
-        }.getOrElse {
+        }.logged("recorder.start", withMessage = false).getOrElse {
             runCatching { r.release() }
             out.delete()
             failure = FAIL_MIC
@@ -100,7 +100,7 @@ class VoiceRecorder(private val context: Context, private val recordings: Record
                 start()
             }
             true
-        }.getOrElse {
+        }.logged("recorder.play", withMessage = false).getOrElse {
             stopPlaying()
             false
         }
@@ -165,7 +165,7 @@ class VoiceRecorder(private val context: Context, private val recordings: Record
         fun pause(): Boolean {
             val r = recorder ?: return false
             if (paused) return true
-            if (!runCatching { r.pause() }.isSuccess) return false
+            if (!runCatching { r.pause() }.logged("recorder.pause", withMessage = false).isSuccess) return false
             pausedAt = SystemClock.elapsedRealtime()
             return true
         }
@@ -174,7 +174,7 @@ class VoiceRecorder(private val context: Context, private val recordings: Record
         fun resume(): Boolean {
             val r = recorder ?: return false
             if (!paused) return true
-            if (!runCatching { r.resume() }.isSuccess) return false
+            if (!runCatching { r.resume() }.logged("recorder.resume", withMessage = false).isSuccess) return false
             startedAt += SystemClock.elapsedRealtime() - pausedAt
             pausedAt = 0L
             return true
@@ -196,7 +196,7 @@ class VoiceRecorder(private val context: Context, private val recordings: Record
             file = null
             part = null
             giveFocusBack()
-            val ok = runCatching { r.stop() }.isSuccess
+            val ok = runCatching { r.stop() }.logged("recorder.stop", withMessage = false).isSuccess
             runCatching { r.release() }
             var result = saved
             if (written != null) result = if (ok && saved != null) finish(written, saved) else { written.delete(); null }

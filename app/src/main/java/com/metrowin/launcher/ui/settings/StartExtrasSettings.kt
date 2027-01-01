@@ -89,7 +89,8 @@ fun LayoutsSettings(env: SettingsEnv) {
     var name by remember { mutableStateOf("") }
     val s = env.settings
     val none = stringResource(R.string.layouts_no_hour)
-    val hours = remember(none) { listOf(none) + (0..23).map { "%02d:00".format(it) } }
+    val charging = stringResource(R.string.layouts_charging)
+    val hours = remember(none, charging) { listOf(none) + (0..23).map { "%02d:00".format(it) } + charging }
     Column(Modifier.settingAnchor("start.layouts"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SettingHeading(stringResource(R.string.layouts_title))
         SettingHint(stringResource(R.string.layouts_hint))

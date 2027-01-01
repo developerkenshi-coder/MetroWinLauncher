@@ -13,7 +13,6 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.metrowin.launcher.R
@@ -133,8 +132,6 @@ internal class FixFilter {
 
         /** The worst accuracy that is believed: the faster the phone goes, the less a wide circle is worth. */
         fun maxAccuracy(speed: Float) = if (speed < 2f) 100f else if (speed < 10f) 60f else 40f
-
-        fun implausible(prev: Location, f: Location): Boolean = poor(prev, f) || jump(prev, f)
 
         private fun speedOf(prev: Location, f: Location) = if (f.hasSpeed()) f.speed else if (prev.hasSpeed()) prev.speed else 0f
 

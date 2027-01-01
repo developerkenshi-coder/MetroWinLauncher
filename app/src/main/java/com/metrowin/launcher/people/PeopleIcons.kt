@@ -30,6 +30,7 @@ enum class PeopleGlyph(val glyph: Glyph? = null, val mark: Mark? = null) {
     Bell(glyph = Glyph.Bell),
     Gift(mark = Mark.Gift),
     Pin(mark = Mark.Pin),
+    SpeedDial(mark = Mark.Window),
     Close(mark = Mark.Close),
 }
 

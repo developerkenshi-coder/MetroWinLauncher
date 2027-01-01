@@ -23,6 +23,9 @@ class NoteFiles(private val dir: File) {
         return store("${UUID.randomUUID()}.$ext", input)
     }
 
+    /** A copy of the file [name] under a new name, or null when it cannot be made. */
+    fun copy(name: String): String? = file(name)?.takeIf { it.isFile }?.let { src -> runCatching { src.inputStream().use { add(it, name.substringAfterLast('.')) } }.getOrNull() }
+
     /** A file of a backup, back under its own name. */
     fun restore(name: String, input: InputStream): Boolean = valid(name) && store(name, input) != null
 
@@ -51,8 +54,11 @@ class NoteFiles(private val dir: File) {
         file(name)?.delete()
     }
 
-    /** Takes away the files that no note holds ([keep]: what all of them hold): what a deleted note, a failed restore or a crash left. How many went. */
-    fun prune(keep: Set<String>): Int = dir.listFiles()?.count { it.isFile && it.name !in keep && it.delete() } ?: 0
+    /**
+     * Takes away the files that no note holds ([keep]: what all of them hold): what a deleted note, a failed restore or a crash left. How many went.
+     * Only the ones last written before [olderThan] (epoch milliseconds), so a file just added and not yet saved with its owner stays.
+     */
+    fun prune(keep: Set<String>, olderThan: Long = Long.MAX_VALUE): Int = dir.listFiles()?.count { it.isFile && it.name !in keep && it.lastModified() < olderThan && it.delete() } ?: 0
 
     /** The picture of [name] read down to about [max] pixels wide. */
     fun picture(name: String, max: Int): Bitmap? = runCatching {

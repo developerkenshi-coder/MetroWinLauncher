@@ -1,5 +1,6 @@
 package com.metrowin.launcher.maps
 
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.toArgb
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
@@ -29,17 +29,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Path
@@ -60,15 +57,10 @@ import com.metrowin.launcher.ui.components.AppBarItem
 import com.metrowin.launcher.ui.components.FontScaleAtMost
 import com.metrowin.launcher.ui.components.LocalActionBar
 import com.metrowin.launcher.ui.components.TextScaleCap
-import com.metrowin.launcher.ui.components.ButtonRole
-import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.MarkIcon
-import com.metrowin.launcher.ui.components.MenuItem
 import com.metrowin.launcher.ui.components.MenuPanel
-import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
-import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.theme.onAccent
@@ -111,9 +103,9 @@ internal fun SearchRow(
     val reduced = LocalReduceMotion.current
     var touched by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
-    val slide by animateDpAsState(if (pressed && !reduced) 8.dp else 0.dp, tween(120), label = "arrowSlide")
+    val slide by animateDpAsState(if (pressed && !reduced) 8.dp else 0.dp, metroTween(120), label = "arrowSlide")
     val edge = Modifier.background(colors.background).border(if (touched) 3.dp else if (LocalMapsLook.current.contrast) 3.dp else 1.dp, if (LocalMapsLook.current.contrast) colors.foreground else accent)
-    Row(modifier.then(if (shrunk) Modifier else Modifier.fillMaxWidth()).height(box).then(if (reduced) Modifier else Modifier.animateContentSize()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(modifier.then(if (shrunk) Modifier else Modifier.fillMaxWidth()).height(box).then(if (reduced) Modifier else Modifier.animateContentSize(metroTween(220))), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.then(if (shrunk) Modifier.width(box) else Modifier.weight(1f)).fillMaxHeight().then(edge), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier.weight(1f).fillMaxSize().metroPress(onClick = onSearch, onPressedChange = { touched = it }).padding(horizontal = if (shrunk) 0.dp else 12.dp).testTag("maps:searchbox"),
@@ -316,20 +308,23 @@ internal fun MapsBar(items: List<AppBarItem>, modifier: Modifier = Modifier) {
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
     // Sideways the bar is as low as a finger needs and the sign sits beside its word (MG98).
-    val land = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    // A tablet has the height to keep the sign over its word, and larger: the low bar was lost on the big screen.
+    val tablet = com.metrowin.launcher.data.TabletOptions.active(androidx.compose.ui.platform.LocalContext.current)
+    val land = !tablet && configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     Row(modifier.fillMaxWidth().background(colors.background).testTag("maps:bar")) {
         FontScaleAtMost(TextScaleCap.BAR) {
             items.forEachIndexed { i, item ->
                 val ink = if (item.marked) accent else colors.foreground
                 Column(
-                    Modifier.weight(1f).heightIn(min = if (land) TOUCH else 56.dp).metroPress(onClick = item.onClick).testTag("maps:bar:$i")
+                    Modifier.weight(1f).heightIn(min = if (land) TOUCH else if (tablet) 72.dp else 56.dp).metroPress(onClick = item.onClick).testTag("maps:bar:$i")
                         .semantics(mergeDescendants = true) { role = Role.Tab; selected = item.marked },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     @Composable
-                    fun sign() = Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { item.icon?.let { MarkIcon(it, 24.dp, color = ink) } ?: MetroText(item.symbol, size = MapsStyle.T20.sp, color = ink) }
+                    fun sign() = Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { item.icon?.let { MarkIcon(it, if (tablet) 30.dp else 24.dp, color = ink) } ?: MetroText(item.symbol, size = MapsStyle.T20.sp, color = ink) }
                     @Composable
-                    fun word() = MetroText(item.label, size = MapsStyle.T12.sp, color = if (item.marked) accent else colors.subtle, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp))
+                    fun word() = MetroText(item.label, size = if (tablet) 16.sp else MapsStyle.T12.sp, color = if (item.marked) accent else colors.subtle, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp))
                     if (land) Row(Modifier.heightIn(min = TOUCH - 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { sign(); word() }
                     else { Box(Modifier.padding(top = 8.dp)) { sign() }; word() }
                     Box(Modifier.fillMaxWidth().height(3.dp).background(if (item.marked) accent else Color.Transparent))

@@ -1,9 +1,12 @@
 package com.metrowin.launcher.recorder
 
+import android.content.Intent
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.VoiceRecorder
+import com.metrowin.launcher.files.FileOps
+import com.metrowin.launcher.files.FilesSupport
 import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.ui.mini.MiniActivity
 
@@ -24,4 +27,13 @@ class RecorderActivity : MiniActivity() {
         }
         return super.onKeyDown(keyCode, event)
     }
+}
+
+/** "Record a sound" for another app (MediaStore RECORD_SOUND): the recorder, and the recording is given back, with the right to read it, once it is stopped. The recording stays in the list too. */
+class RecordSoundActivity : MiniActivity() {
+    @Composable
+    override fun Content() = RecorderScreen(onSound = { file ->
+        setResult(RESULT_OK, Intent().setDataAndType(FilesSupport.uri(this, file), FileOps.mime(file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        finish()
+    })
 }

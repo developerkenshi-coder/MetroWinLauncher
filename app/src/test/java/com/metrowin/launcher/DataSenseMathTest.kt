@@ -6,7 +6,6 @@ import com.metrowin.launcher.datasense.DataMath
 import com.metrowin.launcher.datasense.DataPeriod
 import com.metrowin.launcher.datasense.DataPeriods
 import com.metrowin.launcher.datasense.Span
-import com.metrowin.launcher.datasense.StorageScan
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
@@ -98,11 +97,6 @@ class DataSenseMathTest {
         val merged = DataMath.mergeDaily("1:10:1\n2:20:2", mapOf(2L to (99L to 9L), 3L to (30L to 3L)), keep = 2)
         assertEquals(listOf(Triple(2L, 99L, 9L), Triple(3L, 30L, 3L)), DataMath.parseDaily(merged))
         assertEquals(listOf(5L to 70L), DataMath.parseFree(DataMath.mergeFree("5:60", 5, 70)))
-    }
-
-    @Test fun duplicatesShareNameAndSizeAndAreBig() {
-        val files = listOf("a.mp4" to 5_000_000L, "a.mp4" to 5_000_000L, "b.jpg" to 10L, "b.jpg" to 10L, "c.mp4" to 5_000_000L)
-        assertEquals(1, StorageScan.duplicatesOf(files, { it.first }, { it.second }).size)
     }
 
     @Test fun aReadingOfTheStoragePageIsReadAgainWhenItIsAMinuteOldOrWasNeverTaken() {

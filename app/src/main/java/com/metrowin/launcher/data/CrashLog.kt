@@ -1,5 +1,6 @@
 package com.metrowin.launcher.data
 
+import android.content.Context
 import java.io.File
 
 /**
@@ -23,6 +24,20 @@ object CrashLog {
 
     /** The saved crash, or null when there is none. */
     fun read(dir: File): String? = runCatching { File(dir, NAME).takeIf { it.isFile }?.readText()?.takeIf { it.isNotBlank() } }.getOrNull()
+
+    private const val SEEN = "metrowin_crash_seen"
+
+    /** True when the saved crash is newer than the last one the user was told about. */
+    fun isNew(modified: Long, seen: Long): Boolean = modified > 0 && modified > seen
+
+    fun unseen(context: Context): Boolean = runCatching {
+        isNew(File(context.filesDir, NAME).lastModified(), context.getSharedPreferences(SEEN, Context.MODE_PRIVATE).getLong("at", 0L))
+    }.getOrDefault(false)
+
+    /** The user was told about the crash saved now (or asked to report it): the next start does not tell again. */
+    fun markSeen(context: Context) {
+        runCatching { context.getSharedPreferences(SEEN, Context.MODE_PRIVATE).edit().putLong("at", File(context.filesDir, NAME).lastModified()).apply() }
+    }
 
     /** Puts the saving in front of the handler the system already has, which then does what it always did (the dialog, the process ending). */
     fun install(dir: File, version: String, onCrash: () -> Unit = {}) {

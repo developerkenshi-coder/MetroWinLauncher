@@ -15,6 +15,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 
 /**
  * Keeps content out of a camera cutout on the left or right side, which is where it is in landscape. The system bars
@@ -56,3 +57,19 @@ fun Modifier.navigationBottomPaddingWithButtons(): Modifier {
 /** [navigationSidesPadding] and [navigationBottomPaddingWithButtons]: `navigationBarsPadding` that also keeps clear of the buttons of MetroWin. */
 @Composable
 fun Modifier.navigationBarsPaddingWithButtons(): Modifier = navigationSidesPadding().navigationBottomPaddingWithButtons()
+
+/** True where something below (the dock, the tabs of the second panel of a tablet) already keeps clear of the navigation bar. */
+val LocalBottomTaken = androidx.compose.runtime.compositionLocalOf { false }
+
+/**
+ * The room Start and the app list leave under themselves when there are navigation buttons (of Android or of MetroWin): a solid strip,
+ * as on Windows Phone, so no tile or row ends under them. Zero with gestures, where the content goes edge to edge.
+ */
+@Composable
+fun navigationButtonsRoom(): Dp {
+    if (LocalBottomTaken.current) return 0.dp
+    val density = LocalDensity.current
+    val px = maxOf(WindowInsets.navigationBars.getBottom(density), NavBarOverlay.coverPx)
+    // The gesture handle takes 16 to 32 dp, the buttons 48.
+    return with(density) { px.toDp() }.takeIf { it >= 40.dp } ?: 0.dp
+}

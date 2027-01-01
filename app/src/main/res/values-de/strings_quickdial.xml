@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_add">Kontakt hinzufügen</string>
+    <string name="quick_remove">Kontakte entfernen</string>
+    <string name="quick_done">Fertig</string>
+    <string name="quick_no_number">Dieser Kontakt hat keine Telefonnummer</string>
+</resources>

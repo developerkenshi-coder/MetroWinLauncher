@@ -416,7 +416,7 @@ class FdDb(context: Context, path: String? = File(context.noBackupFilesDir, "fdr
     fun related(app: FdApp, limit: Int = 12): Pair<List<FdApp>, List<FdApp>> {
         val own = if (app.author.isBlank()) emptyList() else list(Request(query = FdQuery(emptyList(), author = FdText.fold(app.author)), sort = FdSort.Updated)).filter { it.id != app.id && FdText.fold(it.author) == FdText.fold(app.author) }
         val same = if (app.categories.isEmpty()) emptyList() else list(Request(filter = FdFilter(categories = app.categories.take(2).toSet()), sort = FdSort.Updated)).filter { it.id != app.id && own.none { o -> o.id == it.id } }
-        return own.take(limit) to same.take(limit)
+        return own.take(limit) to FdSimilar.rank(app, same).take(limit)
     }
 
     /** The id of every category with how many apps are in it. */

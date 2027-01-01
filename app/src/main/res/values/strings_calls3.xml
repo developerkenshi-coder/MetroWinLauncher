@@ -7,7 +7,7 @@
     <string name="calls3_empty_missed">No missed calls. All good.</string>
     <string name="calls3_no_match">No call matches the search.</string>
     <string name="calls3_loading">Reading the call log…</string>
-    <string name="calls3_app_settings">App settings</string>
+    <string name="calls3_app_settings">app settings</string>
     <string name="calls3_call">Call</string>
     <string name="calls3_open_contact">Open contact</string>
     <string name="calls3_copy">Copy number</string>

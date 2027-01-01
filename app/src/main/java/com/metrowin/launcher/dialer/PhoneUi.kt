@@ -1,5 +1,8 @@
 package com.metrowin.launcher.dialer
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.AudioManager
@@ -99,14 +102,14 @@ fun BackspaceIcon(color: Color, size: Dp = 28.dp, modifier: Modifier = Modifier)
 fun EmptyState(glyph: Glyph, text: String, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         GlyphIcon(glyph, 64.dp, color = LocalMetroColors.current.subtle.copy(alpha = 0.7f))
-        PageNote(text, Modifier.padding(top = 12.dp))
+        PageNote(text, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 
-/** A number as it is read: with the spaces of its country (+39 333 123 4567). What cannot be formatted (a short code, the digits typed so far) stays as it is. */
+/** A number as it is read: with the spaces of the country of the SIM (+39 333 123 4567). What cannot be formatted (a short code, the digits typed so far) stays as it is. */
 fun prettyNumber(number: String): String {
     if (number.length < 4 || number.any { it == '*' || it == '#' }) return number
-    return runCatching { PhoneNumberUtils.formatNumber(number, Locale.getDefault().country.ifEmpty { "US" }) }.getOrNull() ?: number
+    return runCatching { PhoneNumberUtils.formatNumber(number, PhoneCountry.iso) }.getOrNull() ?: number
 }
 
 /** The size of the number on the keypad for [length] characters: it shrinks so that a long one still fits on the line. */
@@ -158,13 +161,19 @@ fun ContactAvatar(name: String, modifier: Modifier = Modifier, photoUri: String?
         value = withContext(Dispatchers.IO) { (photoUri ?: number?.let { Avatars.uriOf(context, it) })?.let { Avatars.load(context, it) } }
     }
     val initial = name.firstOrNull { it.isLetter() }?.uppercaseChar()
-    Box(modifier.size(size).background(LocalAccent.current), contentAlignment = Alignment.Center) {
+    // Each person keeps a colour of their own, so a list without pictures is read at a glance.
+    Box(modifier.size(size).background(if (initial != null) avatarColor(name) else LocalAccent.current), contentAlignment = Alignment.Center) {
         val picture = photo
         if (picture != null) Image(picture, null, Modifier.size(size), contentScale = ContentScale.Crop)
         else if (initial != null) MetroText(initial.toString(), size = (size.value * 0.5f).sp, weight = FontWeight.Normal, color = Color.White, textAlign = TextAlign.Center)
         else GlyphIcon(Glyph.People, size * 0.55f, color = Color.White)
     }
 }
+
+/** Dark enough for white letters (4.5:1). */
+internal val AvatarColors = listOf(0xFF0063B1, 0xFF8E2DA8, 0xFFB0154F, 0xFFC0390F, 0xFF107C10, 0xFF00707A, 0xFF6B4FBB, 0xFF7A5A00).map { Color(it) }
+
+internal fun avatarColor(name: String): Color = AvatarColors[Math.floorMod(name.trim().lowercase().hashCode(), AvatarColors.size)]
 
 /** The tone of a key of the keypad, played locally (not into a call), when [on]; null when it is off or the phone gives no generator. */
 @Composable

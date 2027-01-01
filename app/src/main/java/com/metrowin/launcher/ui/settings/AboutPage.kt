@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.metrowin.launcher.R
+import kotlin.math.roundToInt
 import com.metrowin.launcher.ui.components.SettingLabel
 import com.metrowin.launcher.data.UpdateState
 import com.metrowin.launcher.data.LauncherStatus
@@ -29,12 +30,19 @@ import com.metrowin.launcher.data.LauncherStatus
 @Composable
 fun AboutPage(env: SettingsEnv) {
     val about = env.about
+    // Read again once the page is up: at start the screen has not yet been asked for its fastest rate, and the value of then stays 60.
+    val view = androidx.compose.ui.platform.LocalView.current
+    var refreshHz by remember { androidx.compose.runtime.mutableIntStateOf(about.refreshHz) }
+    androidx.compose.runtime.LaunchedEffect(view) {
+        kotlinx.coroutines.delay(600)
+        view.display?.refreshRate?.let { refreshHz = it.roundToInt() }
+    }
     SettingsPage {
         Column(Modifier.settingAnchor("about.version"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             InfoSetting(stringResource(R.string.about_version), "${about.versionName} (${about.versionCode})")
             InfoSetting(stringResource(R.string.about_android), "${about.androidRelease} (API ${about.sdk})")
             InfoSetting(stringResource(R.string.about_device), about.device)
-            if (about.refreshHz > 0) InfoSetting(stringResource(R.string.about_refresh), "${about.refreshHz} Hz")
+            if (refreshHz > 0) InfoSetting(stringResource(R.string.about_refresh), "$refreshHz Hz")
         }
         UpdateBlock(env)
         ToggleSetting(

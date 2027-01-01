@@ -13,7 +13,7 @@ class WindowChangesManifestTest {
 
     @Test
     fun everyScreenFollowsTheSizeOfItsWindow() {
-        val tags = Regex("<activity\\b[^>]*>", RegexOption.DOT_MATCHES_ALL).findAll(manifest).map { it.value }.toList()
+        val tags = Regex("<activity\\b(?!-)[^>]*>", RegexOption.DOT_MATCHES_ALL).findAll(manifest).map { it.value }.toList()
         assertTrue("no activity found", tags.size >= 20)
         for (tag in tags) {
             val name = Regex("android:name=\"([^\"]+)\"").find(tag)!!.groupValues[1]

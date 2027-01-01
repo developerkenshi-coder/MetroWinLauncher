@@ -72,6 +72,8 @@ data class NotificationEntry(
      * the launcher's package and would otherwise take the icon of whichever mini app comes first (the calculator, for a new mail).
      */
     val appKey: String = packageName,
+    /** How far its bar is, 0 to 1; -1 a bar that only moves; null none. */
+    val progress: Float? = null,
 )
 
 /** What a tile shows when it flips to the latest notification of its app. */
@@ -386,13 +388,6 @@ object NotificationHub {
     /** The number for the tile of [id] in [packageName]: the app's notifications, or for the apps of the launcher the tile's own. */
     fun badgeOf(badges: Map<String, Int>, packageName: String?, id: String): Int = packageName?.let(badges::get) ?: badges[id] ?: 0
 
-    /** The most recent notification of each app (the entries come newest first), as the tiles flip to show it. */
-    fun latestByPackage(entries: List<NotificationEntry>): Map<String, TilePeek> {
-        val latest = LinkedHashMap<String, TilePeek>()
-        for (entry in entries) latest.putIfAbsent(entry.packageName, TilePeek(entry.title, entry.text))
-        return latest
-    }
-
     /**
      * Whether the launcher may take a notification away from the shade of Android (and keep its copy in the Action Center): not an
      * ongoing one or one the user cannot clear, not ours, not a call, an alarm, a navigation, the player of the music, a progress or a
@@ -426,14 +421,31 @@ object NotificationHub {
     /** With the screen off or locked a notification is left in the shade of Android: taking it away would cut its sound. */
     fun keepForSound(interactive: Boolean, locked: Boolean): Boolean = !interactive || locked
 
+    /**
+     * Whether a notification is left to Android for now instead of being moved to the Action Center: only while the screen is off or locked
+     * ([away]), so that Android alerts for it (without the Metro sounds) or a smartwatch gets it and keeps it ([toWatch]).
+     */
+    internal fun staysInAndroid(away: Boolean, metroSounds: Boolean, toWatch: Boolean, mode: WatchMode? = null): Boolean = when (mode) {
+        null -> away && (!metroSounds || toWatch)
+        WatchMode.BOTH, WatchMode.WATCH_ALWAYS -> true
+        WatchMode.WATCH_WHEN_OFF -> away
+        WatchMode.NEVER -> false
+    }
+
     /** How long after it came a notification may still be playing its sound or vibration. */
     const val SOUND_GRACE_MS = 5_000L
+
+    /** A post this old reached the launcher late (the phone slept, or froze the app): it is kept, but no longer announced. */
+    const val LATE_MS = 15_000L
+
+    fun late(postTime: Long, now: Long): Boolean = postTime > 0 && now - postTime > LATE_MS
 
     /** True while a notification that came at [postTime] may still be sounding: cancelling it now would cut it. */
     fun soundMayPlay(postTime: Long, now: Long): Boolean = now - postTime < SOUND_GRACE_MS
 
     /** Every notification up now that may be hidden is moved to the Action Center: at once, when the setting is turned on. */
     fun sweep() {
+        service?.syncHints()
         service?.hideAllNow()
     }
 
@@ -517,6 +529,15 @@ object NotificationHub {
         val service = service ?: return false
         return runCatching { service.snoozeNotification(key, millis) }.isSuccess
     }
+
+    /** What is going on now and cannot be swiped away (music aside: downloads, calls, navigation), read when asked. */
+    fun ongoing(): List<NotificationEntry> = service?.ongoing().orEmpty()
+
+    /** What was put away and will come back. */
+    fun snoozed(): List<NotificationEntry> = service?.snoozed().orEmpty()
+
+    /** Brings back a notification that was put away: it is put away again for no time at all. */
+    fun wake(key: String): Boolean = snooze(key, 1L)
 
     fun ofApp(entries: List<NotificationEntry>, packageName: String): List<NotificationEntry> = entries.filter { it.packageName == packageName }
 

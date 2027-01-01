@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of group 10a: default apps and VPN page of the system settings, cast link, pause over an app, scheduled notification summary. -->
+<resources>
+    <string name="ssx_page_defaults">default apps</string>
+    <string name="ssx_def_none">none chosen</string>
+    <string name="ssx_def_browser">Browser</string>
+    <string name="ssx_def_phone">Phone</string>
+    <string name="ssx_def_sms">SMS</string>
+    <string name="ssx_def_launcher">Home screen</string>
+    <string name="ssx_def_change">Change default apps</string>
+    <string name="ssx_def_hint">Android keeps the choice: this page shows who answers now and opens its screen to change it.</string>
+    <string name="ssx_vpn">VPN</string>
+    <string name="ssx_vpn_on">on</string>
+    <string name="ssx_vpn_off">off</string>
+    <string name="ssx_vpn_open">VPN settings</string>
+    <string name="cast_to_tv">Cast to TV</string>
+    <string name="cast_missing">This phone has no cast screen.</string>
+    <string name="dsx_opt_time_pause">Pause screen when a goal of time is used up (only when opened from the launcher)</string>
+    <string name="dsx_pause_title">Time for a break</string>
+    <string name="dsx_pause_text">%1$s: %2$d min used today, goal %3$d min.</string>
+    <string name="dsx_pause_close">Not now</string>
+    <string name="dsx_pause_open">Open anyway</string>
+    <string name="digest_channel">Notification summary</string>
+    <string name="digest_title">Notification summary</string>
+    <string name="digest_setting">Scheduled summary of notifications</string>
+    <string name="digest_hint">The notifications of the apps you choose wait and arrive together at the hours you pick. The Action Center keeps every one.</string>
+    <string name="digest_needs_center">Needs the Action Center on: it keeps the notifications that wait.</string>
+    <string name="digest_hours">Summary hours</string>
+    <string name="digest_apps">Apps in the summary</string>
+    <plurals name="digest_text">
+        <item quantity="one">%1$d notification (apps: %2$d)</item>
+        <item quantity="other">%1$d notifications (apps: %2$d)</item>
+    </plurals>
+</resources>

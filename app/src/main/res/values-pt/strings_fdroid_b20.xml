@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_opt_when_idle">Atualizar uma app só quando não está em uso</string>
+    <string name="infom_fd_when_idle">Desde o Android 14 uma atualização espera que a app não esteja no ecrã: o sistema decide e inicia-a. Se a app ficar em uso cerca de nove minutos, a atualização termina como falhada e pode ser repetida. As versões mais antigas do Android ignoram isto. Desligado ao início.</string>
+    <string name="fd_opt_lang_refresh">Ler o catálogo de novo quando muda o idioma do telemóvel</string>
+    <string name="infom_fd_lang_refresh">Quando o idioma do telemóvel mudou, as descrições do catálogo são lidas de novo na primeira utilização, só numa rede que não custa. Desligado, só mudam ao premir o botão de atualizar. Desligado ao início.</string>
+    <string name="fd_opt_resume_notice">Após um reinício, dizer quantas transferências esperam</string>
+    <string name="infom_fd_resume_notice">Depois de o telemóvel arrancar, uma notificação diz quantas transferências do F-Droid ficaram a meio; um toque abre a página das transferências. Nada arranca, se transfere ou se instala sozinho. Ligado ao início.</string>
+    <string name="fd_fail_timeout">A app ficou em uso e a atualização não começou. Tente de novo quando não a estiver a usar.</string>
+    <string name="fd_notif_resume_text">Toque para abrir as transferências. Nada arranca sozinho.</string>
+    <string name="fd_sc_favorites">Favoritas</string>
+    <string name="fd_perm_differ">o APK pede também: %1$s (não está no catálogo)</string>
+    <string name="fd_target_old">Feita para versões antigas do Android (nível %1$d): este Android (%2$s) recusa apps tão antigas, por isso a instalação vai falhar.</string>
+    <string name="fd_adopt_also">Também no F-Droid</string>
+    <string name="fd_adopt_reinstall">Outra chave: não se pode atualizar por cima. Para a trazer para aqui tem de ser retirada e posta de novo, e os dados perdem-se se não os guardar antes.</string>
+    <string name="fd_folder_add">Adicionar um repositório a partir de uma pasta do telemóvel</string>
+    <string name="fd_folder_title">Repositório numa pasta</string>
+    <string name="fd_folder_warn">Confie nesta pasta só se conhecer a chave abaixo: é a que assinou o seu índice. Cada ficheiro é verificado com esse índice assinado, mas mais nada garante a chave.</string>
+    <string name="fd_folder_trust">Conheço esta chave: adicionar a pasta</string>
+    <string name="fd_folder_bad">Esta pasta não tem um índice assinado (entry.jar ou index-v1.jar) que se possa ler.</string>
+    <plurals name="fd_notif_resume">
+        <item quantity="one">%d transferência por retomar</item>
+        <item quantity="other">%d transferências por retomar</item>
+    </plurals>
+</resources>

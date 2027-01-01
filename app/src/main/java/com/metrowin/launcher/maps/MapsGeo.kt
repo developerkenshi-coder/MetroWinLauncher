@@ -237,6 +237,19 @@ object Geo {
         return null
     }
 
+    /**
+     * The words a Google Maps link asks for when it holds no point (`?q=Colosseo`, `?query=`, `/place/Colosseo+Roma/`, `/search/pizza`): the first such link in [text]. No network:
+     * a short link (maps.app.goo.gl, goo.gl/maps) says nothing without the server, so it gives null.
+     */
+    fun linkWords(text: String): String? {
+        val link = Regex("""https?://\S+""").find(text)?.value?.takeIf { linkOk(it) } ?: return null
+        val host = AUTHORITY.find(link)?.groupValues?.get(1)?.substringBefore(':')?.lowercase(Locale.ROOT) ?: return null
+        if (!GOOGLE_HOST.matches(host)) return null
+        val words = listOf("q", "query", "destination", "daddr").firstNotNullOfOrNull { param(link, it) }
+            ?: Regex("""/(?:place|search)/([^/@?#]+)""").find(link)?.groupValues?.get(1)?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+        return words?.trim()?.takeIf { it.length >= 2 }
+    }
+
     fun osmLink(lat: Double, lon: Double, zoom: Int = 17): String =
         String.format(Locale.ROOT, "https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f#map=%d/%.6f/%.6f", lat, lon, zoom, lat, lon)
 
@@ -351,7 +364,6 @@ class Step(
 object Navigation {
     const val OFF_ROUTE_METERS = 60.0
     const val PASSED_METERS = 30.0
-    const val NEAR_METERS = 150.0
 
     /** The index of the step that was last passed: it moves on while the point is within [PASSED_METERS] of the maneuver of the next one. */
     fun advance(steps: List<Step>, index: Int, lat: Double, lon: Double): Int {
@@ -359,8 +371,6 @@ object Navigation {
         while (i + 1 < steps.size && Geo.distance(lat, lon, steps[i + 1].lat, steps[i + 1].lon) <= PASSED_METERS) i++
         return i
     }
-
-    fun offRoute(route: Route, lat: Double, lon: Double) = Geo.distanceToLine(lat, lon, route.points) > OFF_ROUTE_METERS
 
     /** Meters to the maneuver of the step after [index], or to the end of the line when it is the last. */
     fun toNext(steps: List<Step>, index: Int, lat: Double, lon: Double): Double =

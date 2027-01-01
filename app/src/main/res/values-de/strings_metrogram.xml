@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stock_metrogram">MetroGram</string>
+    <string name="mg_what">MetroGram ist ein vollständiger Telegram-Client im Windows-Phone-Stil. Er ist nicht offiziell und eine eigene App, getrennt vom Launcher.</string>
+    <string name="mg_for">Damit chattest du mit deinem Telegram-Konto: Nachrichten, Fotos und Dateien senden und Gruppen und Kanälen folgen.</string>
+    <string name="mg_offers">Er bietet Chats, Medien, Gruppen und Kanäle, Benachrichtigungen ohne Google-Dienste, eine Codesperre und geheime Chats.</string>
+    <string name="mg_api">Er nutzt die Telegram-API, du brauchst also ein Telegram-Konto.</string>
+    <string name="mg_optional">Der Download ist freiwillig. Er kommt von GitHub, nur wenn du auf Herunterladen tippst, und der Launcher sendet sonst nichts an niemanden.</string>
+    <string name="mg_source">Quelle: %1$s</string>
+    <string name="mg_github">Neueste Version auf GitHub: Neuigkeiten und Download</string>
+    <string name="mg_file">Datei: %1$s (%2$s)</string>
+    <string name="mg_version">Version: %1$s</string>
+    <string name="mg_back">Zurück</string>
+    <string name="mg_download">Herunterladen</string>
+    <string name="mg_open">Öffnen</string>
+    <string name="mg_update">Aktualisieren</string>
+    <string name="mg_retry">Erneut versuchen</string>
+    <string name="mg_cancel">Abbrechen</string>
+    <string name="mg_open_settings">Einstellungen öffnen</string>
+    <string name="mg_checking">GitHub wird abgefragt…</string>
+    <string name="mg_no_release">Es ist noch kein MetroGram-Release veröffentlicht, daher gibt es vorerst nichts herunterzuladen. Schau später noch einmal nach.</string>
+    <string name="mg_offline">Keine Verbindung. Prüfe das Netzwerk und versuche es erneut.</string>
+    <string name="mg_rate_limited">GitHub hat sein Anfragelimit vorerst erreicht. Versuche es in einer Weile erneut.</string>
+    <string name="mg_lookup_failed">GitHub hat nicht wie erwartet geantwortet. Versuche es später erneut.</string>
+    <string name="mg_downloading">Wird heruntergeladen… %1$d%%</string>
+    <string name="mg_verifying">Datei wird geprüft…</string>
+    <string name="mg_installing">Wird installiert… bestätige im Fenster von Android.</string>
+    <string name="mg_installed">MetroGram %1$s ist auf diesem Telefon.</string>
+    <string name="mg_new">Eine neuere Version ist erschienen: %1$s.</string>
+    <string name="mg_needs_permission">Android muss dem Launcher zuerst erlauben, Apps zu installieren. Öffne die Einstellungen, erlaube es und komm hierher zurück.</string>
+    <string name="mg_tiles_off">Die Kacheln anderer Apps sind ausgeschaltet, daher erscheint die Zahl ungelesener Chats nicht auf der MetroGram-Kachel.</string>
+    <string name="mg_open_tiles">Kacheleinstellungen öffnen</string>
+    <string name="mg_failed">Beim Download ist etwas schiefgegangen. Es wurde nichts installiert. Versuche es erneut.</string>
+    <string name="mg_why_nokey">Der Signaturschlüssel von MetroGram ist im Launcher noch nicht eingerichtet, daher wurde die Installation abgelehnt. Es wurde nichts installiert.</string>
+    <string name="mg_why_hash">Die Datei passt nicht zu ihrer Prüfsumme. Es wurde nichts installiert.</string>
+    <string name="mg_why_notapp">Die Datei ist nicht MetroGram. Es wurde nichts installiert.</string>
+    <string name="mg_why_signer">Die Datei ist nicht mit dem MetroGram-Schlüssel signiert, dem der Launcher vertraut. Es wurde nichts installiert.</string>
+    <string name="mg_why_older">Die Datei ist älter als das MetroGram auf diesem Telefon. Es wurde nichts installiert.</string>
+    <string name="mg_size">%1$s · kostenlos</string>
+    <string name="mg_tab_about">info</string>
+    <string name="mg_tab_pictures">bilder</string>
+    <string name="mg_tab_new">neuigkeiten</string>
+    <string name="mg_no_notes">Die Neuigkeiten der neuesten Version erscheinen hier, sobald es ein Release gibt.</string>
+    <string name="mg_features">Außerdem: App-Sperre mit PIN oder Fingerabdruck, geheime Chats, Ruhezeiten und Hinweise, bis zu drei Konten, Proxy, verschlüsselte Sicherung der Einstellungen. Kein Firebase, keine Statistik. Freie Software (GPL-3.0).</string>
+    <string name="prj_metrogram_about">Ein Telegram-Client für Android im Stil von Windows Phone, auf Basis von TDLib. Keine Werbung, keine Tracker, keine Google-Dienste. Inoffiziell: weder von Telegram gemacht noch unterstützt.</string>
+</resources>

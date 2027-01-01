@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clk_alarms">Alarmes</string>
+    <string name="clk_timers">Temporizadores</string>
+    <string name="clk_stopwatch">Cronômetro</string>
+    <string name="clk_world">Relógio mundial</string>
+    <string name="clk_new_alarm">Novo alarme</string>
+    <string name="clk_new_timer">Novo temporizador</string>
+    <string name="clk_add_city">Adicionar uma cidade</string>
+    <string name="clk_reset">Zerar</string>
+    <string name="clk_no_alarms">Ainda não há alarmes. Toque em + para adicionar um.</string>
+    <string name="clk_no_timers">Ainda não há temporizadores. Toque em + para adicionar um.</string>
+    <string name="clk_no_cities">Ainda não há cidades. Toque em + para adicionar uma.</string>
+    <string name="clk_rings_in">Toca em %1$s</string>
+    <string name="clk_once">Uma vez</string>
+    <string name="clk_every_day">Todos os dias</string>
+    <string name="clk_label_hint">Rótulo (opcional)</string>
+    <string name="clk_save">Salvar</string>
+    <string name="clk_delete">Excluir</string>
+    <string name="clk_pause">Pausar</string>
+    <string name="clk_start">Iniciar</string>
+    <string name="clk_stop">Parar</string>
+    <string name="clk_lap">Volta</string>
+    <string name="clk_lap_n">Volta %1$d</string>
+    <string name="clk_hours">horas</string>
+    <string name="clk_minutes">minutos</string>
+    <string name="clk_seconds">segundos</string>
+    <string name="clk_here">Aqui</string>
+    <string name="clk_today">Hoje</string>
+    <string name="clk_tomorrow">Amanhã</string>
+    <string name="clk_yesterday">Ontem</string>
+    <string name="clk_tap_remove">toque para remover</string>
+    <string name="clk_search_city">Procurar uma cidade ou região</string>
+    <string name="clk_snooze">Adiar 10 min</string>
+    <string name="clk_alarm_title">Alarme</string>
+    <string name="clk_channel_alarm">Alarmes</string>
+    <string name="clk_channel_alarm_desc">Toca quando um alarme do relógio dispara.</string>
+    <string name="clk_channel_timer">Temporizadores do relógio</string>
+    <string name="clk_channel_timer_desc">Toca quando um temporizador do relógio termina.</string>
+</resources>

@@ -27,9 +27,27 @@ class FilesWorkService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             val job = FilesJobs.current
-            if (job == null) { stopSelf(); return }
+            if (job == null) { done(); stopSelf(); return }
+            last = job.title
             show(job)
             main.postDelayed(this, TICK_MS)
+        }
+    }
+
+    private var last: String? = null
+
+    /** The end of a work nobody was looking at. */
+    private fun done() {
+        val title = last ?: return
+        last = null
+        if (FilesJobs.screens > 0) return
+        val open = PendingIntent.getActivity(this, 0, Intent(this, FilesActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        runCatching {
+            getSystemService(NotificationManager::class.java).notify(
+                DONE_ID,
+                NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_metro).setContentTitle(title)
+                    .setContentText(getString(R.string.fmp_job_done)).setAutoCancel(true).setContentIntent(open).build(),
+            )
         }
     }
 
@@ -73,6 +91,7 @@ class FilesWorkService : Service() {
     companion object {
         private const val CHANNEL = "files_work"
         private const val NOTIFICATION_ID = 7310
+        private const val DONE_ID = 7311
         private const val STOP = "metrowin.files.STOP"
         private const val TICK_MS = 1_000L
         private const val MAX_HOLD_MS = 30L * 60 * 1000

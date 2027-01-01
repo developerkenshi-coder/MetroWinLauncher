@@ -1,6 +1,7 @@
 package com.metrowin.launcher.calculator
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,12 +31,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.CalcEngine
+import com.metrowin.launcher.data.CalcMore
 import com.metrowin.launcher.data.CalcTools
 import com.metrowin.launcher.data.ConvertTable
 import com.metrowin.launcher.data.Currencies
@@ -49,17 +53,19 @@ import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
+import com.metrowin.launcher.ui.theme.litFill
+import com.metrowin.launcher.ui.theme.onAccent
 import java.time.LocalDate
 import java.util.Locale
 
 private val TOOLS = listOf(
     R.string.calc_tool_programmer, R.string.calc_tool_dates, R.string.calc_tool_bill, R.string.calc_tool_stats,
-    R.string.calc_tool_equations, R.string.calc_tool_graph, R.string.calc_tool_constants,
+    R.string.calc_tool_equations, R.string.calc_tool_graph, R.string.calc_tool_constants, R.string.calc_tool_vat, R.string.calc_tool_loan, R.string.calc_tool_time,
 )
 
 /** The tools next to the keypad: programmer, dates, bill, statistics, equations, graph and constants. [onInsert] puts a number in the calculator. */
 @Composable
-internal fun ToolsPage(menu: List<AppBarItem>, onInsert: (String) -> Unit) {
+internal fun ToolsPage(menu: List<AppBarItem>, options: CalcOptions, onInsert: (String) -> Unit) {
     var tool by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).padding(horizontal = 24.dp)) {
@@ -74,7 +80,10 @@ internal fun ToolsPage(menu: List<AppBarItem>, onInsert: (String) -> Unit) {
                     3 -> StatsTool()
                     4 -> EquationsTool()
                     5 -> GraphTool()
-                    else -> ConstantsTool(onInsert)
+                    6 -> ConstantsTool(onInsert)
+                    7 -> VatTool(options)
+                    8 -> LoanTool()
+                    else -> TimeTool()
                 }
             }
         }
@@ -108,27 +117,48 @@ private val OPS = listOf("+" to CalcTools.Op.Add, "−" to CalcTools.Op.Sub, "×
 @Composable
 private fun ProgrammerTool(onInsert: (String) -> Unit) {
     var base by rememberSaveable { mutableIntStateOf(2) }
+    var width by rememberSaveable { mutableIntStateOf(64) }
     var aText by rememberSaveable { mutableStateOf("") }
     var bText by rememberSaveable { mutableStateOf("") }
     var op by rememberSaveable { mutableIntStateOf(0) }
     val radix = BASES[base].second
-    val a = CalcTools.parseInt(aText, radix)
-    val b = CalcTools.parseInt(bText, radix)
+    val a = CalcMore.parseWide(aText, radix, width)
+    val b = CalcMore.parseWide(bText, radix, width)
     val operation = OPS[op].second
     val needsB = operation != CalcTools.Op.Not
-    val result = if (a != null && (!needsB || b != null)) CalcTools.apply(a, operation, if (needsB) b!! else 0L) else null
+    val result = if (a != null && (!needsB || b != null)) CalcMore.applyWide(a, operation, if (needsB) b!! else 0L, width) else null
     Tool {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
             itemsIndexed(BASES) { index, (name, _) -> PageChip(name, base == index, "calc:prog:base:$name") { base = index } }
         }
+        // 8, 16, 32 or 64 bits: a number is cut to the width and negative ones are written in two's complement (-1 in 8 bits is FF).
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            itemsIndexed(listOf(8, 16, 32, 64)) { _, w -> PageChip(stringResource(R.string.calc_prog_width, w), width == w, "calc:prog:width:$w") { width = w; aText = ""; bText = "" } }
+        }
         Field(aText, { aText = it.filter { c -> c.isLetterOrDigit() || c == '-' }.take(66) }, stringResource(R.string.calc_prog_a), "calc:prog:a")
+        if (a != null) {
+            PageNote(stringResource(R.string.calc_prog_bits_hint), Modifier.padding(bottom = 4.dp))
+            // The bits of the first number, the highest first, eight to a line: a touch flips one.
+            for (high in width - 1 downTo 0 step 8) Row(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (i in high downTo high - 7) {
+                    val on = (a shr i) and 1L == 1L
+                    val bit = if (on) 1 else 0
+                    val said = stringResource(R.string.calc_prog_bit, i, bit)
+                    MetroText(
+                        bit.toString(), size = 20.sp, color = if (on) LocalAccent.current else LocalMetroColors.current.subtle,
+                        modifier = Modifier.testTag("calc:prog:bit:$i").semantics { contentDescription = said }
+                            .metroPress(onClick = { aText = CalcMore.formatWide(CalcMore.flipBit(a, i, width), radix, width) }).padding(horizontal = 6.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
         if (needsB) Field(bText, { bText = it.filter { c -> c.isLetterOrDigit() || c == '-' }.take(66) }, stringResource(R.string.calc_prog_b), "calc:prog:b")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
             itemsIndexed(OPS) { index, (name, _) -> PageChip(name, op == index, "calc:prog:op:$index") { op = index } }
         }
         if (result != null) {
             BASES.forEach { (name, r) ->
-                Out("$name  ${CalcTools.formatInt(result, r)}", "calc:prog:out:$name", big = r == radix, onClick = if (r == 10) ({ onInsert(result.toString().replace('-', '−')) }) else null)
+                Out("$name  ${CalcMore.formatWide(result, r, width)}", "calc:prog:out:$name", big = r == radix, onClick = if (r == 10) ({ onInsert(result.toString().replace('-', '−')) }) else null)
             }
         } else if (aText.isNotEmpty()) PageNote(stringResource(R.string.calc_prog_error), Modifier.testTag("calc:prog:error"))
     }
@@ -250,25 +280,45 @@ private val UNKNOWNS = listOf("x", "y", "z", "w", "v")
 @Composable
 private fun GraphTool() {
     var expression by rememberSaveable { mutableStateOf("sin(x)") }
+    var second by rememberSaveable { mutableStateOf("") }
     var centerX by remember { mutableFloatStateOf(0f) }
     var centerY by remember { mutableFloatStateOf(0f) }
     var scale by remember { mutableFloatStateOf(0f) } // pixels for one unit; 0 until the canvas has a size
+    var width by remember { mutableFloatStateOf(0f) }
+    var traced by remember { mutableStateOf<Double?>(null) }
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
+    val angle = CalcEngine.Angle.Radians
+    val shownLeft = if (scale > 0f) (centerX - width / 2f / scale).toDouble() else 0.0
+    val shownRight = if (scale > 0f) (centerX + width / 2f / scale).toDouble() else 0.0
     Column(Modifier.fillMaxSize()) {
         Field(expression, { expression = it.take(200) }, stringResource(R.string.calc_graph_input), "calc:graph:input")
-        PageNote(stringResource(R.string.calc_graph_hint), Modifier.padding(bottom = 6.dp))
+        Field(second, { second = it.take(200) }, stringResource(R.string.calc_graph_input2), "calc:graph:input2")
+        PageNote(stringResource(R.string.calc_graph_hint) + " " + stringResource(R.string.calc_graph_hint2), Modifier.padding(bottom = 6.dp))
+        traced?.let { x ->
+            fun at(e: String) = if (e.isBlank()) "—" else CalcMore.valueAt(e, x, angle)?.let { fmt(it) } ?: "—"
+            Out(stringResource(R.string.calc_graph_trace, fmt(x), at(expression), at(second)), "calc:graph:trace")
+        }
+        if (second.isNotBlank() && scale > 0f) {
+            val cross = CalcMore.crossing(expression, second, shownLeft, shownRight, angle)
+            val y = cross?.let { CalcMore.valueAt(expression, it, angle) }
+            Out(if (cross != null && y != null) stringResource(R.string.calc_graph_cross, fmt(cross), fmt(y)) else stringResource(R.string.calc_graph_nocross), "calc:graph:cross")
+        }
         Canvas(
-            Modifier.fillMaxWidth().weight(1f).testTag("calc:graph:canvas").onSizeChanged { if (scale == 0f) scale = it.height / 12f }.pointerInput(Unit) {
-                detectTransformGestures { centroid, pan, zoom, _ ->
-                    if (scale == 0f) return@detectTransformGestures
-                    // The point under the fingers stays under them: zoom around the centroid, then follow the pan.
-                    val before = Offset((centroid.x - size.width / 2f) / scale + centerX, centerY - (centroid.y - size.height / 2f) / scale)
-                    scale = (scale * zoom).coerceIn(2f, 20_000f)
-                    centerX = before.x - (centroid.x - size.width / 2f) / scale - pan.x / scale
-                    centerY = before.y + (centroid.y - size.height / 2f) / scale + pan.y / scale
+            Modifier.fillMaxWidth().weight(1f).testTag("calc:graph:canvas").onSizeChanged { width = it.width.toFloat(); if (scale == 0f) scale = it.height / 12f }
+                .pointerInput(Unit) {
+                    detectTapGestures { at -> if (scale > 0f) traced = (centerX + (at.x - size.width / 2f) / scale).toDouble() }
                 }
-            },
+                .pointerInput(Unit) {
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        if (scale == 0f) return@detectTransformGestures
+                        // The point under the fingers stays under them: zoom around the centroid, then follow the pan.
+                        val before = Offset((centroid.x - size.width / 2f) / scale + centerX, centerY - (centroid.y - size.height / 2f) / scale)
+                        scale = (scale * zoom).coerceIn(2f, 20_000f)
+                        centerX = before.x - (centroid.x - size.width / 2f) / scale - pan.x / scale
+                        centerY = before.y + (centroid.y - size.height / 2f) / scale + pan.y / scale
+                    }
+                },
         ) {
             if (scale == 0f) return@Canvas
             val w = size.width
@@ -280,22 +330,28 @@ private fun GraphTool() {
             val count = (w / 2f).toInt().coerceIn(2, 600)
             val left = centerX - w / 2f / scale
             val right = centerX + w / 2f / scale
-            val values = CalcTools.sample(expression, left.toDouble(), right.toDouble(), count, CalcEngine.Angle.Radians)
-            val path = Path()
-            var drawing = false
-            var lastY = 0f
-            for (i in 0 until count) {
-                val y = values[i]
-                val x = px(left + (right - left) * i / (count - 1))
-                val p = py(y.toFloat())
-                // A gap (no value) or a jump across the whole screen (an asymptote) ends the line.
-                if (y.isNaN() || !p.isFinite() || (drawing && kotlin.math.abs(p - lastY) > h * 2)) { drawing = false; continue }
-                if (!drawing) { path.moveTo(x, p); drawing = true } else path.lineTo(x, p)
-                lastY = p
+            fun line(e: String, color: androidx.compose.ui.graphics.Color) {
+                if (e.isBlank()) return
+                val values = CalcTools.sample(e, left.toDouble(), right.toDouble(), count, angle)
+                val path = Path()
+                var drawing = false
+                var lastY = 0f
+                for (i in 0 until count) {
+                    val y = values[i]
+                    val x = px(left + (right - left) * i / (count - 1))
+                    val p = py(y.toFloat())
+                    // A gap (no value) or a jump across the whole screen (an asymptote) ends the line.
+                    if (y.isNaN() || !p.isFinite() || (drawing && kotlin.math.abs(p - lastY) > h * 2)) { drawing = false; continue }
+                    if (!drawing) { path.moveTo(x, p); drawing = true } else path.lineTo(x, p)
+                    lastY = p
+                }
+                drawPath(path, color, style = Stroke(width = 4f))
             }
-            drawPath(path, accent, style = Stroke(width = 4f))
+            line(expression, accent)
+            line(second, colors.foreground)
+            traced?.let { x -> if (px(x.toFloat()) in 0f..w) drawLine(colors.subtle, Offset(px(x.toFloat()), 0f), Offset(px(x.toFloat()), h), 2f) }
         }
-        MetroButton(stringResource(R.string.calc_graph_reset), Modifier.padding(top = 6.dp).testTag("calc:graph:reset")) { centerX = 0f; centerY = 0f; scale = 0f }
+        MetroButton(stringResource(R.string.calc_graph_reset), Modifier.padding(top = 6.dp).testTag("calc:graph:reset")) { centerX = 0f; centerY = 0f; scale = 0f; traced = null }
     }
 }
 
@@ -329,3 +385,104 @@ private fun constantName(symbol: String): String = stringResource(
         else -> R.string.calc_const_mp
     },
 )
+
+// --- tax and discount
+
+@Composable
+private fun VatTool(options: CalcOptions) {
+    var mode by rememberSaveable { mutableIntStateOf(0) }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var rate by rememberSaveable { mutableStateOf("22") }
+    val locale = Locale.getDefault()
+    val value = ConvertTable.parseAmount(amount)
+    val percent = ConvertTable.parseAmount(rate)
+    Tool {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            itemsIndexed(listOf(R.string.calc_vat_add, R.string.calc_vat_split, R.string.calc_vat_discount)) { i, name -> PageChip(stringResource(name), mode == i, "calc:vat:mode:$i") { mode = i } }
+        }
+        Field(amount, { amount = ConvertTable.cleanAmount(it) }, stringResource(R.string.calc_vat_amount), "calc:vat:amount", KeyboardType.Decimal)
+        Field(rate, { rate = ConvertTable.cleanAmount(it) }, stringResource(R.string.calc_vat_rate), "calc:vat:rate", KeyboardType.Decimal)
+        // The four rates kept as presets: a touch uses one, a long press keeps the rate typed in its place.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 4.dp)) {
+            options.vatPresets.forEachIndexed { i, p ->
+                val on = percent == p
+                Box(
+                    Modifier.testTag("calc:vat:preset:$i").metroPress(onClick = { rate = ConvertTable.cleanAmount(CalcEngine.format(p)) }, onLongClick = { percent?.let { options.setVatPreset(i, it) } })
+                        .litFill(on).padding(horizontal = 14.dp, vertical = 8.dp),
+                ) { MetroText(fmt(p), size = 16.sp, color = if (on) onAccent() else LocalMetroColors.current.foreground) }
+            }
+        }
+        PageNote(stringResource(R.string.calc_vat_hint), Modifier.padding(bottom = 6.dp))
+        if (value != null && percent != null) {
+            if (mode == 2) {
+                val d = CalcMore.discount(value, percent)
+                if (d != null) {
+                    Out(stringResource(R.string.calc_vat_price, Currencies.format(d.first, locale)), "calc:vat:price", big = true)
+                    Out(stringResource(R.string.calc_vat_saved, Currencies.format(d.second, locale)), "calc:vat:saved")
+                } else PageNote(stringResource(R.string.calc_vat_error), Modifier.testTag("calc:vat:error"))
+            } else {
+                val v = if (mode == 0) CalcMore.vatAdd(value, percent) else CalcMore.vatSplit(value, percent)
+                if (v != null) {
+                    Out(stringResource(if (mode == 0) R.string.calc_vat_gross else R.string.calc_vat_net, Currencies.format(if (mode == 0) v.gross else v.net, locale)), "calc:vat:main", big = true)
+                    Out(stringResource(R.string.calc_vat_tax, Currencies.format(v.vat, locale)), "calc:vat:tax")
+                    Out(stringResource(if (mode == 0) R.string.calc_vat_net else R.string.calc_vat_gross, Currencies.format(if (mode == 0) v.net else v.gross, locale)), "calc:vat:other")
+                } else PageNote(stringResource(R.string.calc_vat_error), Modifier.testTag("calc:vat:error"))
+            }
+        } else if (amount.isNotEmpty()) PageNote(stringResource(R.string.calc_vat_error), Modifier.testTag("calc:vat:error"))
+    }
+}
+
+// --- loan
+
+@Composable
+private fun LoanTool() {
+    var amount by rememberSaveable { mutableStateOf("") }
+    var rate by rememberSaveable { mutableStateOf("") }
+    var months by rememberSaveable { mutableStateOf("") }
+    var schedule by rememberSaveable { mutableStateOf(false) }
+    val locale = Locale.getDefault()
+    val loan = ConvertTable.parseAmount(amount)?.let { a -> CalcMore.loan(a, ConvertTable.parseAmount(rate) ?: 0.0, months.toIntOrNull() ?: 0) }
+    Tool {
+        Field(amount, { amount = ConvertTable.cleanAmount(it) }, stringResource(R.string.calc_loan_amount), "calc:loan:amount", KeyboardType.Decimal)
+        Field(rate, { rate = ConvertTable.cleanAmount(it) }, stringResource(R.string.calc_loan_rate), "calc:loan:rate", KeyboardType.Decimal)
+        Field(months, { months = it.filter(Char::isDigit).take(3) }, stringResource(R.string.calc_loan_months), "calc:loan:months", KeyboardType.Number)
+        if (loan != null) {
+            Out(stringResource(R.string.calc_loan_payment, Currencies.format(loan.payment, locale)), "calc:loan:payment", big = true)
+            Out(stringResource(R.string.calc_loan_interest, Currencies.format(loan.totalInterest, locale)), "calc:loan:interest")
+            Out(stringResource(R.string.calc_loan_total, Currencies.format(loan.payment * (months.toIntOrNull() ?: 0), locale)), "calc:loan:total")
+            PageChip(stringResource(R.string.calc_loan_schedule), schedule, "calc:loan:schedule") { schedule = !schedule }
+            if (schedule) loan.schedule.forEach {
+                MetroText(
+                    stringResource(R.string.calc_loan_row, it.number, Currencies.format(it.payment, locale), Currencies.format(it.interest, locale), Currencies.format(it.balance, locale)),
+                    size = 16.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(vertical = 2.dp),
+                )
+            }
+        } else if (amount.isNotEmpty() || months.isNotEmpty()) PageNote(stringResource(R.string.calc_loan_error), Modifier.testTag("calc:loan:error"))
+    }
+}
+
+// --- hours
+
+@Composable
+private fun TimeTool() {
+    var mode by rememberSaveable { mutableIntStateOf(0) }
+    var a by rememberSaveable { mutableStateOf("") }
+    var b by rememberSaveable { mutableStateOf("") }
+    val x = CalcMore.parseTime(a)
+    val y = CalcMore.parseTime(b)
+    Tool {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            itemsIndexed(listOf(R.string.calc_time_sum, R.string.calc_time_sub, R.string.calc_time_span)) { i, name -> PageChip(stringResource(name), mode == i, "calc:time:mode:$i") { mode = i } }
+        }
+        Field(a, { a = it.filter { c -> c.isDigit() || c == ':' }.take(12) }, stringResource(R.string.calc_time_a), "calc:time:a")
+        Field(b, { b = it.filter { c -> c.isDigit() || c == ':' }.take(12) }, stringResource(R.string.calc_time_b), "calc:time:b")
+        if (x != null && y != null) {
+            val text = when (mode) {
+                0 -> CalcMore.formatTime(x + y)
+                1 -> CalcMore.formatTime(x - y)
+                else -> CalcMore.formatTime(CalcMore.clockSpan(x, y)) + if (y < x) "  (" + stringResource(R.string.calc_time_midnight) + ")" else ""
+            }
+            Out(text, "calc:time:result", big = true)
+        } else if (a.isNotEmpty() || b.isNotEmpty()) PageNote(stringResource(R.string.calc_time_error), Modifier.testTag("calc:time:error"))
+    }
+}

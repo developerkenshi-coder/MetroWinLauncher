@@ -1,5 +1,7 @@
 package com.metrowin.launcher.systemsettings
 
+import com.metrowin.launcher.ui.components.PageDialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.net.wifi.WifiManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -17,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +44,7 @@ import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.components.DialogFrame
+import com.metrowin.launcher.ui.theme.Danger
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import kotlinx.coroutines.Dispatchers
@@ -62,10 +68,12 @@ internal fun WifiPage(refresh: Int) {
     var chosen by remember { mutableStateOf<WifiShell.Net?>(null) }
     var forget by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var hidden by remember { mutableStateOf(false) }
+    var qr by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var show by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
-    val tick by Nudge.tick.collectAsState()
+    var band by rememberSaveable { mutableStateOf(Band.All) }
+    val tick by Nudge.tick.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     // A note about a connection is gone after a few seconds: it must not stay as if it were about the next one.
     LaunchedEffect(message) { if (message.isNotEmpty()) { delay(5_000); message = "" } }
@@ -93,10 +101,16 @@ internal fun WifiPage(refresh: Int) {
     if (!on) PageNote(stringResource(R.string.ssx_wifi_off))
     if (on) {
         MetroText(stringResource(R.string.ss_networks), size = 22.sp)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(Band.entries) { b ->
+                PageChip(stringResource(when (b) { Band.All -> R.string.ssx_band_all; Band.G24 -> R.string.ssx_band_24; Band.G5 -> R.string.ssx_band_5 }), band == b, "ss:band:$b") { band = b }
+            }
+        }
+        val shown = SettingsExtras.arrange(snap.nets, snap.saved.map { it.second }, band, opts[Option.SavedFirst])
         if (scanning) MetroProgressBar(Modifier.padding(vertical = 4.dp))
-        if (snap.nets.isEmpty() && !scanning) PageNote(stringResource(if (snap.unreadable) R.string.ssx_scan_unreadable else R.string.ssx_scan_empty))
-        if (snap.nets.isEmpty() && scanning) PageNote(stringResource(R.string.ss_scanning))
-        snap.nets.forEach { net ->
+        if (shown.isEmpty() && !scanning) PageNote(stringResource(if (snap.unreadable) R.string.ssx_scan_unreadable else R.string.ssx_scan_empty))
+        if (shown.isEmpty() && scanning) PageNote(stringResource(R.string.ss_scanning))
+        shown.forEach { net ->
             val isOn = net.ssid == snap.connected
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).metroPress(onClick = { chosen = net; password = ""; show = false }),
@@ -108,7 +122,7 @@ internal fun WifiPage(refresh: Int) {
                     val state = if (isOn) " · ${stringResource(R.string.ssx_connected)}" else ""
                     MetroText(
                         "${net.dbm} dBm · ${String.format(java.util.Locale.getDefault(), "%.1f", net.mhz / 1000f)} GHz · ${stringResource(if (net.secured) R.string.ss_secured else R.string.ss_open)}$known$state",
-                        size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 2,
+                        size = 14.sp, weight = FontWeight.Normal, color = if (net.secured) LocalMetroColors.current.subtle else Danger, maxLines = 2,
                     )
                 }
                 if (looks) SignalBars(SettingsLogic.signalBars(net.dbm))
@@ -122,6 +136,8 @@ internal fun WifiPage(refresh: Int) {
             }
         }
     }
+    PageChip(stringResource(R.string.ssx_wifiqr_open), false, "ss:wifiqr", Modifier.padding(top = 6.dp)) { qr = true }
+    if (qr) PageDialog { WifiQrDialog(snap.connected.orEmpty(), onCancel = { qr = false }) }
     chosen?.let { net ->
         PageDialog { DialogFrame(onCancel = { chosen = null }) {
             MetroText(net.ssid, size = 22.sp, maxLines = 2)
@@ -164,7 +180,7 @@ private suspend fun connect(context: android.content.Context, command: Array<Str
 }
 
 @Composable
-private fun PasswordField(password: String, onChange: (String) -> Unit, show: Boolean, onShow: (Boolean) -> Unit) {
+internal fun PasswordField(password: String, onChange: (String) -> Unit, show: Boolean, onShow: (Boolean) -> Unit) {
     MetroTextField(password, onChange, stringResource(R.string.ss_password), Modifier.fillMaxWidth(), password = !show)
     PageChip(stringResource(R.string.ssx_show_password), show, "ss:show") { onShow(!show) }
 }

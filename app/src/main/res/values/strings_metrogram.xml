@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stock_metrogram">MetroGram</string>
+    <string name="mg_what">MetroGram is a complete Telegram client in the Windows Phone style. It is not official, and it is an app of its own, apart from the launcher.</string>
+    <string name="mg_for">Use it to chat with your Telegram account: send messages, photos and files, and follow groups and channels.</string>
+    <string name="mg_offers">It has chats, media, groups and channels, notifications without Google services, a lock with a code and secret chats.</string>
+    <string name="mg_api">It uses the Telegram API, so you need a Telegram account.</string>
+    <string name="mg_optional">The download is optional. It comes from GitHub, only when you press Download, and the launcher sends nothing else to anyone.</string>
+    <string name="mg_source">Source: %1$s</string>
+    <string name="mg_github">Latest version on GitHub: changelog and download</string>
+    <string name="mg_file">File: %1$s (%2$s)</string>
+    <string name="mg_version">Version: %1$s</string>
+    <string name="mg_back">Go back</string>
+    <string name="mg_download">Download</string>
+    <string name="mg_open">Open</string>
+    <string name="mg_update">Update</string>
+    <string name="mg_retry">Try again</string>
+    <string name="mg_cancel">Cancel</string>
+    <string name="mg_open_settings">Open settings</string>
+    <string name="mg_checking">Looking at GitHub…</string>
+    <string name="mg_no_release">No release of MetroGram is published yet, so there is nothing to download for now. Look again later.</string>
+    <string name="mg_offline">No connection. Check the network and try again.</string>
+    <string name="mg_rate_limited">GitHub has reached its limit of requests for now. Try again in a while.</string>
+    <string name="mg_lookup_failed">GitHub did not answer as expected. Try again later.</string>
+    <string name="mg_downloading">Downloading… %1$d%%</string>
+    <string name="mg_verifying">Checking the file…</string>
+    <string name="mg_installing">Installing… confirm in the window of Android.</string>
+    <string name="mg_installed">MetroGram %1$s is on this phone.</string>
+    <string name="mg_new">A newer version is out: %1$s.</string>
+    <string name="mg_needs_permission">Android must first allow the launcher to install apps. Open the settings, allow it, and come back here.</string>
+    <string name="mg_tiles_off">The tiles of other apps are turned off, so the number of unread chats will not show on the MetroGram tile.</string>
+    <string name="mg_open_tiles">Open the tile settings</string>
+    <string name="mg_failed">Something went wrong with the download. Nothing was installed. Try again.</string>
+    <string name="mg_why_nokey">The signing key of MetroGram is not set up in the launcher yet, so the install was refused. Nothing was installed.</string>
+    <string name="mg_why_hash">The file does not match its checksum. Nothing was installed.</string>
+    <string name="mg_why_notapp">The file is not MetroGram. Nothing was installed.</string>
+    <string name="mg_why_signer">The file is not signed with the key of MetroGram that the launcher trusts. Nothing was installed.</string>
+    <string name="mg_why_older">The file is older than the MetroGram on this phone. Nothing was installed.</string>
+    <string name="mg_size">%1$s · free</string>
+    <string name="mg_tab_about">about</string>
+    <string name="mg_tab_pictures">pictures</string>
+    <string name="mg_tab_new">what\'s new</string>
+    <string name="mg_no_notes">The notes of the latest version will show here once a release is published.</string>
+    <string name="mg_features">Also: app lock with PIN or fingerprint, secret chats, quiet hours and alerts, up to three accounts, proxy, encrypted backup of the settings. No Firebase, no analytics. Free software (GPL-3.0).</string>
+    <string name="prj_metrogram_about">A Telegram client for Android in the style of Windows Phone, built on TDLib. No ads, no trackers, no Google services. Unofficial: not made or endorsed by Telegram.</string>
+</resources>

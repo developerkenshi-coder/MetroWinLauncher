@@ -1,5 +1,6 @@
 package com.metrowin.launcher.files
 
+import com.metrowin.launcher.data.logged
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -26,7 +27,20 @@ class FileTrash(private val dir: File, private val clock: () -> Long = System::c
             val o = array.getJSONObject(i)
             Trashed(o.getString("id"), o.getString("name"), o.getString("original"), o.getLong("deleted"), o.optLong("size"))
         }.toMutableList()
-    }.getOrDefault(ArrayList()).also { cache = it }
+    }.logged("files.trashIndex", withMessage = false).getOrElse {
+        // Kept aside before the next save writes over it.
+        runCatching { index.copyTo(File(dir, "index.json.bad"), overwrite = true) }
+        ArrayList()
+    }.also { cache = it; adopt(it) }
+
+    /** Things the index does not know (it was damaged, or a delete was cut short) are listed again, to be restored or thrown away. */
+    private fun adopt(items: MutableList<Trashed>) {
+        val known = items.map { it.id }.toSet()
+        val lost = dir.listFiles().orEmpty().filter { it.name !in known && runCatching { UUID.fromString(it.name).toString() == it.name }.getOrDefault(false) }
+        if (lost.isEmpty()) return
+        lost.forEach { items += Trashed(it.name, "recovered-" + it.name.take(8), "", clock(), FileOps.size(it)) }
+        runCatching { save() }.logged("files.trashSave", withMessage = false)
+    }
 
     /** What is in the trash, the newest first; a thing whose file is gone is not listed. */
     @Synchronized
@@ -47,6 +61,8 @@ class FileTrash(private val dir: File, private val clock: () -> Long = System::c
         val id = UUID.randomUUID().toString()
         val size = FileOps.size(file)
         val target = File(dir, id)
+        // Read first: what is about to arrive must not be taken for a lost thing.
+        items()
         if (!file.renameTo(target)) {
             // Another volume: copied under its id, and the original deleted only when everything arrived.
             val stage = File(dir, ".in-$id")
@@ -60,6 +76,8 @@ class FileTrash(private val dir: File, private val clock: () -> Long = System::c
         save()
         return true
     }
+
+    fun fileOf(item: Trashed): File = File(dir, item.id)
 
     /** Puts [item] back where it was (under another name if that is taken; in [fallback] if its folder is gone). The file it became. */
     @Synchronized
@@ -97,8 +115,8 @@ class FileTrash(private val dir: File, private val clock: () -> Long = System::c
 
     /** Takes out what has been here more than [KEEP_DAYS] days. */
     @Synchronized
-    fun purgeOld() {
-        val limit = clock() - KEEP_DAYS * 24L * 3_600_000L
+    fun purgeOld(days: Int = KEEP_DAYS) {
+        val limit = clock() - days * 24L * 3_600_000L
         val old = items().filter { it.deleted < limit }
         if (old.isEmpty()) return
         old.forEach { FileOps.delete(File(dir, it.id)) }
@@ -108,5 +126,46 @@ class FileTrash(private val dir: File, private val clock: () -> Long = System::c
 
     companion object {
         const val KEEP_DAYS = 30
+    }
+}
+
+/**
+ * The trash of every storage: [home] in the folder of the app for the phone, and one hidden folder at the root of each card or USB drive,
+ * so a delete there is a rename (at once, and without needing room on the phone). A volume that cannot be written falls back to [home].
+ */
+class TrashSet(private val home: FileTrash, private val volumes: () -> List<File>) {
+    private val others = HashMap<String, FileTrash>()
+
+    private fun bin(root: File): FileTrash = synchronized(others) {
+        val dir = File(root, DIR)
+        others[root.absolutePath]?.takeIf { dir.isDirectory } ?: FileTrash(dir).also {
+            runCatching { File(dir, ".nomedia").createNewFile() }
+            others[root.absolutePath] = it
+        }
+    }
+
+    /** The bins that exist now: a volume that was taken out is not looked at, and no folder is made just by looking. */
+    private fun bins(): List<FileTrash> = listOf(home) + volumes().filter { File(it, DIR).isDirectory }.map { bin(it) }
+
+    fun list(): List<Trashed> = bins().flatMap { it.list() }.sortedByDescending { it.deleted }
+
+    fun put(file: File, progress: Progress = Progress()): Boolean {
+        val root = volumes().firstOrNull { FileOps.isInside(file, it) }
+        if (root != null && root.canWrite() && bin(root).put(file, progress)) return true
+        return file.exists() && home.put(file, progress)
+    }
+
+    private fun holding(item: Trashed): FileTrash? = bins().firstOrNull { b -> b.list().any { it.id == item.id } }
+
+    fun restore(item: Trashed, fallback: File): File? = holding(item)?.restore(item, fallback)
+    fun purge(item: Trashed) { holding(item)?.purge(item) }
+    fun empty() = bins().forEach { it.empty() }
+    fun purgeOld(days: Int = FileTrash.KEEP_DAYS) = bins().forEach { it.purgeOld(days) }
+
+    /** Where the thing of [item] is kept now, for a small picture of it. */
+    fun fileOf(item: Trashed): File? = holding(item)?.fileOf(item)
+
+    companion object {
+        const val DIR = ".metrowin-trash"
     }
 }

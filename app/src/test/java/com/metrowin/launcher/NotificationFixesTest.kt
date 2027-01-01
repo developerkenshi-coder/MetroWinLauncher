@@ -195,6 +195,19 @@ class NotificationFixesTest {
     }
 
     @Test
+    fun `with the Metro sounds a notification still stays in Android while away so a smartwatch gets it`() {
+        assertTrue("passed to the watch", NotificationHub.staysInAndroid(away = true, metroSounds = true, toWatch = true))
+        assertTrue("Android alerts", NotificationHub.staysInAndroid(away = true, metroSounds = false, toWatch = false))
+        assertFalse("switched off", NotificationHub.staysInAndroid(away = true, metroSounds = true, toWatch = false))
+        assertFalse("looking at the phone", NotificationHub.staysInAndroid(away = false, metroSounds = false, toWatch = true))
+        val mode = com.metrowin.launcher.notifications.WatchMode.entries
+        assertEquals("stays, screen on", listOf(true, false, true, false), mode.map { NotificationHub.staysInAndroid(false, true, true, it) })
+        assertEquals("stays, screen off", listOf(true, true, true, false), mode.map { NotificationHub.staysInAndroid(true, true, true, it) })
+        assertEquals("phone quiet, screen on", listOf(false, false, true, false), mode.map { it.silences(false) })
+        assertEquals("phone quiet, screen off", listOf(false, true, true, false), mode.map { it.silences(true) })
+    }
+
+    @Test
     fun `a notification that just came is not cancelled while its sound may play`() {
         assertTrue(NotificationHub.soundMayPlay(postTime = 10_000, now = 10_100))
         assertFalse(NotificationHub.soundMayPlay(postTime = 10_000, now = 10_000 + NotificationHub.SOUND_GRACE_MS))

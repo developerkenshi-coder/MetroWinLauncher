@@ -25,10 +25,10 @@
     <string name="stock_onenote">Notas</string>
     <string name="stock_people">Pessoas</string>
     <string name="stock_phone">Telefone</string>
-    <string name="stock_photos">Fotos</string>
     <string name="stock_podcasts">Podcasts</string>
     <string name="stock_powerpoint">Apresentações</string>
     <string name="stock_settings">Configurações</string>
+    <string name="stock_system_settings">Configurações do telefone</string>
     <string name="stock_skype">Chamadas de vídeo</string>
     <string name="stock_sports">Esportes</string>
     <string name="stock_storagesense">Storage Sense</string>
@@ -77,6 +77,9 @@
     <string name="qa_flashlight">Lanterna</string>
     <string name="qa_quiet_hours">Horário silencioso</string>
     <string name="qa_rotation">Bloqueio de rotação</string>
+    <string name="qa_rotation_locked">Rotação bloqueada</string>
+    <string name="qa_rotation_free">Rotação livre</string>
+    <string name="qa_rotation_needs_shizuku">Neste telefone a rotação só é bloqueada com o Shizuku</string>
     <string name="qa_location">Localização</string>
     <string name="qa_hotspot">Ponto de acesso</string>
     <string name="qa_vpn">VPN</string>
@@ -198,7 +201,8 @@
     <string name="dialer_app_name">Telefone MetroWin</string>
     <string name="dialer_tab_keypad">teclado</string>
     <string name="dialer_tab_contacts">contatos</string>
-    <string name="dialer_tab_favourites">favoritos</string>
+    <string name="dialer_tab_favourites">discagem rápida</string>
+    <string name="dialer_paste">Colar</string>
     <string name="dialer_tab_history">histórico</string>
     <string name="dialer_number_hint">número</string>
     <string name="dialer_call">ligar</string>
@@ -321,7 +325,6 @@
     <string name="weather_fahrenheit">temperaturas em Fahrenheit</string>
     <string name="weather_hint">O clima vem do Open-Meteo e é buscado quando o launcher abre, no máximo a cada meia hora. A cidade é a única coisa enviada.</string>
     <string name="weather_page_header">PREVISÃO</string>
-    <string name="weather_choose_city">escolher uma cidade</string>
     <string name="weather_refresh">atualizar</string>
     <string name="weather_not_set">Escolha uma cidade para ver o clima aqui e no bloco.</string>
     <string name="weather_updated">atualizado %1$s</string>
@@ -449,7 +452,6 @@
 
     <!-- voice -->
     <string name="voice_listening">ouvindo…</string>
-    <string name="voice_hint">Experimente “abrir Mapas”, “ligar para Ana”, “ligar a lanterna”, “pesquisar pizza”</string>
     <string name="voice_heard">Ouvi</string>
     <string name="voice_not_found">Não encontrei “%1$s” neste telefone</string>
     <string name="voice_no_contact">Nenhum contato chamado “%1$s”</string>
@@ -649,6 +651,7 @@
     <string name="tut_welcome_intro">O MetroWin Launcher transforma o seu telefone em uma tela Start do Windows Phone. Este breve tour mostra como usá-lo e pede algumas permissões, uma de cada vez, só quando um recurso precisa delas. Todas são opcionais.</string>
     <string name="tut_welcome_tip1">Deslize para a esquerda, ou use os botões abaixo, para continuar.</string>
     <string name="tut_welcome_tip2">Saia quando quiser com “saltar”. Pode rever a visita em configurações → sobre → mostrar o tutorial outra vez.</string>
+    <string name="tut_restore">tenho um backup: restaurar</string>
     <string name="tut_home_label">APP INICIAL</string>
     <string name="tut_home_title">torne-o o seu início</string>
     <string name="tut_home_intro">O Android abre o app inicial toda vez que você pressiona Início. Para o MetroWin ser o que você vê, ele precisa ser esse app.</string>
@@ -824,6 +827,7 @@
     <!-- App list: groups, categories, rename, lock -->
     <string name="list_frequent">mais usados</string>
     <string name="list_new">novos</string>
+    <string name="list_new_app">novo</string>
     <string name="list_recent">recentes</string>
     <string name="cat_all">todos</string>
     <string name="cat_game">jogos</string>
@@ -878,7 +882,7 @@
     <string name="apps_answers">respostas na caixa de pesquisa</string>
     <string name="apps_answers_hint">Contas (12*3+4, 15% of 80), conversões (5 km in miles, 30 c in f), números de telefone, links e endereços de e-mail, e temporizadores e alarmes (“timer 10 minutes”, “alarm at 7:30”). Tudo calculado no telefone. As palavras desses exemplos são digitadas em inglês ou em italiano.</string>
     <string name="apps_remember">lembrar as pesquisas recentes</string>
-    <string name="apps_remember_hint">As últimas pesquisas são oferecidas quando você toca na caixa de pesquisa. Ficam neste telefone e não fazem parte dos backups.</string>
+    <string name="apps_remember_hint">As últimas pesquisas são oferecidas quando você toca na caixa de pesquisa. Ficam neste telefone e não fazem parte dos backups. O app que você escolhe para essas letras aparece primeiro na próxima vez.</string>
     <string name="apps_forget">esquecer as pesquisas recentes</string>
     <string name="apps_engine">pesquisa na web com</string>
 
@@ -916,7 +920,6 @@
 
     <!-- System live tiles and weather details -->
     <string name="storage_free_of">livres de %1$s</string>
-    <string name="weather_feels">sensação térmica</string>
     <string name="weather_wind">vento</string>
     <string name="weather_humidity">umidade</string>
     <string name="weather_rain_chance">chance de chuva</string>
@@ -1133,11 +1136,9 @@
     <string name="apps_search_tiles_hint">As palavras de notas e listas, contagens regressivas, contadores e os nomes dos sites fixados no Start.</string>
     <string name="search_section_launcher">configurações do launcher</string>
     <string name="search_section_tiles">no Start</string>
-    <string name="search_launcher_setting_where">Configurações do launcher › %1$s</string>
     <string name="search_tile_subtitle">no Start</string>
     <string name="settings_search_hint">pesquisar nas configurações</string>
     <string name="settings_search_none">Nenhuma configuração corresponde a “%1$s”.</string>
-    <string name="settings_search_in">em %1$s</string>
     <!-- Tile transition -->
     <string name="transition_flip">virar: o bloco se vira</string>
     <string name="transition_slide">deslizar: a nova face entra deslizando</string>
@@ -1236,7 +1237,7 @@
     <string name="dialgrid_empty">Nenhum favorito ainda. Marque um contato com estrela e ele aparece aqui.</string>
     <string name="page_needs_contacts">Para mostrar os seus favoritos, o launcher precisa ler os contatos.</string>
     <string name="page_needs_calls">Para mostrar as últimas chamadas, o launcher precisa ler o registro de chamadas.</string>
-    <string name="page_allow">Permitir</string>
+    <string name="page_allow">permitir</string>
     <string name="peoplehub_page_header">PESSOAS</string>
     <string name="peoplehub_favourites">favoritos</string>
     <string name="peoplehub_recent">recentes</string>
@@ -1338,14 +1339,6 @@
     <string name="tiles_more_heading">Notícias, finanças e movimento</string>
     <string name="transition_title">Como um bloco muda de face</string>
     <string name="transition_hint">Deslizar traz a nova face por baixo; misto usa um modo em alguns blocos e o outro nos demais. Nada se move sozinho com a economia de bateria ou com movimento reduzido.</string>
-    <string name="news_topic_WORLD">Google Notícias: mundo</string>
-    <string name="news_topic_NATION">Google Notícias: seu país</string>
-    <string name="news_topic_BUSINESS">Google Notícias: negócios</string>
-    <string name="news_topic_TECHNOLOGY">Google Notícias: tecnologia</string>
-    <string name="news_topic_ENTERTAINMENT">Google Notícias: entretenimento</string>
-    <string name="news_topic_SPORTS">Google Notícias: esportes</string>
-    <string name="news_topic_SCIENCE">Google Notícias: ciência</string>
-    <string name="news_topic_HEALTH">Google Notícias: saúde</string>
     <string name="news_url_hint">https://example.com/feed.xml</string>
     <string name="news_url_bad">Endereço inválido: deve ser uma página web na internet, por https.</string>
     <string name="finance_base_title">Mostrar valores em</string>
@@ -1355,7 +1348,7 @@
     <string name="theme_panorama">Títulos panorama</string>
     <string name="theme_panorama_hint">Um título grande (start, apps) atrás das páginas, que se move mais devagar que a página quando ela desliza. Desativado até você pedir.</string>
     <string name="theme_hub_headings">Cabeçalhos de hub grandes</string>
-    <string name="theme_hub_headings_hint">Os cabeçalhos das secções dos hubs (Fotos, Pessoas, Notícias) tão grandes como no Windows Phone: 49,5 dp em vez de 27. Só no aparência Clássico.</string>
+    <string name="theme_hub_headings_hint">Só com os títulos panorâmicos: os cabeçalhos das secções dos hubs (Fotos, Pessoas, Notícias) tão grandes como no Windows Phone, 49,5 dp em vez de 27.</string>
     <string name="theme_app_bar">Barra com …</string>
     <string name="theme_app_bar_hint">Embaixo enquanto você edita os blocos: o botão … mostra os nomes dos botões.</string>
     <string name="action_bar_title">Barra de ações</string>
@@ -1409,6 +1402,7 @@
     <string name="qa_auto_brightness">brilho automático</string>
     <string name="qa_timeout_seconds">%1$d s</string>
     <string name="qa_timeout_minutes">%1$d min</string>
+    <string name="qa_timeout_never">nunca</string>
     <!-- The volume panel -->
     <string name="volume_call">Chamada</string>
     <string name="volume_media">Mídia</string>
@@ -1428,6 +1422,9 @@
     <string name="today_note_untitled">Nota sem título</string>
     <string name="today_alarm">Alarme %1$s</string>
     <string name="today_near">Perto de mim</string>
+    <string name="today_open">Abrir o cartão Hoje</string>
+    <string name="today_close">Fechar o cartão Hoje</string>
+    <string name="today_tip_off">Ocultar as dicas</string>
     <string name="near_pharmacy">Farmácia</string>
     <string name="near_restaurants">Restaurantes</string>
     <string name="near_petrol">Combustível</string>
@@ -1451,12 +1448,10 @@
     <string name="steps_today">passos hoje</string>
     <string name="steps_header">PASSOS</string>
     <string name="steps_need_permission">O contador de passos do telefone precisa da permissão de atividade física. Nada sai do telefone.</string>
-    <string name="steps_allow">Permitir</string>
     <string name="steps_since_note">Contados pelo sensor de passos do telefone, a partir da primeira vez que o bloco o leu hoje.</string>
     <string name="recorder_default_label">Gravador</string>
     <string name="recorder_header">GRAVADOR DE VOZ</string>
     <string name="recorder_need_permission">O gravador precisa da permissão para usar o microfone. As gravações ficam no armazenamento do app.</string>
-    <string name="recorder_allow">Permitir</string>
     <string name="recorder_start">Gravar</string>
     <string name="recorder_stop">Parar</string>
     <string name="recorder_failed">Não foi possível abrir o microfone. Há uma chamada em andamento?</string>
@@ -1485,7 +1480,6 @@
     <string name="whereami_default_label">Onde estou</string>
     <string name="where_header">ONDE ESTOU</string>
     <string name="where_need_permission">Para dizer onde você está, o telefone precisa da permissão de posição.</string>
-    <string name="where_allow">Permitir</string>
     <string name="where_no_address">Nenhuma rua encontrada aqui</string>
     <string name="where_map">Mapa</string>
     <string name="where_share">Enviar</string>
@@ -1496,8 +1490,6 @@
     <string name="share_pinned">Fixado no Start</string>
     <string name="share_not_a_link">Isso não é um endereço web</string>
 
-    <string name="weather_hourly">Próximas horas</string>
-    <string name="weather_other_cities">Outras cidades</string>
     <string name="weather_loading">Carregando…</string>
     <string name="weather_follow">+ acompanhar também esta cidade</string>
     <string name="weather_followed">Cidades que você acompanha</string>
@@ -1821,9 +1813,6 @@
     <string name="today_parts_hint">Cada parte do cartão também pode ser desativada mantendo-a pressionada no cartão.</string>
     <string name="today_hidden">Oculto. Volta nas configurações da pesquisa.</string>
     <string name="gallery_heading">Bloco Fotos</string>
-    <string name="gallery_auto">Escolhido pelo telefone</string>
-    <string name="gallery_app">App de galeria</string>
-    <string name="gallery_app_hint">O bloco Fotos abre este app.</string>
     <string name="gallery_albums_hint">As imagens no bloco vêm só dos álbuns marcados aqui, como na galeria, e não de toda a memória do telefone.</string>
     <string name="gallery_albums_none">Nenhum álbum para mostrar: deixe antes o bloco ler as fotos.</string>
     <string name="gallery_source">As imagens vêm de</string>
@@ -1866,12 +1855,11 @@
     <string name="ac_arrange_hint">Toque em um botão e depois no lugar para onde ele deve ir. Os quatro primeiros são os de cima.</string>
     <string name="ac_torch_hint">Move a intensidade com que a lanterna brilha; ela é guardada para a próxima vez que você a ligar.</string>
     <string name="messages_app_name">Mensagens MetroWin</string>
-    <string name="messages_title">mensagens</string>
     <string name="messages_new">nova</string>
     <string name="messages_refresh">atualizar</string>
     <string name="messages_empty">Nenhuma mensagem.</string>
     <string name="messages_delete">Eliminar conversa</string>
-    <string name="messages_to_hint">Para (número)</string>
+    <string name="messages_to_hint">Para (nome ou número)</string>
     <string name="messages_open">Abrir</string>
     <string name="messages_hint">Escreva uma mensagem</string>
     <string name="messages_send">enviar</string>
@@ -1923,7 +1911,6 @@
     <string name="mail_to">Para:</string>
     <string name="mail_cc">Cc:</string>
     <string name="mail_attach">Anexar um arquivo</string>
-    <string name="mail_saved">Salvo em Downloads: %1$s</string>
     <string name="mail_download_failed">Não foi possível salvar o arquivo. Liberte espaço no telefone e tente de novo.</string>
     <string name="mail_to_hint">para</string>
     <string name="mail_cc_hint">cc</string>
@@ -2077,17 +2064,13 @@
     <!-- Voice recorder -->
     <string name="rec_pivot_record">gravar</string>
     <string name="rec_pivot_list">gravações</string>
-    <string name="rec_empty">Ainda não há gravações.</string>
-    <string name="rec_selection">Seleção: de %1$s a %2$s</string>
     <string name="rec_play">Ouvir</string>
     <string name="rec_pause">Pausa</string>
     <string name="rec_cut">Salvar o trecho</string>
     <string name="rec_cut_done">O trecho foi guardado como nova gravação</string>
     <string name="rec_cut_failed">Não foi possível guardar o trecho. Liberte espaço no telefone e tente de novo.</string>
     <string name="rec_working">Um momento…</string>
-    <string name="rec_transcript">Transcrição</string>
     <string name="rec_transcribe">Transcrever o que é dito</string>
-    <string name="rec_transcribing">A ouvir a gravação…</string>
     <string name="rec_transcribe_unsupported">Este telefone não consegue transcrever uma gravação: é preciso o Android 13 e um serviço de reconhecimento de voz.</string>
     <string name="rec_transcribe_failed">O serviço de voz do telefone não conseguiu transcrever esta gravação (pode não conhecer o idioma ou precisar de internet).</string>
     <string name="rec_to_notes">Enviar para Notas</string>
@@ -2096,7 +2079,6 @@
 
     <!-- Calendar -->
     <string name="cal_pivot_agenda">agenda</string>
-    <string name="cal_pivot_month">mês</string>
     <string name="cal_pivot_week">semana</string>
     <string name="cal_all_day">dia inteiro</string>
     <string name="cal_no_events">Sem eventos.</string>
@@ -2139,12 +2121,10 @@ em primeiro plano %3$s · em segundo plano %4$s
 %5$d%% de todos os dados</string>
     <string name="ds_limit">limite</string>
     <string name="ds_limit_title">Limite mensal de dados móveis</string>
-    <string name="ds_limit_hint">GB (0 para nenhum)</string>
     <string name="ds_cycle">ciclo de faturação</string>
     <string name="ds_billing_day">Dia de renovação do plano (1–28)</string>
     <string name="channel_data">Data Sense</string>
     <string name="ds_alert_title">Limite de dados móveis</string>
-    <string name="ds_alert_80">80%% atingido: %1$s de %2$s</string>
     <string name="ds_alert_100">Limite atingido: %1$s de %2$s</string>
     <string name="ds_limit_used">%1$s de %2$s</string>
     <string name="ds_photos">fotos</string>
@@ -2153,7 +2133,6 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="ds_other">outros</string>
     <string name="ds_of_total">de %1$s · %2$s livres</string>
     <string name="ds_cache">Caches das apps: %1$s</string>
-    <string name="ds_biggest">maiores apps</string>
     <string name="ds_app_sizes">app %1$s · dados %2$s · cache %3$s</string>
     <string name="ds_screen_time">na tela</string>
     <string name="ds_last_used">usada %1$s</string>
@@ -2183,7 +2162,6 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="ds_no">não</string>
 
     <!-- Wallet -->
-    <string name="wal_title">carteira</string>
     <string name="wal_search">Pesquisar cartões</string>
     <string name="wal_empty">Ainda não há cartões. Toque em + para adicionar um cartão de fidelidade ou um bilhete.</string>
     <string name="wal_kind_loyalty">fidelidade</string>
@@ -2191,14 +2169,13 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="wal_kind_other">outros</string>
     <string name="wal_new">Novo cartão</string>
     <string name="wal_code">Código (números ou texto)</string>
-    <string name="wal_from_picture">Ler o código de uma imagem</string>
+    <string name="wal_from_picture">Ler o código de uma imagem ou de um PDF</string>
     <string name="wal_picture_failed">Não foi possível ler nenhum código nessa imagem.</string>
     <string name="wal_format_invalid">Este código não pode ser escrito nesse formato (o EAN-13 pede 12 ou 13 dígitos).</string>
     <string name="wal_no_expiry">sem validade</string>
     <string name="wal_expires">válido até %1$s</string>
     <string name="wal_expired">expirado</string>
     <string name="wal_save_failed">Não foi possível guardar os cartões. Liberte espaço no telefone e tente de novo.</string>
-    <string name="wal_import_failed">Este arquivo não tem cartões da carteira</string>
 
     <!-- News app -->
     <string name="nws_tile">bloco</string>
@@ -2447,6 +2424,7 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="st_how_4">Abre o Shizuku, escolhe \'Emparelhamento\' e emparelha com o código da Depuração sem fios.</string>
     <string name="st_how_5">Toca em \'Iniciar\' no Shizuku. Tem de ser iniciado de novo após cada reinício do telefone.</string>
     <string name="st_how_6">Volta aqui e permite o acesso ao launcher quando o Shizuku pedir.</string>
+    <string name="st_a17_note">Android 17: a app oficial do Shizuku não mostra nenhuma app na lista (um defeito do Shizuku), por isso o MetroWin não está lá. Autoriza-o com o botão aqui. Se escolheste Recusar, precisas de uma versão do Shizuku que o corrija.</string>
     <string name="st_download">Transferir o Shizuku</string>
     <string name="st_open_shizuku">Abrir o Shizuku</string>
     <string name="st_pick_title">Permissões dos botões</string>
@@ -2466,7 +2444,6 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="st_h_brightness">Passa ao nível seguinte: 10, 30, 50, 70, 100.</string>
     <string name="st_h_recents">Abre as apps recentes (também para o gesto) sem o serviço de acessibilidade.</string>
     <string name="st_h_screenshot">Faz uma captura de tela (também para o gesto) sem o serviço de acessibilidade.</string>
-    <string name="st_no_hotspot">O Android não dá à shell nenhum comando para o ponto de acesso: o botão abre as suas configurações.</string>
     <string name="st_no_vpn">O Android não permite ligar de fora a VPN de outra app: o botão abre a app VPN escolhida.</string>
     <string name="st_term_hint">Os comandos correm com as permissões da shell (como o adb). O que escreves é executado tal como está.</string>
     <string name="st_term_warning">Atenção: um comando escrito aqui pode apagar dados e danificar o sistema, e ignora a lista protegida da página Apps. Não executes comandos que não compreendas.</string>
@@ -2838,7 +2815,6 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="photos_other">Outros</string>
     <string name="photos_empty">Ainda sem fotos. Tire uma foto e ela aparece aqui.</string>
     <string name="photos_allow_why">Permita o acesso às fotos para as ver aqui. Nunca saem do telefone.</string>
-    <string name="photos_allow">Permitir</string>
     <string name="voice_say">Diga algo ou toque numa destas:</string>
     <string name="voice_sec_apps">apps</string>
     <string name="voice_sec_people">pessoas</string>
@@ -2887,7 +2863,6 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="prj_this_app">A app que estás a usar.</string>
     <string name="prj_launcher_about">A tela Iniciar do Windows Phone no Android: blocos dinâmicos, Centro de ações, tela de bloqueio Metro.</string>
     <string name="prj_keyboard_about">O teclado do Windows Phone no Android: teclas Metro planas, letra grande e leve, escrita deslizando, tradução, GIF, histórico da área de transferência e ditado. Sem anúncios nem análise: o que escreves fica no telefone. Combina com este launcher: mesmos estilos, mesmas cores.</string>
-    <string name="prj_public_soon">O repositório será público em breve: até lá a ligação pode não abrir.</string>
     <string name="prj_spesa_about">Acompanhe suas despesas, crie um orçamento e atinja seus objetivos de economia.</string>
     <string name="prj_github">GitHub</string>
     <string name="prj_play">Google Play</string>
@@ -2928,8 +2903,6 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="fd_no_updates">Tudo está atualizado.</string>
     <string name="fd_update_available">Atualização disponível</string>
     <string name="fd_is_installed">Instalada</string>
-    <string name="fd_version">Versão %1$s · %2$s</string>
-    <string name="fd_permissions">Permissões (%1$d): %2$s</string>
     <string name="fd_need_permission">Permita que o MetroWin instale apps (um botão abaixo abre a tela do Android).</string>
     <string name="fd_downloading">A transferir %1$d%%</string>
     <string name="fd_install">Instalar</string>
@@ -3207,7 +3180,6 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="fd_d_repo">Repositório</string>
     <string name="fd_d_updated">Atualizada</string>
     <string name="fd_d_version">Versão</string>
-    <string name="fd_d_versions">Versões guardadas</string>
     <string name="fd_dl_clear">Limpar a lista</string>
     <string name="fd_dl_ok">Entregue ao instalador</string>
     <string name="fd_downgrade_note">O Android não instala uma versão mais antiga sobre uma mais nova: desinstala primeiro a app.</string>
@@ -3224,7 +3196,6 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="fd_err_other">Não foi possível atualizar o catálogo. Tente de novo; Informações e diagnóstico diz mais.</string>
     <string name="fd_err_signature">A assinatura do índice não é válida: nada foi lido. Se se repetir, o repositório pode ter mudado de chave ou estar adulterado: não o use até saber porquê.</string>
     <string name="fd_err_slow">O servidor demora demasiado a responder. Tente de novo com uma ligação melhor.</string>
-    <string name="fd_f_active">Filtros: %1$s</string>
     <string name="fd_f_age">Última atualização</string>
     <string name="fd_f_age_month">Último mês</string>
     <string name="fd_f_age_stale">Sem atualização há anos</string>
@@ -4263,4 +4234,12 @@ em primeiro plano %3$s · em segundo plano %4$s
     <string name="fd_v_list">Lista</string>
     <string name="fd_car_added">Adicionadas</string>
     <string name="fd_car_updated">Atualizadas recentemente</string>
+    <string name="folder_open_title">Como uma pasta abre</string>
+    <string name="folder_open_below">apps em linhas abaixo da pasta</string>
+    <string name="folder_open_flow">apps entre os blocos seguintes</string>
+    <string name="folder_anim_title">Animação das pastas</string>
+    <string name="folder_anim_bloom">brotam da pasta</string>
+    <string name="folder_anim_slide">deslizam para baixo</string>
+    <string name="folder_anim_fade">esbatimento</string>
+    <string name="folder_anim_instant">nenhuma</string>
 </resources>

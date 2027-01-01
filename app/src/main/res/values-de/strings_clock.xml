@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clk_alarms">Wecker</string>
+    <string name="clk_timers">Timer</string>
+    <string name="clk_stopwatch">Stoppuhr</string>
+    <string name="clk_world">Weltuhr</string>
+    <string name="clk_new_alarm">Neuer Wecker</string>
+    <string name="clk_new_timer">Neuer Timer</string>
+    <string name="clk_add_city">Stadt hinzufügen</string>
+    <string name="clk_reset">Zurücksetzen</string>
+    <string name="clk_no_alarms">Noch keine Wecker. Tippe auf +, um einen hinzuzufügen.</string>
+    <string name="clk_no_timers">Noch keine Timer. Tippe auf +, um einen hinzuzufügen.</string>
+    <string name="clk_no_cities">Noch keine Städte. Tippe auf +, um eine hinzuzufügen.</string>
+    <string name="clk_rings_in">Klingelt in %1$s</string>
+    <string name="clk_once">Einmal</string>
+    <string name="clk_every_day">Jeden Tag</string>
+    <string name="clk_label_hint">Bezeichnung (optional)</string>
+    <string name="clk_save">Speichern</string>
+    <string name="clk_delete">Löschen</string>
+    <string name="clk_pause">Pause</string>
+    <string name="clk_start">Start</string>
+    <string name="clk_stop">Stopp</string>
+    <string name="clk_lap">Runde</string>
+    <string name="clk_lap_n">Runde %1$d</string>
+    <string name="clk_hours">Stunden</string>
+    <string name="clk_minutes">Minuten</string>
+    <string name="clk_seconds">Sekunden</string>
+    <string name="clk_here">Hier</string>
+    <string name="clk_today">Heute</string>
+    <string name="clk_tomorrow">Morgen</string>
+    <string name="clk_yesterday">Gestern</string>
+    <string name="clk_tap_remove">zum Entfernen tippen</string>
+    <string name="clk_search_city">Stadt oder Region suchen</string>
+    <string name="clk_snooze">10 Min. später</string>
+    <string name="clk_alarm_title">Wecker</string>
+    <string name="clk_channel_alarm">Wecker</string>
+    <string name="clk_channel_alarm_desc">Klingelt, wenn ein Wecker der Uhr auslöst.</string>
+    <string name="clk_channel_timer">Uhr-Timer</string>
+    <string name="clk_channel_timer_desc">Klingelt, wenn ein Timer der Uhr abläuft.</string>
+</resources>

@@ -4,6 +4,14 @@ import android.content.Context
 import com.metrowin.launcher.data.Prefs
 import org.json.JSONObject
 
+/** What the user wants of the phone and of the smartwatch when a notification comes. */
+internal enum class WatchMode {
+    BOTH, WATCH_WHEN_OFF, WATCH_ALWAYS, NEVER;
+
+    /** Whether the phone itself stays quiet for a notification ([away]: screen off or locked). Calls are not notifications here: they ring. */
+    fun silences(away: Boolean): Boolean = this == WATCH_ALWAYS || this == WATCH_WHEN_OFF && away
+}
+
 /**
  * How Metro alerts for a notification: the vibration and the sound, for every app and for single apps. In a file of their own (not in
  * `LauncherSettings`, which has no room for more fields). A sound is [METRO] (the Metro chime), [SILENT], or the address of a sound of the phone.
@@ -32,6 +40,15 @@ internal object NotifAlertOptions {
     fun length(context: Context): Int = prefs(context).getInt("vibLength", 1).coerceIn(0, 2)
 
     fun setLength(context: Context, level: Int) = prefs(context).edit().putInt("vibLength", level.coerceIn(0, 2)).apply()
+
+    /** Null until the user picks one: then notifications behave as before the choice existed (see [NotificationHub.staysInAndroid]). */
+    fun watchMode(context: Context): WatchMode? = prefs(context).getString("watchMode", null)?.let { name -> WatchMode.entries.firstOrNull { it.name == name } }
+
+    fun setWatchMode(context: Context, mode: WatchMode) = prefs(context).edit().putString("watchMode", mode.name).apply()
+
+    /** Whether notifications are left to Android while the screen is off or locked, so that a smartwatch gets them. On unless switched off
+     * (a switch of older versions, read while [watchMode] is not picked). */
+    fun toWatch(context: Context): Boolean = prefs(context).getBoolean("watch", true)
 
     /** The sound for the apps that have none of their own. */
     fun sound(context: Context): String = prefs(context).getString("sound", METRO).orEmpty()

@@ -66,6 +66,19 @@ object NoteText {
         return text.substring(0, start) + replaced + text.substring(end) to (position + replaced.length - line.length).coerceAtLeast(start)
     }
 
+    /**
+     * What [text] becomes when the words [spoken] replace the selection [start] to [end] (a space first when the words would touch the one before), and where the cursor goes;
+     * null when nothing was said or the text would pass [NoteCodec.MAX_TEXT].
+     */
+    fun insertSpoken(text: String, start: Int, end: Int, spoken: String): Pair<String, Int>? {
+        val words = spoken.trim().takeIf { it.isNotEmpty() } ?: return null
+        val from = minOf(start, end).coerceIn(0, text.length)
+        val to = maxOf(start, end).coerceIn(from, text.length)
+        val piece = (if (from > 0 && !text[from - 1].isWhitespace()) " " else "") + words
+        val result = text.substring(0, from) + piece + text.substring(to)
+        return if (result.length > NoteCodec.MAX_TEXT) null else result to from + piece.length
+    }
+
     private val MARKERS = listOf("## ", "# ", "- ", "• ", "☐ ", "☑ ")
 
     /** Round [selection] of [text] with `**`, or take them off when they are already there. */
@@ -113,4 +126,52 @@ object NoteText {
         }
         return out
     }
+
+    /** What a note holds in numbers: [words], [chars] (as read, without the markers) and [minutes] of reading (200 words a minute, one at least when there is any text). */
+    data class Stats(val words: Int, val chars: Int, val minutes: Int)
+
+    fun stats(text: String): Stats {
+        val shown = parse(text).joinToString("\n") { it.body.replace("**", "") }
+        val words = shown.split(Regex("\\s+")).count { it.isNotEmpty() }
+        return Stats(words, shown.count { it != '\n' }, if (words == 0) 0 else (words + 199) / 200)
+    }
+
+    /** The boxes of [text]: how many are ticked and how many there are. */
+    fun boxes(text: String): Pair<Int, Int> {
+        val lines = parse(text)
+        return lines.count { it.kind == Kind.Checked } to lines.count { it.kind == Kind.Checked || it.kind == Kind.Unchecked }
+    }
+
+    /** [text] with, in every run of boxes, the ticked ones after the others (each group in its order). Text that is not a box does not move. */
+    fun checkedLast(text: String): String {
+        val lines = text.split('\n')
+        val out = ArrayList<String>(lines.size)
+        var i = 0
+        while (i < lines.size) {
+            if (!lines[i].startsWith("☐ ") && !lines[i].startsWith("☑ ")) { out += lines[i++]; continue }
+            var j = i
+            while (j < lines.size && (lines[j].startsWith("☐ ") || lines[j].startsWith("☑ "))) j++
+            val run = lines.subList(i, j)
+            out += run.filter { it.startsWith("☐ ") } + run.filter { it.startsWith("☑ ") }
+            i = j
+        }
+        return out.joinToString("\n")
+    }
+
+    /** The places where [query] starts in [text], case aside, one after the other without overlap. Nothing for an empty query. */
+    fun find(text: String, query: String): List<Int> {
+        if (query.isEmpty()) return emptyList()
+        val out = ArrayList<Int>()
+        var at = text.indexOf(query, 0, ignoreCase = true)
+        while (at >= 0) { out += at; at = text.indexOf(query, at + query.length, ignoreCase = true) }
+        return out
+    }
+
+    private val link = Regex("\\[\\[([^\\[\\]\\n]{1,120})]]")
+
+    /** The titles of the `[[links]]` in [text], each once, in the order they come. */
+    fun links(text: String): List<String> = link.findAll(text).map { it.groupValues[1].trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.toList()
+
+    /** The text of the box line [index] of [text] without its marker, or null when that line is not a box. */
+    fun boxBody(text: String, index: Int): String? = parse(text).getOrNull(index)?.takeIf { it.kind == Kind.Unchecked || it.kind == Kind.Checked }?.body?.replace("**", "")?.trim()?.ifEmpty { null }
 }

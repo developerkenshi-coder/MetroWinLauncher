@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -27,15 +26,16 @@ import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.theme.LocalStyle
 import com.metrowin.launcher.ui.theme.onAccent
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
 
 /** The title of the Kid's Corner, with the way out for a grown-up. */
 @Composable
-fun KidsHeader(onExit: () -> Unit, modifier: Modifier = Modifier) {
+fun KidsHeader(onExit: () -> Unit, modifier: Modifier = Modifier, onDraw: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         MetroText(stringResource(R.string.kids_title), size = 38.sp, modifier = Modifier.weight(1f))
+        if (onDraw != null) Box(Modifier.testTag("kids:draw").metroPress(onClick = onDraw).padding(horizontal = 10.dp, vertical = 12.dp)) {
+            MetroText(stringResource(R.string.kids_draw), size = 17.sp, weight = FontWeight.Normal, color = LocalAccent.current)
+        }
         Box(Modifier.testTag("kids:exit").metroPress(onClick = onExit).padding(horizontal = 10.dp, vertical = 12.dp)) {
             MetroText(stringResource(R.string.kids_exit), size = 17.sp, weight = FontWeight.Normal, color = LocalAccent.current)
         }

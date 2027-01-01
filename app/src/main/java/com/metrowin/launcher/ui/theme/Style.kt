@@ -116,12 +116,6 @@ val DroidStyle = MetroStyle(
     elevation = 4.dp,
 )
 
-fun styleOf(kind: ThemeStyle): MetroStyle = when (kind) {
-    ThemeStyle.Classic -> ClassicStyle
-    ThemeStyle.Glass -> GlassStyle
-    ThemeStyle.Droid -> DroidStyle
-}
-
 val LocalStyle = staticCompositionLocalOf { ClassicStyle }
 
 /** The dark theme is the OLED black (see [oled]). */

@@ -13,6 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -29,6 +31,9 @@ sealed interface SendOutcome {
 
     /** The server refused it for a reason that waiting does not change (address, size, login): it is not kept, the writer must fix it. */
     class Refused(val error: Throwable) : SendOutcome
+
+    /** Kept on the phone, to go at [at] (the hold of "undo", or the time the writer chose); [id] takes it back until then. */
+    class Held(val id: String, val at: Long) : SendOutcome
 }
 
 /**
@@ -38,13 +43,16 @@ sealed interface SendOutcome {
  */
 object MailOutbox {
     private const val JOB_ID = 7304
+    private const val JOB_ID_AT = 7305
     private const val MAX_ATTEMPTS = 12
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
 
-    private class Entry(
+    private data class Entry(
         val id: String, val accountId: String, val to: String, val cc: String, val bcc: String, val subject: String, val text: String,
         val inReplyTo: String, val references: String, val files: List<Pair<String, String>>, val attempts: Int,
+        /** Not to be sent before this time (0: now). */
+        val notBefore: Long = 0L,
     )
 
     private fun prefs(context: Context) = Prefs.open(context.applicationContext, Prefs.MAIL_SECURE)
@@ -61,7 +69,7 @@ object MailOutbox {
         }
         val json = JSONObject().apply {
             put("account", entry.accountId); put("to", entry.to); put("cc", entry.cc); put("bcc", entry.bcc); put("subject", entry.subject); put("text", entry.text)
-            put("inReplyTo", entry.inReplyTo); put("references", entry.references); put("attempts", entry.attempts)
+            put("inReplyTo", entry.inReplyTo); put("references", entry.references); put("attempts", entry.attempts); put("notBefore", entry.notBefore)
             put("files", JSONArray().also { a -> entry.files.forEach { (n, m) -> a.put(JSONObject().put("name", n).put("mime", m)) } })
         }
         return SecureStore.putSecure(prefs(context), key(entry.id), json.toString())
@@ -73,7 +81,7 @@ object MailOutbox {
         Entry(
             id, json.getString("account"), json.getString("to"), json.getString("cc"), json.getString("bcc"), json.getString("subject"), json.getString("text"),
             json.getString("inReplyTo"), json.getString("references"),
-            (0 until files.length()).map { files.getJSONObject(it).let { f -> f.getString("name") to f.getString("mime") } }, json.getInt("attempts"),
+            (0 until files.length()).map { files.getJSONObject(it).let { f -> f.getString("name") to f.getString("mime") } }, json.getInt("attempts"), json.optLong("notBefore"),
         )
     }.getOrNull()
 
@@ -108,14 +116,21 @@ object MailOutbox {
      * Writes the message down, sends it from a scope that outlives the screen and says how it went. [Queued] leaves it written, with a job that
      * tries again when there is a network.
      */
-    suspend fun submit(context: Context, accountId: String, draft: Draft, files: List<Outgoing>): SendOutcome {
+    suspend fun submit(context: Context, accountId: String, draft: Draft, files: List<Outgoing>, sendAt: Long = 0L): SendOutcome {
         val app = context.applicationContext
         return scope.async {
+            val now = System.currentTimeMillis()
             val entry = Entry(
                 UUID.randomUUID().toString(), accountId, draft.to.trim(), draft.cc.trim(), draft.bcc.trim(), draft.subject, draft.text,
-                draft.inReplyTo, draft.references, files.map { it.first to it.second }, 0,
+                draft.inReplyTo, draft.references, files.map { it.first to it.second }, 0, if (sendAt > now) sendAt else 0L,
             )
             val kept = runCatching { save(app, entry, files.map { it.third }) }.getOrDefault(false)
+            // Held on the phone (encrypted) until its time: the job of the time, and this scope for the short hold of "undo", send it.
+            if (kept && entry.notBefore > 0L) {
+                scheduleAt(app)
+                if (entry.notBefore - now <= 60_000L) scope.launch { delay(entry.notBefore - now + 200); runAll(app) }
+                return@async SendOutcome.Held(entry.id, entry.notBefore)
+            }
             val result = attempt(app, entry, files)
             val error = result.exceptionOrNull()
             when {
@@ -126,24 +141,59 @@ object MailOutbox {
         }.await()
     }
 
+    /** A message held for a time that was not reached yet, as it was written: for the list of what waits. */
+    class Waiting(val id: String, val draft: Draft, val at: Long)
+
+    /** What is held for a time still ahead, the soonest first. */
+    fun waitingForTime(context: Context, now: Long = System.currentTimeMillis()): List<Waiting> = synchronized(lock) {
+        ids(context).mapNotNull { id -> load(context, id)?.takeIf { it.notBefore > now }?.let { Waiting(id, Draft(it.to, it.cc, it.bcc, it.subject, it.text, it.inReplyTo, it.references), it.notBefore) } }
+            .sortedBy { it.at }
+    }
+
+    /** Takes a held message back (to write it again): its text and files, and it is not sent. Null when it was sent already or is gone. */
+    fun take(context: Context, id: String): Pair<Draft, List<Outgoing>>? = synchronized(lock) {
+        val entry = load(context, id) ?: return null
+        val files = runCatching { entry.files.mapIndexed { i, (name, mime) -> Triple(name, mime, File(dir(context, id), "$i").readBytes()) } }.getOrDefault(emptyList())
+        forget(context, id)
+        Draft(entry.to, entry.cc, entry.bcc, entry.subject, entry.text, entry.inReplyTo, entry.references) to files
+    }
+
     /** Blocking, from the job: tries what waits again. True when nothing is left that a later try could send. */
     fun runAll(context: Context): Boolean = synchronized(lock) {
         var again = false
+        val now = System.currentTimeMillis()
         ids(context).forEach { id ->
             val entry = load(context, id) ?: return@forEach forget(context, id)
+            // Held for its time: the job of the time comes back for it.
+            if (!MailSchedule.due(entry.notBefore, now)) return@forEach
             val files = entry.files.mapIndexed { i, (name, mime) -> Triple(name, mime, File(dir(context, id), "$i").readBytes()) }
             val error = attempt(context, entry, files).exceptionOrNull() ?: return@forEach
             if (worthRetrying(error) && entry.attempts + 1 < MAX_ATTEMPTS) {
-                save(context, Entry(id, entry.accountId, entry.to, entry.cc, entry.bcc, entry.subject, entry.text, entry.inReplyTo, entry.references, entry.files, entry.attempts + 1), null)
+                save(context, entry.copy(attempts = entry.attempts + 1), null)
                 again = true
             } else {
                 // Not to be sent: its text goes back to the draft the writer finds when opening a new message, and the user is told.
-                MailDrafts.save(context, Draft(entry.to, entry.cc, entry.bcc, entry.subject, entry.text, entry.inReplyTo, entry.references))
+                MailDrafts.save(context, Draft(entry.to, entry.cc, entry.bcc, entry.subject, entry.text, entry.inReplyTo, entry.references), MailDrafts.newId())
                 forget(context, id)
                 MailSync.tellNotSent(context, MailErrors.text(context, error))
             }
         }
+        scheduleAt(context)
         !again
+    }
+
+    /** The job that wakes for the first held message whose time is ahead (one more job beside the one of the network: they do not replace each other). */
+    fun scheduleAt(context: Context) {
+        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
+        val now = System.currentTimeMillis()
+        val wait = MailSchedule.latency(ids(context).mapNotNull { load(context, it)?.notBefore }, now)
+        if (wait == null) { scheduler.cancel(JOB_ID_AT); return }
+        runCatching {
+            scheduler.schedule(
+                JobInfo.Builder(JOB_ID_AT, ComponentName(context, MailOutboxJob::class.java))
+                    .setMinimumLatency(wait).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build(),
+            )
+        }
     }
 
     fun schedule(context: Context) {
@@ -167,23 +217,32 @@ class MailOutboxJob : JobService() {
     override fun onStopJob(params: JobParameters) = true
 }
 
-/** The message being written when Mail was left, kept encrypted so that the next new message starts where this one stopped. */
+/**
+ * The messages being written, each kept encrypted under an id of its own so that Back, or the phone, does not lose them and several can wait.
+ * [LEGACY] is the one place the single draft of older versions was kept.
+ */
 object MailDrafts {
-    private const val KEY = "draft_new"
+    const val LEGACY = "new"
+    private const val PREFIX = "draft_"
 
     private fun prefs(context: Context) = Prefs.open(context.applicationContext, Prefs.MAIL_SECURE)
 
-    fun save(context: Context, draft: Draft) {
-        if (draft.isBlank()) return clear(context)
-        val json = JSONObject().put("to", draft.to).put("cc", draft.cc).put("bcc", draft.bcc).put("subject", draft.subject).put("text", draft.text)
-            .put("inReplyTo", draft.inReplyTo).put("references", draft.references)
-        SecureStore.putSecure(prefs(context), KEY, json.toString())
+    fun newId(): String = UUID.randomUUID().toString()
+
+    fun save(context: Context, draft: Draft, id: String = LEGACY) {
+        if (draft.isBlank()) return clear(context, id)
+        SecureStore.putSecure(prefs(context), PREFIX + id, DraftCodec.encode(draft, System.currentTimeMillis()))
     }
 
-    fun load(context: Context): Draft? = runCatching {
-        val json = JSONObject(SecureStore.decrypt(prefs(context).getString(KEY, null) ?: return null) ?: return null)
-        Draft(json.getString("to"), json.getString("cc"), json.getString("bcc"), json.getString("subject"), json.getString("text"), json.optString("inReplyTo"), json.optString("references"))
-    }.getOrNull()
+    fun load(context: Context, id: String = LEGACY): Draft? = read(prefs(context).getString(PREFIX + id, null))?.first
 
-    fun clear(context: Context) = prefs(context).edit { remove(KEY) }
+    private fun read(sealed: String?): Pair<Draft, Long>? = runCatching { DraftCodec.decode(SecureStore.decrypt(sealed ?: return null) ?: return null) }.getOrNull()
+
+    class Stored(val id: String, val draft: Draft, val at: Long)
+
+    /** All the drafts, the one written last first. */
+    fun list(context: Context): List<Stored> = prefs(context).all.entries.filter { it.key.startsWith(PREFIX) }
+        .mapNotNull { (k, v) -> read(v as? String)?.let { (d, at) -> Stored(k.removePrefix(PREFIX), d, at) } }.sortedByDescending { it.at }
+
+    fun clear(context: Context, id: String = LEGACY) = prefs(context).edit { remove(PREFIX + id) }
 }

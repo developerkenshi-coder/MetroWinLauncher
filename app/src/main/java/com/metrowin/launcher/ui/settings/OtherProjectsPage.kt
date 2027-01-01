@@ -41,6 +41,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import com.metrowin.launcher.R
+import com.metrowin.launcher.data.MetroGram
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.theme.LocalAccent
@@ -53,7 +54,6 @@ private class Project(
     val pictures: List<Int>,
     /** The height of a thumbnail: a phone screen is tall, a keyboard is a strip. */
     val thumbnail: Int,
-    @param:StringRes val note: Int? = null,
 )
 
 private val LAUNCHER = Project(
@@ -62,8 +62,13 @@ private val LAUNCHER = Project(
 )
 
 private val KEYBOARD = Project(
-    "MetroWin Keyboard", R.string.prj_keyboard_about, listOf(R.string.prj_github to "https://github.com/developerkenshi-coder/MetroWin-Keyboard"),
-    listOf(R.drawable.prj_keyboard_looks, R.drawable.prj_keyboard_classic, R.drawable.prj_keyboard_glass, R.drawable.prj_keyboard_droid), 110, note = R.string.prj_public_soon,
+    "MetroWin Keyboard", R.string.prj_keyboard_about, listOf(R.string.mg_download to "https://github.com/developerkenshi-coder/MetroWin-Keyboard/releases/latest", R.string.prj_github to "https://github.com/developerkenshi-coder/MetroWin-Keyboard"),
+    listOf(R.drawable.prj_keyboard_looks, R.drawable.prj_keyboard_classic, R.drawable.prj_keyboard_glass, R.drawable.prj_keyboard_droid), 110,
+)
+
+private val METROGRAM = Project(
+    "MetroGram", R.string.prj_metrogram_about, listOf(R.string.mg_download to MetroGram.LATEST_PAGE, R.string.prj_github to "https://${MetroGram.SOURCE}"),
+    com.metrowin.launcher.metrogram.METROGRAM_PICTURES, 220,
 )
 
 private val SPESA = Project(
@@ -81,6 +86,7 @@ fun OtherProjectsPage() {
             SettingHint(stringResource(R.string.prj_foss_hint))
             ProjectCard(LAUNCHER, thisApp = true) { viewing = it }
             ProjectCard(KEYBOARD) { viewing = it }
+            ProjectCard(METROGRAM) { viewing = it }
         }
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SettingHeading(stringResource(R.string.prj_nonfoss))
@@ -98,7 +104,6 @@ private fun ProjectCard(project: Project, thisApp: Boolean = false, onPicture: (
         MetroText(project.name, size = MetroType.Heading, color = LocalAccent.current)
         if (thisApp) SettingHint(stringResource(R.string.prj_this_app))
         SettingHint(stringResource(project.about), size = MetroType.Body, lineHeight = 22.sp, minScale = 1f)
-        project.note?.let { SettingHint(stringResource(it)) }
         project.links.forEach { (label, url) ->
             ActionSetting(
                 stringResource(label), onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
@@ -118,7 +123,7 @@ private fun ProjectCard(project: Project, thisApp: Boolean = false, onPicture: (
 
 /** The pictures of a project full screen: swipe for the next, double tap to zoom in and out, drag to move when zoomed, back to close. */
 @Composable
-private fun PictureViewer(pictures: List<Int>, start: Int, onClose: () -> Unit) {
+internal fun PictureViewer(pictures: List<Int>, start: Int, onClose: () -> Unit) {
     val pager = rememberPagerState(initialPage = start) { pictures.size }
     var zoomed by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {

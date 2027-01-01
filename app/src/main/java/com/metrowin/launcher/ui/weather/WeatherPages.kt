@@ -134,6 +134,7 @@ internal fun TodayPage(weather: WeatherData?, place: String, blocks: Set<String>
         today?.let { stringResource(R.string.weather_high_low, it.high, it.low) },
     ).joinToString(" · ")
     if (line.isNotEmpty()) MetroText(line, size = MetroType.Lead, weight = FontWeight.Normal, color = colors.subtle, maxLines = 2)
+    AlertsCard(weather)
     if (WeatherBlock.Rain.code in blocks) {
         OpenMeteo.rainOutlook(weather.condition, weather.hours)?.let { outlook ->
             MetroText(

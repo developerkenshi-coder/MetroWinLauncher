@@ -138,9 +138,10 @@ internal class TerminalOptions(context: Context) {
     val icons = option("icons", true, R.string.tm_o_icons, R.string.tm_o_icons_h)
     val indicator = option("indicator", true, R.string.tm_o_indicator, R.string.tm_o_indicator_h)
     val quickKeys = option("quickkeys", true, R.string.tm_o_quickkeys, R.string.tm_o_quickkeys_h)
+    val tapRun = option("taprun", false, R.string.tm_o_taprun, R.string.tm_o_taprun_h)
 
     /** In the order the window shows them: what protects first. */
-    val all = listOf(readOnly, lock, longRun, keepHistory, processes, advanced, tabs, compact, colors, cards, smooth, sticky, icons, indicator, quickKeys)
+    val all = listOf(readOnly, lock, longRun, keepHistory, processes, advanced, tabs, compact, colors, cards, smooth, sticky, icons, indicator, quickKeys, tapRun)
 
     var theme by mutableIntStateOf(prefs.getInt("opt_theme", 0).coerceIn(0, THEMES - 1))
         private set

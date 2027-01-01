@@ -153,7 +153,8 @@ class NotificationRepliesTest : ScreenshotBase() {
         show { Center(several, grouped = true, canReply = false) }
         advance(300)
         compose.onNodeWithTag("notification:group:app.a").performTouchInput { swipeRight() }
-        advance(1_000)
+        // The few seconds in which it can be taken back.
+        advance(5_000)
         assertEquals(listOf("a2", "a1"), dismissed)
     }
 }

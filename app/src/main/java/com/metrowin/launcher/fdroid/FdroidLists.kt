@@ -1,6 +1,6 @@
 package com.metrowin.launcher.fdroid
 
-import android.graphics.Bitmap
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -46,7 +45,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -61,11 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
@@ -136,18 +130,18 @@ class FdUi(
     /** The health of the app (active, slow, abandoned) in its row, for the installed ones (FG73), and the bars of a list by size (FG75). */
     val health: Boolean = false,
     val bars: Map<String, Float> = emptyMap(),
+    /** The name of each repository, only when more than one is in use: the row then says where the app comes from (FD10). */
+    val repoNames: Map<Long, String> = emptyMap(),
 ) {
-    /** The same, with the notes of the new version under each row (the page of the updates, F125). */
-    fun withNews() = FdUi(installed, categories, antiFeatures, favorites, marks, now, system, ignored, density, summary, version, size, grid, swipe, true, onLong, onSwipeRow, selecting, selected, onToggle, onInstall, simple, showAnti, cols, why, since, health, bars)
 
     /** The same, with the reason of each suggestion (FG42). */
-    fun withWhy(reasons: Map<String, String>) = FdUi(installed, categories, antiFeatures, favorites, marks, now, system, ignored, density, summary, version, size, grid, swipe, news, onLong, onSwipeRow, selecting, selected, onToggle, onInstall, simple, showAnti, cols, reasons, since, health, bars)
+    fun withWhy(reasons: Map<String, String>) = FdUi(installed, categories, antiFeatures, favorites, marks, now, system, ignored, density, summary, version, size, grid, swipe, news, onLong, onSwipeRow, selecting, selected, onToggle, onInstall, simple, showAnti, cols, reasons, since, health, bars, repoNames)
 
     /** The same, with the choice of apps on or off. */
-    fun picking(on: Boolean, chosen: Set<String>, toggle: (FdApp) -> Unit) = FdUi(installed, categories, antiFeatures, favorites, marks, now, system, ignored, density, summary, version, size, grid, swipe, news, onLong, onSwipeRow, on, chosen, toggle, onInstall, simple, showAnti, cols, why, since, health, bars)
+    fun picking(on: Boolean, chosen: Set<String>, toggle: (FdApp) -> Unit) = FdUi(installed, categories, antiFeatures, favorites, marks, now, system, ignored, density, summary, version, size, grid, swipe, news, onLong, onSwipeRow, on, chosen, toggle, onInstall, simple, showAnti, cols, why, since, health, bars, repoNames)
 
     /** The same, with the health of the apps (FG73) and the bars of the sizes (FG75). */
-    fun withExtras(health: Boolean = this.health, bars: Map<String, Float> = this.bars) = FdUi(installed, categories, antiFeatures, favorites, marks, now, system, ignored, density, summary, version, size, grid, swipe, news, onLong, onSwipeRow, selecting, selected, onToggle, onInstall, simple, showAnti, cols, why, since, health, bars)
+    fun withExtras(health: Boolean = this.health, bars: Map<String, Float> = this.bars) = FdUi(installed, categories, antiFeatures, favorites, marks, now, system, ignored, density, summary, version, size, grid, swipe, news, onLong, onSwipeRow, selecting, selected, onToggle, onInstall, simple, showAnti, cols, why, since, health, bars, repoNames)
 
     fun category(id: String) = categories[id] ?: id
     fun anti(id: String) = antiFeatures[id] ?: id
@@ -218,7 +212,9 @@ fun FdList(
     val scope = rememberCoroutineScope()
     val stripe = LocalMetroColors.current.subtle.copy(alpha = 0.07f)
     Box(modifier.fillMaxWidth()) {
-        if (ui.grid && !ui.simple && !loading) {
+        // A wide tablet shows the apps as a grid even without the option (the detail opens beside it).
+        val wideGrid = com.metrowin.launcher.data.TabletOptions.on && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+        if ((ui.grid || wideGrid) && !ui.simple && !loading) {
             val apps = remember(items) { items.filterIsInstance<FdItem.Row>().map { it.app } }
             val grid = rememberLazyGridState()
             LazyVerticalGrid(GridCells.Fixed(ui.cols.coerceIn(2, 4)), Modifier.fillMaxWidth().testTag("fd:grid"), grid, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -324,9 +320,9 @@ private fun LetterRail(letters: List<String>, state: LazyListState, items: List<
         active = i
         scope.launch { state.scrollToItem(where.getValue(letters[i])) }
     }
-    Box(modifier.fillMaxHeight().width(26.dp)) {
+    Box(modifier.fillMaxHeight().width(48.dp)) {
         Column(
-            Modifier.fillMaxHeight().width(26.dp).onSizeChanged { height = it.height.coerceAtLeast(1) }
+            Modifier.fillMaxHeight().width(48.dp).onSizeChanged { height = it.height.coerceAtLeast(1) }
                 .pointerInput(letters) { detectDragGestures(onDragStart = { jump(it.y) }, onDragEnd = { active = -1 }, onDragCancel = { active = -1 }) { change, _ -> jump(change.position.y) } }
                 .pointerInput(letters) { detectTapGestures(onPress = { jump(it.y); tryAwaitRelease(); active = -1 }) },
             verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally,
@@ -376,7 +372,7 @@ fun FdGrade(letter: Char, modifier: Modifier = Modifier) {
 fun FdRow(app: FdApp, ui: FdUi, animate: Boolean, onApp: (FdApp) -> Unit) {
     val reduce = LocalReduceMotion.current
     val slide = remember { Animatable(if (animate && !reduce) 1f else 0f) }
-    LaunchedEffect(Unit) { if (slide.value > 0f) slide.animateTo(0f, androidx.compose.animation.core.tween(220)) }
+    LaunchedEffect(Unit) { if (slide.value > 0f) slide.animateTo(0f, metroTween(220)) }
     var drag by remember { mutableFloatStateOf(0f) }
     val job = FdTransfers.jobs[app.id]
     // The icon and the height of the row go together: 52, 64 or 72 dp (FG15).
@@ -424,8 +420,8 @@ fun FdRow(app: FdApp, ui: FdUi, animate: Boolean, onApp: (FdApp) -> Unit) {
             if (ui.selecting) MetroText(if (app.id in ui.selected) "☑" else "☐", size = 24.sp, color = LocalAccent.current)
             FdIcon(app, icon)
             Column(Modifier.weight(1f)) {
-                MetroText(app.name, size = if (ui.simple) 24.sp else if (ui.density == 0) 16.sp else 20.sp, maxLines = if (ui.simple || bigText) 2 else 1, highlight = firstMark(app.name, ui.marks))
-                if (ui.summary && ui.density > 0 && !ui.simple) MetroText(app.summary, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = if (ui.density == 2) 3 else 2, highlight = firstMark(app.summary, ui.marks))
+                MetroText(app.name, size = if (ui.simple) 24.sp else if (ui.density == 0) 16.sp else 20.sp, maxLines = if (ui.simple || bigText) 2 else 1, highlightAll = marksIn(app.name, ui.marks))
+                if (ui.summary && ui.density > 0 && !ui.simple) MetroText(app.summary, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = if (ui.density == 2) 3 else 2, highlightAll = marksIn(app.summary, ui.marks))
                 ui.why[app.id]?.let { if (!ui.simple) PageNote(stringResource(R.string.fd_why_like, it)) }
                 // How long ago it was touched, and the version and the size when the user asked for them (FG10).
                 val ago = if (app.updated > 0 && ui.density > 0 && !ui.simple) "◷ " + agoText(app.updated, ui.now) else null
@@ -481,6 +477,7 @@ private fun tagsOf(app: FdApp, ui: FdUi): List<Tag> {
         "sdk" -> out += Tag(stringResource(R.string.fd_incompat_sdk, app.minSdk), FdColors.warn, true)
         "abi" -> out += Tag(stringResource(R.string.fd_incompat_abi), FdColors.warn, true)
     }
+    if (ui.summary) ui.repoNames[app.repo]?.let { out += Tag(it, LocalMetroColors.current.subtle) }
     val years = yearsSince(app.updated, ui.now)
     if (years > 0 && !ui.simple) out += Tag(stringResource(R.string.fd_stale_years, years), LocalMetroColors.current.subtle)
     // The anti-features, in words and with a triangle, not by colour alone (F404, F451, FG9): all of them when asked, else the first and how many more.
@@ -488,9 +485,9 @@ private fun tagsOf(app: FdApp, ui: FdUi): List<Tag> {
     return out
 }
 
-/** The first place of [text] that holds one of the folded [words], as written in the text, to set in the accent colour (F68); "" when none. */
-private fun firstMark(text: String, words: List<String>): String =
-    FdRank.marks(text, words).firstOrNull()?.let { text.substring(it.first, minOf(it.last + 1, text.length)) }.orEmpty()
+/** Every place of [text] that holds one of the folded [words], as written in the text, to set in the accent colour (F68, FD6). */
+internal fun marksIn(text: String, words: List<String>): List<String> =
+    FdRank.marks(text, words).map { text.substring(it.first, minOf(it.last + 1, text.length)) }.distinct()
 
 /**
  * The icon of an app on a ground of its own colour with a sharp edge (FG1, FG4, FG5); it comes in with a fade and a small bounce when it has just

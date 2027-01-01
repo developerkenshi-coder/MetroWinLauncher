@@ -6,17 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.metrowin.launcher.R
-import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroDatePicker
 import com.metrowin.launcher.ui.components.MetroTimePicker
 import com.metrowin.launcher.ui.components.DialogButtons
 import com.metrowin.launcher.ui.components.DialogFrame
-import androidx.compose.foundation.layout.fillMaxWidth
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -30,7 +26,7 @@ fun DateTimeDialog(initial: Long, dateOnly: Boolean = false, onChoose: (Long) ->
     val start = Instant.ofEpochMilli(initial).atZone(zone)
     var date by remember { mutableStateOf(start.toLocalDate()) }
     var time by remember { mutableStateOf(start.toLocalTime().withSecond(0).withNano(0)) }
-    DialogFrame(onCancel = onCancel) {
+    DialogFrame(onCancel = onCancel, fullPage = true) {
         MetroDatePicker(date, { date = it }, years = (LocalDate.now().year - 5)..(LocalDate.now().year + 15), tag = "dt:date")
         if (!dateOnly) MetroTimePicker(time, DateFormat.is24HourFormat(context), { time = it }, tag = "dt:time")
         DialogButtons(

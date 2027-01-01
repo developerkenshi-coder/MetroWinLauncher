@@ -1,5 +1,8 @@
 package com.metrowin.launcher.dialer
 
+import com.metrowin.launcher.ui.components.PivotPager
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -22,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -94,12 +96,6 @@ fun CallHistoryScreen(onPlaced: () -> Unit) {
         hasCallLog = result[LivePermissions.calls] ?: hasCallLog
         canCall = result[PhoneCalls.permission] ?: canCall
     }
-    // What the page reads is asked for when it opens (the tile on Start says it needs the permission); the contacts and the call are optional.
-    var asked by rememberSaveable { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        val missing = listOf(LivePermissions.calls, LivePermissions.contacts, PhoneCalls.permission).filter { !LivePermissions.isGranted(context, it) }
-        if (!asked && missing.isNotEmpty()) { asked = true; ask.launch(missing.toTypedArray()) }
-    }
     var fresh by remember { mutableIntStateOf(0) }
     var started by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -119,7 +115,7 @@ fun CallHistoryScreen(onPlaced: () -> Unit) {
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().topBarsPadding().navigationBarsPadding().centeredContent()) {
             PivotHeader(titles, pager, Modifier.padding(start = 24.dp, top = 20.dp, bottom = 8.dp))
-            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { page ->
+            PivotPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { page ->
                 Box(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
                     when {
                         !hasCallLog -> Denied { ask.launch(arrayOf(LivePermissions.calls)) }
@@ -341,7 +337,7 @@ private fun StatTile(value: Int, label: String, color: Color, index: Int, modifi
 
 @Composable
 private fun Heading(text: String) {
-    MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 6.dp))
+    MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
 }
 
 private fun DayOfWeek.initial(): String = getDisplayName(TextStyle.NARROW, Locale.getDefault())

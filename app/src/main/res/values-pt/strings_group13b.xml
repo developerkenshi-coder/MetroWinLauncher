@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Group 13b: print a photo, PDF viewer and guarded folder of Files, one-touch saved commands of the Terminal. -->
+    <string name="pv_print">Imprimir</string>
+    <string name="pdfv_locked">Este PDF tem senha ou não pode ser lido aqui: abre em outro app.</string>
+    <string name="pdfv_zoom_in">Aumentar</string>
+    <string name="pdfv_zoom_out">Diminuir</string>
+    <string name="pdfv_opt">Abrir PDFs no gerenciador de arquivos</string>
+    <string name="fl_protect">Proteger esta pasta com impressão digital ou PIN</string>
+    <string name="fl_unprotect">Remover a proteção de %1$s</string>
+    <string name="fl_note">A pasta aberta pede impressão digital ou PIN antes de abrir neste app. Os arquivos não são cifrados: outros apps ainda podem lê-los.</string>
+    <string name="tm_o_taprun">Executar um comando salvo com um toque</string>
+    <string name="tm_o_taprun_h">Um toque em um comando salvo o executa na hora, após as verificações de sempre. Desligado: só preenche a linha.</string>
+</resources>

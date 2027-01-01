@@ -66,7 +66,8 @@ object NewsHttp {
             etag = etag, modified = modified, maxBytes = maxBytes, truncate = truncate,
         )
         return when (val reply = Http.fetch(request, open)) {
-            is HttpReply.Body -> NewsReply.Body(reply.text, reply.etag, reply.modified, reply.cut)
+            // shortcut: characters stand for bytes (a compressed answer counts as its full size); upgrade if Http reports what it read.
+            is HttpReply.Body -> NewsReply.Body(reply.text, reply.etag, reply.modified, reply.cut).also { NewsUsage.record(reply.text.length.toLong()) }
             HttpReply.NotModified -> NewsReply.NotModified
             HttpReply.Offline -> NewsReply.Offline
             is HttpReply.Status -> NewsReply.Http(reply.code)
@@ -95,3 +96,8 @@ object NewsHttp {
         return true
     }
 }
+
+/** Whether the connection in use is metered (mobile data). False when that cannot be told. */
+@Suppress("DEPRECATION")
+internal fun newsMetered(context: android.content.Context): Boolean =
+    runCatching { (context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered }.getOrDefault(false)

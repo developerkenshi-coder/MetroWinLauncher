@@ -180,3 +180,21 @@ class PhotoLibraryTest {
         assertEquals(4f / 3f, p.ratio, 0.001f)
     }
 }
+
+class PhotoBurstTest {
+    private fun shot(id: Long, at: Long, bucket: Long = 1, video: Boolean = false) = com.metrowin.launcher.photos.Photo(id, "Camera", at, false, bucketId = bucket, video = video)
+
+    @org.junit.Test
+    fun threeShotsWithinAMomentAreABurstAndTwoAreNot() {
+        val list = listOf(shot(1, 1000), shot(2, 1700), shot(3, 2400), shot(4, 9000), shot(5, 9500))
+        val bursts = com.metrowin.launcher.photos.PhotoLibrary.bursts(list)
+        org.junit.Assert.assertEquals(listOf(listOf(1L, 2L, 3L)), bursts.map { b -> b.map { it.id } })
+    }
+
+    @org.junit.Test
+    fun otherFoldersVideosAndNewestFirstAreRespected() {
+        val list = listOf(shot(1, 1000), shot(2, 1500, bucket = 2), shot(3, 2000), shot(4, 2500, video = true), shot(5, 3000), shot(10, 50000), shot(11, 50500), shot(12, 51000))
+        val bursts = com.metrowin.launcher.photos.PhotoLibrary.bursts(list)
+        org.junit.Assert.assertEquals(listOf(listOf(10L, 11L, 12L), listOf(1L, 3L, 5L)), bursts.map { b -> b.map { it.id } })
+    }
+}

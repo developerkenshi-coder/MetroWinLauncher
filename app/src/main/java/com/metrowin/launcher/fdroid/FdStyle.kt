@@ -1,6 +1,8 @@
 package com.metrowin.launcher.fdroid
 
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
@@ -84,6 +86,9 @@ object FdStyle {
     /** The colour that stands for an app: the one of its icon when it is known, else one taken from its name (FG1). */
     fun tint(tone: Int?, id: String): Color = if (tone != null && tone != 0) Color(tone) else placeholderColor(id)
 
+    /** The accent of the head of an app's page: the colour of its icon made to read on [background] (FD17); [fallback], the accent of the theme, when the icon has none. */
+    fun headAccent(tone: Int?, background: Color, fallback: Color): Color = if (tone != null && tone != 0) readable(Color(tone), background) else fallback
+
     /**
      * The colour most of an icon is made of, from its pixels (FG1): the commonest of the coloured ones (the grey and the clear are the ground, not
      * the icon), by sixteen steps for each channel; 0 when nothing is coloured. Computed once for an icon and kept.
@@ -130,3 +135,8 @@ fun Color.readable(): Color = FdStyle.readable(this, LocalMetroColors.current.ba
 /** The accent as small text over the page (FG85). */
 @Composable
 fun accentText(): Color = FdStyle.readable(LocalAccent.current, LocalMetroColors.current.background)
+
+/** A choice chip with a touch area of 48 dp at least (FD11). */
+@androidx.compose.runtime.Composable
+fun FdChip(text: String, selected: Boolean, tag: String, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, onClick: () -> Unit) =
+    com.metrowin.launcher.ui.pages.PageChip(text, selected, tag, modifier.defaultMinSize(minHeight = 48.dp), onClick)

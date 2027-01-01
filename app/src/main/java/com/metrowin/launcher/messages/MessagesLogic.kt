@@ -45,5 +45,60 @@ internal object MessagesLogic {
         return count to count * multi - text.length
     }
 
+    /** [text] with the one-time code in it covered by dots (the same number of them), for a list that someone else may see; other text is left as it is. */
+    fun maskCodes(text: String): String = if (otpCode(text) == null) text else CODE.replace(text) { "\u2022".repeat(it.value.length) }
+
+    // --- the rules of blocking: a line of the blocked list that starts "p:" (prefix of a number), "a:" (alphanumeric sender) or "w:" (word in the text)
+
+    fun isRule(line: String): Boolean = line.length > 2 && line[1] == ':' && line[0] in "paw"
+
+    /** Whether the [rule] stops a message from [address] with [body]. */
+    fun ruleMatches(rule: String, address: String, body: String): Boolean {
+        val value = rule.drop(2).trim()
+        if (value.isEmpty()) return false
+        return when (rule[0]) {
+            'p' -> value.filter { it.isDigit() || it == '+' }.let { want -> want.isNotEmpty() && address.filter { it.isDigit() || it == '+' }.startsWith(want) }
+            'a' -> address.any(Char::isLetter) && address.trim().equals(value, ignoreCase = true)
+            'w' -> body.contains(value, ignoreCase = true)
+            else -> false
+        }
+    }
+
+    /** Where [query] is in [text], ignoring case (empty for a blank query). */
+    fun findRanges(text: String, query: String): List<IntRange> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val out = ArrayList<IntRange>()
+        var at = text.indexOf(q, 0, ignoreCase = true)
+        while (at >= 0) { out += at until at + q.length; at = text.indexOf(q, at + q.length, ignoreCase = true) }
+        return out
+    }
+
+    /** The positions in [messages] whose text holds [query]. */
+    fun matches(messages: List<Sms>, query: String): List<Int> = if (query.isBlank()) emptyList() else messages.indices.filter { messages[it].body.contains(query.trim(), ignoreCase = true) }
+
+    /** [list] with the pinned ones first, each group in its own order. */
+    fun <T> pinnedFirst(list: List<T>, pinned: (T) -> Boolean): List<T> = list.filter(pinned) + list.filterNot(pinned)
+
+    /** The messages as text, oldest first, one per line: "[time] who: text" (what is exported, shared or copied from a selection). */
+    fun transcript(messages: List<Sms>, me: String, other: (Sms) -> String, stamp: (Long) -> String): String =
+        messages.sortedBy { it.date }.joinToString("\n") { "[${stamp(it.date)}] ${if (it.outgoing) me else other(it)}: ${it.body.ifBlank { if (it.mms) "(MMS)" else "" }}".trimEnd() }
+
+    enum class State { Failed, Pending, Delivered, Sent, Received }
+
+    fun state(sms: Sms): State = when {
+        sms.failed -> State.Failed
+        sms.pending -> State.Pending
+        !sms.outgoing -> State.Received
+        sms.delivered -> State.Delivered
+        else -> State.Sent
+    }
+
+    /** The text of a bubble as a screen reader says it: who, when, what, and how it went; a part that is empty is left out. */
+    fun spoken(who: String, time: String, body: String, state: String?): String = listOfNotNull(who, time, body.ifBlank { null }, state?.ifBlank { null }).joinToString(", ")
+
+    /** The seconds the text waits when the user asked to be able to take a send back. */
+    const val UNDO_SECONDS = 5
+
     const val GROUP_MS = 5 * 60 * 1000L
 }

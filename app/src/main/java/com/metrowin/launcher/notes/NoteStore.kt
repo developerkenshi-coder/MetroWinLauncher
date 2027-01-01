@@ -49,10 +49,13 @@ class NoteStore(private val file: File, private val crypt: NoteCrypt = KeystoreC
     private fun unreadable() = File(file.parentFile, UNREADABLE)
 
     /** False when nothing was written. */
-    fun save(notes: List<Note>): Boolean = sealed.write(NoteCodec.encode(notes))
+    fun save(notes: List<Note>): Boolean = synchronized(changes) { sealed.write(NoteCodec.encode(notes)) }.also { if (it) changes.intValue++ }
 
     companion object {
         private const val UNREADABLE = "notes.unreadable"
+
+        /** Goes up at every save of this process: the other windows of the notes read again. */
+        val changes = androidx.compose.runtime.mutableIntStateOf(0)
 
         /** Days a note stays in the bin before it is gone for good. */
         const val BIN_DAYS = 30
@@ -73,7 +76,7 @@ class NoteStore(private val file: File, private val crypt: NoteCrypt = KeystoreC
         }
 
         /**
-         * The notes that have every word of [query] in the title, the folder or the text (the text of a locked note is not looked into). With [ranked] the ones with the words in the title come
+         * The notes that have every word of [query] in the title, the folder or the text (the text of a locked note is not looked into; a label counts as the folder). With [ranked] the ones with the words in the title come
          * first, then the folder, then the text; without, they stay in the order they came.
          */
         fun search(notes: List<Note>, query: String, ranked: Boolean = true): List<Note> {
@@ -83,7 +86,7 @@ class NoteStore(private val file: File, private val crypt: NoteCrypt = KeystoreC
                 var total = 0
                 for (w in words) {
                     val one = (if (n.title.startsWith(w, true)) 4 else if (n.title.contains(w, true)) 3 else 0) +
-                        (if (n.folder.contains(w, true)) 2 else 0) + (if (!n.locked && n.text.contains(w, true)) 1 else 0)
+                        (if (n.folder.contains(w, true) || n.tags.any { it.contains(w, true) }) 2 else 0) + (if (!n.locked && n.text.contains(w, true)) 1 else 0)
                     if (one == 0) return 0
                     total += one
                 }
@@ -93,7 +96,7 @@ class NoteStore(private val file: File, private val crypt: NoteCrypt = KeystoreC
             return (if (ranked) found.sortedByDescending { it.second } else found).map { it.first }
         }
 
-        /** The notes of the bin that have been there longer than [BIN_DAYS] days at [now]. */
-        fun expired(notes: List<Note>, now: Long): List<Note> = notes.filter { it.deleted > 0 && now - it.deleted > BIN_DAYS * 86_400_000L }
+        /** The notes of the bin that have been there longer than [days] days (0: all of them) at [now]. */
+        fun expired(notes: List<Note>, now: Long, days: Int = BIN_DAYS): List<Note> = notes.filter { it.deleted > 0 && now - it.deleted > days * 86_400_000L }
     }
 }

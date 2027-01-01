@@ -51,7 +51,7 @@
     <string name="rec_no_match">Nothing found.</string>
     <string name="rec_no_space">There is not enough room on the phone to record. Free some space and try again.</string>
     <string name="rec_note_updated">The note was updated</string>
-    <string name="rec_open_settings">Open settings</string>
+    <string name="rec_open_settings">open settings</string>
     <string name="rec_opt_backup">Copy recordings to a folder</string>
     <string name="rec_opt_contrast">High contrast picture</string>
     <string name="rec_opt_cut_any">Cut other formats (writes them again as AAC)</string>

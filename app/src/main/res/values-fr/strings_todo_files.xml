@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the files and photos of the things to do (todo/). -->
+<resources>
+    <string name="todo_attachments">Pièces jointes</string>
+    <string name="todo_attach_file">Joindre un fichier</string>
+    <string name="todo_attach_photo">Prendre une photo</string>
+    <string name="todo_attach_remove">Retirer la pièce jointe</string>
+    <string name="todo_attach_failed">Le fichier n\'a pas pu être joint.</string>
+    <string name="todo_attach_full">Une tâche peut avoir 10 pièces jointes au maximum.</string>
+    <string name="todo_attach_open_failed">Aucune appli ne peut ouvrir ce fichier.</string>
+</resources>

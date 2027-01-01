@@ -1,11 +1,11 @@
 package com.metrowin.launcher.ui.start
 
+import com.metrowin.launcher.ui.components.PivotPager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -31,8 +29,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -69,7 +65,6 @@ import com.metrowin.launcher.ui.theme.onAccent
 import com.metrowin.launcher.ui.theme.onTile
 import com.metrowin.launcher.ui.theme.pageBackground
 import androidx.compose.foundation.background
-import androidx.compose.ui.platform.LocalDensity
 
 /**
  * The editor of an info tile, laid out like the settings of the launcher: a home that lists the categories (an icon, a name, a line about what is in it, an
@@ -100,7 +95,6 @@ fun InfoEditor(
     }
     var shown by remember { mutableStateOf(page) }
     if (page != null) shown = page
-    var tappedTop by remember { mutableFloatStateOf(0f) }
     var info by remember { mutableStateOf<InfoRequest?>(null) }
     var models by remember { mutableStateOf(isNew) }
     var dialog by remember { mutableStateOf<InfoDialog?>(null) }
@@ -122,15 +116,12 @@ fun InfoEditor(
                 InfoPreview(item, config, live, Modifier.padding(horizontal = Spacing.Page, vertical = 10.dp))
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("info:categories")) {
                     InfoCategory.entries.forEachIndexed { index, category ->
-                        var top by remember { mutableFloatStateOf(0f) }
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .featherIn(index, "info-categories")
                                 .testTag("info:category:${category.name}")
-                                .onGloballyPositioned { top = it.positionInRoot().y }
                                 .metroPress(onClick = {
-                                    tappedTop = top
                                     onPage(category.pages.first())
                                 })
                                 .padding(start = Spacing.Page, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -171,7 +162,7 @@ fun InfoEditor(
             TurnstileHost(show = page != null) {
                 shown?.let { opened ->
                     androidx.compose.runtime.key(opened.category) {
-                        InfoCategoryPage(item, opened, config, live, env, tappedTop, onPageChange = { if (page != null) onPage(it) }, onChange = ::change, open = { dialog = it })
+                        InfoCategoryPage(item, opened, config, live, env, onPageChange = { if (page != null) onPage(it) }, onChange = ::change, open = { dialog = it })
                     }
                 }
             }
@@ -209,7 +200,6 @@ private fun InfoCategoryPage(
     config: InfoConfig,
     live: LiveTileData,
     env: InfoEditorEnv,
-    fromTop: Float,
     onPageChange: (InfoPage) -> Unit,
     onChange: (InfoConfig) -> Unit,
     open: (InfoDialog) -> Unit,
@@ -246,7 +236,7 @@ private fun InfoCategoryPage(
             }
             // The tile stays in sight while its choices are changed.
             if (LocalConfiguration.current.screenHeightDp >= DESCRIPTION_FROM_HEIGHT) InfoPreview(item, config, live, Modifier.padding(horizontal = Spacing.Page, vertical = 6.dp))
-            HorizontalPager(pager, Modifier.weight(1f), key = { pages[it].name }) { index ->
+            PivotPager(pager, Modifier.weight(1f), key = { pages[it].name }) { index ->
                 InfoPageContent(pages[index], item, config, live, env, onChange, open)
             }
         }

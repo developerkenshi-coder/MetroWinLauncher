@@ -29,6 +29,7 @@ class MetroInCallService : InCallService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var announced = HashSet<Int>()
     private var follower: Job? = null
+    private val extras by lazy { CallExtras(this) }
 
     override fun onBind(intent: Intent?): IBinder? {
         CallManager.bind(this)
@@ -39,6 +40,7 @@ class MetroInCallService : InCallService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         follower?.cancel()
+        extras.stop()
         CallManager.bind(null)
         dismiss()
         return super.onUnbind(intent)
@@ -46,6 +48,7 @@ class MetroInCallService : InCallService() {
 
     override fun onDestroy() {
         scope.cancel()
+        extras.stop()
         dismiss()
         super.onDestroy()
     }
@@ -73,6 +76,7 @@ class MetroInCallService : InCallService() {
 
     /** The notification follows the calls; a call that was not seen before opens the screen of calls, unless it is ringing (the notification does that). */
     private fun sync(all: List<CallLine>) {
+        extras.update(all)
         val manager = getSystemService(NotificationManager::class.java)
         // A call that was hung up lingers in Android's list for a moment: the notification goes with the hang up, not after.
         val lines = all.filterNot { it.ended || it.child }

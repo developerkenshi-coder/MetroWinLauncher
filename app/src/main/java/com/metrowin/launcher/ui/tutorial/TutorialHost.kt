@@ -37,6 +37,7 @@ fun TutorialHost(
     onOpenAccessibility: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenSettings: (TutorialLink) -> Unit = {},
+    steps: List<com.metrowin.launcher.data.TutorialStep> = com.metrowin.launcher.data.Tutorial.steps,
 ) {
     val context = LocalContext.current
     val checker = remember(context) { NeedChecker(context) }
@@ -74,7 +75,7 @@ fun TutorialHost(
         }
     }
 
-    TutorialScreen(pager, met, ::request, onFinish, modifier, denied, onOpenLink = onOpenSettings)
+    TutorialScreen(pager, met, ::request, onFinish, modifier, denied, steps, onOpenLink = onOpenSettings)
 }
 
 private fun openAppSettings(context: Context) {

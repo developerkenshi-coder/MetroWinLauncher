@@ -1,5 +1,15 @@
 package com.metrowin.launcher.calendar
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import com.metrowin.launcher.data.TabletOptions
+import com.metrowin.launcher.ui.tablet.tabletWide
+import com.metrowin.launcher.ui.anim.continuumFrom
+import com.metrowin.launcher.ui.anim.turnToPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -18,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -41,6 +52,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -122,9 +134,13 @@ fun AgendaPage(events: List<CalEvent>, selected: LocalDate, truncated: Boolean, 
     val today = env.today
     val accent = LocalAccent.current
     val colors = LocalMetroColors.current
-    val days = remember(events, today) {
-        val range = today..today.plusDays(CalendarDefaults.AGENDA_DAYS.toLong() - 1)
-        CalendarLogic.byDay(events, range, env.zone).toSortedMap().map { it.key to it.value }
+    val todos = com.metrowin.launcher.todo.rememberTodoDue(env.options[Option.TodoDue])
+    val agendaDays = env.options.agendaDays
+    val days = remember(events, today, todos, agendaDays) {
+        val range = today..today.plusDays(agendaDays.toLong() - 1)
+        val byDay = CalendarLogic.byDay(events, range, env.zone).toMutableMap()
+        todos.keys.filter { it in range }.forEach { byDay.putIfAbsent(it, emptyList()) }
+        byDay.toSortedMap().map { it.key to it.value }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         if (truncated) PageNote(stringResource(R.string.cal_truncated), Modifier.padding(bottom = 4.dp).testTag("cal:truncated"))
@@ -144,6 +160,7 @@ fun AgendaPage(events: List<CalEvent>, selected: LocalDate, truncated: Boolean, 
                     }
                 }
                 itemsIndexed(list, key = { _, it -> "e:$day:${it.id}:${it.start}" }) { index, it -> EventRow(it, day, Modifier.featherRow(index)) { onEdit(it) } }
+                todos[day]?.let { rows -> items(rows, key = { "t:$day:${it.id}" }) { com.metrowin.launcher.todo.TodoDueLine(it) } }
             }
         }
     }
@@ -179,13 +196,15 @@ fun MonthPage(
     LaunchedEffect(monthPager, origin) { snapshotFlow { monthPager.settledPage }.collect { onMonth(origin.plusMonths((it - MONTHS_EACH_WAY).toLong())) } }
     LaunchedEffect(month) {
         val target = MONTHS_EACH_WAY + ChronoUnit.MONTHS.between(origin, month).toInt()
-        if (monthPager.settledPage != target) monthPager.animateScrollToPage(target)
+        if (monthPager.settledPage != target) monthPager.turnToPage(target)
     }
     val rowHeight = if (roomy) 78.dp else 46.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
     val weekCol = 26.dp
     val showWeeks = options[Option.WeekNumbers]
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth()) {
+        val monthCount = remember(events, month, zone) { CalendarTools.countIn(events, month, zone) }
+        val monthDesc = monthTitle(month) + ", " + context.resources.getQuantityString(R.plurals.cal_events_count, monthCount, monthCount)
+        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading(); contentDescription = monthDesc }.testTag("cal:month:title")) {
             if (showWeeks) Box(Modifier.width(weekCol))
             CalendarLogic.week(selected, first).forEach { d ->
                 MetroText(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(3), size = 15.sp, weight = FontWeight.Normal, color = colors.subtle, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f))
@@ -210,9 +229,9 @@ fun MonthPage(
                             val filled = if (classic) isToday else isSelected
                             val heat = if (options[Option.Heatmap] && !filled) (list.sumOf { if (it.allDay) 600 else it.end.minus(it.start).div(60_000L).toInt() }.coerceAtMost(600) / 600f * 0.5f) else 0f
                             val count = list.size
-                            val desc = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) + if (count > 0) ", " + context.resources.getQuantityString(R.plurals.cal_events_count, count, count) else ""
+                            val desc = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) + (if (count > 0) ", " + context.resources.getQuantityString(R.plurals.cal_events_count, count, count) else "") + (if (isToday) ", " + context.getString(R.string.cal_cd_today) else "")
                             Column(
-                                Modifier.weight(1f).fillMaxHeight().padding(1.dp).testTag("cal:day:$day")
+                                Modifier.weight(1f).fillMaxHeight().padding(1.dp).continuumFrom().testTag("cal:day:$day")
                                     .metroPress(onClick = { if (isSelected && options[Option.OpenDay]) onOpenDay() else { onSelect(day); if (!inMonth) onMonth(YearMonth.from(day)) } })
                                     .semantics { contentDescription = desc; this.selected = isSelected }
                                     .background(if (filled) accent else if (heat > 0f) accent.copy(alpha = heat) else Color.Transparent)
@@ -239,8 +258,9 @@ fun MonthPage(
                 }
             }
         }
-        MetroText(dayTitle(selected, today), size = 16.sp, weight = FontWeight.SemiBold, color = accent, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
         val list = remember(events, selected, zone) { CalendarLogic.on(events, selected, zone) }
+        val titleDesc = dayTitle(selected, today) + ", " + context.resources.getQuantityString(R.plurals.cal_events_count, list.size, list.size)
+        MetroText(dayTitle(selected, today), size = 16.sp, weight = FontWeight.SemiBold, color = accent, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp).semantics { heading(); contentDescription = titleDesc })
         if (list.isEmpty()) PageNote(stringResource(R.string.cal_no_events), Modifier.testTag("cal:day:empty"))
         val listState = rememberLazyListState()
         LazyColumn(Modifier.weight(1f).fillMaxWidth().scrollIndicator(listState).testTag("cal:day:list"), state = listState) {
@@ -251,7 +271,7 @@ fun MonthPage(
 
 /** The week: seven columns with the hours down the page (or, with the switch off, seven days one under the other). */
 @Composable
-fun WeekPage(events: List<CalEvent>, selected: LocalDate, onShift: (Int) -> Unit, onOpenDay: (LocalDate) -> Unit, onEdit: (CalEvent) -> Unit, onCreate: (LocalDate, Int) -> Unit) {
+fun WeekPage(events: List<CalEvent>, selected: LocalDate, onShift: (Int) -> Unit, onOpenDay: (LocalDate) -> Unit, onEdit: (CalEvent) -> Unit, onCreate: (LocalDate, Int) -> Unit, onMove: (CalEvent, Long, Long) -> Unit = { _, _, _ -> }) {
     val env = LocalCal.current
     val today = env.today
     val zone = env.zone
@@ -263,12 +283,15 @@ fun WeekPage(events: List<CalEvent>, selected: LocalDate, onShift: (Int) -> Unit
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             NavArrow("‹", stringResource(R.string.cal_prev_week), "cal:week:prev") { onShift(-1) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                MetroText(days.first().format(formatter) + " – " + days.last().format(formatter), size = 18.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.testTag("cal:week"))
+                val weekCount = remember(events, days, zone) { CalendarLogic.byDay(events, days.first()..days.last(), zone).values.flatten().distinct().size }
+                val weekContext = LocalContext.current
+                val weekDesc = days.first().format(formatter) + " – " + days.last().format(formatter) + ", " + weekContext.resources.getQuantityString(R.plurals.cal_events_count, weekCount, weekCount)
+                MetroText(days.first().format(formatter) + " – " + days.last().format(formatter), size = 18.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.testTag("cal:week").semantics { heading(); contentDescription = weekDesc })
                 if (env.options[Option.WeekNumbers]) MetroText(stringResource(R.string.cal_week_n, CalendarLogic.weekNumber(days.first().plusDays(3))), size = 13.sp, weight = FontWeight.Normal, color = colors.subtle)
             }
             NavArrow("›", stringResource(R.string.cal_next_week), "cal:week:next") { onShift(1) }
         }
-        if (env.options[Option.WeekGrid]) WeekGrid(events, days, onOpenDay, onEdit, onCreate) else {
+        if (env.options[Option.WeekGrid]) WeekGrid(events, days, onOpenDay, onEdit, onCreate, onMove) else {
             val listState = rememberLazyListState()
             LazyColumn(Modifier.fillMaxSize().scrollIndicator(listState).testTag("cal:weeklist"), state = listState) {
                 days.forEach { day ->
@@ -281,7 +304,7 @@ fun WeekPage(events: List<CalEvent>, selected: LocalDate, onShift: (Int) -> Unit
 }
 
 @Composable
-private fun WeekGrid(events: List<CalEvent>, days: List<LocalDate>, onOpenDay: (LocalDate) -> Unit, onEdit: (CalEvent) -> Unit, onCreate: (LocalDate, Int) -> Unit) {
+private fun WeekGrid(events: List<CalEvent>, days: List<LocalDate>, onOpenDay: (LocalDate) -> Unit, onEdit: (CalEvent) -> Unit, onCreate: (LocalDate, Int) -> Unit, onMove: (CalEvent, Long, Long) -> Unit) {
     val env = LocalCal.current
     val zone = env.zone
     val today = env.today
@@ -292,6 +315,7 @@ private fun WeekGrid(events: List<CalEvent>, days: List<LocalDate>, onOpenDay: (
     val hourPx = with(LocalDensity.current) { hour.toPx() }
     val blocks = remember(events, days, zone) { days.map { DayLayout.blocks(events, it, zone) } }
     val allDay = remember(events, days, zone) { days.map { DayLayout.allDay(events, it, zone) } }
+    val ctx = LocalContext.current
     val scroll = rememberScrollState()
     val hourLabel = remember(env.is24) { DateTimeFormatter.ofPattern(if (env.is24) "H" else "ha") }
     LaunchedEffect(days) { scroll.scrollTo((7 * hourPx).toInt()) }
@@ -299,7 +323,10 @@ private fun WeekGrid(events: List<CalEvent>, days: List<LocalDate>, onOpenDay: (
         Box(Modifier.width(gutter))
         days.forEach { d ->
             Column(
-                Modifier.weight(1f).metroPress(onClick = { onOpenDay(d) }).semantics { contentDescription = d.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) },
+                Modifier.weight(1f).metroPress(onClick = { onOpenDay(d) }).semantics {
+                    val n = blocks[days.indexOf(d)].size + allDay[days.indexOf(d)].size
+                    contentDescription = d.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) + (if (n > 0) ", " + ctx.resources.getQuantityString(R.plurals.cal_events_count, n, n) else "") + (if (d == today) ", " + ctx.getString(R.string.cal_cd_today) else "")
+                },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 MetroText(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(3), size = 11.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
@@ -340,9 +367,36 @@ private fun WeekGrid(events: List<CalEvent>, days: List<LocalDate>, onOpenDay: (
                 blocks[i].forEach { b ->
                     val w = col / b.columns
                     val fill = eventFill(b.event)
+                    // On a tablet a held block moves to another day or hour; held by its lower edge, its end moves.
+                    val movable = TabletOptions.on && env.options[Option.DragEvents] && !b.event.readOnly && !b.event.recurring && !b.event.birthday && CalendarLogic.days(b.event, zone).let { it.start == it.endInclusive }
+                    var moved by remember(b.event.id, b.event.start) { mutableStateOf(Offset.Zero) }
+                    var growing by remember(b.event.id, b.event.start) { mutableStateOf(false) }
+                    val colPx = with(LocalDensity.current) { col.toPx() }
                     Box(
-                        Modifier.offset(x = gutter + col * i + w * b.column, y = hour * (b.startMin / 60f)).width(w - 1.dp).height(maxOf(hour * ((b.endMin - b.startMin) / 60f), 18.dp) - 1.dp)
-                            .background(fill).metroPress(onClick = { onEdit(b.event) }).padding(1.dp).testTag("cal:week:block"),
+                        Modifier.offset(x = gutter + col * i + w * b.column, y = hour * (b.startMin / 60f)).offset { if (growing) IntOffset.Zero else IntOffset(moved.x.roundToInt(), moved.y.roundToInt()) }
+                            .width(w - 1.dp).height((maxOf(hour * ((b.endMin - b.startMin) / 60f), 18.dp) - 1.dp + with(LocalDensity.current) { (if (growing) moved.y else 0f).toDp() }).coerceAtLeast(14.dp))
+                            .background(fill).metroPress(onClick = { onEdit(b.event) }).padding(1.dp).testTag("cal:week:block")
+                            .then(
+                                if (movable) Modifier.pointerInput(b.event.id, b.event.start, hourPx, colPx) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { growing = it.y > size.height - 14.dp.toPx() },
+                                        onDragEnd = {
+                                            val minutes = (moved.y / hourPx * 4).roundToInt() * 15
+                                            val shift = (moved.x / colPx).roundToInt()
+                                            val grow = growing
+                                            moved = Offset.Zero
+                                            growing = false
+                                            if (grow) {
+                                                if (minutes != 0) onMove(b.event, b.event.start, maxOf(b.event.end + minutes * 60_000L, b.event.start + 15 * 60_000L))
+                                            } else if (minutes != 0 || shift != 0) {
+                                                val s = CalendarLogic.timeAt(days[(i + shift).coerceIn(0, 6)], (b.startMin + minutes).coerceIn(0, DayLayout.MINUTES_IN_DAY - 15), zone)
+                                                onMove(b.event, s, s + (b.event.end - b.event.start))
+                                            }
+                                        },
+                                        onDragCancel = { moved = Offset.Zero; growing = false },
+                                    ) { c, d -> c.consume(); moved += d }
+                                } else Modifier,
+                            ),
                     ) { MetroText(b.event.title.ifBlank { "·" }, size = 10.sp, weight = FontWeight.Normal, color = eventInk(fill), maxLines = 3, lineHeight = 11.sp) }
                 }
             }
@@ -359,6 +413,7 @@ fun YearPage(events: List<CalEvent>, year: Int, onShift: (Int) -> Unit, onPick: 
     val env = LocalCal.current
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
+    val ctx = LocalContext.current
     val busy = remember(events, year) { CalendarLogic.busyDays(events, LocalDate.of(year, 1, 1)..LocalDate.of(year, 12, 31), env.zone) }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -367,10 +422,11 @@ fun YearPage(events: List<CalEvent>, year: Int, onShift: (Int) -> Unit, onPick: 
             NavArrow("›", stringResource(R.string.cal_next_year), "cal:year:next") { onShift(1) }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            for (row in 0 until 4) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (c in 0 until 3) {
-                    val m = YearMonth.of(year, row * 3 + c + 1)
-                    Column(Modifier.weight(1f).metroPress(onClick = { onPick(m) }).semantics { contentDescription = monthTitle(m) }.padding(2.dp)) {
+            val cols = if (tabletWide()) 4 else 3
+            for (row in 0 until 12 / cols) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (c in 0 until cols) {
+                    val m = YearMonth.of(year, row * cols + c + 1)
+                    Column(Modifier.weight(1f).metroPress(onClick = { onPick(m) }).semantics { val n = CalendarTools.countIn(events, m, env.zone); contentDescription = monthTitle(m) + (if (n > 0) ", " + ctx.resources.getQuantityString(R.plurals.cal_events_count, n, n) else "") }.padding(2.dp)) {
                         MetroText(m.month.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault()), size = 14.sp, weight = FontWeight.SemiBold, color = if (m == YearMonth.from(env.today)) accent else colors.foreground, modifier = Modifier.clearAndSetSemantics { })
                         Column(Modifier.clearAndSetSemantics { }) {
                             CalendarLogic.weeks(m, env.first).forEach { week ->

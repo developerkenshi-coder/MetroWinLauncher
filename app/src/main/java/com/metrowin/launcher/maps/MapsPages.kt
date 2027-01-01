@@ -1,13 +1,12 @@
 package com.metrowin.launcher.maps
 
+import com.metrowin.launcher.ui.components.PivotPager
+import com.metrowin.launcher.ui.anim.turnToPage
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -86,7 +85,6 @@ import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.theme.pageBackground
-import java.io.File
 import java.util.Locale
 
 /** The two pages that fill the screen over the map; Explore is the map itself. */
@@ -107,7 +105,7 @@ internal fun MapPivot(
     val currentPage by rememberUpdatedState(current)
     LaunchedEffect(current) {
         val i = pages.indexOf(current)
-        if (i >= 0 && pager.currentPage != i) if (reduced) pager.scrollToPage(i) else pager.animateScrollToPage(i)
+        if (i >= 0 && pager.currentPage != i) if (reduced) pager.scrollToPage(i) else pager.turnToPage(i)
     }
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { if (pages[it] != currentPage) onPage(pages[it]) } }
     Column(Modifier.fillMaxSize().pageBackground().pointerInput(Unit) { detectTapGestures { } }.padding(horizontal = pageSide(24.dp)).testTag("maps:page")) {
@@ -116,7 +114,7 @@ internal fun MapPivot(
             PivotHeader(listOf(stringResource(R.string.mp2_go), stringResource(R.string.mp2_saved_tab)), pager, Modifier.padding(top = 4.dp, bottom = 8.dp).testTag("maps:page:title"), size = MapsStyle.T32.sp)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0, verticalAlignment = Alignment.Top) { i ->
+            PivotPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0, verticalAlignment = Alignment.Top) { i ->
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (i == 0) go() else saved()
                     Spacer(Modifier.height(if (bottom != null && i == 0) 80.dp else 16.dp))

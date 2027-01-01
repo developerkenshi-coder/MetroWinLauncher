@@ -1,5 +1,11 @@
 package com.metrowin.launcher.ui.start
 
+import com.metrowin.launcher.gestures.MultiWindow
+import com.metrowin.launcher.data.TabletTiles
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import com.metrowin.launcher.ui.anim.TILT_MAX
 import com.metrowin.launcher.model.TileSpan
 import com.metrowin.launcher.data.ExtraOptions
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -45,6 +51,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -119,6 +127,8 @@ import androidx.compose.ui.zIndex
 import com.metrowin.launcher.ui.components.cutoutSidesPadding
 import com.metrowin.launcher.data.LiveTileData
 import com.metrowin.launcher.data.Placement
+import com.metrowin.launcher.data.FolderAnimation
+import com.metrowin.launcher.data.FolderOpening
 import com.metrowin.launcher.data.TileGrid
 import com.metrowin.launcher.model.AppItem
 import com.metrowin.launcher.model.Folder
@@ -132,7 +142,7 @@ import com.metrowin.launcher.ui.anim.LocalTapFeedback
 import com.metrowin.launcher.ui.anim.LocalTileNear
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.anim.MotionStyle
-import com.metrowin.launcher.ui.anim.turnstile
+import com.metrowin.launcher.ui.anim.screenTurnstile
 import com.metrowin.launcher.ui.anim.PressGroup
 import com.metrowin.launcher.ui.anim.LocalTiltStrength
 import com.metrowin.launcher.ui.anim.groupTilt
@@ -245,8 +255,12 @@ class StartActions(
     val onDoubleTap: (() -> Unit)? = null,
     /** The arrow after the last tile: on to the next screen, or to the app list after the last one. */
     val onNextPage: () -> Unit,
+    /** Groups side by side: the group that starts with [headId] moved where the one of [targetId] is. */
+    val onMoveGroup: (headId: String, targetId: String) -> Unit = { _, _ -> },
     /** Where a tile is on the screen, said just before [onClick] for it, for an app that grows out of the tile. */
     val onTileBounds: (Rect) -> Unit = {},
+    /** Opens the app of a selected tile beside the one used before (tablets); null leaves the button out. */
+    val onSideBySide: ((StartCell) -> Unit)? = null,
 )
 
 /** The tile that was tapped; every tile turns away, that one last, before the app opens. */
@@ -308,11 +322,14 @@ fun StartScreen(
     photoInside: Boolean = false,
     /** The photo is drawn by the caller, behind the pages (see [StartBackdrop]): the tiles still know there is one. */
     photoBehind: Boolean = false,
+    /** Large screens: the groups of tiles side by side, scrolling sideways, with a pinch (or a touch on a title) to see them all. */
+    bands: Boolean = false,
 ) {
     val currentActions by rememberUpdatedState(actions)
     val area = remember { mutableStateOf<LayoutCoordinates?>(null) }
     val window = if (background != null && photoInside) remember(background, scrollState, parallax, framing, photoFit) { PhotoWindow(background, scrollState, parallax, framing, photoFit, area) } else null
     CompositionLocalProvider(LocalTileNames provides showNames, LocalTileSpacing provides spacing, LocalTileFeatures provides features, LocalPhotoWindow provides window) {
+    val buttons = com.metrowin.launcher.ui.components.navigationButtonsRoom()
     Box(modifier.fillMaxSize().onGloballyPositioned { area.value = it }) {
         if (background != null && window == null && !photoBehind) ParallaxBackground(background, { scrollState.value }, parallax, framing, photoFit)
         Column(
@@ -327,6 +344,8 @@ fun StartScreen(
                         onTap = { currentActions.onBackgroundTap() },
                     )
                 }
+                .padding(bottom = buttons)
+                .consumeWindowInsets(PaddingValues(bottom = buttons))
                 .verticalScroll(scrollState)
                 .topBarsPadding()
                 .cutoutSidesPadding()
@@ -336,7 +355,7 @@ fun StartScreen(
             header?.invoke()
             TileGridView(
                 cells, live, badges, peeks, columns, background != null,
-                enterToken, exitRequest, editingKey, scrollState, actions, readOnly || locked, pickedKeys, showGroups, free, bottomRoom,
+                enterToken, exitRequest, editingKey, scrollState, actions, readOnly || locked, pickedKeys, showGroups, free, bottomRoom, bands,
             )
             Box(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp), contentAlignment = Alignment.CenterEnd) {
                 if (!readOnly) when (appsHint) {
@@ -355,6 +374,9 @@ fun StartScreen(
 val LocalTileSpacing = androidx.compose.runtime.staticCompositionLocalOf { 1f }
 
 
+/** A group side by side is this many columns wide, unless a tile of it is wider. */
+private const val GROUP_COLS = 6
+
 /** The room above the first row of a group for its title. */
 private val GROUP_HEADER = 40.dp
 
@@ -371,6 +393,9 @@ internal fun PhotoFit.contentScale(): ContentScale = when (this) {
 private class TileDragState {
     /** The tile whose remove button was just pressed: when it leaves it shrinks away instead of vanishing. */
     var removing: String? = null
+
+    /** The tile an app was opened from: on the way back it comes in first. */
+    var launched: String? = null
 
     var draggedKey by mutableStateOf<String?>(null)
     var position by mutableStateOf(Offset.Zero)
@@ -443,6 +468,7 @@ private fun TileGridView(
     showGroups: Boolean,
     free: Boolean,
     bottomRoom: Dp,
+    bands: Boolean,
 ) {
     val density = LocalDensity.current
     val style = LocalStyle.current
@@ -462,10 +488,31 @@ private fun TileGridView(
         var placed by remember { mutableStateOf<Map<String, Pair<Int, Int>>>(emptyMap()) }
         LaunchedEffect(cells) { placed = emptyMap() }
         val fixed = remember(cells, free, placed) { if (free) cells.map { placed[it.entryId]?.takeIf { _ -> it.isTopLevel } ?: it.fixedCell } else emptyList() }
-        val layout = remember(sizes, spans, breaks, columns, fixed) { TileGrid.place(sizes, columns, breaks, fixed, spans) }
-        SideEffect { if (free) actions.onLayout(cells.indices.filter { cells[it].isTopLevel }.associate { cells[it].entryId to (layout.placements[it].col to layout.placements[it].row) }) }
+        // Side by side only when there is a second group to put there.
+        val side = remember(sizes, spans, breaks, columns, bands, free) {
+            if (bands && !free && breaks.indices.any { it > 0 && breaks[it] }) TabletTiles.bands(sizes, spans, breaks, minOf(columns, GROUP_COLS)) else null
+        }
+        val folderOpening = LocalTileFeatures.current.folderOpening
+        // shortcut: groups side by side keep the apps in the flow of their group; a band per group if asked for.
+        val band = remember(cells, spans, breaks, columns, fixed, folderOpening, side) {
+            val folder = cells.indexOfFirst { it is FolderCell && it.expanded && it.items.isNotEmpty() }
+            if (folder < 0 || side != null || folderOpening != FolderOpening.Below) {
+                null
+            } else {
+                TileGrid.placeWithBand(sizes, columns, folder, cells.count { !it.isTopLevel }, breaks, fixed, spans)
+            }
+        }
+        val layout = side?.layout ?: band?.layout ?: remember(sizes, spans, breaks, columns, fixed) { TileGrid.place(sizes, columns, breaks, fixed, spans) }
+        val currentBand by rememberUpdatedState(band)
+        val gridCols = side?.columns ?: columns
+        val across = rememberScrollState()
+        var overview by remember { mutableStateOf(false) }
+        SideEffect { if (free) actions.onLayout(cells.indices.filter { cells[it].isTopLevel }.associate { cells[it].entryId to (layout.placements[it].col to (band?.baseRow(layout.placements[it].row) ?: layout.placements[it].row)) }) }
         val headerPx = with(density) { GROUP_HEADER.toPx() }
-        val startRows = remember(layout, breaks) { layout.placements.filterIndexed { i, _ -> breaks[i] }.map { it.row } }
+        // Side by side all the titles are on the first row: one header moves everything down.
+        // Windows Phone writes the name of the open folder above its apps: one more title row where the band starts.
+        val folderTitleRow = band?.cut.takeIf { LocalStyle.current.isClassic }
+        val startRows = remember(layout, breaks, folderTitleRow) { if (side != null) listOf(0) else layout.placements.filterIndexed { i, _ -> breaks[i] }.map { it.row } + listOfNotNull(folderTitleRow) }
         val shiftOf: (Int) -> Float = { row -> headerPx * startRows.count { it <= row } }
         val gridHeight = if (layout.rows == 0) 0.dp else unit * layout.rows + TileGap * (layout.rows - 1) + GROUP_HEADER * startRows.size
 
@@ -489,8 +536,9 @@ private fun TileGridView(
         // The free places the dragged tile can be dropped on, worked out again whenever the layout or the dragged tile changes.
         val draggedIndex = cells.indexOfFirst { it.key == drag.draggedKey }
         val leaders = remember(cells) { cells.map { it.isTopLevel } }
-        val dropTargets = remember(sizes, spans, leaders, columns, draggedIndex, free) {
-            if (draggedIndex < 0 || free) emptyList() else TileGrid.dropTargets(sizes, columns, draggedIndex, leaders, spans)
+        val dropTargets = remember(sizes, spans, leaders, columns, draggedIndex, free, side, band) {
+            // shortcut: no free places shown while a folder band is open (they are worked out on the flowing layout).
+            if (draggedIndex < 0 || free || side != null || band != null) emptyList() else TileGrid.dropTargets(sizes, columns, draggedIndex, leaders, spans)
         }
         val currentDropTargets by rememberUpdatedState(dropTargets)
 
@@ -631,8 +679,12 @@ private fun TileGridView(
                         taken += Placement(to.first, to.second, list[j].cols, list[j].rows)
                         list[j].entryId to to
                     }
-                    placed = now + pushed + (dragged.entryId to cell)
-                    currentActions.onPlace(dragged.entryId, cell.first, cell.second, now + pushed)
+                    // Places are kept without the rows of an open folder.
+                    fun base(at: Pair<Int, Int>) = at.first to (currentBand?.baseRow(at.second) ?: at.second)
+                    val kept = (now + pushed).mapValues { base(it.value) }
+                    val to = base(cell)
+                    placed = kept + (dragged.entryId to to)
+                    currentActions.onPlace(dragged.entryId, to.first, to.second, kept)
                 }
             }
         }
@@ -678,12 +730,33 @@ private fun TileGridView(
                     // The grid moved under the finger: what it rests on is worked out again, though the finger did not move.
                     if (consumed != 0f) onDragBy(Offset.Zero)
                 }
+                // Groups side by side: near the left or right edge the other groups come in.
+                val x = drag.position.x + rectOf(index).width / 2 - across.value
+                val width = constraints.maxWidth.toFloat()
+                val sideStep = when {
+                    across.maxValue == 0 || across.maxValue == Int.MAX_VALUE -> 0f
+                    x < edge -> -maxStep * ((edge - x) / edge).coerceIn(0f, 1f)
+                    x > width - edge -> maxStep * ((x - width + edge) / edge).coerceIn(0f, 1f)
+                    else -> 0f
+                }
+                if (sideStep != 0f) {
+                    val consumed = across.scrollBy(sideStep)
+                    drag.position += Offset(consumed, 0f)
+                    if (consumed != 0f) onDragBy(Offset.Zero)
+                }
             }
         }
 
         Box(
             Modifier
                 .fillMaxWidth()
+                .then(
+                    if (side == null) {
+                        Modifier
+                    } else {
+                        Modifier.pinchOut { overview = true }.horizontalScroll(across).width(unit * gridCols + TileGap * (gridCols - 1))
+                    },
+                )
                 .height(gridHeight)
                 .onGloballyPositioned { gridTop = it.positionInRoot().y },
         ) {
@@ -726,7 +799,7 @@ private fun TileGridView(
                 val at = cells.indexOfFirst { it.key == key }
                 if (at < 0) return@let
                 val p = layout.placements[at]
-                val r = placementRect(Placement(minOf(p.col, columns - span.cols), p.row, span.cols, span.rows), unitPx, gapPx, shiftOf(p.row))
+                val r = placementRect(Placement(minOf(p.col, gridCols - span.cols), p.row, span.cols, span.rows), unitPx, gapPx, shiftOf(p.row))
                 Box(
                     Modifier
                         .zIndex(2f)
@@ -736,7 +809,16 @@ private fun TileGridView(
                         .border(3.dp, LocalAccent.current, dropStyle.tileShape),
                 )
             }
-            titles.forEachIndexed { index, title ->
+            if (side != null) {
+                SideTitles(cells, titles, side.starts, unitPx + gapPx, headerPx, gridCols, { overview = true }, actions.onMoveGroup.takeIf { !readOnly })
+                if (overview) {
+                    val scope = rememberCoroutineScope()
+                    GroupOverview(cells, titles, side.starts.map { it.coerceAtMost(gridCols) }, { overview = false }) { col ->
+                        overview = false
+                        scope.launch { across.animateScrollTo((col * (unitPx + gapPx)).roundToInt()) }
+                    }
+                }
+            } else titles.forEachIndexed { index, title ->
                 if (title.isNotEmpty()) {
                     val row = layout.placements[index].row
                     val top = (unitPx + gapPx) * row + shiftOf(row) - headerPx
@@ -754,8 +836,26 @@ private fun TileGridView(
                     )
                 }
             }
+            val openFolder = cells.firstOrNull { it is FolderCell && it.expanded } as? FolderCell
+            if (folderTitleRow != null && openFolder != null) {
+                val top = (unitPx + gapPx) * folderTitleRow + shiftOf(folderTitleRow) - headerPx
+                MetroText(
+                    openFolder.folder.name.ifBlank { stringResource(R.string.folder_default_name) }, size = 18.sp, maxLines = 1,
+                    color = LocalMetroColors.current.foreground.copy(alpha = 0.9f),
+                    modifier = Modifier
+                        // A touch target of 48 dp: it reaches 8 dp up into the gap above the title.
+                        .offset { IntOffset(0, (top - 8.dp.toPx()).roundToInt()) }
+                        .height(GROUP_HEADER + 8.dp)
+                        .fillMaxWidth()
+                        .then(if (readOnly) Modifier else Modifier.metroPress(onClick = { currentActions.onRename(openFolder) }))
+                        .wrapContentHeight(Alignment.Bottom)
+                        .padding(start = 4.dp, bottom = 6.dp)
+                        .testTag("folder:title"),
+                )
+            }
             // The apps of a folder that was just closed fold back into it: a ghost of each, drawn until it has arrived.
             var ghosts by remember { mutableStateOf(emptyList<FolderGhost>()) }
+            val folderAnimation = LocalTileFeatures.current.folderAnimation
             fun slotOf(p: Placement) = IntOffset(((unitPx + gapPx) * p.col).roundToInt(), ((unitPx + gapPx) * p.row + shiftOf(p.row)).roundToInt())
             cells.forEachIndexed { index, cell ->
                 key(cell.key) {
@@ -782,6 +882,7 @@ private fun TileGridView(
                         onStretch = { c, total, done -> currentStretch(c, total, done) },
                         press = press,
                         fresh = newTop in 1..2 && cell.isTopLevel && cell.key !in known,
+                        freshScroll = scrollState,
                         onRemoved = { ghost -> ghosts = ghosts + ghost },
                     )
                 }
@@ -795,7 +896,12 @@ private fun TileGridView(
                     } else if (folder < 0) {
                         SideEffect { ghosts = ghosts - ghost }
                     } else {
-                        FolderGhostTile(ghost, slotOf(layout.placements[folder])) { ghosts = ghosts - ghost }
+                        val to = when (folderAnimation) {
+                            FolderAnimation.Slide -> ghost.from - IntOffset(0, ghost.size.height)
+                            FolderAnimation.Fade -> ghost.from
+                            else -> slotOf(layout.placements[folder])
+                        }
+                        FolderGhostTile(ghost, to, shrink = folderAnimation == FolderAnimation.Bloom) { ghosts = ghosts - ghost }
                     }
                 }
             }
@@ -809,7 +915,7 @@ data class FolderGhost(val id: String, val folderId: String, val from: IntOffset
 
 /** The square of an app folding back into its folder: it shrinks and fades as it slides to the place of the folder, then calls [onDone]. */
 @Composable
-private fun FolderGhostTile(ghost: FolderGhost, to: IntOffset, onDone: () -> Unit) {
+private fun FolderGhostTile(ghost: FolderGhost, to: IntOffset, shrink: Boolean = true, onDone: () -> Unit) {
     val progress = remember { Animatable(0f) }
     val currentDone by rememberUpdatedState(onDone)
     LaunchedEffect(Unit) {
@@ -824,7 +930,7 @@ private fun FolderGhostTile(ghost: FolderGhost, to: IntOffset, onDone: () -> Uni
             .offset { IntOffset(ghost.from.x + ((to.x - ghost.from.x) * progress.value).roundToInt(), ghost.from.y + ((to.y - ghost.from.y) * progress.value).roundToInt()) }
             .size(with(density) { ghost.size.width.toDp() }, with(density) { ghost.size.height.toDp() })
             .graphicsLayer {
-                val scale = 1f - (1f - BLOOM_FROM) * progress.value
+                val scale = if (shrink) 1f - (1f - BLOOM_FROM) * progress.value else 1f
                 scaleX = scale
                 scaleY = scale
                 alpha = (1f - 1.6f * progress.value).coerceAtLeast(0f)
@@ -927,6 +1033,7 @@ private fun PositionedTile(
     press: PressGroup? = null,
     /** The tile was just pinned: it drops in from above. */
     fresh: Boolean = false,
+    freshScroll: ScrollState? = null,
     /** Called when the tile leaves because its remove button was pressed, to shrink it away where it stood. */
     onRemoved: (FolderGhost) -> Unit = {},
     /** Free sizes: how far the resize arrow has been dragged, and whether it was let go. */
@@ -944,8 +1051,10 @@ private fun PositionedTile(
     val dragFeedback by rememberUpdatedState(LocalTapFeedback.current)
     val step = unit + TileGap
     val slot = with(density) { IntOffset((step * placement.col).roundToPx(), (step * placement.row).roundToPx() + extraY.roundToInt()) }
-    val width by animateDpAsState(unit * placement.cols + TileGap * (placement.cols - 1), spring(stiffness = Spring.StiffnessLow), label = "tileWidth")
-    val height by animateDpAsState(unit * placement.rows + TileGap * (placement.rows - 1), spring(stiffness = Spring.StiffnessLow), label = "tileHeight")
+    // Windows Phone never bounces: in Classic a tile changes size and place on the exponential curve.
+    val resizing: androidx.compose.animation.core.AnimationSpec<Dp> = if (style.isClassic) metroTween(TILE_MOVE_MS, easing = Motion.ExpoOut) else spring(stiffness = Spring.StiffnessLow)
+    val width by animateDpAsState(unit * placement.cols + TileGap * (placement.cols - 1), resizing, label = "tileWidth")
+    val height by animateDpAsState(unit * placement.rows + TileGap * (placement.rows - 1), resizing, label = "tileHeight")
 
     val dragging = drag.draggedKey == cell.key
     // A tile more than a screenful away from the view does nothing by itself (no turning, no photo cycle) until it is near again.
@@ -954,19 +1063,28 @@ private fun PositionedTile(
         derivedStateOf { val top = topRow(); placement.row + placement.rows > top - rowsInView && placement.row < top + 2 * rowsInView }
     }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val position = remember { Animatable(origin ?: slot, IntOffset.VectorConverter) }
+    val folderAnimation = LocalTileFeatures.current.folderAnimation
+    val heightPx = with(density) { height.roundToPx() }
+    val position = remember {
+        val start = when (folderAnimation) {
+            FolderAnimation.Bloom -> origin
+            FolderAnimation.Slide -> origin?.let { slot - IntOffset(0, heightPx) }
+            FolderAnimation.Fade, FolderAnimation.Instant -> null
+        }
+        Animatable(start ?: slot, IntOffset.VectorConverter)
+    }
     // An app of a folder grows out of the folder, one after the other; the others have nothing of this.
-    val bloom = remember { Animatable(if (origin != null && !reduced) 0f else 1f) }
+    val bloom = remember { Animatable(if (origin != null && !reduced && folderAnimation != FolderAnimation.Instant) 0f else 1f) }
     LaunchedEffect(bloom) {
         if (bloom.value >= 1f) return@LaunchedEffect
-        delay(childOrder.coerceAtLeast(0) * BLOOM_STEP_MS)
-        bloom.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow))
+        if (folderAnimation != FolderAnimation.Fade) delay(childOrder.coerceAtLeast(0) * BLOOM_STEP_MS)
+        bloom.animateTo(1f, if (style.isClassic) metroTween(TILE_MOVE_MS, easing = Motion.ExpoOut) else spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow))
     }
     if (origin != null) {
         val currentGone by rememberUpdatedState(onChildGone)
         val key = cell.key
         DisposableEffect(Unit) {
-            onDispose { if (!reduced) currentGone(FolderGhost(key, "", position.value, with(density) { IntSize(width.roundToPx(), height.roundToPx()) })) }
+            onDispose { if (!reduced && folderAnimation != FolderAnimation.Instant) currentGone(FolderGhost(key, "", position.value, with(density) { IntSize(width.roundToPx(), height.roundToPx()) })) }
         }
     }
     var wasDragging by remember { mutableStateOf(false) }
@@ -981,15 +1099,24 @@ private fun PositionedTile(
             }
             // While another tile is carried the ones that make room give way with a soft bounce.
             val aside = !reduced && drag.draggedKey != null
-            position.animateTo(slot, spring(dampingRatio = if (origin != null) 0.8f else if (aside) 0.6f else 0.85f, stiffness = if (origin != null || aside) Spring.StiffnessMediumLow else Spring.StiffnessLow))
+            position.animateTo(slot, if (style.isClassic) metroTween(TILE_MOVE_MS, easing = Motion.ExpoOut) else spring(dampingRatio = if (origin != null) 0.8f else if (aside) 0.6f else 0.85f, stiffness = if (origin != null || aside) Spring.StiffnessMediumLow else Spring.StiffnessLow))
         }
     }
 
     // 1 = turned away, 0 = facing the screen. A new token makes a new Animatable that starts turned away:
     // resetting an existing one from an effect would only happen after the frame that shows the tiles in place.
     val drop = remember { Animatable(if (fresh && !reduced && origin == null) 1f else 0f) }
+    // A tile just pinned outside the view brings Start to itself.
+    val pinned = remember { fresh }
+    LaunchedEffect(Unit) {
+        if (!pinned || freshScroll == null) return@LaunchedEffect
+        val bottom = slot.y + with(density) { height.roundToPx() }
+        if (slot.y < freshScroll.value || bottom > freshScroll.value + freshScroll.viewportSize) {
+            freshScroll.animateScrollTo((slot.y - with(density) { (unit * 2).roundToPx() }).coerceAtLeast(0))
+        }
+    }
     LaunchedEffect(drop) {
-        if (drop.value > 0f) drop.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow))
+        if (drop.value > 0f) drop.animateTo(0f, if (style.isClassic) metroTween(TILE_MOVE_MS, easing = Motion.ExpoOut) else spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow))
     }
     // A tile just pinned skips the turn-in: it drops in instead.
     val away = remember(enterToken) { Animatable(if (origin != null || drop.value > 0f) 0f else 1f) }
@@ -999,7 +1126,8 @@ private fun PositionedTile(
         // Reduced motion: every tile fades in at once, quickly.
         val original = MotionStyle.original
         val inView = placement.copy(row = (placement.row - topRow()).coerceAtLeast(0))
-        if (!reduced) delay(if (original) LaunchPlans.inDelay(inView.row / 2) else entryDelay(inView, index))
+        // In the original turnstile the wave runs across the grid on a slant; the tile just left comes first.
+        if (!reduced && drag.launched != cell.key) delay(if (original) LaunchPlans.inDelay(inView.row / 2) + inView.col / 2 * SLANT_MS else entryDelay(inView, index))
         // An app was touched while this tile still waited for its turn to come in: the entrance must not start now and take the tile back from the exit.
         if (leaving) return@LaunchedEffect
         if (original) {
@@ -1010,6 +1138,7 @@ private fun PositionedTile(
     }
     LaunchedEffect(exitRequest, away) {
         if (exitRequest == null) return@LaunchedEffect
+        if (exitRequest.key == cell.key) drag.launched = cell.key
         if (MotionStyle.original) {
             // The rows turn away from the top, the tapped tile last.
             delay(LaunchPlans.outDelay(placement.row / 2, exitRequest.key == cell.key))
@@ -1026,12 +1155,12 @@ private fun PositionedTile(
     val picked = picking && cell.entryId in pickedKeys!!
     val editScale by animateFloatAsState(
         targetValue = if ((editingKey != null && !selected) || (picking && !picked)) 0.88f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
+        animationSpec = if (style.isClassic) metroTween(200, easing = Motion.ExpoOut) else spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
         label = "editScale",
     )
     // The grid pulls the dragged tile towards the cell it would land on: it glides there instead of jumping when the cell changes.
     val pull by animateOffsetAsState(if (dragging) drag.pull else Offset.Zero, spring(stiffness = Spring.StiffnessMedium), label = "pull")
-    val lift by animateFloatAsState(if (dragging) 1.07f else 1f, spring(stiffness = Spring.StiffnessMedium), label = "lift")
+    val lift by animateFloatAsState(if (dragging) 1.07f else 1f, if (style.isClassic) metroTween(150, easing = Motion.ExpoOut) else spring(stiffness = Spring.StiffnessMedium), label = "lift")
     val armedForFolder = drag.mergeTarget == cell.key
     // Edit mode: the tiles that stepped back breathe, a little.
     val breath = remember { Animatable(0f) }
@@ -1051,7 +1180,7 @@ private fun PositionedTile(
     val grouped = press != null && cell.size == TileSize.Small && cell.isTopLevel
     val block = placement.row / 2 * 16 + placement.col / 2
     val scope = rememberCoroutineScope()
-    val tiltMax = if (reduced || !style.isClassic) 0f else 9f * LocalTiltStrength.current
+    val tiltMax = if (reduced || !style.isClassic) 0f else TILT_MAX * LocalTiltStrength.current
 
     // The built-in apps are transparent over a Start background photo, the others keep the accent.
     // A tile the user gave a color keeps it, with white ink, over the photo too.
@@ -1100,14 +1229,21 @@ private fun PositionedTile(
             .testTag("tile:${cell.key}")
             .tileSemantics(cell, badge, live, cards, actions, previousId, nextId, readOnly, if (picking) picked else null)
             .onGloballyPositioned { coordinates = it }
+            .screenTurnstile(reduced) { away.value }
             .graphicsLayer {
-                turnstile(away.value, reduced)
-                val grow = BLOOM_FROM + (1f - BLOOM_FROM) * bloom.value.coerceIn(0f, 1f)
-                val scale = editScale * lift * grow * (if (armedForFolder) 1.06f else 1f) * (1f + 0.02f * breath.value)
+                val grow = if (folderAnimation != FolderAnimation.Bloom) 1f else BLOOM_FROM + (1f - BLOOM_FROM) * bloom.value.coerceIn(0f, 1f)
+                // Windows Phone's receded tiles drift slowly, each its own way; the other looks breathe.
+                val scale = editScale * lift * grow * (if (armedForFolder) 1.06f else 1f) * (if (style.isClassic) 1f else 1f + 0.02f * breath.value)
+                if (style.isClassic && breath.value != 0f) {
+                    translationX = breath.value * kotlin.math.cos(index * 2.4f) * EDIT_DRIFT.toPx()
+                    translationY = breath.value * kotlin.math.sin(index * 2.4f) * EDIT_DRIFT.toPx()
+                }
                 scaleX = scale
                 scaleY = scale
                 // A tile in the hand is a little see-through (it grows with [lift]).
                 alpha *= bloom.value.coerceIn(0f, 1f) * (if (dragging) 0.85f else 1f)
+                // The tiles that stepped back in edit mode are dimmer too.
+                if (style.isClassic) alpha *= (1f - (1f - editScale) * 2.5f).coerceIn(0f, 1f)
                 // A tile just pinned falls from above, fading in as it comes.
                 if (drop.value != 0f) {
                     translationY = -drop.value * size.height * 2f
@@ -1234,6 +1370,12 @@ private fun PositionedTile(
                     onClick = { (currentCell as? FolderCell)?.let(currentActions.onRename) },
                     modifier = Modifier.align(Alignment.TopStart).padding(edgePad),
                 )
+            } else if (corners && cell is AppCell && !cell.hasContentToEdit && currentActions.onSideBySide != null && MultiWindow.component(cell.item) != null) {
+                EditButton(
+                    EditButtonKind.SideBySide, diameter,
+                    onClick = { currentActions.onSideBySide?.invoke(currentCell) },
+                    modifier = Modifier.align(Alignment.TopStart).padding(edgePad).testTag("tile:side"),
+                )
             } else if (corners && cell is AppCell && cell.hasContentToEdit) {
                 EditButton(
                     EditButtonKind.Rename, diameter,
@@ -1278,6 +1420,8 @@ private const val MAX_ENTRY_DELAY_MS = 450L
 private val COMPACT_TILE = 100.dp
 private val TINY_TILE = 60.dp
 private const val REDUCED_FADE_MS = 120
+private const val TILE_MOVE_MS = 300
+private const val SLANT_MS = 15L
 private val HIGH_CONTRAST_FRAME = 2.dp
 
 /**
@@ -1377,7 +1521,10 @@ private fun Modifier.tileSemantics(
 }
 private const val TAPPED_EXIT_DELAY_MS = 140L
 
-private enum class EditButtonKind { Remove, Resize, Rename, Color }
+/** How far a receded tile drifts while Start is being edited. */
+private val EDIT_DRIFT = 3.dp
+
+private enum class EditButtonKind { Remove, Resize, Rename, Color, SideBySide }
 
 /** The round buttons of a selected tile: remove on the top right, resize at the bottom right, rename (folders) on the top left. */
 @Composable
@@ -1414,6 +1561,11 @@ private fun EditButton(kind: EditButtonKind, diameter: Dp, onClick: () -> Unit, 
                     // A ring with a dot in it: the color of the tile.
                     drawCircle(Color.Black, radius = size.minDimension * 0.46f, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
                     drawCircle(Color.Black, radius = size.minDimension * 0.22f)
+                }
+                EditButtonKind.SideBySide -> {
+                    // Two windows next to each other.
+                    drawRect(Color.Black, Offset(0f, size.height * 0.12f), androidx.compose.ui.geometry.Size(size.width * 0.44f, size.height * 0.76f), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                    drawRect(Color.Black, Offset(size.width * 0.56f, size.height * 0.12f), androidx.compose.ui.geometry.Size(size.width * 0.44f, size.height * 0.76f), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
                 }
                 EditButtonKind.Rename -> {
                     // A pencil: the body, its tip, and the end that sits in the hand.

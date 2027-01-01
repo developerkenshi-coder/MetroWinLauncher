@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_watch">Notifications on the smartwatch</string>
+    <string name="ac_watch_hint">Where notifications arrive. Calls always ring on the phone. Until you pick one, nothing changes.</string>
+    <string name="ac_watch_both">Both devices, always</string>
+    <string name="ac_watch_off">Only the watch while the screen is off</string>
+    <string name="ac_watch_always">Only the watch, always (calls ring on the phone too)</string>
+    <string name="ac_watch_never">Never on the watch</string>
+    <string name="info_ac_watch">A watch copies what Android shows. Both: notifications are never taken away from Android. Only the watch: the phone does not sound or vibrate (calls still ring), the watch gets them as usual. Never: the launcher takes each one away from Android at once; a watch may still show it for a moment, so switch it off in the watch app too to be sure. It needs “hide the notifications of Android”.</string>
+</resources>

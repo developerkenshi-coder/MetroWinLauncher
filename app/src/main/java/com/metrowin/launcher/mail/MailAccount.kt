@@ -62,4 +62,6 @@ data class MailBody(
     val messageId: String = "",
     val references: String = "",
     val bcc: List<MailAddress> = emptyList(),
+    /** How the newsletter can be left (the `List-Unsubscribe` header), when it says. */
+    val unsubscribe: Unsubscribe? = null,
 )

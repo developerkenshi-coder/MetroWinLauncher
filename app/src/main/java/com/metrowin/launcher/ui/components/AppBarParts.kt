@@ -1,5 +1,7 @@
 package com.metrowin.launcher.ui.components
 
+import com.metrowin.launcher.ui.anim.metroTween
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -73,6 +75,10 @@ class BarHost {
     var barTop by mutableFloatStateOf(0f)
     var hidden by mutableStateOf(false)
 
+    /** A tablet on its side: the bar of the screen is not drawn at the bottom but given to the frame, which puts it at the left with its names. */
+    var railOn = false
+    var rail by mutableStateOf<BarRailContent?>(null)
+
     /** The letters (with Ctrl or Meta) the bar on screen answers, and what each does. */
     var shortcuts: Map<Char, () -> Unit> = emptyMap()
 
@@ -88,6 +94,9 @@ class BarHost {
         const val SCROLL_SLOP = 8f
     }
 }
+
+/** What the bar of a screen holds, for the frame that draws it at the left. */
+class BarRailContent(val items: List<AppBarItem>, val menu: List<AppBarItem>, val status: String?, val progress: Float?)
 
 /** What one round button of a bar remembers while the bar is on screen: the finger on it, and the tick that follows a touch of an item that confirms. */
 internal class BarPress {
@@ -112,7 +121,26 @@ internal fun Modifier.barPress(state: BarPress, labelHidden: Boolean, after: () 
     }
     // The name of a button whose name is not on screen, as a short note (the guidelines of Windows Phone give no other way to ask).
     val long = item.longClick?.action ?: if (labelHidden) ({ MetroToast.show(context, item.label) }) else null
+    // Tablet with a mouse: the name of a button that shows none appears while the pointer stays on it.
+    var hovered by remember { mutableStateOf(false) }
+    if (hovered && labelHidden) {
+        val above = with(androidx.compose.ui.platform.LocalDensity.current) { 44.dp.roundToPx() }
+        androidx.compose.ui.window.Popup(Alignment.TopCenter, androidx.compose.ui.unit.IntOffset(0, -above)) {
+            MetroText(item.label, size = 13.sp, maxLines = 1, color = LocalMetroColors.current.foreground, modifier = Modifier.background(LocalMetroColors.current.surface).padding(horizontal = 8.dp, vertical = 4.dp))
+        }
+    }
     return this
+        .pointerInput(labelHidden) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    when (event.type) {
+                        androidx.compose.ui.input.pointer.PointerEventType.Enter -> hovered = event.changes.firstOrNull()?.type == androidx.compose.ui.input.pointer.PointerType.Mouse && com.metrowin.launcher.data.TabletOptions.on
+                        androidx.compose.ui.input.pointer.PointerEventType.Exit, androidx.compose.ui.input.pointer.PointerEventType.Press -> hovered = false
+                    }
+                }
+            }
+        }
         .onFocusChanged { focused = it.isFocused }
         .focusable(item.enabled)
         .then(if (focused) Modifier.border(2.dp, accent) else Modifier)
@@ -137,7 +165,7 @@ internal fun BarCircle(state: BarPress, size: androidx.compose.ui.unit.Dp, signS
         Box(Modifier.size(size).border(stroke, ring, CircleShape).clip(CircleShape).background(if (filled) ring else Color.Transparent), contentAlignment = Alignment.Center) {
             // The sign that is shown: the tick of a confirmation, the other sign of a button that is on, the sign of the item.
             val shown: Any = if (state.confirmed) Mark.Check else if (item.on && item.iconOn != null) item.iconOn!! else item.icon ?: item.symbol
-            Crossfade(shown, animationSpec = if (reduced) snap() else tween(CROSSFADE_MS), label = "barSign") { s ->
+            Crossfade(shown, animationSpec = if (reduced) snap() else metroTween(CROSSFADE_MS), label = "barSign") { s ->
                 when (s) {
                     is Mark -> MarkIcon(s, signSize, color = sign)
                     else -> MetroText(s.toString(), size = MetroType.Lead, weight = FontWeight.Normal, color = sign)
@@ -181,7 +209,7 @@ internal fun Modifier.barEntrance(index: Int): Modifier {
     LaunchedEffect(Unit) {
         if (shown.value < 1f) {
             delay(ENTRANCE_STEP_MS * index.coerceAtMost(ENTRANCE_MAX).toLong())
-            shown.animateTo(1f, tween(ENTRANCE_MS))
+            shown.animateTo(1f, metroTween(ENTRANCE_MS))
         }
     }
     return graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * 8.dp.toPx() }

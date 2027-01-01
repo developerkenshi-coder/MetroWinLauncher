@@ -1,5 +1,6 @@
 package com.metrowin.launcher.ui.pages
 
+import kotlinx.coroutines.launch
 import com.metrowin.launcher.data.ParkedCarStore
 import android.Manifest
 import android.content.Intent
@@ -176,10 +177,26 @@ fun PanelContent(
         Panel.DialGrid -> {
             var hasContacts by remember { mutableStateOf(LivePermissions.isGranted(context, LivePermissions.contacts)) }
             val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hasContacts = it }
-            val favourites by produceState<List<Favourite>?>(null, hasContacts) { value = if (hasContacts) vm.favourites() else emptyList() }
+            var version by remember { mutableStateOf(0) }
+            val favourites by produceState<List<Favourite>?>(null, hasContacts, version) { value = if (hasContacts) vm.favourites() else emptyList() }
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+                if (uri != null) scope.launch {
+                    if (!vm.setQuickDial(uri.toString(), true)) com.metrowin.launcher.ui.actioncenter.MetroToast.show(context, R.string.quick_no_number)
+                    version++
+                }
+            }
             DialGridPage(
                 favourites = favourites, hasPermission = hasContacts, onRequestPermission = { permission.launch(LivePermissions.contacts) },
                 onCall = { vm.dial(it, direct) }, modifier = modifier,
+                onAdd = { runCatching { pick.launch(null) } },
+                onRemove = { person -> scope.launch { vm.setQuickDial(person.lookupUri, false); version++ } },
+                // A long touch opens the person in the People hub, where the favourites are kept.
+                onOpen = { person ->
+                    runCatching {
+                        context.startActivity(Intent(context, com.metrowin.launcher.people.PeopleActivity::class.java).putExtra(com.metrowin.launcher.people.PeopleActivity.EXTRA_KEY, person.lookupUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                },
             )
         }
         Panel.Steps -> {

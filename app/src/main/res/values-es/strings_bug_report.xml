@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bug_report_action">Informar</string>
+    <string name="bug_report_hint">Infórmalo en Ajustes, informe de error.</string>
+    <string name="crash_notice_title">El launcher se detuvo</string>
+    <string name="crash_notice_text">La última vez el launcher se detuvo de forma inesperada. Informa del problema: lleva un minuto y el registro se añade por ti.</string>
+    <string name="crash_notice_report">informar del problema</string>
+    <string name="crash_notice_close">ahora no</string>
+</resources>

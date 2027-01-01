@@ -65,6 +65,11 @@ fun LockScreenPage(env: SettingsEnv) {
             hint = stringResource(R.string.lock_apply_hint), tag = "lock:apply", id = "lock.apply",
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val lockContext = androidx.compose.ui.platform.LocalContext.current
+            ToggleSetting(
+                stringResource(R.string.lock_stacked_clock), com.metrowin.launcher.data.Extras.stackedClock(lockContext),
+                onChange = { value -> com.metrowin.launcher.data.Extras.setStackedClock(lockContext, value) }, tag = "lock:stacked", id = "lock.stacked",
+            )
             SettingHeading(stringResource(R.string.lock_show_title))
             ToggleSetting(
                 stringResource(R.string.lock_show_alarm), settings.lockShowAlarm,
@@ -120,6 +125,7 @@ fun LockScreenPage(env: SettingsEnv) {
                 )
             }
         }
+        LockExtrasSettings()
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SettingHeading(stringResource(R.string.lock_dream))
             ActionSetting(

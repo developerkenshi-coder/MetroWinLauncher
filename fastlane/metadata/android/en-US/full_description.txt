@@ -1,4 +1,4 @@
-MetroWin Launcher brings the Start screen of Windows Phone (Metro, 8 and 8.1) to Android: flat tiles that flip with live content, an alphabetical app list, turnstile and tilt animations, and the system features a launcher can really offer. It does nothing while it is not on screen.
+MetroWin Launcher brings the Start screen of Windows Phone (Metro, 8 and 8.1) to Android: flat tiles that flip with live content, an alphabetical app list, turnstile and tilt animations, and the system features a launcher can really offer. While it is not on screen it only does what you started or turned on (music, alarms, downloads).
 
 <b>Start</b>
 - Live tiles for photos, calendar, people, phone, weather, news, finance, steps and more, each one optional.
@@ -10,9 +10,14 @@ MetroWin Launcher brings the Start screen of Windows Phone (Metro, 8 and 8.1) to
 - Volume, ringer and brightness controls, flashlight strength, and quiet hours.
 - Notifications you swipe away, reply to, group by app, snooze or silence. Opening an app clears its notifications and the number on its tile.
 
+<b>The apps inside</b>
+- Photos with a photo studio and a video editor, a player and a Music hub, Alarms, Files, Storage Sense, Phone, Messages, Mail, Calendar, Notes, Maps, Weather and an F-Droid client, all with the same look.
+- An interface for tablets: groups side by side, a side panel, windows, keyboard, mouse and pen.
+- The MetroGram tile offers a separate Telegram client by the same author: only if you press Download, the launcher takes its APK from GitHub, checks the checksum and the signing key, and hands it to the Android installer.
+
 <b>And more</b>
 - Search across apps, contacts, files, calendar and settings, with quick answers and an assistant.
 - Voice commands, a Metro lock screen, Kids Corner, and accessibility options.
 - Encrypted sync of your layout, and backups.
 
-Every permission is optional and only powers one live tile or one feature. Network access is used for the weather (Open-Meteo), and for the news and finance tiles only if you add them. No Google service is required: the news tile reads Google News by default or any RSS feed you choose, web search uses the engine you pick (DuckDuckGo by default), and links to maps, notes or calendar open whatever app you have for them.
+Every permission is optional and serves one tile or one function. The network is used for the weather (Open-Meteo) and, beyond that, only for the functions you use: news, finance, mail, maps, F-Droid, subscribed calendars, the rain radar, and lyrics or ListenBrainz if you turn them on. No statistics, no ads. No Google service is required: the news tile reads Google News by default or any RSS feed you choose, web search uses the engine you pick (DuckDuckGo by default), and links to maps, notes or calendar open whatever app you have for them.

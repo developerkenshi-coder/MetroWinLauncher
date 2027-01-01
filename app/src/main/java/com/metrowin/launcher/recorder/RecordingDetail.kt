@@ -262,6 +262,8 @@ internal fun RecordingDetail(
                         stringResource(R.string.rec_speed, speedText(player.speed)), Modifier.fillMaxWidth().padding(top = 10.dp).testTag("rec:speed"),
                     ) { player.changeSpeed(SPEEDS[(SPEEDS.indexOf(player.speed).coerceAtLeast(1) + 1) % SPEEDS.size]) }
                     if (player.failed) PageNote(stringResource(R.string.rec_play_failed), Modifier.padding(top = 8.dp).testTag("rec:noplay"))
+                    // On a tablet the words written down are read while listening, with the bookmarks.
+                    if (com.metrowin.launcher.data.TabletOptions.on && meta.transcript.isNotBlank()) MetroText(meta.transcript, Modifier.padding(top = 12.dp).testTag("rec:listen:transcript"), size = 16.sp, weight = FontWeight.Normal)
                     if (opts.on(Opt.MARKS)) {
                         MetroButton(stringResource(R.string.rec_mark_here), Modifier.fillMaxWidth().padding(top = 10.dp).testTag("rec:addmark")) {
                             saveMeta(meta.copy(marks = (meta.marks + position).distinct().sorted()))
@@ -304,6 +306,7 @@ internal fun RecordingDetail(
                             MetroButton(stringResource(R.string.rec_tool_normalise), Modifier.fillMaxWidth().testTag("rec:normalise")) { edit("normalised", R.string.rec_chip_loud, AudioEdit.Plan(normalise = true)) }
                             MetroButton(stringResource(R.string.rec_tool_fade), Modifier.fillMaxWidth().testTag("rec:fade")) { edit("faded", R.string.rec_chip_faded, AudioEdit.Plan(fadeMs = 800)) }
                             MetroButton(stringResource(R.string.rec_tool_silence), Modifier.fillMaxWidth().testTag("rec:silence")) { edit("trimmed", R.string.rec_chip_edited, AudioEdit.Plan(dropSilence = true)) }
+                            MetroButton(stringResource(R.string.rec_tool_denoise), Modifier.fillMaxWidth().testTag("rec:denoise")) { edit("denoised", R.string.rec_chip_denoised, AudioEdit.Plan(denoise = true)) }
                             MetroButton(stringResource(R.string.rec_export_wav), Modifier.fillMaxWidth().testTag("rec:wav")) { export("wav") }
                             if (remember { AudioEdit.opusAvailable() }) MetroButton(stringResource(R.string.rec_export_opus), Modifier.fillMaxWidth().testTag("rec:opus")) { export("opus") }
                         }

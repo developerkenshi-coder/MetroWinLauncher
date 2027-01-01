@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
@@ -46,7 +45,6 @@ import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
-import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import kotlinx.coroutines.Dispatchers
@@ -117,36 +115,36 @@ fun FdFavoritesPage(
     LazyColumn(Modifier.fillMaxWidth()) {
         item {
             FlowRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PageChip(stringResource(R.string.fd_favorites), key == "fav", "fd:fav:0") { onKey("fav") }
-                PageChip(stringResource(R.string.fd_to_try), key == "try", "fd:fav:1") { onKey("try") }
-                PageChip(stringResource(R.string.fd_ignored), key == "ign", "fd:fav:2") { onKey("ign") }
-                PageChip(stringResource(R.string.fd_l_viewed), key == "viewed", "fd:fav:viewed") { onKey("viewed") }
-                PageChip(stringResource(R.string.fd_l_removed), key == "removed", "fd:fav:removed") { onKey("removed") }
-                lists.forEachIndexed { i, l -> PageChip(l.name, key == "list:" + l.name, "fd:fav:list:$i") { onKey("list:" + l.name) } }
-                PageChip("＋ " + stringResource(R.string.fd_l_new), false, "fd:fav:new") { name = ""; naming = "" }
-                PageChip(stringResource(R.string.fd_l_manage), false, "fd:fav:manage") { onManage() }
+                FdChip(stringResource(R.string.fd_favorites), key == "fav", "fd:fav:0") { onKey("fav") }
+                FdChip(stringResource(R.string.fd_to_try), key == "try", "fd:fav:1") { onKey("try") }
+                FdChip(stringResource(R.string.fd_ignored), key == "ign", "fd:fav:2") { onKey("ign") }
+                FdChip(stringResource(R.string.fd_l_viewed), key == "viewed", "fd:fav:viewed") { onKey("viewed") }
+                FdChip(stringResource(R.string.fd_l_removed), key == "removed", "fd:fav:removed") { onKey("removed") }
+                lists.forEachIndexed { i, l -> FdChip(l.name, key == "list:" + l.name, "fd:fav:list:$i") { onKey("list:" + l.name) } }
+                FdChip("＋ " + stringResource(R.string.fd_l_new), false, "fd:fav:new") { name = ""; naming = "" }
+                FdChip(stringResource(R.string.fd_l_manage), false, "fd:fav:manage") { onManage() }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FdLists.labelCounts(labels).forEachIndexed { i, (label, n) ->
                     MetroText("● $label · $n", size = 15.sp, color = if (key == "label:$label") LocalAccent.current else labelColor(store, label), maxLines = 1, modifier = Modifier.testTag("fd:fav:label:$i").metroPress(onClick = { onKey("label:$label") }).padding(horizontal = 6.dp, vertical = 8.dp))
                 }
-                PageChip(stringResource(R.string.fd_l_smart_offline), key == "smart:#offline", "fd:fav:smart:offline") { onKey("smart:#offline") }
-                saved.keys.forEachIndexed { i, n -> PageChip("⌕ $n", key == "smart:$n", "fd:fav:smart:$i") { onKey("smart:$n") } }
+                FdChip(stringResource(R.string.fd_l_smart_offline), key == "smart:#offline", "fd:fav:smart:offline") { onKey("smart:#offline") }
+                saved.keys.forEachIndexed { i, n -> FdChip("⌕ $n", key == "smart:$n", "fd:fav:smart:$i") { onKey("smart:$n") } }
             }
             // What can be done with the list on show: order it, rename it, share it, keep it on Start, clean it (F331, F336, F351, F358).
             FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (movable && apps.size > 1) PageChip(stringResource(R.string.fd_l_order), ordering, "fd:fav:order") { ordering = !ordering }
+                if (movable && apps.size > 1) FdChip(stringResource(R.string.fd_l_order), ordering, "fd:fav:order") { ordering = !ordering }
                 if (key.startsWith("list:")) {
                     val n = key.removePrefix("list:")
-                    PageChip(stringResource(R.string.fd_l_rename), false, "fd:fav:rename") { name = n; renaming = true; naming = n }
-                    PageChip(stringResource(R.string.fd_l_delete), false, "fd:fav:delete") { store.saveLists(FdLists.delete(lists, n)); onKey("fav"); onChanged() }
-                    PageChip(stringResource(R.string.fd_l_pin), false, "fd:fav:pin") { runCatching { context.startActivity(StartPin.intent(context, MiniLink.fdroidList(n), n)) } }
+                    FdChip(stringResource(R.string.fd_l_rename), false, "fd:fav:rename") { name = n; renaming = true; naming = n }
+                    FdChip(stringResource(R.string.fd_l_delete), false, "fd:fav:delete") { store.saveLists(FdLists.delete(lists, n)); onKey("fav"); onChanged() }
+                    FdChip(stringResource(R.string.fd_l_pin), false, "fd:fav:pin") { runCatching { context.startActivity(StartPin.intent(context, MiniLink.fdroidList(n), n)) } }
                 }
-                if ((key == "fav" || key == "try" || key.startsWith("list:") || key.startsWith("label:")) && apps.isNotEmpty()) PageChip(stringResource(R.string.fd_share), false, "fd:fav:share") {
+                if ((key == "fav" || key == "try" || key.startsWith("list:") || key.startsWith("label:")) && apps.isNotEmpty()) FdChip(stringResource(R.string.fd_share), false, "fd:fav:share") {
                     val title = if (key.startsWith("list:")) key.removePrefix("list:") else if (key.startsWith("label:")) key.removePrefix("label:") else context.getString(if (key == "fav") R.string.fd_favorites else R.string.fd_to_try)
                     shareList(context, title, apps)
                 }
-                if (key == "viewed") PageChip(stringResource(R.string.fd_l_viewed_clear), false, "fd:fav:clearviewed") { store.clearViewed(); onChanged() }
+                if (key == "viewed") FdChip(stringResource(R.string.fd_l_viewed_clear), false, "fd:fav:clearviewed") { store.clearViewed(); onChanged() }
             }
             if (key.startsWith("label:")) {
                 val label = key.removePrefix("label:")
@@ -206,11 +204,11 @@ fun FdListMarks(id: String, store: FdStore, onChanged: () -> Unit) {
     val labels = remember(tick) { store.labels() }
     MetroText(stringResource(R.string.fd_l_in_lists), size = 14.sp, color = LocalAccent.current, maxLines = 1)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        lists.forEachIndexed { i, l -> PageChip(l.name, id in l.ids, "fd:mark:list:$i") { store.saveLists(FdLists.toggle(store.lists(), l.name, id)); tick++; onChanged() } }
+        lists.forEachIndexed { i, l -> FdChip(l.name, id in l.ids, "fd:mark:list:$i") { store.saveLists(FdLists.toggle(store.lists(), l.name, id)); tick++; onChanged() } }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { MetroTextField(list, { list = it.take(FdLists.MAX_NAME) }, stringResource(R.string.fd_l_name_hint), Modifier.testTag("fd:mark:newlist")) }
-        PageChip(stringResource(R.string.fd_l_create), false, "fd:mark:createlist") {
+        FdChip(stringResource(R.string.fd_l_create), false, "fd:mark:createlist") {
             val made = FdLists.create(store.lists(), list)
             FdLists.clean(list)?.let { n -> store.saveLists(FdLists.toggle(made, n, id)); list = ""; tick++; onChanged() }
         }
@@ -224,7 +222,7 @@ fun FdListMarks(id: String, store: FdStore, onChanged: () -> Unit) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { MetroTextField(label, { label = it.take(FdLists.MAX_LABEL) }, stringResource(R.string.fd_l_label_hint), Modifier.testTag("fd:mark:newlabel")) }
-        PageChip(stringResource(R.string.fd_l_label_add), false, "fd:mark:addlabel") {
+        FdChip(stringResource(R.string.fd_l_label_add), false, "fd:mark:addlabel") {
             if (FdLists.cleanLabel(label) != null && labels[id].orEmpty().none { it.equals(label.trim(), true) }) { store.saveLabels(FdLists.toggleLabel(store.labels(), id, label)); label = ""; tick++; onChanged() }
         }
     }

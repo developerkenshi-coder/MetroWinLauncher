@@ -28,7 +28,6 @@ import com.metrowin.launcher.data.Currencies
 import com.metrowin.launcher.data.Finance
 import com.metrowin.launcher.data.FinanceItems
 import com.metrowin.launcher.data.LauncherSettings
-import com.metrowin.launcher.data.NewsSources
 import com.metrowin.launcher.data.TileTransition
 import com.metrowin.launcher.notifications.NotifAlert
 import com.metrowin.launcher.notifications.NotifAlertOptions

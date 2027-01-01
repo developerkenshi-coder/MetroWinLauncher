@@ -3,6 +3,9 @@ package com.metrowin.launcher
 import androidx.core.content.pm.PackageInfoCompat
 
 import com.metrowin.launcher.ui.actioncenter.MetroToast
+import com.metrowin.launcher.data.TileGrid
+import com.metrowin.launcher.data.MetroCatalog
+import com.metrowin.launcher.data.MetroGram
 import com.metrowin.launcher.data.Prefs
 import com.metrowin.launcher.data.VolumeProfiles
 import com.metrowin.launcher.data.AboutInfo
@@ -22,18 +25,10 @@ import com.metrowin.launcher.data.ParkedCarStore
 import com.metrowin.launcher.data.ParkedCar
 import com.metrowin.launcher.data.RestorePart
 import com.metrowin.launcher.notifications.Mute
-import com.metrowin.launcher.data.ShortcutCodec
-import com.metrowin.launcher.data.TileCodec
 import com.metrowin.launcher.data.MiniAppMigration
 import com.metrowin.launcher.data.ProfileState
 import com.metrowin.launcher.data.QuickProfile
 import com.metrowin.launcher.data.SavedLayout
-import com.metrowin.launcher.data.SettingProfileStore
-import com.metrowin.launcher.data.SettingsCodec
-import com.metrowin.launcher.data.Layouts
-import com.metrowin.launcher.data.LayoutStore
-import com.metrowin.launcher.data.FileType
-import com.metrowin.launcher.data.FileSearch
 import com.metrowin.launcher.data.FileMatch
 import com.metrowin.launcher.data.SavedApp
 import com.metrowin.launcher.data.AppListBackup
@@ -123,13 +118,14 @@ import com.metrowin.launcher.data.MiniSearch
 import com.metrowin.launcher.data.NoteMatch
 import com.metrowin.launcher.data.TodoMatch
 import com.metrowin.launcher.notes.NoteStore
-import com.metrowin.launcher.todo.TodoStore
 import com.metrowin.launcher.data.AppLanguages
 import com.metrowin.launcher.data.HomePresses
 import com.metrowin.launcher.data.LevelChange
 import com.metrowin.launcher.data.QuickAnswer
 import com.metrowin.launcher.data.QuickAnswerActions
 import com.metrowin.launcher.data.RecentSearches
+import com.metrowin.launcher.data.SearchOperators
+import com.metrowin.launcher.data.SearchPicks
 import com.metrowin.launcher.data.PlaceMatch
 import com.metrowin.launcher.data.ThirdPartyTile
 import com.metrowin.launcher.data.ThirdPartyTiles
@@ -157,13 +153,15 @@ import com.metrowin.launcher.data.SettingsStore
 import com.metrowin.launcher.data.ContactMatch
 import com.metrowin.launcher.data.ContactReader
 import com.metrowin.launcher.data.ContactPick
-import com.metrowin.launcher.data.ContactSearch
 import com.metrowin.launcher.data.ShortcutDef
+import com.metrowin.launcher.data.HubLinks
 import com.metrowin.launcher.data.MiniLink
 import com.metrowin.launcher.data.ShortcutKind
 import com.metrowin.launcher.data.SiteInput
 import com.metrowin.launcher.data.SystemSettingDef
 import com.metrowin.launcher.data.WidgetProvider
+import com.metrowin.launcher.data.TabletOptions
+import com.metrowin.launcher.data.forDevice
 import com.metrowin.launcher.data.WidgetService
 import com.metrowin.launcher.data.ShortcutStore
 import com.metrowin.launcher.data.StartBackgroundStore
@@ -171,7 +169,6 @@ import com.metrowin.launcher.data.TileStore
 import com.metrowin.launcher.data.WeatherData
 import com.metrowin.launcher.data.WeatherRepository
 import com.metrowin.launcher.data.AlbumInfo
-import com.metrowin.launcher.data.GalleryApps
 import com.metrowin.launcher.data.Levels
 import com.metrowin.launcher.data.UpdateCheckJob
 import com.metrowin.launcher.data.UpdateState
@@ -194,17 +191,10 @@ import com.metrowin.launcher.data.RecentCall
 import com.metrowin.launcher.data.Reminder
 import com.metrowin.launcher.data.ReminderStore
 import com.metrowin.launcher.data.Reminders
-import com.metrowin.launcher.data.SmartDial
 import com.metrowin.launcher.notifications.Alerts
 import com.metrowin.launcher.notifications.BannerGate
-import com.metrowin.launcher.notifications.MediaSessions
-import com.metrowin.launcher.data.VolumeControl
 import com.metrowin.launcher.data.VolumeHud
-import com.metrowin.launcher.data.VolumeRoute
-import com.metrowin.launcher.data.VolumeRouting
 import com.metrowin.launcher.data.VolumeRow
-import com.metrowin.launcher.data.VolumeStream
-import android.media.AudioManager
 import com.metrowin.launcher.notifications.NotifAction
 import com.metrowin.launcher.notifications.NotificationControl
 import com.metrowin.launcher.model.Launch
@@ -280,8 +270,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val settings: StateFlow<LauncherSettings> = _settings.asStateFlow()
 
     /** The icon packs installed on the phone. */
-    private val _galleryApps = MutableStateFlow<List<IconPackInfo>>(emptyList())
-    val galleryApps: StateFlow<List<IconPackInfo>> = _galleryApps.asStateFlow()
     private val _iconPacks = MutableStateFlow<List<IconPackInfo>>(emptyList())
     val installedIconPacks: StateFlow<List<IconPackInfo>> = _iconPacks.asStateFlow()
 
@@ -453,7 +441,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         store.recentSearches = updated
     }
 
+    private val _picks = MutableStateFlow(store.searchPicks)
+    val searchPicks: StateFlow<List<SearchPicks.Pick>> = _picks.asStateFlow()
+
+    fun rememberPick(query: String, id: String) {
+        val settings = _settings.value
+        // A contact, a setting or a file found by the search is not an app of the list.
+        if (!settings.rememberSearches || id.startsWith("search:")) return
+        val typed = if (settings.searchOperators) SearchOperators.parse(query).text else query
+        _picks.value = SearchPicks.record(_picks.value, typed, id)
+        store.searchPicks = _picks.value
+    }
+
     fun clearSearches() {
+        _picks.value = emptyList()
+        store.searchPicks = emptyList()
         _searches.value = emptyList()
         store.recentSearches = emptyList()
     }
@@ -701,7 +703,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val fromNotifications = info.mapValues { listOfNotNull(it.value.inbox) + it.value.cards }.filterValues { it.isNotEmpty() }
             // What an app published for its own tile is what it wants the tile to say.
             val others = if (settings.thirdPartyTiles) {
-                fromNotifications + ThirdPartyTiles.peeks(published).mapValues { listOf(LiveCard.Digest(it.value.title, it.value.text)) }
+                // An app lock on MetroGram hides its words from the tile too.
+                val shown = if (settings.lockedApps.any { MetroGram.PACKAGE in it }) published - MetroGram.PACKAGE else published
+                fromNotifications + ThirdPartyTiles.peeks(shown).mapValues { listOf(LiveCard.Digest(it.value.title, it.value.text)) }
             } else {
                 fromNotifications
             }
@@ -820,7 +824,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         TileFeed.load(application)
         applyIconPack(_settings.value.iconPack, _settings.value.iconPicks)
         icons.useGlass(_settings.value.glassIcons)
-        apps.galleryApp = _settings.value.galleryApp
         NotificationHub.clearOnOpen = _settings.value.clearOnOpen
         NotificationHub.actionCenterOn = _settings.value.actionCenterEnabled
         UpdateCheckJob.schedule(application, _settings.value.updateAuto)
@@ -828,6 +831,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         updates.checkIfDue(_settings.value.updateAuto)
         restoreStart()
         reloadApps()
+        viewModelScope.launch { com.metrowin.launcher.data.StartBackgroundRequest.uri.collect { picked -> if (picked != null) { com.metrowin.launcher.data.StartBackgroundRequest.uri.value = null; setStartBackground(picked) } } }
         keepStartCache()
         if (_settings.value.hasStartBackground) loadBackground()
         if (_settings.value.hasLockPhoto) loadLockPhoto()
@@ -870,7 +874,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             NotificationHub.entries.collect { entries ->
                 val s = _settings.value
                 val wall = System.currentTimeMillis()
-                if (listening && s.toastBanner && s.actionCenterEnabled) {
+                if (listening && s.toastBanner && s.actionCenterEnabled &&
+                    com.metrowin.launcher.notifications.NotifAlertOptions.watchMode(application) != com.metrowin.launcher.notifications.WatchMode.WATCH_ALWAYS
+                ) {
                     // Right after the launcher came back the service reads everything again: only what was posted since then is news.
                     val settled = android.os.SystemClock.elapsedRealtime() >= bannersFrom
                     entries
@@ -1073,6 +1079,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 TodayPart.Near -> it.copy(todayNear = false)
                 TodayPart.Date -> it.copy(todayDate = false)
                 TodayPart.Alarm -> it.copy(todayAlarm = false)
+                TodayPart.Tip -> it.copy(tipOfDay = false)
             }
         }
         tell(R.string.today_hidden)
@@ -1116,6 +1123,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         updateSettings { it.copy(mutedUntil = it.mutedUntil + (entry.packageName to until)) }
         tell(R.string.mute_done)
     }
+
+    /** Lets a silenced app speak again. */
+    fun unmuteApp(packageName: String) = updateSettings { it.copy(mutedUntil = it.mutedUntil - packageName) }
 
     /** Ends the silence of the apps whose time is up, so the settings do not keep what is over. */
     private fun forgetEndedMutes() {
@@ -1347,6 +1357,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Whether the first run still has to offer the three looks (only before the tour is done). */
     fun lookDue(): Boolean = !store.tutorialDone && !store.lookChosen
 
+    /** The first run of a tablet: the tablet profile, or everything as on a phone (the tablet mode off). */
+    fun chooseTablet(tablet: Boolean) {
+        val app = getApplication<Application>()
+        if (!tablet) return TabletOptions.setMode(app, com.metrowin.launcher.data.TabletMode.Never)
+        TabletOptions.setSplitLayouts(app, true)
+        updateSettings(TabletOptions::profile)
+        com.metrowin.launcher.data.Dock.setOn(app, true)
+    }
+
     /** The first run's choice (null: keep what there is); asked once. */
     fun chooseLook(look: com.metrowin.launcher.data.FirstLook?) {
         store.lookChosen = true
@@ -1398,7 +1417,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val found = withContext(Dispatchers.IO) { runCatching { iconPacks.installed() }.getOrDefault(emptyList()) }
             _iconPacks.value = found
-            _galleryApps.value = withContext(Dispatchers.IO) { runCatching { GalleryApps.installed(getApplication()) }.getOrDefault(emptyList()) }
             packCache.clear()
             // A pack that was uninstalled: back to the icons of the apps, and the apps that had a choice in it to the default pack.
             val chosen = _settings.value.iconPack
@@ -1584,6 +1602,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** Ctrl and the wheel: a block of small tiles more ([by] 1) or less (-1) across the screen. */
+    fun zoomColumns(by: Int, widthDp: Int) = updateSettings { s ->
+        val now = TileGrid.columnsFor(widthDp.toFloat(), false, custom = s.tileColumns)
+        s.copy(tileColumns = TileGrid.columnsFor(widthDp.toFloat(), false, custom = (now + by * 2).coerceAtLeast(1)))
+    }
+
     fun updateSettings(change: (LauncherSettings) -> LauncherSettings) {
         val previous = _settings.value
         val updated = StartPages.settled(change(previous))
@@ -1609,10 +1633,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (updated.iconPack != previous.iconPack || updated.iconPicks != previous.iconPicks) applyIconPack(updated.iconPack, updated.iconPicks)
             icons.useGlass(updated.glassIcons)
             if (updated.updateAuto != previous.updateAuto) UpdateCheckJob.schedule(getApplication(), updated.updateAuto)
-            if (updated.galleryApp != previous.galleryApp) {
-                apps.galleryApp = updated.galleryApp
-                reloadApps()
-            }
             if (updated.galleryAlbums != previous.galleryAlbums || updated.gallerySource != previous.gallerySource || updated.galleryPhotos != previous.galleryPhotos) refreshLive(force = true)
             if (updated.startPages != previous.startPages && tilesReady) {
                 updatePages { StartPages.resize(it, updated.startPages) }
@@ -1772,7 +1792,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun unpin(id: String) {
         // A shortcut has no other life than its tile: taking it off Start deletes it.
-        if (_shortcuts.value.any { it.id == id }) removeShortcut(id) else updatePages(R.string.undo_removed) { StartPages.unpin(it, id) }
+        // With a layout for each orientation, a shortcut the other one still shows is only taken off this one.
+        if (_shortcuts.value.any { it.id == id } && !store.pinnedElsewhere(id)) removeShortcut(id)
+        else updatePages(R.string.undo_removed) { StartPages.unpin(it, id) }
+    }
+
+    /** Shows the Start layout of the orientation (only ever true for a tablet with separate layouts); the first time it is a copy of the other one. */
+    fun setStartLandscape(landscape: Boolean) {
+        if (store.landscapeActive == landscape) return
+        store.landscapeActive = landscape
+        if (!tilesReady) return
+        // The undo steps belong to the layout that was on screen.
+        clearUndo()
+        val known = _items.value.mapTo(HashSet()) { it.id }
+        val saved = (if (landscape) store.landscapePages else store.portraitPages) ?: _pages.value
+        _pages.value = StartPages.prune(StartPages.resize(saved, _settings.value.startPages), known)
+        store.savePages(_pages.value)
     }
 
     /** The columns of Start now, told by the screen: free mode needs them to slide the tiles a bigger tile lands on (0 until it is known). */
@@ -1792,8 +1827,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun resize(id: String) {
         val allowLarge = _settings.value.largeTiles
         val onlyMediumOrWide = isFullWeather(id)
-        updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.resize(page, id, allowLarge, onlyMediumOrWide, startColumns) } }
+        updatePages(R.string.undo_changed) { StartPages.update(it, id) { page -> StartEntries.resize(page, id, allowLarge, onlyMediumOrWide, startColumns, com.metrowin.launcher.data.TabletOptions.active(getApplication())) } }
     }
+
+    /** The group of tiles that starts with [headId] moved where the group of [targetId] is. */
+    fun moveGroup(headId: String, targetId: String) =
+        updatePages(R.string.undo_moved) { StartPages.update(it, headId) { page -> com.metrowin.launcher.data.TabletTiles.moveGroup(page, headId, targetId) } }
 
     /** The full weather tile exists in medium and wide only. */
     private fun isFullWeather(id: String) = _shortcuts.value.any { it.id == id && it.kind == ShortcutKind.WeatherPlus }
@@ -1813,6 +1852,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Several tiles or folders (a whole group, say) to another Start screen at once. */
     fun moveEntriesToPage(ids: Set<String>, page: Int) = updatePages(R.string.undo_moved) { StartPages.moveManyToPage(it, ids, page) }
+
+    fun moveEntriesToEdge(ids: Set<String>, page: Int, toEnd: Boolean) = updatePages(R.string.undo_moved) { StartPages.moveToEdge(it, ids, page, toEnd) }
 
     fun moveToPage(id: String, page: Int) = updatePages(R.string.undo_moved) { StartPages.moveToPage(it, id, page) }
 
@@ -2077,12 +2118,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * Keeps on Start what a mini app asked for: a note ([MiniLink] address) or a contact (its lookup address, read for the name and the photo).
      * A note already there is not pinned twice.
      */
-    fun pinFromApp(uri: String, label: String) {
+    /** Pins a tile that turns the photos of one album of the phone (an info tile with only the photos face, its album chosen), named like the album. */
+    fun pinAlbum(bucketId: String, name: String) {
+        val id = ShortcutDef.newId(ShortcutKind.Info, "info")
+        val config = com.metrowin.launcher.model.InfoConfig(parts = listOf(com.metrowin.launcher.model.InfoPart.Photos), album = bucketId, albumName = name)
+        addShortcut(ShortcutDef(id, ShortcutKind.Info, name.ifBlank { getApplication<Application>().getString(R.string.info_default_label) }, text = config.encode()), 0, TileSize.Medium)
+        tell(R.string.pin_done)
+    }
+
+    fun pinFromApp(uri: String, label: String, photoOf: String? = null, page: Int = 0) {
         val kind = MiniLink.parse(uri)?.first
-        if (kind == MiniLink.NOTE || kind == MiniLink.FDROID || kind == MiniLink.FDROID_LIST) {
-            val shortcut = if (kind == MiniLink.NOTE) ShortcutKind.NoteLink else ShortcutKind.FdroidLink
+        val dial = PhoneCalls.numberOf(uri)
+        if (dial != null) {
+            // A speed dial asked by the People hub: the name, the number and (when there is one) the contact whose photo goes on the tile.
+            viewModelScope.launch {
+                val photo = photoOf?.let { withContext(Dispatchers.IO) { ContactReader(getApplication()).photoOf(it) } }
+                tell(if (putSpeedDial(label, dial, photo, 0)) R.string.pin_done else R.string.pin_already)
+            }
+        } else if (kind == MiniLink.NOTE || kind == MiniLink.FDROID || kind == MiniLink.FDROID_LIST || MiniLink.isHub(uri)) {
+            val shortcut = if (MiniLink.isHub(uri)) ShortcutKind.HubLink else if (kind == MiniLink.NOTE) ShortcutKind.NoteLink else ShortcutKind.FdroidLink
             val done = _shortcuts.value.none { it.kind == shortcut && it.uri == uri }
-            if (done) addShortcut(ShortcutDef(ShortcutDef.newId(shortcut, uri), shortcut, label, uri), 0)
+            if (done) addShortcut(ShortcutDef(ShortcutDef.newId(shortcut, uri), shortcut, label, uri), page)
             tell(if (done) R.string.pin_done else R.string.pin_already)
         } else if (uri.startsWith("content://")) {
             if (_shortcuts.value.any { it.kind == ShortcutKind.Contact && it.uri == uri }) tell(R.string.pin_already)
@@ -2098,11 +2154,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 tell(R.string.speed_dial_failed)
                 return@launch
             }
-            val address = PhoneCalls.address(picked.number)
-            val id = ShortcutDef.newId(ShortcutKind.Call, picked.number)
-            val photo = picked.photoJpeg?.let { shortcutStore.savePhoto(id, it) }
-            addShortcut(ShortcutDef(id, ShortcutKind.Call, picked.name, address, photoFile = photo), page)
+            if (!putSpeedDial(picked.name, picked.number, picked.photoJpeg, page)) tell(R.string.pin_already)
         }
+    }
+
+    /** Puts the speed dial tile of [number] on Start page [page]; false (and nothing pinned) when that number has one already. */
+    private fun putSpeedDial(name: String, number: String, photoJpeg: ByteArray?, page: Int): Boolean {
+        val address = PhoneCalls.address(number)
+        if (_shortcuts.value.any { it.kind == ShortcutKind.Call && it.uri == address }) return false
+        val id = ShortcutDef.newId(ShortcutKind.Call, number)
+        val photo = photoJpeg?.let { shortcutStore.savePhoto(id, it) }
+        addShortcut(ShortcutDef(id, ShortcutKind.Call, name, address, photoFile = photo), page)
+        return true
     }
 
     /** Pins a screen of the Android settings. */
@@ -2341,8 +2404,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // The faces of an info tile ask for the same things as the tiles that are only that face.
         val infoParts = kinds.filterIsInstance<TileData.Info>().flatMap { it.config.everyPart() }.toSet()
         val sites = tiles.filter { it.data is TileData.Site }
+        // The speed dials that show the calls missed and texts unread of their person, when the People option is on (see PeoplePrefs.tileNumbers).
+        val people = if (com.metrowin.launcher.people.PeoplePrefs(app).tileNumbers) tiles.mapNotNull { t -> ((t.launch as? Launch.Link)?.uri?.let(PhoneCalls::numberOf))?.let { t.id to it } } else emptyList()
+        val hubs = tiles.filter { it.data is TileData.Hub }
         setExtras { old ->
             old.copy(
+                links = old.links.filterKeys { id -> hubs.any { it.id == id } || people.any { it.first == id } },
                 cards = if (kinds.any { it is TileData.Wallet }) _wallet.value.size else 0,
                 recordings = if (kinds.any { it is TileData.Recorder }) recordings.list().size else 0,
                 battery = if (kinds.any { it is TileData.BatteryGraph } || InfoPart.BatteryGraph in infoParts) _battery.value else null,
@@ -2377,6 +2444,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (kinds.any { it is TileData.MemoryUse } && (force || throttle.due("extra:memory:$allowed", 10 * 60_000L))) {
                 val memory = withContext(Dispatchers.IO) { MemoryStats.read(app) }
                 setExtras { it.copy(memory = memory) }
+            }
+            // The number of each hub shortcut (open things, unread, percent): one read at a time, at most once a minute for each.
+            hubs.forEach { hub ->
+                if (force || throttle.due("extra:hub:${hub.id}", 60_000L)) {
+                    withContext(Dispatchers.IO) { runCatching { HubLinks.count(app, (hub.data as TileData.Hub).uri) }.getOrNull() }
+                        ?.let { n -> setExtras { it.copy(links = it.links + (hub.id to n)) } }
+                }
+            }
+            people.forEach { (id, number) ->
+                if (force || throttle.due("extra:person:$id", 60_000L)) {
+                    val n = withContext(Dispatchers.IO) { runCatching { HubLinks.personCount(app, number) }.getOrDefault(0) }
+                    setExtras { it.copy(links = it.links + (id to n)) }
+                }
             }
             val retry = PowerPolicy.feedRetryMs(powerSaving.value)
             sites.forEach { site ->
@@ -2460,6 +2540,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     suspend fun favourites(): List<Favourite> = withContext(Dispatchers.IO) { people.favourites() }
 
+    /** Adds or removes a person of the speed dial page; false when the added one has no number and so cannot be shown. */
+    suspend fun setQuickDial(lookupUri: String, on: Boolean): Boolean = withContext(Dispatchers.IO) {
+        val key = people.lookupKeyOf(lookupUri) ?: return@withContext false
+        com.metrowin.launcher.people.PeoplePrefs(getApplication<Application>()).setQuickDial(lookupUri, key, on)
+        !on || people.favourites().any { people.lookupKeyOf(it.lookupUri) == key }
+    }
+
     suspend fun recentCalls(): List<RecentCall> = withContext(Dispatchers.IO) { people.recentCalls() }
 
     // --- the volume keys: a panel over the launcher for what is sounding now: see [VolumeHudController]
@@ -2514,8 +2601,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         shortcutStore.save(emptyList())
         rebuildItems()
         val screens = _settings.value.startPages.coerceAtLeast(1)
-        val fresh = listOf<List<StartEntry>>(DefaultStart.build(_items.value)) + List(screens - 1) { emptyList() }
+        var fresh = listOf<List<StartEntry>>(DefaultStart.build(_items.value)) + List(screens - 1) { emptyList() }
+        // MetroGram is part of the Start a new user gets.
+        if (_items.value.any { it.id == metroGramTile }) fresh = StartPages.pin(fresh, metroGramTile, 0)
         _pages.value = fresh
+        store.landscapePages = null
         store.savePages(fresh)
     }
 
@@ -2534,9 +2624,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return true
     }
 
+    /** A tile that opens these apps together (tablets). */
+    fun pinApps(label: String, components: List<String>, page: Int) {
+        val uri = MiniLink.apps(components)
+        addShortcut(ShortcutDef(ShortcutDef.newId(ShortcutKind.HubLink, uri), ShortcutKind.HubLink, label, uri), page)
+    }
+
     /** What the layout is now, as a backup file would hold it. */
     fun currentBackup(withWallet: Boolean = false) =
-        LayoutBackup(_pages.value, _shortcuts.value, _settings.value, BackupExtrasStore.read(getApplication(), withWallet))
+        LayoutBackup(
+            // With separate layouts the upright one is the layout of the file, whatever is on screen.
+            if (store.landscapeActive) store.portraitPages ?: _pages.value else _pages.value,
+            _shortcuts.value, _settings.value, BackupExtrasStore.read(getApplication(), withWallet),
+            tablet = TabletOptions.active(getApplication<Application>()),
+            landscape = if (store.landscapeActive) _pages.value else store.landscapePages,
+            other = store.otherPages,
+        )
 
     /** Puts the things to do, reminders, named layouts and place of the car of a backup in place of the phone's own. */
     private fun applyExtras(extras: BackupExtras) {
@@ -2546,16 +2649,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** Puts a backup in place of the current layout. Tiles of apps this phone does not have are left out. */
-    fun restoreBackup(backup: LayoutBackup) {
+    fun restoreBackup(file: LayoutBackup) {
+        val backup = file.forDevice(TabletOptions.active(getApplication<Application>()))
         _shortcuts.value = backup.shortcuts
         shortcutStore.save(backup.shortcuts)
         rebuildItems()
         updateSettings { backup.settings }
         val known = _items.value.mapTo(HashSet()) { it.id }
-        val pages = StartPages.prune(StartPages.resize(backup.pages, backup.settings.startPages), known)
+        showRestored(backup, StartPages.prune(StartPages.resize(backup.pages, backup.settings.startPages), known))
+        backup.extras?.let(::applyExtras)
+    }
+
+    private fun showRestored(backup: LayoutBackup, pages: List<List<StartEntry>>) {
+        store.landscapeActive = false
+        store.landscapePages = backup.landscape
+        backup.other?.let { store.otherPages = it }
         _pages.value = pages
         store.savePages(pages)
-        backup.extras?.let(::applyExtras)
     }
 
     // --- backup folder, sync and layout files: see [BackupController]
@@ -2575,7 +2685,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun recoverSyncOther(name: String) = backup.recoverSyncOther(name)
     fun clearSyncOthers() = backup.clearSyncOthers()
     fun cancelRestore() = backup.cancelRestore()
-    fun applyRestore(parts: Set<RestorePart>) = backup.applyRestore(parts)
+    fun applyRestore(parts: Set<RestorePart>, adapt: Boolean = true) = backup.applyRestore(parts, adapt)
     fun shareLayout() = backup.shareLayout()
     fun shareTheme() = backup.shareTheme()
     fun backupIfDue() = backup.backupIfDue()
@@ -2587,7 +2697,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * Puts back only [parts] of [backup]: the Start screens with their shortcuts, the settings (all but how the launcher looks, unless
      * the look is chosen too), or the look alone (see [ThemeCodec]).
      */
-    fun restoreBackupParts(backup: LayoutBackup, parts: Set<RestorePart>) {
+    fun restoreBackupParts(file: LayoutBackup, parts: Set<RestorePart>, adapt: Boolean = true) {
+        val backup = file.forDevice(TabletOptions.active(getApplication<Application>()), adapt)
         val current = _settings.value
         var settings = current
         if (RestorePart.Settings in parts) {
@@ -2606,9 +2717,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (RestorePart.Data in parts) backup.extras?.let(::applyExtras)
         if (RestorePart.Start in parts) {
             val known = _items.value.mapTo(HashSet()) { it.id }
-            val pages = StartPages.prune(StartPages.resize(backup.pages, _settings.value.startPages), known)
-            _pages.value = pages
-            store.savePages(pages)
+            showRestored(backup, StartPages.prune(StartPages.resize(backup.pages, _settings.value.startPages), known))
         }
     }
 
@@ -2689,7 +2798,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun applyLayout(id: String) = layouts_.applyLayout(id)
 
-    private fun applyScheduledLayout() = layouts_.applyScheduledLayout()
+    private fun applyScheduledLayout() =
+        layouts_.applyScheduledLayout(getApplication<Application>().getSystemService(android.os.BatteryManager::class.java)?.isCharging == true)
 
     // --- a photo for each Start screen
 
@@ -2763,6 +2873,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private fun tell(message: Int) = MetroToast.show(getApplication(), message)
 
+    private val metroGramTile get() = MetroCatalog.idOf(MetroCatalog.apps.first { it.id == MetroGram.ID })
+
     private fun syncTiles(items: List<AppItem>) {
         if (items.isEmpty()) return // never prune the Start screen on a failed or empty load
         val known = items.mapTo(HashSet()) { it.id }
@@ -2774,7 +2886,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 else -> MiniAppMigration.apply(saved)
             }.also { store.miniAppsMigrated = true }
         }
-        val kept = StartPages.prune(StartPages.resize(base, _settings.value.startPages), known)
+        var kept = StartPages.prune(StartPages.resize(base, _settings.value.startPages), known)
+        if (!store.metroGramPinned && metroGramTile in known) {
+            kept = StartPages.pin(kept, metroGramTile, 0)
+            store.metroGramPinned = true
+        }
         tilesReady = true
         if (kept != _pages.value) {
             _pages.value = kept

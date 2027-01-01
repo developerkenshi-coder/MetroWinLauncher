@@ -1,6 +1,5 @@
 package com.metrowin.launcher
 
-import com.metrowin.launcher.data.ContactDirectory
 import com.metrowin.launcher.data.DialEntry
 import com.metrowin.launcher.data.Places
 import com.metrowin.launcher.data.Reminder
@@ -283,7 +282,6 @@ class TilesStateTest {
     @Test
     fun aPlaceStartsTheNavigation() {
         assertEquals("google.navigation:q=Via%20Roma%201%2C%20Milano", Places.navigationUri("Via Roma 1, Milano"))
-        assertEquals("geo:0,0?q=Via%20Roma%201%2C%20Milano", Places.geoUri("Via Roma 1, Milano"))
         assertEquals(
             listOf(
                 "google.navigation:q=Via%20Roma", "geo:0,0?q=Via%20Roma", "https://www.google.com/maps/dir/?api=1&destination=Via%20Roma",
@@ -291,8 +289,6 @@ class TilesStateTest {
             Places.fallbacks("google.navigation:q=Via%20Roma"),
         )
         assertEquals(listOf("https://example.com"), Places.fallbacks("https://example.com"))
-        assertEquals("Via Roma 1, Milano", Places.addressOf(Places.navigationUri("Via Roma 1, Milano")))
-        assertNull(Places.addressOf("https://example.com"))
         assertEquals("Via Roma 1, Milano", Places.clean("  Via   Roma 1,\nMilano "))
         assertNull(Places.clean("   "))
         assertEquals("Via Roma 1", Places.nameFor("", "Via Roma 1, Milano").let { it })

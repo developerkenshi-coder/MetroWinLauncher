@@ -5,16 +5,16 @@ import java.util.TimeZone
 import kotlin.math.abs
 
 /** The pages of the app, in the order the pivot shows them. */
-internal enum class Page { Wifi, Cellular, Bluetooth, DateTime, Sounds, Display, System, Info }
+internal enum class Page { Wifi, Cellular, Bluetooth, DateTime, Sounds, Display, System, Scenes, Defaults, Info, Dev }
 
 /** Plain rules of the screens, apart from Android so they can be tested. */
 internal object SettingsLogic {
-    /** The pages for the options in use: the reduced set (no Shizuku) only has what public APIs can read or change. */
-    fun pages(reduced: Boolean, more: Boolean): List<Page> = when {
-        reduced -> listOf(Page.Sounds, Page.Info)
-        more -> Page.entries - Page.Info
+    /** The pages for the options in use: the reduced set (no Shizuku) only has what public APIs can read or change (the system settings the user allowed this app to write). */
+    fun pages(reduced: Boolean, more: Boolean, dev: Boolean = false): List<Page> = when {
+        reduced -> listOf(Page.Sounds, Page.Display, Page.Info)
+        more -> listOf(Page.Wifi, Page.Cellular, Page.Bluetooth, Page.DateTime, Page.Sounds, Page.Display, Page.System, Page.Scenes, Page.Defaults, Page.Info)
         else -> listOf(Page.Wifi, Page.Cellular, Page.Bluetooth, Page.DateTime, Page.Sounds)
-    }
+    } + listOfNotNull(Page.Dev.takeIf { dev && !reduced })
 
     /** 0..4 bars, the way WifiManager counts them between -100 and -55 dBm. */
     fun signalBars(dbm: Int): Int = (dbm.coerceIn(-100, -55) + 100) * 4 / 45
@@ -57,4 +57,20 @@ internal object SettingsLogic {
     }
 
     fun appendHistory(old: List<String>, line: String, max: Int = 50): List<String> = (listOf(line) + old).take(max)
+
+    /** A `settings put <namespace> <key> <value>` as (namespace, key, value); null for any other command. */
+    fun settingsPut(args: Array<String>): Triple<String, String, String>? =
+        if (args.size == 5 && args[0] == "settings" && args[1] == "put" && args[2] in setOf("system", "secure", "global")) Triple(args[2], args[3], args[4]) else null
+
+    /** The command that brings a key back to [old] (what `settings get` printed): a key that had no value is deleted. */
+    fun undoArgs(ns: String, key: String, old: String): Array<String> =
+        if (old.isEmpty() || old == "null") arrayOf("settings", "delete", ns, key) else arrayOf("settings", "put", ns, key, old)
+
+    /** A line of the log with what is needed to undo it, after a tab; the text of the line is [lineText]. */
+    fun withUndo(line: String, ns: String, key: String, old: String): String = "$line\t$ns\t$key\t${old.replace(Regex("[\t\n\r]"), " ")}"
+
+    fun lineText(line: String): String = line.substringBefore('\t')
+
+    /** The command that undoes the change a line of the log recorded; null for a line that recorded none. */
+    fun undoOf(line: String): Array<String>? = line.split('\t').let { p -> if (p.size == 4 && p[1] in setOf("system", "secure", "global") && p[2].isNotBlank()) undoArgs(p[1], p[2], p[3]) else null }
 }

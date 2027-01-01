@@ -17,7 +17,6 @@ import com.metrowin.launcher.calendar.CalendarRepository
 import com.metrowin.launcher.calendar.DayLayout
 import com.metrowin.launcher.calendar.Failure
 import com.metrowin.launcher.calendar.Ics
-import com.metrowin.launcher.calendar.IcsEvent
 import com.metrowin.launcher.calendar.Option
 import com.metrowin.launcher.calendar.focusMinute
 import org.junit.Assert.assertEquals
@@ -80,13 +79,6 @@ class CalendarMoreTest {
         val events = listOf(timed(at(2026, 11, 2, 9), at(2026, 11, 2, 10)), timed(at(2026, 11, 2, 9, 30), at(2026, 11, 2, 11), 2), timed(at(2026, 11, 2, 18), at(2026, 11, 2, 19, 45), 3))
         assertEquals(listOf(8 * 60 to 9 * 60, 11 * 60 to 18 * 60), CalendarLogic.freeSlots(events, day, rome))
         assertEquals(listOf(8 * 60 to 20 * 60), CalendarLogic.freeSlots(emptyList(), day, rome))
-    }
-
-    @Test fun `busy minutes count an all-day event as a whole day and never more`() {
-        val day = LocalDate.of(2026, 11, 2)
-        val (s, e) = CalendarLogic.allDayRange(day, day)
-        assertEquals(1440, CalendarLogic.busyMinutes(listOf(CalEvent(1, 1, "a", s, e, true), timed(at(2026, 11, 2, 9), at(2026, 11, 2, 10), 2)), day, rome))
-        assertEquals(60, CalendarLogic.busyMinutes(listOf(timed(at(2026, 11, 2, 9), at(2026, 11, 2, 10))), day, rome))
     }
 
     @Test fun `a link to a call is found in the place or the notes`() {

@@ -16,7 +16,7 @@
     <string name="first_look_later">Depois vem o tour do launcher.</string>
     <string name="first_look_keep">Deixar como está</string>
     <string name="whatsnew_title">Novidades da versão %1$s</string>
-    <string name="whatsnew_body">• Novo: a sua imagem para uma app (toque longo na lista).\n• Novo: ecrã de arranque das apps, ligado em 0,5 s (mude ou desligue em Definições).\n• Novo: tamanhos livres dos blocos (Definições, Start).\n• Novo: o bloco do clima diz o tempo por extenso, com máxima e mínima.\n• Calendário: apagar um evento agora pergunta e apaga-o.\n• Mensagens: Enviar fica acima do teclado.\n• Mensagens: um botão Ligar ao lado do nome da conversa.\n• Fotos: uma foto ampliada já não fica preta.\n• E-mail: o início de sessão Microsoft (Outlook, Hotmail) agora é concluído.</string>
+    <string name="whatsnew_body">• 27.1S: o aspeto e o movimento do Windows Phone 8.1 em todo o launcher: páginas, listas, pivots, interruptores, menus e apps que abrem atrás do seu ícone.\n• Hub de fotos: álbuns, um cofre privado, um lixo, digitalização em PDF, colagem e limpeza. Com um estúdio de fotos e um editor de vídeo.\n• Um leitor de vídeo e música, e um hub Música com listas e audiolivros.\n• Alarmes, uma app nova: alarmes, temporizadores, cronómetro e relógio mundial.\n• Storage Sense, refeito: limpeza passo a passo, arquivos antigos, média das conversas e apps. O que elimina vai para o lixo.\n• Arquivos: pacotes com palavra-passe, uma pasta protegida, pesquisas guardadas.\n• Action Center: um painel mais limpo, botões para copiar um código ou ligar para um número, novos botões rápidos, o hotspot com Shizuku.\n• Escolhe se as notificações chegam ao smartwatch (definições das notificações).\n• Telefone, Pessoas, Mensagens, E-mail, Calendário, Notas, Tarefas, Wallet, Tempo e as outras apps: muitas funções novas. Quase todas começam desligadas: veja nas opções de cada app.\n• Tablets: grupos lado a lado, painel lateral, dock, janelas, teclado, rato e caneta.\n• MetroGram, o nosso cliente Telegram, tem o seu bloco.\n• Correções: falhas no Android 8, cartões de contacto no Android 12 e anteriores, atualizações de apps do F-Droid no Android 14.</string>
     <string name="whatsnew_close">Fechar</string>
     <string name="whatsnew_open">Novidades desta versão</string>
     <string name="whatsnew_open_hint">As mudanças desta versão, na sua língua.</string>
@@ -37,4 +37,10 @@
     <string name="infoe_use_code">Usar um código copiado</string>
     <string name="infoe_code_used">Bloco ajustado pelo código</string>
     <string name="infoe_code_bad">O texto copiado não é um código de bloco</string>
+    <string name="statusbar_icon_time">os ícones ficam</string>
+    <string name="statusbar_icon_time_always">sempre</string>
+    <string name="statusbar_icon_time_seconds">%1$d segundos</string>
+    <string name="lock_stacked_clock">horas por cima dos minutos</string>
+    <string name="info_statusbar_icontime">Quanto tempo os ícones ficam na barra de estado do launcher. Um toque na barra trá-los de volta. Com o TalkBack ficam sempre.</string>
+    <string name="info_lock_stacked">O relógio do ecrã de bloqueio mostra as horas numa linha e os minutos por baixo.</string>
 </resources>

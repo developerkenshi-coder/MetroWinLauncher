@@ -21,8 +21,17 @@ object Birthdays {
         }
     }.getOrNull()
 
+    /** The year of a date that has one ("1984-03-09" is 1984); null for "--03-09" or a year that is only a placeholder (before 1900). Never made up. */
+    fun yearOf(value: String): Int? = value.trim().takeIf { it.length >= 10 && it[4] == '-' }?.substring(0, 4)?.toIntOrNull()?.takeIf { it >= 1900 }
+
     /** The entries for the days of [range]: one for each birthday that falls in it, a 29 February on the 28th in the years that have no 29th. */
-    fun entries(contacts: List<Pair<Long, Pair<String, MonthDay>>>, range: ClosedRange<LocalDate>, label: String): List<CalEvent> {
+    fun entries(
+        contacts: List<Pair<Long, Pair<String, MonthDay>>>, range: ClosedRange<LocalDate>, label: String,
+        /** The year of birth of a contact (by id), when it is known. */
+        born: Map<Long, Int> = emptyMap(),
+        /** The words "turns 42" for an age. */
+        ageText: (Int) -> String = { "" },
+    ): List<CalEvent> {
         val out = ArrayList<CalEvent>()
         for ((id, named) in contacts) {
             val (name, md) = named
@@ -30,16 +39,18 @@ object Birthdays {
                 val day = md.atYear(year).let { if (md.monthValue == 2 && md.dayOfMonth == 29 && !java.time.Year.isLeap(year.toLong())) LocalDate.of(year, 2, 28) else it }
                 if (day < range.start || day > range.endInclusive) continue
                 val start = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-                out += CalEvent(-(id * 10_000 + year % 10_000), 0, name, start, start + 86_400_000L, true, calendarName = label, readOnly = true, birthday = true)
+                val age = born[id]?.let { year - it }?.takeIf { it in 1..150 }
+                out += CalEvent(-(id * 10_000 + year % 10_000), 0, if (age != null) name + " · " + ageText(age) else name, start, start + 86_400_000L, true, calendarName = label, readOnly = true, birthday = true)
             }
         }
         return out
     }
 
     /** Blocking. Empty without the permission. */
-    fun read(context: Context, range: ClosedRange<LocalDate>, label: String): List<CalEvent> {
+    fun read(context: Context, range: ClosedRange<LocalDate>, label: String, ageText: (Int) -> String = { "" }): List<CalEvent> {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return emptyList()
         val found = ArrayList<Pair<Long, Pair<String, MonthDay>>>()
+        val born = HashMap<Long, Int>()
         runCatching {
             context.contentResolver.query(
                 ContactsContract.Data.CONTENT_URI,
@@ -50,9 +61,10 @@ object Birthdays {
                 while (c.moveToNext() && found.size < 5_000) {
                     val md = parse(c.getString(2).orEmpty()) ?: continue
                     found += c.getLong(0) to (c.getString(1).orEmpty() to md)
+                    yearOf(c.getString(2).orEmpty())?.let { born[c.getLong(0)] = it }
                 }
             }
         }
-        return entries(found, range, label)
+        return entries(found, range, label, born, ageText)
     }
 }

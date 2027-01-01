@@ -31,17 +31,12 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.centerY
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.moveBy
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.up
 import androidx.compose.ui.unit.dp
@@ -201,7 +196,7 @@ class ScreensTest : ScreenshotBase() {
         val entries = defaultEntries(items)
         show { Start(entries, items, editingKey = "stock:people") }
         advance(3_000)
-        assertTrue(capture("start_editing").accentShare() > 0.2f)
+        assertTrue(capture("start_editing").accentShare() > 0.03f)  // only the selected tile keeps the full accent, the others are dimmed
     }
 
     @Test
@@ -407,7 +402,10 @@ class ScreensTest : ScreenshotBase() {
         show { ActionCenterContent(list, onDismiss = { dismissed += it.key }) }
         advance(300)
         compose.onNodeWithTag("notification:n1").performTouchInput { swipeRight() }
+        // Set aside with the offer to take it back, then gone.
         advance(600)
+        compose.onNodeWithTag("ac:undo").assertExists()
+        advance(5_000)
         assertEquals(listOf("n1"), dismissed)
     }
 

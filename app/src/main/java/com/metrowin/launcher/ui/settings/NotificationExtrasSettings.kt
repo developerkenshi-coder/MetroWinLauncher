@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +48,7 @@ fun NotificationExtrasSettings(env: SettingsEnv) {
             hint = stringResource(R.string.ac_priority_hint), enabled = env.notificationAccess, tag = "notifications:priority", id = "ac.priority",
         )
         QuietScheduleSettings(env)
+        NotificationDigestSettings(env)
         AdvancedGroup(listOf("ac.filter", "ac.filterwords", "ac.dndminutes")) {
         ToggleSetting(
             label = stringResource(R.string.ac_filter), checked = s.notifFilterOn,

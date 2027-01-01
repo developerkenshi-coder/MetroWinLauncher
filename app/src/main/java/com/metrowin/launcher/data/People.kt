@@ -35,12 +35,18 @@ data class RecentCall(
 
 /** Reads the favourites and the recent calls for the speed dial page and the people hub. Blocking: off the main thread, and only when the page opens. */
 class PeopleReader(private val context: Context) {
-    /** The starred contacts that have a number, in the order of the contacts; empty without the permission to read contacts. */
+    /**
+     * The favourites that have a number, in the order of the contacts: the starred ones and the ones made favourite in the People hub
+     * (the hub cannot write the stars of the contacts, so it keeps its own). Empty without the permission to read contacts.
+     */
     fun favourites(limit: Int = MAX_FAVOURITES): List<Favourite> {
         if (!LivePermissions.isGranted(context, LivePermissions.contacts)) return emptyList()
         return runCatching {
             val resolver = context.contentResolver
             val found = LinkedHashMap<String, Triple<String, String, Uri?>>()
+            val mine = com.metrowin.launcher.people.PeoplePrefs.favouriteKeys(context).mapNotNull { lookupKeyOf(it) }.take(MAX_KEYS)
+            val removed = com.metrowin.launcher.people.PeoplePrefs.removedKeys(context)
+            val own = if (mine.isEmpty()) "" else " OR ${ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY} IN (${mine.joinToString(",") { "?" }})"
             resolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 arrayOf(
@@ -48,12 +54,13 @@ class PeopleReader(private val context: Context) {
                     ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY, ContactsContract.CommonDataKinds.Phone.NUMBER,
                     ContactsContract.CommonDataKinds.Phone.PHOTO_THUMBNAIL_URI, ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
                 ),
-                "${ContactsContract.CommonDataKinds.Phone.STARRED}=1", null,
+                "${ContactsContract.CommonDataKinds.Phone.STARRED}=1$own", mine.toTypedArray().takeIf { it.isNotEmpty() },
                 "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED ASC, ${ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY} DESC",
             )?.use { cursor ->
                 while (found.size < limit && cursor.moveToNext()) {
                     val name = cursor.getString(2)?.takeIf { it.isNotBlank() } ?: continue
                     val key = cursor.getString(1) ?: continue
+                    if (key in removed) continue
                     val number = cursor.getString(3)?.let(PhoneCalls::clean)?.takeIf { it.isNotEmpty() } ?: continue
                     val lookup = ContactsContract.Contacts.getLookupUri(cursor.getLong(0), key).toString()
                     // A contact with several numbers is one favourite: its main number comes first.
@@ -143,7 +150,12 @@ class PeopleReader(private val context: Context) {
         return bitmap.scale((bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1))
     }
 
+    /** The key of the contact inside a lookup address (`.../lookup/KEY/ID`), as the contacts store it; null for any other address. */
+    internal fun lookupKeyOf(lookupUri: String): String? =
+        lookupUri.substringAfter("/lookup/", "").substringBefore('/').takeIf { it.isNotEmpty() }?.let(Uri::decode)
+
     private companion object {
+        const val MAX_KEYS = 400
         const val MAX_FAVOURITES = 24
         const val MAX_CALLS = 20
         const val PHOTO_PX = 256

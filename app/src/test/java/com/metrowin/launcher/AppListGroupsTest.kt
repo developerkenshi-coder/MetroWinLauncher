@@ -7,7 +7,6 @@ import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.os.Process
 import androidx.test.core.app.ApplicationProvider
-import com.metrowin.launcher.data.AppCategories
 import com.metrowin.launcher.data.AppList
 import com.metrowin.launcher.data.AppLists
 import com.metrowin.launcher.data.AppLabels
@@ -107,18 +106,6 @@ class AppListGroupsTest {
         val now = 100L * DAY
         val items = (1..40).map { app("a$it", installed = now - DAY) }
         assertTrue(NewApps.recent(items, now).isEmpty())
-    }
-
-    // --- categories
-
-    @Test
-    fun theChipsAreTheCategoriesOfTheAppsInTheOrderOfTheEnum() {
-        val items = listOf(
-            app("a", category = AppCategory.Social), app("b", category = AppCategory.Game),
-            app("c"), app("d", category = AppCategory.Social),
-        )
-        assertEquals(listOf(AppCategory.Game, AppCategory.Social), AppCategories.present(items))
-        assertEquals(listOf("a", "d"), AppCategories.filter(items, AppCategory.Social).map { it.id })
     }
 
     // --- the lists

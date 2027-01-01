@@ -1,4 +1,4 @@
-MetroWin Launcher porta su Android la schermata Start di Windows Phone (Metro, 8 e 8.1): riquadri piatti che girano mostrando contenuti dal vivo, lista app alfabetica, animazioni a tornello e inclinazione, e le funzioni di sistema che un launcher può davvero offrire. Non fa nulla quando non è sullo schermo.
+MetroWin Launcher porta su Android la schermata Start di Windows Phone (Metro, 8 e 8.1): riquadri piatti che girano mostrando contenuti dal vivo, lista app alfabetica, animazioni a tornello e inclinazione, e le funzioni di sistema che un launcher può davvero offrire. Quando non è sullo schermo fa solo ciò che hai avviato o acceso tu (musica, sveglie, download).
 
 <b>Start</b>
 - Riquadri animati per foto, calendario, persone, telefono, meteo, notizie, finanza, passi e altro, ciascuno facoltativo.
@@ -10,9 +10,14 @@ MetroWin Launcher porta su Android la schermata Start di Windows Phone (Metro, 8
 - Volume, suoneria e luminosità, intensità della torcia e silenzioso.
 - Notifiche che si scartano, a cui si risponde, raggruppate per app, da posticipare o silenziare. Aprendo un'app le sue notifiche e il numero sul riquadro spariscono.
 
+<b>Le app integrate</b>
+- Foto con uno studio foto e un editor video, un player e un hub Musica, Sveglie, File, Storage Sense, Telefono, Messaggi, Mail, Calendario, Note, Mappe, Meteo e un client F-Droid, tutte con lo stesso aspetto.
+- Un'interfaccia per i tablet: gruppi affiancati, pannello laterale, finestre, tastiera, mouse e penna.
+- Il riquadro MetroGram propone un client Telegram separato dello stesso autore: solo se premi Scarica, il launcher prende il suo APK da GitHub, controlla checksum e chiave di firma, e lo consegna all'installatore di Android.
+
 <b>E ancora</b>
 - Ricerca in app, contatti, file, calendario e impostazioni, con risposte rapide e assistente.
 - Comandi vocali, blocco schermo Metro, Angolo bambini e opzioni di accessibilità.
 - Sincronizzazione cifrata del layout e backup.
 
-Ogni permesso è facoltativo e serve a un solo riquadro o a una sola funzione. La rete serve per il meteo (Open-Meteo), e per i riquadri Notizie e Finanza solo se li aggiungi. Nessun servizio di Google è obbligatorio: il riquadro Notizie legge Google News di base oppure un feed RSS a tua scelta, la ricerca web usa il motore che scegli (DuckDuckGo di base), e i collegamenti a mappe, note o calendario aprono l'app che hai per quello.
+Ogni permesso è facoltativo e serve a un solo riquadro o a una sola funzione. La rete serve per il meteo (Open-Meteo) e, per il resto, solo per le funzioni che usi: notizie, finanza, posta, mappe, F-Droid, calendari sottoscritti, il radar della pioggia, e testi dei brani o ListenBrainz se li accendi. Nessuna statistica, nessuna pubblicità. Nessun servizio di Google è obbligatorio: il riquadro Notizie legge Google News di base oppure un feed RSS a tua scelta, la ricerca web usa il motore che scegli (DuckDuckGo di base), e i collegamenti a mappe, note o calendario aprono l'app che hai per quello.

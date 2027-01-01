@@ -48,6 +48,8 @@ data class TileExtras(
     val dataUsage: DataUsage? = null,
     val memory: MemoryStats? = null,
     val usageAllowed: Boolean = false,
+    /** The number each hub shortcut shows (open things in a list, unread mail or texts, percent of the data limit, open apps), by the id of its tile. */
+    val links: Map<String, Int> = emptyMap(),
 )
 
 /** The steps of a day, from the counter of the sensor, which only goes up since the phone started. */

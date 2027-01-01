@@ -1,6 +1,5 @@
 package com.metrowin.launcher.files
 
-import com.metrowin.launcher.ui.actioncenter.MetroToast
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,15 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,10 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -51,18 +45,15 @@ import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.StorageInfo
 import com.metrowin.launcher.ui.anim.metroPress
-import com.metrowin.launcher.ui.components.AppBar
-import com.metrowin.launcher.ui.components.AppBarItem
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
-import com.metrowin.launcher.ui.mini.MiniFrame
 import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.components.DialogFrame
+import com.metrowin.launcher.ui.components.ButtonRole
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
-import com.metrowin.launcher.ui.theme.fieldTextStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -71,28 +62,42 @@ import java.io.File
 import java.util.Date
 import java.util.Locale
 
-/** What is open over the file manager. */
+/** What is open over the file manager; a [page] takes the whole screen. */
 sealed interface FilesDialog {
+    val page: Boolean get() = false
+
     data object New : FilesDialog
-    data object Places : FilesDialog
     data object View : FilesDialog
-    data object Categories : FilesDialog
-    data object Menu : FilesDialog
-    data object Trash : FilesDialog
-    data class Conflicts(val count: Int, val then: (Conflict) -> Unit) : FilesDialog
+    data object Options : FilesDialog
+    data object GoTo : FilesDialog
+    data object Pattern : FilesDialog
+    data class Conflicts(val files: List<File>, val then: (Conflict, Map<String, Conflict>) -> Unit) : FilesDialog
     data class Delete(val count: Int, val then: (Boolean) -> Unit) : FilesDialog
-    data class Actions(val files: List<File>) : FilesDialog
     data class Rename(val file: File) : FilesDialog
     data class Compress(val files: List<File>) : FilesDialog
-    data class Properties(val file: File) : FilesDialog
-    data class Editor(val file: File) : FilesDialog
     data class Zip(val file: File) : FilesDialog
-    data object Options : FilesDialog
-    data object Analyzer : FilesDialog
     data class BulkRename(val files: List<File>) : FilesDialog
-    data class ArchiveList(val file: File) : FilesDialog
-    data class Failures(val failures: List<Failure>) : FilesDialog
-    data class Viewer(val file: File) : FilesDialog
+    data class Failures(val failures: List<Failure>, val retry: ((List<File>) -> Unit)?) : FilesDialog
+    data class Password(val file: File, val then: (CharArray) -> Unit) : FilesDialog
+    data class Tag(val files: List<File>) : FilesDialog
+    data class OpenAs(val file: File) : FilesDialog
+    data class Split(val file: File) : FilesDialog
+    /** The actions that are not used every day, kept out of the menus. */
+    data class More(val actions: List<MenuAction>) : FilesDialog
+
+    sealed interface Page : FilesDialog { override val page: Boolean get() = true }
+    data object Home : Page
+    data object Categories : Page
+    data object Analyzer : Page
+    data object Trash : Page
+    data class Properties(val file: File) : Page
+    data class Editor(val file: File) : Page
+    data class Viewer(val file: File) : Page
+    data class Pdf(val file: File) : Page
+    data class Csv(val file: File) : Page
+    data class ArchiveList(val file: File) : Page
+    data class Compare(val left: File, val right: File) : Page
+    data class Cleanup(val root: File) : Page
 }
 
 private fun size(bytes: Long) = StorageInfo.format(bytes, Locale.getDefault())
@@ -107,46 +112,21 @@ fun NameDialog(title: String, initial: String, onOk: (String) -> Unit, onCancel:
     }
 }
 
-@Composable
-fun NewDialog(onFolder: (String) -> Unit, onFile: (String) -> Unit, onCancel: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    DialogFrame(onCancel = onCancel) {
-        MetroTextField(name, { name = it.take(200) }, stringResource(R.string.fm_name), Modifier.testTag("fm:new:name"))
-        MetroButton(stringResource(R.string.fm_new_folder), Modifier.fillMaxWidth().testTag("fm:new:folder")) { onFolder(name) }
-        MetroButton(stringResource(R.string.fm_new_file), Modifier.fillMaxWidth().testTag("fm:new:file")) { onFile(name) }
-    }
-}
+private val TEMPLATES = listOf("txt" to "", "md" to "# \n", "csv" to ",\n", "json" to "{\n}\n")
 
 @Composable
-fun PlacesDialog(storages: List<Place>, folders: List<Place>, bookmarks: List<File>, onGo: (File) -> Unit, onTrash: () -> Unit, onCancel: () -> Unit) {
-    val colors = LocalMetroColors.current
-    val accent = LocalAccent.current
+fun NewDialog(onFolder: (String) -> Unit, onFile: (String, String) -> Unit, onCancel: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var template by remember { mutableStateOf<String?>(null) }
     DialogFrame(onCancel = onCancel) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            (storages + folders + bookmarks.map { Place(it.name.ifEmpty { it.path }, it, Place.Kind.Bookmark) }).forEach { place ->
-                Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("fm:place").metroPress(onClick = { onGo(place.file) }).padding(vertical = 8.dp)) {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        if (place.kind == Place.Kind.Bookmark) FilesGlyph(FilesIcon.Star, 18.dp, Modifier.padding(end = 6.dp), accent)
-                        MetroText(place.name, size = 21.sp)
-                    }
-                    if (place.kind == Place.Kind.Storage) {
-                        // The room is read away from the screen: a storage can be slow to answer.
-                        val space by produceState<Pair<Long, Long>?>(null, place.file) {
-                            value = withContext(Dispatchers.IO) { runCatching { place.file.totalSpace to place.file.usableSpace }.getOrDefault(0L to 0L) }
-                        }
-                        space?.takeIf { it.first > 0 }?.let { (total, free) ->
-                            Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp).background(colors.surface)) {
-                                Box(Modifier.fillMaxWidth(((total - free).toFloat() / total).coerceIn(0f, 1f)).height(6.dp).background(accent))
-                            }
-                            MetroText(stringResource(R.string.ds_of_total, size(total), size(free)), size = 13.sp, weight = FontWeight.Normal, color = colors.subtle)
-                        }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("fm:place:trash").metroPress(onClick = onTrash).padding(vertical = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                FilesGlyph(FilesIcon.Trash, 20.dp, Modifier.padding(end = 8.dp))
-                MetroText(stringResource(R.string.fm_trash), size = 21.sp)
-            }
+        MetroTextField(name, { name = it.take(200) }, stringResource(R.string.fm_name), Modifier.testTag("fm:new:name"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TEMPLATES.forEach { (ext, _) -> PageChip(".$ext", template == ext, "fm:new:$ext") { template = ext.takeIf { template != ext } } }
+        }
+        MetroButton(stringResource(R.string.fm_new_folder), Modifier.fillMaxWidth().testTag("fm:new:folder")) { onFolder(name) }
+        MetroButton(stringResource(R.string.fm_new_file), Modifier.fillMaxWidth().testTag("fm:new:file")) {
+            val ext = template
+            onFile(if (ext != null && name.isNotBlank() && !name.endsWith(".$ext", true)) "$name.$ext" else name, TEMPLATES.firstOrNull { it.first == ext }?.second.orEmpty())
         }
     }
 }
@@ -154,8 +134,8 @@ fun PlacesDialog(storages: List<Place>, folders: List<Place>, bookmarks: List<Fi
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ViewDialog(
-    sort: Sort, hidden: Boolean, tiles: Boolean, tileSide: Int, perFolder: Boolean,
-    onSort: (Sort) -> Unit, onHidden: (Boolean) -> Unit, onTiles: (Boolean) -> Unit, onTileSide: (Int) -> Unit, onClose: () -> Unit,
+    sort: Sort, hidden: Boolean, tiles: Boolean, details: Boolean, tileSide: Int, perFolder: Boolean,
+    onSort: (Sort) -> Unit, onHidden: (Boolean) -> Unit, onTiles: (Boolean, Boolean) -> Unit, onTileSide: (Int) -> Unit, onClose: () -> Unit,
 ) {
     DialogFrame(onCancel = onClose) {
         MetroText(stringResource(R.string.fm_sort), size = 16.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
@@ -170,9 +150,10 @@ fun ViewDialog(
         }
         PageChip(stringResource(R.string.fm_descending), sort.descending, "fm:sort:desc") { onSort(sort.copy(descending = !sort.descending)) }
         MetroText(stringResource(R.string.fm_view), size = 16.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PageChip(stringResource(R.string.fm_view_list), !tiles, "fm:view:list") { onTiles(false) }
-            PageChip(stringResource(R.string.fm_view_tiles), tiles, "fm:view:tiles") { onTiles(true) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PageChip(stringResource(R.string.fm_view_list), !tiles && !details, "fm:view:list") { onTiles(false, false) }
+            PageChip(stringResource(R.string.fmp_view_details), !tiles && details, "fm:view:details") { onTiles(false, true) }
+            PageChip(stringResource(R.string.fm_view_tiles), tiles, "fm:view:tiles") { onTiles(true, details) }
         }
         if (tiles) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PageChip(stringResource(R.string.fmx_tile_small), tileSide == 80, "fm:tile:80") { onTileSide(80) }
@@ -197,35 +178,6 @@ fun MenuRow(text: String, tag: String, checked: Boolean? = null, icon: FilesIcon
     }
 }
 
-/** What is left of the bar when nothing is selected: paste, the places, the search, the hidden files, the trash, the bookmark and the options. */
-@Composable
-fun MenuDialog(
-    canPaste: Boolean, hidden: Boolean, bookmarked: Boolean, analyzer: Boolean, onPaste: () -> Unit, onPlaces: () -> Unit, onSearch: () -> Unit, onHidden: () -> Unit,
-    onTrash: () -> Unit, onBookmark: () -> Unit, onAnalyzer: () -> Unit, onOptions: () -> Unit, onCancel: () -> Unit,
-) {
-    DialogFrame(onCancel = onCancel) {
-        if (canPaste) MenuRow(stringResource(R.string.fm_paste), "fm:menu:paste", icon = FilesIcon.Paste, onClick = onPaste)
-        MenuRow(stringResource(R.string.fm_places), "fm:menu:places", icon = FilesIcon.Folder, onClick = onPlaces)
-        MenuRow(stringResource(R.string.fm_search_hint), "fm:menu:search", icon = FilesIcon.Search, onClick = onSearch)
-        MenuRow(stringResource(R.string.fm_hidden), "fm:menu:hidden", checked = hidden, onClick = onHidden)
-        MenuRow(stringResource(if (bookmarked) R.string.fm_unbookmark else R.string.fm_bookmark), "fm:menu:bookmark", icon = FilesIcon.Star, onClick = onBookmark)
-        if (analyzer) MenuRow(stringResource(R.string.fmx_analyzer), "fm:menu:analyzer", icon = FilesIcon.Info, onClick = onAnalyzer)
-        MenuRow(stringResource(R.string.fm_trash), "fm:menu:trash", icon = FilesIcon.Trash, onClick = onTrash)
-        MenuRow(stringResource(R.string.fmx_options), "fm:menu:options", onClick = onOptions)
-    }
-}
-
-/** The groups of files: tapping one lists them under the storage of the panel. */
-@Composable
-fun CategoriesDialog(recent: Boolean, duplicates: Boolean, onPick: (Category) -> Unit, onSpecial: (Special) -> Unit, onCancel: () -> Unit) {
-    DialogFrame(onCancel = onCancel) {
-        if (recent) MenuRow(stringResource(R.string.fmx_recent), "fm:cat:recent") { onSpecial(Special.Recent) }
-        Category.entries.forEach { c -> MenuRow(stringResource(categoryName(c)), "fm:cat:${c.name}") { onPick(c) } }
-        MenuRow(stringResource(R.string.fmx_largest), "fm:cat:large") { onSpecial(Special.Large) }
-        if (duplicates) MenuRow(stringResource(R.string.fmx_duplicates), "fm:cat:duplicates") { onSpecial(Special.Duplicates) }
-    }
-}
-
 fun categoryName(c: Category): Int = when (c) {
     Category.Documents -> R.string.fm_cat_documents; Category.Photos -> R.string.fm_cat_photos; Category.Videos -> R.string.fm_cat_videos
     Category.Audio -> R.string.fm_cat_audio; Category.Apk -> R.string.fm_cat_apk; Category.Other -> R.string.fm_cat_other
@@ -236,77 +188,121 @@ fun docName(d: DocKind?): Int = when (d) {
     DocKind.PowerPoint -> R.string.fm_doc_powerpoint; DocKind.Text -> R.string.fm_doc_text; DocKind.Ebook -> R.string.fm_doc_ebook; DocKind.Other -> R.string.fm_doc_other
 }
 
-/** The name and the format of a new archive. RAR is not offered: it is a closed format that nobody can make for free. */
+/** The name and the format of a new archive, how hard it is squeezed and, for a 7z, a password. RAR is not offered: it is a closed format that nobody can make for free. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun CompressDialog(initial: String, onOk: (String, ArchiveFormat) -> Unit, onCancel: () -> Unit) {
+fun CompressDialog(initial: String, onOk: (String, ArchiveFormat, Int, CharArray?) -> Unit, onCancel: () -> Unit) {
     var name by remember { mutableStateOf(initial) }
     var format by remember { mutableStateOf(ArchiveFormat.Zip) }
+    var level by remember { mutableStateOf(-1) }
+    var password by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    // Typed twice: a slip would lock the archive for good.
+    fun ok() { if (format != ArchiveFormat.SevenZ || password == again) onOk(name, format, level, password.takeIf { it.isNotEmpty() && format == ArchiveFormat.SevenZ }?.toCharArray()) }
     DialogFrame(onCancel = onCancel) {
         MetroText(stringResource(R.string.fm_zip_name), size = 20.sp, weight = FontWeight.Normal)
-        MetroTextField(name, { name = it.take(200) }, stringResource(R.string.fm_name), Modifier.testTag("fm:name"), onSearch = { onOk(name, format) })
+        MetroTextField(name, { name = it.take(200) }, stringResource(R.string.fm_name), Modifier.testTag("fm:name"), onSearch = { ok() })
         MetroText(stringResource(R.string.fm_format), size = 16.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ArchiveFormat.entries.forEach { f -> PageChip(".${f.extension}", format == f, "fm:format:${f.extension}") { format = f } }
         }
+        if (format != ArchiveFormat.TarGz) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1 to R.string.fmp_level_fast, -1 to R.string.fmp_level_normal, 9 to R.string.fmp_level_max).forEach { (n, label) -> PageChip(stringResource(label), level == n, "fm:level:$n") { level = n } }
+        }
+        if (format == ArchiveFormat.SevenZ) MetroTextField(password, { password = it.take(100) }, stringResource(R.string.fmp_password_optional), Modifier.testTag("fm:password"), password = true)
+        if (format == ArchiveFormat.SevenZ && password.isNotEmpty()) {
+            MetroTextField(again, { again = it.take(100) }, stringResource(R.string.fmp_password_again), Modifier.testTag("fm:password:again"), password = true)
+            if (again != password) PageNote(stringResource(R.string.fmp_password_mismatch))
+        }
         PageNote(stringResource(R.string.fm_rar_note))
-        MetroButton(stringResource(R.string.fm_compress), Modifier.fillMaxWidth().testTag("fm:name:ok")) { onOk(name, format) }
+        MetroButton(stringResource(R.string.fm_compress), Modifier.fillMaxWidth().testTag("fm:name:ok")) { ok() }
     }
 }
 
 @Composable
-fun TrashDialog(trash: FileTrash, onChanged: () -> Unit, fallback: File, onClose: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var version by remember { mutableStateOf(0) }
-    val items by produceState<List<Trashed>?>(null, version) { value = withContext(Dispatchers.IO) { trash.list() } }
-    val colors = LocalMetroColors.current
-    val dateFormat = remember { android.text.format.DateFormat.getMediumDateFormat(context) }
-    // Deleting for good is asked twice: the first touch marks what would go ([sure] is "" for all of it), the second does it.
-    var sure by remember { mutableStateOf<String?>(null) }
-    DialogFrame(onCancel = onClose) {
-        MetroText(stringResource(R.string.fm_trash), size = 24.sp)
-        if (items?.isEmpty() == true) PageNote(stringResource(R.string.fm_trash_empty), Modifier.testTag("fm:trash:empty"))
-        Column(Modifier.height(280.dp).verticalScroll(rememberScrollState())) {
-            items.orEmpty().forEach { item ->
-                val purgeLabel = stringResource(R.string.fm_delete_forever)
-                Row(Modifier.fillMaxWidth().testTag("fm:trash:item").padding(vertical = 2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        MetroText(item.name, size = 18.sp, maxLines = 1)
-                        MetroText(
-                            size(item.size) + "  ·  " + stringResource(R.string.fmx_deleted_on, dateFormat.format(Date(item.deleted))) + "  ·  " + File(item.original).parent,
-                            size = 12.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 2, minScale = 1f,
-                        )
-                    }
-                    Box(Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).testTag("fm:trash:restore").metroPress(onClick = {
-                        scope.launch { withContext(Dispatchers.IO) { trash.restore(item, fallback) }; version++; onChanged() }
-                    }), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        MetroText(stringResource(R.string.fm_restore), size = 15.sp, color = LocalAccent.current, modifier = Modifier.padding(8.dp))
-                    }
-                    Box(
-                        Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).semantics { contentDescription = purgeLabel; role = Role.Button }.metroPress(onClick = {
-                            if (sure == item.id) { sure = null; scope.launch { withContext(Dispatchers.IO) { trash.purge(item) }; version++ } } else sure = item.id
-                        }),
-                        contentAlignment = androidx.compose.ui.Alignment.Center,
-                    ) {
-                        if (sure == item.id) MetroText(stringResource(R.string.fmx_sure), size = 15.sp, color = LocalAccent.current, modifier = Modifier.padding(8.dp))
-                        else FilesGlyph(FilesIcon.Delete, 20.dp, color = colors.subtle)
-                    }
-                }
-            }
-        }
-        if (items?.isNotEmpty() == true) MetroButton(stringResource(if (sure == "") R.string.fmx_empty_confirm else R.string.fm_empty_trash), Modifier.fillMaxWidth().testTag("fm:trash:clear")) {
-            if (sure == "") { sure = null; scope.launch { withContext(Dispatchers.IO) { trash.empty() }; version++ } } else sure = ""
-        }
-    }
-}
-
-@Composable
-fun ConflictDialog(count: Int, onChoose: (Conflict) -> Unit, onCancel: () -> Unit) {
+fun PasswordDialog(onOk: (CharArray) -> Unit, onCancel: () -> Unit) {
+    var password by remember { mutableStateOf("") }
     DialogFrame(onCancel = onCancel) {
-        MetroText(pluralStringResource(R.plurals.fm_conflict_title, count, count), size = 20.sp, weight = FontWeight.Normal)
-        MetroButton(stringResource(R.string.fm_replace), Modifier.fillMaxWidth().testTag("fm:conflict:replace")) { onChoose(Conflict.Replace) }
-        MetroButton(stringResource(R.string.fm_keep_both), Modifier.fillMaxWidth().testTag("fm:conflict:both")) { onChoose(Conflict.KeepBoth) }
-        MetroButton(stringResource(R.string.fm_skip), Modifier.fillMaxWidth().testTag("fm:conflict:skip")) { onChoose(Conflict.Skip) }
+        MetroTextField(password, { password = it.take(100) }, stringResource(R.string.fmp_password), Modifier.testTag("fm:password"), password = true, onSearch = { if (password.isNotEmpty()) onOk(password.toCharArray()) })
+        MetroButton(stringResource(R.string.fm_extract_here), Modifier.fillMaxWidth().testTag("fm:password:ok")) { if (password.isNotEmpty()) onOk(password.toCharArray()) }
+    }
+}
+
+/** The five colours and "no tag"; each colour can be given a name. */
+@Composable
+fun TagDialog(tag: Int, prefs: FilesPrefs, onTag: (Int) -> Unit, onCancel: () -> Unit) {
+    var naming by remember { mutableStateOf(0) }
+    var name by remember { mutableStateOf("") }
+    DialogFrame(onCancel = onCancel) {
+        (1..TAG_COLORS.size).forEach { n ->
+            Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                val label = prefs.tagName(n).ifEmpty { stringResource(R.string.fmx_tag_n, n) }
+                Row(
+                    Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).testTag("fm:tag:$n").semantics { role = Role.Button; selected = tag == n }.metroPress(onClick = { onTag(n) }),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.padding(end = 12.dp).size(32.dp).background(TAG_COLORS[n - 1]), contentAlignment = androidx.compose.ui.Alignment.Center) { if (tag == n) FilesGlyph(FilesIcon.Check, 20.dp, color = Color.White) }
+                    MetroText(label, size = 18.sp, weight = FontWeight.Normal)
+                }
+                LinkText("✎", "fm:tag:name:$n", stringResource(R.string.fm_rename)) { naming = n; name = prefs.tagName(n) }
+            }
+            if (naming == n) MetroTextField(name, { name = it.take(30) }, stringResource(R.string.fm_name), Modifier.testTag("fm:tag:field"), onSearch = { prefs.setTagName(n, name.trim()); naming = 0 })
+        }
+        MetroButton(stringResource(R.string.fmx_tag_none), Modifier.fillMaxWidth().testTag("fm:tag:0")) { onTag(0) }
+    }
+}
+
+@Composable
+fun OpenAsDialog(onText: () -> Unit, onImage: () -> Unit, onArchive: () -> Unit, onMime: (String) -> Unit, onCancel: () -> Unit) {
+    DialogFrame(onCancel = onCancel) {
+        MenuRow(stringResource(R.string.fm_doc_text), "fm:as:text", onClick = onText)
+        MenuRow(stringResource(R.string.fm_cat_photos), "fm:as:image", onClick = onImage)
+        MenuRow(stringResource(R.string.fm_cat_audio), "fm:as:audio") { onMime("audio/*") }
+        MenuRow(stringResource(R.string.fm_cat_videos), "fm:as:video") { onMime("video/*") }
+        MenuRow(stringResource(R.string.fmp_archive), "fm:as:archive", onClick = onArchive)
+    }
+}
+
+/** The size of the pieces a file is cut into. */
+@Composable
+fun SplitDialog(length: Long, onOk: (Long) -> Unit, onCancel: () -> Unit) {
+    DialogFrame(onCancel = onCancel) {
+        MetroText(stringResource(R.string.fmp_split), size = 20.sp, weight = FontWeight.Normal)
+        listOf(10L, 100L, 700L, 2000L, 4000L).map { it shl 20 }.filter { it < length && length / it < 999 }.forEach { bytes ->
+            MetroButton(size(bytes), Modifier.fillMaxWidth().testTag("fm:split:$bytes")) { onOk(bytes) }
+        }
+        if (length <= 10L shl 20) MetroButton(size((length + 1) / 2), Modifier.fillMaxWidth().testTag("fm:split:half")) { onOk((length + 1) / 2) }
+    }
+}
+
+/** The files that are already there, one at a time, or all at once while "for all" is ticked. */
+@Composable
+fun ConflictDialog(files: List<File>, onChoose: (Conflict, Map<String, Conflict>) -> Unit, onCancel: () -> Unit) {
+    var at by remember { mutableStateOf(0) }
+    var all by remember { mutableStateOf(true) }
+    val each = remember { HashMap<String, Conflict>() }
+    fun choose(c: Conflict) {
+        // "For all": the ones already answered keep their answer, the rest take this one.
+        if (all || at == files.lastIndex) {
+            // After answers one by one, "for all" covers what is left, also below a folder already answered.
+            if (at > 0) files.drop(at).forEach { each[it.path] = c }
+            return onChoose(c, each.toMap())
+        }
+        each[files[at].path] = c
+        var next = at + 1
+        // Nothing to ask about what is in a folder that will not be merged.
+        if (c != Conflict.Replace) while (next < files.size && files[next].path.startsWith(files[at].path + File.separator)) next++
+        if (next > files.lastIndex) onChoose(c, each.toMap()) else at = next
+    }
+    DialogFrame(onCancel = onCancel) {
+        MetroText(pluralStringResource(R.plurals.fm_conflict_title, files.size, files.size), size = 20.sp, weight = FontWeight.Normal)
+        MetroText(files[at].name + if (files.size > 1) "  (${at + 1}/${files.size})" else "", size = 16.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 2)
+        if (files.size > 1) MenuRow(stringResource(R.string.fmp_apply_all), "fm:conflict:all", checked = all) { all = !all }
+        MetroButton(stringResource(R.string.fm_replace), Modifier.fillMaxWidth().testTag("fm:conflict:replace")) { choose(Conflict.Replace) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroButton(stringResource(R.string.fm_keep_both), Modifier.weight(1f).testTag("fm:conflict:both")) { choose(Conflict.KeepBoth) }
+            MetroButton(stringResource(R.string.fm_skip), Modifier.weight(1f).testTag("fm:conflict:skip")) { choose(Conflict.Skip) }
+        }
     }
 }
 
@@ -314,62 +310,8 @@ fun ConflictDialog(count: Int, onChoose: (Conflict) -> Unit, onCancel: () -> Uni
 fun DeleteDialog(count: Int, onChoose: (Boolean) -> Unit, onCancel: () -> Unit) {
     DialogFrame(onCancel = onCancel) {
         MetroText(pluralStringResource(R.plurals.fm_delete_ask, count, count), size = 20.sp, weight = FontWeight.Normal)
-        MetroButton(stringResource(R.string.fm_to_trash), Modifier.fillMaxWidth().testTag("fm:delete:trash")) { onChoose(false) }
-        MetroButton(stringResource(R.string.fm_delete_forever), Modifier.fillMaxWidth().testTag("fm:delete:forever")) { onChoose(true) }
-    }
-}
-
-/** What the bar of a selection has no room for. */
-@Composable
-fun ActionsDialog(
-    files: List<File>,
-    otherPath: File,
-    bookmarks: List<File>,
-    opts: (Opt) -> Boolean,
-    tag: Int,
-    onTag: (Int) -> Unit,
-    onExtract: (Boolean) -> Unit,
-    onToOther: (Boolean) -> Unit,
-    onProperties: () -> Unit,
-    onInvert: () -> Unit,
-    onSelectAll: () -> Unit,
-    onCopyPath: () -> Unit,
-    onBookmark: () -> Unit,
-    onEdit: () -> Unit,
-    onBulkRename: () -> Unit,
-    onArchiveList: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    val single = files.singleOrNull()
-    DialogFrame(onCancel = onCancel) {
-        MetroText(pluralStringResource(R.plurals.fm_delete_ask, files.size, files.size), size = 16.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
-        if (single != null && FileOps.isArchive(single)) {
-            MenuRow(stringResource(R.string.fm_extract_here), "fm:act:extract") { onExtract(false) }
-            MenuRow(stringResource(R.string.fm_extract_to), "fm:act:extractto") { onExtract(true) }
-            if (opts(Opt.ArchiveList)) MenuRow(stringResource(R.string.fmx_archive_content), "fm:act:archive", onClick = onArchiveList)
-        }
-        MenuRow(stringResource(R.string.fm_copy_to_other) + " (" + (otherPath.name.ifEmpty { "/" }) + ")", "fm:act:copyother", icon = FilesIcon.Copy) { onToOther(false) }
-        MenuRow(stringResource(R.string.fm_move_to_other), "fm:act:moveother", icon = FilesIcon.Cut) { onToOther(true) }
-        if (single != null && FileOps.isText(single)) MenuRow(stringResource(R.string.fm_edit_text), "fm:act:edit", icon = FilesIcon.Rename, onClick = onEdit)
-        if (opts(Opt.BulkRename) && files.size > 1) MenuRow(stringResource(R.string.fmx_bulk_rename), "fm:act:bulk", icon = FilesIcon.Rename, onClick = onBulkRename)
-        if (single != null) MenuRow(stringResource(R.string.fm_properties), "fm:act:properties", icon = FilesIcon.Info, onClick = onProperties)
-        if (single != null && single.isDirectory) MenuRow(stringResource(if (single in bookmarks) R.string.fm_unbookmark else R.string.fm_bookmark), "fm:act:bookmark", icon = FilesIcon.Star, onClick = onBookmark)
-        MenuRow(stringResource(R.string.fm_copy_path), "fm:act:path", onClick = onCopyPath)
-        MenuRow(stringResource(R.string.fm_select_all), "fm:act:all", icon = FilesIcon.Select, onClick = onSelectAll)
-        MenuRow(stringResource(R.string.fm_invert), "fm:act:invert", onClick = onInvert)
-        if (opts(Opt.Tags)) {
-            MetroText(stringResource(R.string.fmx_tag), size = 16.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (0..TAG_COLORS.size).forEach { n ->
-                    val name = stringResource(if (n == 0) R.string.fmx_tag_none else R.string.fmx_tag_n, n)
-                    Box(
-                        Modifier.size(48.dp).testTag("fm:tag:$n").semantics { contentDescription = name; role = Role.Button; selected = tag == n }
-                            .metroPress(onClick = { onTag(n) }).background(if (n == 0) LocalMetroColors.current.surface else TAG_COLORS[n - 1]),
-                        contentAlignment = androidx.compose.ui.Alignment.Center,
-                    ) { if (tag == n) FilesGlyph(FilesIcon.Check, 22.dp, color = if (n == 0) LocalMetroColors.current.foreground else Color.White) else if (n == 0) FilesGlyph(FilesIcon.Delete, 18.dp, color = LocalMetroColors.current.subtle) }
-                }
-            }
-        }
+        MetroButton(stringResource(R.string.fm_to_trash), Modifier.fillMaxWidth().testTag("fm:delete:trash"), role = ButtonRole.Primary) { onChoose(false) }
+        MetroButton(stringResource(R.string.fm_delete_forever), Modifier.fillMaxWidth().testTag("fm:delete:forever"), role = ButtonRole.Danger) { onChoose(true) }
     }
 }
 
@@ -388,55 +330,7 @@ fun ZipChoice(file: File, list: Boolean, onHere: () -> Unit, onFolder: () -> Uni
 }
 
 @Composable
-fun PropertiesDialog(file: File, onClose: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val total by produceState<Pair<Long, Int>?>(null, file) { value = withContext(Dispatchers.IO) { FileOps.size(file) to FileOps.countFiles(file) } }
-    val sums = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
-    var working by remember { mutableStateOf(false) }
-    // One reading of the file gives the three sums; closing the window stops it.
-    val sumProgress = remember { Progress().also { it.totalBytes = file.length() } }
-    DisposableEffect(Unit) { onDispose { sumProgress.cancel() } }
-    var percent by remember { mutableStateOf(0) }
-    LaunchedEffect(working) { while (working) { percent = if (sumProgress.totalBytes > 0) (sumProgress.doneBytes * 100 / sumProgress.totalBytes).toInt().coerceIn(0, 100) else 0; delay(200) } }
-    val details by produceState<Triple<String, String, String?>?>(null, file) {
-        value = withContext(Dispatchers.IO) {
-            val rights = (if (file.canRead()) "r" else "-") + (if (file.canWrite()) "w" else "-") + (if (file.canExecute()) "x" else "-")
-            val link = runCatching { java.nio.file.Files.readSymbolicLink(file.toPath()).toString() }.getOrNull()
-            Triple(rights, FileOps.mime(file), link)
-        }
-    }
-    DialogFrame(onCancel = onClose) {
-        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            MetroText(file.name, size = 22.sp, maxLines = 3)
-            FilePreview(file)
-            Row2(stringResource(R.string.fm_path), file.absolutePath)
-            Row2(stringResource(R.string.fm_type), if (file.isDirectory) stringResource(R.string.stock_files) else details?.second ?: FileOps.mime(file))
-            Row2(stringResource(R.string.fm_size), total?.let { size(it.first) } ?: "…")
-            if (file.isDirectory) Row2(stringResource(R.string.fm_contains), total?.let { pluralStringResource(R.plurals.fm_items, it.second - 1, it.second - 1) } ?: "…")
-            Row2(stringResource(R.string.fm_modified), android.text.format.DateFormat.getMediumDateFormat(context).format(Date(file.lastModified())) + " " + android.text.format.DateFormat.getTimeFormat(context).format(Date(file.lastModified())))
-            details?.let { Row2(stringResource(R.string.fmx_permissions), it.first) }
-            details?.third?.let { Row2(stringResource(R.string.fmx_link_to), it) }
-            if (file.isFile) {
-                listOf("MD5", "SHA-1", "SHA-256").forEach { algorithm ->
-                    sums[algorithm]?.let { Row2(algorithm, it, small = true) }
-                }
-                MetroButton(if (working) stringResource(R.string.fm_working) + " $percent%" else stringResource(R.string.fm_calculate), Modifier.fillMaxWidth().testTag("fm:checksums")) {
-                    if (working) return@MetroButton
-                    working = true
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) { FileOps.checksums(file, progress = sumProgress) }
-                        listOf("MD5", "SHA-1", "SHA-256").forEach { a -> sums[a] = result?.get(a) ?: "?" }
-                        working = false
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Row2(key: String, value: String, small: Boolean = false) {
+internal fun Row2(key: String, value: String, small: Boolean = false) {
     Column {
         MetroText(key, size = 13.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
         MetroText(value, size = if (small) 12.sp else 17.sp, weight = FontWeight.Normal, minScale = 1f, maxLines = Int.MAX_VALUE)
@@ -467,6 +361,7 @@ fun ProgressDialog(job: FileJob, onHide: () -> Unit) {
             else size(done) + " / " + size(progress.totalBytes) + if (speed > 0) "  ·  " + stringResource(R.string.fmx_speed, size(speed), clock((progress.totalBytes - done) / speed)) else "",
             size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 2,
         )
+        MetroButton(stringResource(if (job.paused) R.string.fmp_resume else R.string.fmp_pause), Modifier.fillMaxWidth().testTag("fm:pause")) { job.pause(!job.paused) }
         MetroButton(stringResource(R.string.fmx_background), Modifier.fillMaxWidth().testTag("fm:hide"), onClick = onHide)
         MetroButton(stringResource(R.string.fm_cancel), Modifier.fillMaxWidth().testTag("fm:cancel")) { progress.cancel() }
     }
@@ -488,7 +383,7 @@ fun ProgressStrip(job: FileJob, onShow: () -> Unit) {
 
 /** What did not work, and why, one line each. */
 @Composable
-fun FailuresDialog(failures: List<Failure>, onClose: () -> Unit) {
+fun FailuresDialog(failures: List<Failure>, onClose: () -> Unit, onRetry: (() -> Unit)? = null) {
     DialogFrame(onCancel = onClose) {
         MetroText(pluralStringResource(R.plurals.fm_failed, failures.size, failures.size), size = 20.sp, weight = FontWeight.Normal)
         Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).testTag("fm:failures"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -496,12 +391,13 @@ fun FailuresDialog(failures: List<Failure>, onClose: () -> Unit) {
                 Column {
                     MetroText(f.name, size = 17.sp, maxLines = 2)
                     MetroText(
-                        stringResource(when (f.why) { Why.Denied -> R.string.fmx_why_denied; Why.Missing -> R.string.fmx_why_missing; Why.NoSpace -> R.string.fmx_why_space; Why.Outside -> R.string.fmx_why_outside; Why.Other -> R.string.fmx_why_other }),
+                        stringResource(when (f.why) { Why.Denied -> R.string.fmx_why_denied; Why.Missing -> R.string.fmx_why_missing; Why.NoSpace -> R.string.fmx_why_space; Why.Outside -> R.string.fmx_why_outside; Why.Other -> R.string.fmx_why_other; Why.BadName -> R.string.fmp_why_name; Why.TooBig -> R.string.fmp_why_big }),
                         size = 13.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle,
                     )
                 }
             }
         }
+        if (onRetry != null) MetroButton(stringResource(R.string.fmp_retry), Modifier.fillMaxWidth().testTag("fm:retry"), onClick = onRetry)
         MetroButton(stringResource(R.string.fmx_close), Modifier.fillMaxWidth(), onClick = onClose)
     }
 }

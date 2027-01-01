@@ -25,10 +25,10 @@
     <string name="stock_onenote">Notes</string>
     <string name="stock_people">People</string>
     <string name="stock_phone">Phone</string>
-    <string name="stock_photos">Photos</string>
     <string name="stock_podcasts">Podcasts</string>
     <string name="stock_powerpoint">Presentations</string>
     <string name="stock_settings">Settings</string>
+    <string name="stock_system_settings">Phone settings</string>
     <string name="stock_skype">Video calls</string>
     <string name="stock_sports">Sports</string>
     <string name="stock_storagesense">Storage Sense</string>
@@ -77,6 +77,9 @@
     <string name="qa_flashlight">Flashlight</string>
     <string name="qa_quiet_hours">Quiet hours</string>
     <string name="qa_rotation">Rotation lock</string>
+    <string name="qa_rotation_locked">Rotation locked</string>
+    <string name="qa_rotation_free">Rotation free</string>
+    <string name="qa_rotation_needs_shizuku">This phone only lets the rotation be locked through Shizuku</string>
     <string name="qa_location">Location</string>
     <string name="qa_hotspot">Hotspot</string>
     <string name="qa_vpn">VPN</string>
@@ -198,7 +201,8 @@
     <string name="dialer_app_name">MetroWin Phone</string>
     <string name="dialer_tab_keypad">keypad</string>
     <string name="dialer_tab_contacts">contacts</string>
-    <string name="dialer_tab_favourites">favourites</string>
+    <string name="dialer_tab_favourites">speed dial</string>
+    <string name="dialer_paste">Paste</string>
     <string name="dialer_tab_history">history</string>
     <string name="dialer_number_hint">number</string>
     <string name="dialer_call">call</string>
@@ -321,7 +325,6 @@
     <string name="weather_fahrenheit">temperatures in Fahrenheit</string>
     <string name="weather_hint">Weather comes from Open-Meteo and is fetched when the launcher opens, at most every half hour. The city is the only thing sent.</string>
     <string name="weather_page_header">FORECAST</string>
-    <string name="weather_choose_city">choose a city</string>
     <string name="weather_refresh">refresh</string>
     <string name="weather_not_set">Choose a city to see the weather here and on the tile.</string>
     <string name="weather_updated">updated %1$s</string>
@@ -449,7 +452,6 @@
 
     <!-- voice -->
     <string name="voice_listening">listening…</string>
-    <string name="voice_hint">Try “open Maps”, “call Anna”, “turn on the torch”, “search for pizza”</string>
     <string name="voice_heard">I heard</string>
     <string name="voice_not_found">I could not find “%1$s” on this phone</string>
     <string name="voice_no_contact">No contact called “%1$s”</string>
@@ -646,6 +648,7 @@
     <string name="tut_welcome_intro">MetroWin Launcher turns your phone into a Windows Phone Start screen. This short tour shows how to use it, and asks for a few permissions one at a time, only when a feature needs them. Every one of them is optional.</string>
     <string name="tut_welcome_tip1">Swipe left, or use the buttons below, to go on.</string>
     <string name="tut_welcome_tip2">Leave at any time with “skip”. You can see the tour again, from any page, in settings → about → show the tutorial again.</string>
+    <string name="tut_restore">i have a backup: restore it</string>
     <string name="tut_home_label">HOME APP</string>
     <string name="tut_home_title">make it your home</string>
     <string name="tut_home_intro">Android opens its Home app every time you press Home. For MetroWin to be what you see, it has to be that app.</string>
@@ -819,6 +822,7 @@
     <!-- App list: groups, categories, rename, lock -->
     <string name="list_frequent">most used</string>
     <string name="list_new">new</string>
+    <string name="list_new_app">new</string>
     <string name="list_recent">recent</string>
     <string name="cat_all">all</string>
     <string name="cat_game">games</string>
@@ -873,7 +877,7 @@
     <string name="apps_answers">answers in the search box</string>
     <string name="apps_answers_hint">Sums (12*3+4, 15% of 80), conversions (5 km in miles, 30 c in f), phone numbers, links and email addresses, and timers and alarms (“timer 10 minutes”, “alarm at 7:30”). All worked out on the phone.</string>
     <string name="apps_remember">remember recent searches</string>
-    <string name="apps_remember_hint">The last searches are offered when you touch the search box. They stay on this phone and are not part of the backups.</string>
+    <string name="apps_remember_hint">The last searches are offered when you touch the search box. They stay on this phone and are not part of the backups. The app you choose for those letters comes first next time.</string>
     <string name="apps_forget">forget the recent searches</string>
     <string name="apps_engine">web search with</string>
 
@@ -909,7 +913,6 @@
 
     <!-- System live tiles and weather details -->
     <string name="storage_free_of">free of %1$s</string>
-    <string name="weather_feels">feels like</string>
     <string name="weather_wind">wind</string>
     <string name="weather_humidity">humidity</string>
     <string name="weather_rain_chance">chance of rain</string>
@@ -1122,11 +1125,9 @@
     <string name="apps_search_tiles_hint">The words of notes and lists, countdowns, counters and the names of sites pinned to Start.</string>
     <string name="search_section_launcher">launcher settings</string>
     <string name="search_section_tiles">on Start</string>
-    <string name="search_launcher_setting_where">Launcher settings › %1$s</string>
     <string name="search_tile_subtitle">on Start</string>
     <string name="settings_search_hint">search the settings</string>
     <string name="settings_search_none">No setting matches “%1$s”.</string>
-    <string name="settings_search_in">in %1$s</string>
     <!-- Tile transition -->
     <string name="transition_flip">flip: the tile turns over</string>
     <string name="transition_slide">slide: the new face slides in</string>
@@ -1224,7 +1225,7 @@
     <string name="dialgrid_empty">No favourite yet. Star a contact and it appears here.</string>
     <string name="page_needs_contacts">To show your favourites the launcher needs to read the contacts.</string>
     <string name="page_needs_calls">To show the latest calls the launcher needs to read the call log.</string>
-    <string name="page_allow">Allow</string>
+    <string name="page_allow">allow</string>
     <string name="peoplehub_page_header">PEOPLE</string>
     <string name="peoplehub_favourites">favourites</string>
     <string name="peoplehub_recent">recent</string>
@@ -1324,14 +1325,6 @@
     <string name="tiles_more_heading">News, finance and motion</string>
     <string name="transition_title">How a tile changes face</string>
     <string name="transition_hint">Slide brings the new face in from below; mixed uses one way on some tiles and the other on the rest. Nothing moves by itself while saving the battery or with reduced motion.</string>
-    <string name="news_topic_WORLD">Google News: world</string>
-    <string name="news_topic_NATION">Google News: your country</string>
-    <string name="news_topic_BUSINESS">Google News: business</string>
-    <string name="news_topic_TECHNOLOGY">Google News: technology</string>
-    <string name="news_topic_ENTERTAINMENT">Google News: entertainment</string>
-    <string name="news_topic_SPORTS">Google News: sports</string>
-    <string name="news_topic_SCIENCE">Google News: science</string>
-    <string name="news_topic_HEALTH">Google News: health</string>
     <string name="news_url_hint">https://example.com/feed.xml</string>
     <string name="news_url_bad">Not a good address: it must be a web page on the Internet, over https.</string>
     <string name="finance_base_title">Show values in</string>
@@ -1341,7 +1334,7 @@
     <string name="theme_panorama">Panorama titles</string>
     <string name="theme_panorama_hint">A large title (start, apps) behind the pages, which moves slower than the page when it slides. Off until you ask for it.</string>
     <string name="theme_hub_headings">Large hub headings</string>
-    <string name="theme_hub_headings_hint">The headings of the sections of the hubs (Photos, People, News) as large as in Windows Phone: 49.5 dp instead of 27. Classic look only.</string>
+    <string name="theme_hub_headings_hint">With panorama titles only: the headings of the sections of the hubs (Photos, People, News) as large as in Windows Phone, 49.5 dp instead of 27.</string>
     <string name="theme_app_bar">Bar with …</string>
     <string name="theme_app_bar_hint">At the bottom while you edit the tiles: the … button shows the names of the buttons.</string>
     <string name="action_bar_title">Action bar</string>
@@ -1395,6 +1388,7 @@
     <string name="qa_auto_brightness">auto brightness</string>
     <string name="qa_timeout_seconds">%1$d s</string>
     <string name="qa_timeout_minutes">%1$d min</string>
+    <string name="qa_timeout_never">never</string>
     <!-- The volume panel -->
     <string name="volume_call">Call</string>
     <string name="volume_media">Media</string>
@@ -1414,6 +1408,9 @@
     <string name="today_note_untitled">Untitled note</string>
     <string name="today_alarm">Alarm %1$s</string>
     <string name="today_near">Near me</string>
+    <string name="today_open">Open the Today card</string>
+    <string name="today_close">Close the Today card</string>
+    <string name="today_tip_off">Hide the tips</string>
     <string name="near_pharmacy">Pharmacy</string>
     <string name="near_restaurants">Restaurants</string>
     <string name="near_petrol">Petrol</string>
@@ -1436,12 +1433,10 @@
     <string name="steps_today">steps today</string>
     <string name="steps_header">STEPS</string>
     <string name="steps_need_permission">The step counter of the phone needs the permission for physical activity. Nothing leaves the phone.</string>
-    <string name="steps_allow">Allow</string>
     <string name="steps_since_note">Counted by the step sensor of the phone, from the first time the tile read it today.</string>
     <string name="recorder_default_label">Recorder</string>
     <string name="recorder_header">VOICE RECORDER</string>
     <string name="recorder_need_permission">The recorder needs the permission to use the microphone. Recordings stay in the storage of the app.</string>
-    <string name="recorder_allow">Allow</string>
     <string name="recorder_start">Record</string>
     <string name="recorder_stop">Stop</string>
     <string name="recorder_failed">The microphone could not be opened. Is a call going on?</string>
@@ -1468,7 +1463,6 @@
     <string name="whereami_default_label">Where am I</string>
     <string name="where_header">WHERE AM I</string>
     <string name="where_need_permission">To say where you are the phone needs the permission for its position.</string>
-    <string name="where_allow">Allow</string>
     <string name="where_no_address">No street found here</string>
     <string name="where_map">Map</string>
     <string name="where_share">Send</string>
@@ -1479,8 +1473,6 @@
     <string name="share_pinned">Pinned to Start</string>
     <string name="share_not_a_link">That is not a web address</string>
 
-    <string name="weather_hourly">Next hours</string>
-    <string name="weather_other_cities">Other cities</string>
     <string name="weather_loading">Loading…</string>
     <string name="weather_follow">+ also follow this city</string>
     <string name="weather_followed">Cities you follow</string>
@@ -1804,9 +1796,6 @@
     <string name="today_parts_hint">Each part of the card can also be switched off by holding it down on the card.</string>
     <string name="today_hidden">Hidden. It comes back in the settings of the search.</string>
     <string name="gallery_heading">Photos tile</string>
-    <string name="gallery_auto">Chosen by the phone</string>
-    <string name="gallery_app">Gallery app</string>
-    <string name="gallery_app_hint">The Photos tile opens this app.</string>
     <string name="gallery_albums_hint">The pictures on the tile come only from the albums ticked here, as in the gallery, and not from the whole memory of the phone.</string>
     <string name="gallery_albums_none">No albums to show: let the tile read the photos first.</string>
     <string name="gallery_source">Pictures come from</string>
@@ -1849,12 +1838,11 @@
     <string name="ac_arrange_hint">Touch a button, then touch the place where it should go. The first four are the ones on top.</string>
     <string name="ac_torch_hint">Moves the strength the flashlight shines at; it is kept for the next time you switch it on.</string>
     <string name="messages_app_name">MetroWin Messaging</string>
-    <string name="messages_title">messages</string>
     <string name="messages_new">new</string>
     <string name="messages_refresh">refresh</string>
     <string name="messages_empty">No messages.</string>
     <string name="messages_delete">Delete conversation</string>
-    <string name="messages_to_hint">To (number)</string>
+    <string name="messages_to_hint">To (name or number)</string>
     <string name="messages_open">Open</string>
     <string name="messages_hint">Type a message</string>
     <string name="messages_send">send</string>
@@ -1906,7 +1894,6 @@
     <string name="mail_to">To:</string>
     <string name="mail_cc">Cc:</string>
     <string name="mail_attach">Attach a file</string>
-    <string name="mail_saved">Saved in Downloads: %1$s</string>
     <string name="mail_download_failed">The file could not be saved. Free some space on the phone and try again.</string>
     <string name="mail_to_hint">to</string>
     <string name="mail_cc_hint">cc</string>
@@ -2060,17 +2047,13 @@
     <!-- Voice recorder -->
     <string name="rec_pivot_record">record</string>
     <string name="rec_pivot_list">recordings</string>
-    <string name="rec_empty">No recordings yet.</string>
-    <string name="rec_selection">Selected: %1$s to %2$s</string>
     <string name="rec_play">Play</string>
     <string name="rec_pause">Pause</string>
     <string name="rec_cut">Save the piece</string>
     <string name="rec_cut_done">The piece was saved as a new recording</string>
     <string name="rec_cut_failed">The piece could not be saved. Free some space on the phone and try again.</string>
     <string name="rec_working">Working…</string>
-    <string name="rec_transcript">Transcript</string>
     <string name="rec_transcribe">Write down what is said</string>
-    <string name="rec_transcribing">Listening to the recording…</string>
     <string name="rec_transcribe_unsupported">This phone cannot write down a recording: it needs Android 13 and a speech recognition service.</string>
     <string name="rec_transcribe_failed">The speech service of the phone could not write this recording down (it may not know the language, or need the internet).</string>
     <string name="rec_to_notes">Send to Notes</string>
@@ -2079,7 +2062,6 @@
 
     <!-- Calendar -->
     <string name="cal_pivot_agenda">agenda</string>
-    <string name="cal_pivot_month">month</string>
     <string name="cal_pivot_week">week</string>
     <string name="cal_all_day">all day</string>
     <string name="cal_no_events">No events.</string>
@@ -2122,12 +2104,10 @@ in front %3$s · in the background %4$s
 %5$d%% of all the data</string>
     <string name="ds_limit">limit</string>
     <string name="ds_limit_title">Monthly limit of mobile data</string>
-    <string name="ds_limit_hint">GB (0 for none)</string>
     <string name="ds_cycle">billing cycle</string>
     <string name="ds_billing_day">Day the plan renews (1–28)</string>
     <string name="channel_data">Data Sense</string>
     <string name="ds_alert_title">Mobile data limit</string>
-    <string name="ds_alert_80">80%% reached: %1$s of %2$s</string>
     <string name="ds_alert_100">Limit reached: %1$s of %2$s</string>
     <string name="ds_limit_used">%1$s of %2$s</string>
     <string name="ds_photos">photos</string>
@@ -2136,7 +2116,6 @@ in front %3$s · in the background %4$s
     <string name="ds_other">other</string>
     <string name="ds_of_total">of %1$s · %2$s free</string>
     <string name="ds_cache">Caches of the apps: %1$s</string>
-    <string name="ds_biggest">largest apps</string>
     <string name="ds_app_sizes">app %1$s · data %2$s · cache %3$s</string>
     <string name="ds_screen_time">on screen</string>
     <string name="ds_last_used">last used %1$s</string>
@@ -2166,7 +2145,6 @@ in front %3$s · in the background %4$s
     <string name="ds_no">no</string>
 
     <!-- Wallet -->
-    <string name="wal_title">wallet</string>
     <string name="wal_search">Search cards</string>
     <string name="wal_empty">No cards yet. Tap + to add a loyalty card or a ticket.</string>
     <string name="wal_kind_loyalty">loyalty</string>
@@ -2174,14 +2152,13 @@ in front %3$s · in the background %4$s
     <string name="wal_kind_other">other</string>
     <string name="wal_new">New card</string>
     <string name="wal_code">Code (numbers or text)</string>
-    <string name="wal_from_picture">Read the code from a picture</string>
+    <string name="wal_from_picture">Read the code from a picture or a PDF</string>
     <string name="wal_picture_failed">No code could be read in that picture.</string>
     <string name="wal_format_invalid">This code cannot be written in that format (EAN-13 needs 12 or 13 digits).</string>
     <string name="wal_no_expiry">no expiry date</string>
     <string name="wal_expires">good until %1$s</string>
     <string name="wal_expired">expired</string>
     <string name="wal_save_failed">The cards could not be saved. Free some space on the phone and try again.</string>
-    <string name="wal_import_failed">This file has no cards of the wallet</string>
 
     <!-- News app -->
     <string name="nws_tile">tile</string>
@@ -2430,6 +2407,7 @@ in front %3$s · in the background %4$s
     <string name="st_how_4">Open Shizuku, choose \'Pairing\' and pair with the pairing code from Wireless debugging.</string>
     <string name="st_how_5">Tap \'Start\' in Shizuku. It has to be started again after every restart of the phone.</string>
     <string name="st_how_6">Come back here and allow the launcher when Shizuku asks.</string>
+    <string name="st_a17_note">Android 17: the official Shizuku app shows no apps in its list (a Shizuku bug), so MetroWin is not there. Allow it with the button here. If you chose Deny, you need a Shizuku version that fixes this.</string>
     <string name="st_download">Download Shizuku</string>
     <string name="st_open_shizuku">Open Shizuku</string>
     <string name="st_pick_title">Button permissions</string>
@@ -2449,7 +2427,6 @@ in front %3$s · in the background %4$s
     <string name="st_h_brightness">Goes to the next level: 10, 30, 50, 70, 100.</string>
     <string name="st_h_recents">Opens the recent apps (also for the gesture) without the accessibility service.</string>
     <string name="st_h_screenshot">Takes a screenshot (also for the gesture) without the accessibility service.</string>
-    <string name="st_no_hotspot">Android gives the shell no command for the hotspot: the button opens the hotspot settings.</string>
     <string name="st_no_vpn">Android lets nobody connect another app\'s VPN from outside: the button opens the VPN app you chose.</string>
     <string name="st_term_hint">Commands run with the rights of the shell (like adb). What you type is run as it is.</string>
     <string name="st_term_warning">Warning: a command typed here can delete data and damage the system. It skips the protected list of the Apps page. Do not run commands you do not understand.</string>
@@ -2804,7 +2781,6 @@ in front %3$s · in the background %4$s
     <string name="photos_other">Other</string>
     <string name="photos_empty">No photos here yet. Take a picture and it shows up here.</string>
     <string name="photos_allow_why">Allow access to your photos to see them here. They never leave the phone.</string>
-    <string name="photos_allow">Allow</string>
     <string name="voice_say">Say something, or touch one of these:</string>
     <string name="voice_sec_apps">apps</string>
     <string name="voice_sec_people">people</string>
@@ -2853,7 +2829,6 @@ in front %3$s · in the background %4$s
     <string name="prj_this_app">The app you are using.</string>
     <string name="prj_launcher_about">The Windows Phone Start screen on Android: live tiles, Action Center, Metro lock screen.</string>
     <string name="prj_keyboard_about">The Windows Phone keyboard on Android: flat Metro keys, big light type, swipe typing, translation, GIFs, clipboard history and voice typing. No ads, no analytics: what you type stays on your phone. It matches this launcher: same looks, same colours.</string>
-    <string name="prj_public_soon">The repository will be public soon: until then the link may not open.</string>
     <string name="prj_spesa_about">Track your spending, build a budget and reach your savings goals.</string>
     <string name="prj_github">GitHub</string>
     <string name="prj_play">Google Play</string>
@@ -2894,8 +2869,6 @@ in front %3$s · in the background %4$s
     <string name="fd_no_updates">Everything is up to date.</string>
     <string name="fd_update_available">Update available</string>
     <string name="fd_is_installed">Installed</string>
-    <string name="fd_version">Version %1$s · %2$s</string>
-    <string name="fd_permissions">Permissions (%1$d): %2$s</string>
     <string name="fd_need_permission">Allow MetroWin to install apps (a button below opens the Android screen).</string>
     <string name="fd_downloading">Downloading %1$d%%</string>
     <string name="fd_install">Install</string>
@@ -3173,7 +3146,6 @@ in front %3$s · in the background %4$s
     <string name="fd_d_repo">Repository</string>
     <string name="fd_d_updated">Updated</string>
     <string name="fd_d_version">Version</string>
-    <string name="fd_d_versions">Versions kept</string>
     <string name="fd_dl_clear">Clear the list</string>
     <string name="fd_dl_ok">Handed to the installer</string>
     <string name="fd_downgrade_note">Android does not install an older version over a newer one: uninstall the app first.</string>
@@ -3190,7 +3162,6 @@ in front %3$s · in the background %4$s
     <string name="fd_err_other">The catalog could not be updated. Try again; About and diagnostics says more.</string>
     <string name="fd_err_signature">The signature of the index is not valid: nothing was read. If it repeats, the repository may have changed its key or be tampered with: do not use it until you know why.</string>
     <string name="fd_err_slow">The server is too slow to answer. Try again on a better connection.</string>
-    <string name="fd_f_active">Filters: %1$s</string>
     <string name="fd_f_age">Last update</string>
     <string name="fd_f_age_month">Last month</string>
     <string name="fd_f_age_stale">Not updated for years</string>
@@ -4229,4 +4200,12 @@ in front %3$s · in the background %4$s
     <string name="fd_v_list">List</string>
     <string name="fd_car_added">Added</string>
     <string name="fd_car_updated">Recently updated</string>
+    <string name="folder_open_title">How a folder opens</string>
+    <string name="folder_open_below">apps on rows under the folder</string>
+    <string name="folder_open_flow">apps among the next tiles</string>
+    <string name="folder_anim_title">Folder animation</string>
+    <string name="folder_anim_bloom">bloom out of the folder</string>
+    <string name="folder_anim_slide">slide down</string>
+    <string name="folder_anim_fade">fade in</string>
+    <string name="folder_anim_instant">none</string>
 </resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail and Messages: unsubscribe, images, mark all read, out of office, lock. -->
+    <string name="mini_lock_title">Bloccato</string>
+    <string name="mini_lock_hint">Conferma che sei tu con l\'impronta o il PIN del telefono.</string>
+    <string name="mini_lock_open">Sblocca</string>
+    <string name="mini_lock_none">Imposta prima un blocco schermo in Android: questa opzione lo richiede.</string>
+    <string name="mail_unsubscribe">Annulla iscrizione</string>
+    <string name="mail_unsubscribe_failed">Questo link non si può aprire.</string>
+    <string name="mail_images_always">Carica sempre da questo mittente</string>
+    <string name="mail_images_forget">Non caricare più le immagini di %s</string>
+    <string name="mail_opt_image_senders">Mittenti le cui immagini si caricano</string>
+    <string name="mail_opt_remote">Carica sempre le immagini da altri server</string>
+    <string name="mail_opt_remote_hint">Spenta: le immagini che stanno su altri server (e i pixel traccianti) aspettano un tocco, perché dicono al mittente che il messaggio è stato letto.</string>
+    <string name="mail_opt_autoreply">Risposta automatica (fuori sede)</string>
+    <string name="mail_opt_autoreply_hint">Risponde una volta a ogni mittente con il testo qui sotto, solo nei giorni indicati (vuoto: nessun limite), mai a liste, mail di massa, indirizzi no-reply o messaggi automatici. Funziona solo mentre l\'app controlla la posta (ogni mezz\'ora, o subito con la posta in tempo reale): un telefono spento o in sospensione non risponde. Il giorno va scritto aaaa-mm-gg; un giorno sbagliato spegne la risposta.</string>
+    <string name="mail_auto_from">Primo giorno (aaaa-mm-gg)</string>
+    <string name="mail_auto_to">Ultimo giorno (aaaa-mm-gg)</string>
+    <string name="mail_auto_text">Testo della risposta</string>
+    <string name="mail_opt_lock">Blocca Mail</string>
+    <string name="mail_opt_lock_hint">Mail si apre solo con l\'impronta o il PIN del telefono, e di nuovo ogni volta che esci. Serve un blocco schermo sul telefono.</string>
+    <string name="messages_opt_applock">Blocca Messaggi con impronta o PIN</string>
+    <string name="mail_mark_all_folder">Segna la cartella come letta</string>
+    <string name="mail_mark_all_account">Segna il conto come letto</string>
+    <string name="mail_mark_all_ask_folder">Segnare come letti tutti i messaggi di %s?</string>
+    <string name="mail_mark_all_ask_account">Segnare come letti tutti i messaggi di %s, in tutte le cartelle?</string>
+    <string name="mail_mark_all_do">Segna come letti</string>
+</resources>

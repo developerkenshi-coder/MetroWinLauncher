@@ -1,5 +1,6 @@
 package com.metrowin.launcher.datasense
 
+import com.metrowin.launcher.ui.anim.metroTween
 import android.util.LruCache
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -142,7 +143,7 @@ internal fun Bar(
 ) {
     val reduce = LocalReduceMotion.current
     val animated = LocalDsOptions.current[Opt.Chart] && !reduce
-    val shown by animateFloatAsState(first.coerceIn(0f, 1f), if (animated) tween(450) else snap(), label = "bar")
+    val shown by animateFloatAsState(first.coerceIn(0f, 1f), if (animated) metroTween(450) else snap(), label = "bar")
     if (thin && LocalStyle.current.isClassic && !LocalHighContrast.current) {
         MetroProgressBar(modifier.then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier), firstColor, shown)
         return
@@ -167,7 +168,7 @@ internal fun Chart(bars: List<ChartBar>, height: Dp, p: DsPalette, rich: Boolean
     val reduce = LocalReduceMotion.current
     val top = (bars.maxOfOrNull { it.wifi + it.mobile } ?: 0L).coerceAtLeast(1L)
     val grow = remember(bars) { Animatable(if (rich && !reduce) 0f else 1f) }
-    LaunchedEffect(bars) { if (rich && !reduce) grow.animateTo(1f, tween(450)) }
+    LaunchedEffect(bars) { if (rich && !reduce) grow.animateTo(1f, metroTween(450)) }
     var selection by remember(bars) { mutableStateOf<IntRange?>(null) }
     var width by remember { mutableFloatStateOf(1f) }
     val peak = bars.maxByOrNull { it.wifi + it.mobile }
@@ -232,7 +233,7 @@ internal fun Chart(bars: List<ChartBar>, height: Dp, p: DsPalette, rich: Boolean
 internal fun Gauge(fraction: Float, color: Color, text: String, description: String, modifier: Modifier = Modifier, size: Dp = 140.dp, arc: Boolean = true) {
     val colors = LocalMetroColors.current
     val reduce = LocalReduceMotion.current
-    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), if (reduce) snap() else tween(600), label = "gauge")
+    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), if (reduce) snap() else metroTween(600), label = "gauge")
     Box(modifier.size(size).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().padding(8.dp)) {
             val stroke = Stroke(10.dp.toPx())
@@ -247,9 +248,25 @@ internal fun Gauge(fraction: Float, color: Color, text: String, description: Str
 
 /** A ring cut in [parts] (share, colour). */
 @Composable
-internal fun Donut(parts: List<Pair<Float, Color>>, text: String, description: String, modifier: Modifier = Modifier, size: Dp = 150.dp) {
+internal fun Donut(
+    parts: List<Pair<Float, Color>>, text: String, description: String, modifier: Modifier = Modifier, size: Dp = 150.dp,
+    /** A touch on a slice of the ring says which one it was. */
+    onSlice: ((Int) -> Unit)? = null,
+) {
     val colors = LocalMetroColors.current
-    Box(modifier.size(size).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+    val press = if (onSlice == null) Modifier else Modifier.pointerInput(parts) {
+        detectTapGestures { tap ->
+            // Degrees clockwise from the top, where the first slice starts.
+            val turn = (Math.toDegrees(kotlin.math.atan2((tap.y - this.size.height / 2f).toDouble(), (tap.x - this.size.width / 2f).toDouble())) + 450.0) % 360.0
+            var end = 0.0
+            parts.forEachIndexed { i, (share, _) ->
+                val start = end
+                end += 360.0 * share.coerceIn(0f, 1f)
+                if (turn >= start && turn < end) onSlice(i)
+            }
+        }
+    }
+    Box(modifier.size(size).then(press).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().padding(8.dp)) {
             val stroke = Stroke(18.dp.toPx())
             drawArc(colors.surface, 0f, 360f, false, style = stroke)

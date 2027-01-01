@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_opt_when_idle">Update an app only when it is not in use</string>
+    <string name="infom_fd_when_idle">From Android 14 an update waits until the app is not on screen: the system decides and starts it. If the app stays in use for about nine minutes the update ends as failed and can be tried again. Older Android versions ignore this. Off at the start.</string>
+    <string name="fd_opt_lang_refresh">Read the catalog again when the phone language changes</string>
+    <string name="infom_fd_lang_refresh">When the language of the phone changed, the descriptions of the catalog are read again at the first use, only on a network that costs nothing. Off, they change only when you press the refresh button. Off at the start.</string>
+    <string name="fd_opt_resume_notice">After a restart, say how many downloads wait</string>
+    <string name="infom_fd_resume_notice">After the phone starts, one notification says how many F-Droid downloads were left unfinished; a touch opens the downloads page. Nothing starts, is fetched or is installed by itself. On at the start.</string>
+    <string name="fd_fail_timeout">The app stayed in use and the update did not start. Try again when you are not using it.</string>
+    <string name="fd_notif_resume_text">Touch to open the downloads. Nothing starts by itself.</string>
+    <string name="fd_sc_favorites">Favorites</string>
+    <string name="fd_perm_differ">the APK also asks for: %1$s (not in the catalog)</string>
+    <string name="fd_target_old">Made for Android %2$s or older (level %1$d): this Android refuses apps that old, so the install will fail.</string>
+    <string name="fd_adopt_also">Also on F-Droid</string>
+    <string name="fd_adopt_reinstall">Different key: it cannot be updated over. To move it here it must be taken off and put on again, and its data is lost unless you save it first.</string>
+    <string name="fd_folder_add">Add a repository from a folder of the phone</string>
+    <string name="fd_folder_title">Repository in a folder</string>
+    <string name="fd_folder_warn">Trust this folder only if you know the key below: it is the key that signed its index. Every file is checked against that signed index, but nothing else vouches for the key.</string>
+    <string name="fd_folder_trust">I know this key: add the folder</string>
+    <string name="fd_folder_bad">This folder has no signed index (entry.jar or index-v1.jar) that can be read.</string>
+    <plurals name="fd_notif_resume">
+        <item quantity="one">%d download to resume</item>
+        <item quantity="other">%d downloads to resume</item>
+    </plurals>
+</resources>

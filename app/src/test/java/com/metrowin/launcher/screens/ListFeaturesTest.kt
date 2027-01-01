@@ -88,8 +88,11 @@ class ListFeaturesTest : ScreenshotBase() {
         advance(900)
         capture("jump_list_star")
         compose.onNodeWithTag("jump:recent").performClick()
+        // The squares flip away first.
+        advance(900)
         assertEquals(1, recent)
         compose.onNodeWithTag("jump:A").performClick()
+        advance(900)
         assertEquals(listOf("A"), picked)
     }
 

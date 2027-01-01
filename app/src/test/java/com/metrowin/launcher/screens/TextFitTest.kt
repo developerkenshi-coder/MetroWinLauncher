@@ -21,8 +21,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
@@ -74,7 +72,6 @@ import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.LiveEvent
 import com.metrowin.launcher.data.LiveTileData
 import com.metrowin.launcher.data.LockInfo
-import com.metrowin.launcher.data.NextAlarm
 import com.metrowin.launcher.data.ProfileInfo
 import com.metrowin.launcher.data.ProfileType
 import com.metrowin.launcher.data.QuickAction
@@ -602,7 +599,20 @@ abstract class TextFitBase(private val scale: Float, private val style: ThemeSty
         AddMenu(
             onContact = {}, onSite = {}, onWidget = {}, onDismiss = {}, onSpeedDial = {}, onSetting = {}, onNote = {}, onCountdown = {},
             onCounter = {}, onChecklist = {}, onWorldClock = {}, onMoon = {}, onBirthdays = {}, onPlace = {}, onAlbum = {}, onGroup = {}, onTimer = {},
-            onStopwatch = {}, onNews = {}, onFinance = {}, onReminders = {}, onDialGrid = {}, onPeopleHub = {},
+            onStopwatch = {}, onNews = {}, onFinance = {}, onReminders = {}, onDialGrid = {}, onPeopleHub = {}, onHubLink = {},
+        )
+    }
+    @Test fun hubPicker() = fit("hub_picker", fixedHeight = true) {
+        com.metrowin.launcher.ui.start.ChoiceSheet(
+            title = stringResource(R.string.hub_pick_title), tagPrefix = "hub", onPick = {}, onDismiss = {},
+            choices = listOf(
+                com.metrowin.launcher.ui.start.Choice("a", com.metrowin.launcher.model.Glyph.Todo, stringResource(R.string.hub_row_todo, "Lista della spesa del fine settimana")),
+                com.metrowin.launcher.ui.start.Choice("b", com.metrowin.launcher.model.Glyph.Wallet, stringResource(R.string.hub_row_wallet, "Tessera fedeltà del supermercato")),
+                com.metrowin.launcher.ui.start.Choice("c", com.metrowin.launcher.model.Glyph.Mail, stringResource(R.string.hub_row_mail, "anna@mail.it")),
+                com.metrowin.launcher.ui.start.Choice("d", com.metrowin.launcher.model.Glyph.Settings, stringResource(R.string.hub_row_scene, "Cinema")),
+                com.metrowin.launcher.ui.start.Choice("e", com.metrowin.launcher.model.Glyph.Data, stringResource(R.string.hub_data_limit)),
+                com.metrowin.launcher.ui.start.Choice("f", com.metrowin.launcher.model.Glyph.Recents, stringResource(R.string.hub_recents)),
+            ),
         )
     }
     @Test fun placeDialog() = fit("place_dialog", fixedHeight = true) { PlaceDialog(onDone = { _, _ -> true }, onCancel = {}) }
@@ -610,6 +620,28 @@ abstract class TextFitBase(private val scale: Float, private val style: ThemeSty
         AlbumPicker(listOf(AlbumInfo("1", "Fotocamera", 1240), AlbumInfo("2", "Vacanze in Sardegna", 1)), permissionMissing = false, onAllow = {}, onPick = {}, onDismiss = {})
     }
     @Test fun albumPickerNeedsPhotos() = fit("album_picker_needs_photos") { AlbumPicker(null, permissionMissing = true, onAllow = {}, onPick = {}, onDismiss = {}) }
+    private val hubPhotos = listOf(
+        com.metrowin.launcher.photos.Photo(1, "Camera", 1_800_000_000_000L, false, "external_primary", 10, 10, 2_000_000, "image/jpeg", 0, false, 0, 1, "DCIM/Camera/", "a.jpg"),
+        com.metrowin.launcher.photos.Photo(2, "WhatsApp Images", 1_800_000_100_000L, false, "external_primary", 10, 10, 90_000, "image/jpeg", 0, false, 0, 2, "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/", "b.jpg"),
+        com.metrowin.launcher.photos.Photo(3, "Screenshots", 1_800_000_200_000L, false, "external_primary", 10, 10, 90_000, "video/mp4", 0, true, 4_000, 3, "Pictures/Screenshots/", "c.mp4"),
+    )
+    @Test fun photoImportPage() = fit("photo_import") {
+        com.metrowin.launcher.photos.ImportPage(hubPhotos, imported = setOf("external_primary:dcim/camera"), partial = true, prefs = com.metrowin.launcher.photos.PhotoPrefs(context), onSelectMore = {}, onCloud = {}, onImport = { _, _ -> })
+    }
+    @Test fun photoFoldersPage() = fit("photo_folders") { com.metrowin.launcher.photos.FoldersPage(hubPhotos, setOf("external_primary:pictures/old")) { _, _ -> } }
+    @Test fun photoTrashPage() = fit("photo_trash") { com.metrowin.launcher.photos.TrashPage(com.metrowin.launcher.photos.PhotoHub(context)) }
+    @Test fun photoVaultLocked() = fit("photo_vault_locked") { com.metrowin.launcher.photos.VaultPage(com.metrowin.launcher.photos.PhotoHub(context), onUnlock = {}) }
+    @Test fun photoMenu() = fit("photo_menu", fixedHeight = true) {
+        com.metrowin.launcher.photos.HubMenu(
+            listOf("nuovo album", "nuova categoria", "importa album", "cartelle da escludere", "cestino (12)", "cassaforte", "opzioni").map { com.metrowin.launcher.photos.MenuItem(it, it) {} }, {},
+        )
+    }
+    @Test fun photoTargetBox() = fit("photo_target", fixedHeight = true) {
+        com.metrowin.launcher.photos.TargetBox(listOf(com.metrowin.launcher.photos.HubAlbum("1", "Vacanze in Sardegna"), com.metrowin.launcher.photos.HubAlbum("2", "Ricevute", com.metrowin.launcher.photos.AlbumKind.Category)), {}, { _, _ -> }, {})
+    }
+    @Test fun photoNameBox() = fit("photo_name", fixedHeight = true) { com.metrowin.launcher.photos.NameBox("Nuova categoria", "", {}, {}) }
+    @Test fun photoSmartBox() = fit("photo_smart", fixedHeight = true, scrollable = setOf("Nuovo album intelligente")) { com.metrowin.launcher.photos.SmartBox({ _, _ -> }, {}) }
+    @Test fun photoCleanPage() = fit("photo_clean") { com.metrowin.launcher.photos.CleanPage(hubPhotos) {} }
     @Test fun groupPicker() = fit("group_picker") {
         GroupPicker(listOf(GroupInfo(1, "Famiglia", 5), GroupInfo(2, "Colleghi di lavoro", 1)), permissionMissing = false, onAllow = {}, onPick = {}, onDismiss = {})
     }

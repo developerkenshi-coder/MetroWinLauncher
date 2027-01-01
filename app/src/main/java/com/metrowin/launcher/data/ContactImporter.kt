@@ -68,11 +68,14 @@ object ContactImporter {
         }.getOrDefault(false)
     }
 
-    /** Intent to open a VCF / vCard file to import contacts into the phone address book. */
-    fun createVcfImportIntent(uri: Uri): Intent {
-        return Intent(Intent.ACTION_VIEW).apply {
+    /** Intent to open a VCF / vCard file to import contacts into the phone address book. A chooser that leaves out the People hub of this app, which opens such files too. */
+    fun createVcfImportIntent(context: Context, uri: Uri): Intent {
+        val view = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "text/x-vcard")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        return Intent.createChooser(view, null)
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(context, "com.metrowin.launcher.people.PeopleActivity")))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

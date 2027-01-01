@@ -46,7 +46,8 @@ sealed interface HttpReply {
     data object Offline : HttpReply
 
     /** The server answered with another code than 200 ([body] is the start of what it said, for an error page or a JSON error). */
-    class Status(val code: Int, val body: ByteArray = ByteArray(0)) : HttpReply
+    /** [retryAfter]: the seconds a 429 or 503 asks to wait (the `Retry-After` header; 0 when it says none). */
+    class Status(val code: Int, val body: ByteArray = ByteArray(0), val retryAfter: Int = 0) : HttpReply
 
     /** Not https, not allowed (also by a redirect), or an unusable answer. */
     data object Blocked : HttpReply
@@ -69,7 +70,7 @@ object Http {
     private val REDIRECTS = setOf(301, 302, 303, 307, 308)
 
     /** How a connection is opened; a test gives its own. */
-    val default: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+    var default: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
 
     /** Waits between two tries; a test does not wait. */
     var pause: (Long) -> Unit = { Thread.sleep(it) }
@@ -201,7 +202,7 @@ object Http {
                         if (!request.accepts(connection.contentType)) return HttpReply.Blocked
                         return good(connection)
                     }
-                    else -> return HttpReply.Status(code, connection.errorStream?.use { it.readBytes(ERROR_BYTES) } ?: ByteArray(0))
+                    else -> return HttpReply.Status(code, connection.errorStream?.use { it.readBytes(ERROR_BYTES) } ?: ByteArray(0), connection.getHeaderField("Retry-After")?.trim()?.toIntOrNull()?.coerceIn(0, 3600) ?: 0)
                 }
             } catch (e: IOException) {
                 return HttpReply.Offline

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Audiobooks and scrobbling (music/), notices of new articles (news/), noise reduction (recorder/). -->
+<resources>
+    <string name="music_opt_books">Hörbücher: Position und Tempo jedes Buchs merken, mit Lesezeichen</string>
+    <string name="music_opt_books_note">Aus. Wenn an, markiere in „Aktuelle Wiedergabe“ ein Album oder einen Ordner als Hörbuch (die Taste neben dem Equalizer). Eine .m4b-Datei oder eine von zwei Stunden und mehr gilt als Buch, solange du es dort nicht ausschaltest. Ein Buch geht, egal wie lang, dort weiter, wo du aufgehört hast, und behält sein eigenes Tempo. Nichts verlässt das Telefon.</string>
+    <string name="music_opt_scrobble">Scrobbeln zu ListenBrainz</string>
+    <string name="music_opt_scrobble_note">Aus. Wenn an, sendet der Launcher nach der Hälfte eines Titels (oder 30 Sekunden) Künstler, Titel, Album und Startzeit an api.listenbrainz.org, mit deinem Benutzer-Token. Sonst wird nichts gesendet, und gar nichts, solange dies aus ist. Wiedergaben, die sich nicht senden lassen, warten auf dem Telefon (höchstens 500) und werden erneut versucht; beim Ausschalten werden sie vergessen. Last.fm wird nicht unterstützt: Es braucht einen Schlüssel der App.</string>
+    <string name="music_opt_scrobble_token">ListenBrainz-Benutzer-Token</string>
+    <string name="music_opt_scrobble_save">Token speichern</string>
+    <string name="music_opt_scrobble_bad">Das ist kein ListenBrainz-Token (Buchstaben, Ziffern und Bindestriche).</string>
+    <string name="music_opt_scrobble_have">Token gespeichert, verschlüsselt auf dem Telefon aufbewahrt.</string>
+    <string name="music_opt_scrobble_forget">Token entfernen</string>
+    <string name="music_opt_scrobble_waiting">%1$d Wiedergaben warten auf das Senden</string>
+    <string name="np_book_mark">Als Hörbuch markieren</string>
+    <string name="np_book_unmark">Kein Hörbuch</string>
+    <string name="nws_notify_channel">Neue Artikel</string>
+    <string name="nws_notify_text">%1$d neue Artikel: %2$s</string>
+    <string name="nws_notify_on">Über neue Artikel dieser Quelle benachrichtigen</string>
+    <string name="nws_notify_off">Nicht mehr über diese Quelle benachrichtigen</string>
+    <string name="nws_notify_note">◉ markiert die Quellen, die dich über neue Artikel benachrichtigen. Aus, bis du eine wählst. Die Quellen werden einmal täglich im Hintergrund geprüft, in einem ungemessenen Netz und bei nicht schwachem Akku (dieselbe Aufgabe wie das tägliche Lesen).</string>
+    <string name="rec_tool_denoise">Rauschen verringern (neue Aufnahme)</string>
+    <string name="rec_chip_denoised">weniger Rauschen</string>
+</resources>

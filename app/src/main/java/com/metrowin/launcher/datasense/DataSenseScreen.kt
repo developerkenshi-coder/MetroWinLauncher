@@ -1,5 +1,9 @@
 package com.metrowin.launcher.datasense
 
+import com.metrowin.launcher.ui.components.LocalDialogSlot
+import com.metrowin.launcher.ui.components.DialogSlot
+import com.metrowin.launcher.ui.components.PivotPager
+import com.metrowin.launcher.ui.anim.turnToPage
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -16,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -78,15 +81,22 @@ private enum class Page(val title: Int) {
 }
 
 @Composable
-fun DataSenseScreen() {
+fun DataSenseScreen(storageView: String? = null) {
     val context = LocalContext.current
     val prefs = remember { Prefs.open(context, Prefs.DATA_SENSE) }
     val options = remember { DsOptions(prefs) }
-    CompositionLocalProvider(LocalDsOptions provides options) { DataSenseContent(prefs) }
+    // The dialogs of the lists are asked for from inside pages that scroll: they are drawn here, over the whole screen.
+    val dialogs = remember { DialogSlot() }
+    CompositionLocalProvider(LocalDsOptions provides options, LocalDialogSlot provides dialogs) {
+        Box(Modifier.fillMaxSize()) {
+            DataSenseContent(prefs, storageView)
+            dialogs.content?.invoke()
+        }
+    }
 }
 
 @Composable
-private fun DataSenseContent(prefs: android.content.SharedPreferences) {
+private fun DataSenseContent(prefs: android.content.SharedPreferences, storageView: String?) {
     val context = LocalContext.current
     val options = LocalDsOptions.current
     var allowed by remember { mutableStateOf(UsageAccess.granted(context)) }
@@ -98,7 +108,7 @@ private fun DataSenseContent(prefs: android.content.SharedPreferences) {
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     val pages = remember(options[Opt.Overview]) { Page.entries.filter { it != Page.Overview || options[Opt.Overview] } }
-    val pager = rememberPagerState { pages.size }
+    val pager = rememberPagerState(if (storageView == null) 0 else pages.indexOf(Page.Storage).coerceAtLeast(0)) { pages.size }
     val scope = rememberCoroutineScope()
     val reader = remember { UsageReader(context) }
     var limitMb by remember { mutableLongStateOf(prefs.getLong("limit_mb", 0L)) }
@@ -122,7 +132,7 @@ private fun DataSenseContent(prefs: android.content.SharedPreferences) {
     val reduce = LocalReduceMotion.current
     MiniFrame {
         PivotHeader(pages.map { stringResource(it.title) }, pager, Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp))
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1, pageSpacing = 16.dp) { index ->
+        PivotPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1, pageSpacing = 16.dp) { index ->
             val page = pages[index]
             val active = pager.currentPage == index
             val fade = options[Opt.Chart] && !reduce
@@ -134,9 +144,9 @@ private fun DataSenseContent(prefs: android.content.SharedPreferences) {
                 val liveTick = if (live && active) tick else 0
                 if (!allowed && (page == Page.Data || page == Page.Time)) NeedAccess()
                 else when (page) {
-                    Page.Overview -> OverviewPage(reader, allowed, billDay, refresh + liveTick) { target -> scope.launch { pager.animateScrollToPage(pages.indexOf(target).coerceAtLeast(0)) } }
+                    Page.Overview -> OverviewPage(reader, allowed, billDay, refresh + liveTick) { target -> scope.launch { pager.turnToPage(pages.indexOf(target).coerceAtLeast(0)) } }
                     Page.Data -> DataPage(reader, limitMb, billDay, alertPct, refresh)
-                    Page.Storage -> StoragePage(reader, allowed, refresh)
+                    Page.Storage -> StoragePage(reader, allowed, refresh, storageView)
                     Page.Time -> TimePage(reader, refresh)
                     Page.Battery -> BatteryPage(reader, refresh + liveTick)
                     Page.Network -> NetworkPage(reader, refresh + liveTick, liveTick)
@@ -162,6 +172,7 @@ private fun DataSenseContent(prefs: android.content.SharedPreferences) {
             menu = listOf(
                 AppBarItem("", stringResource(R.string.dsx_options)) { editingOptions = true }.icon(Mark.Check),
                 AppBarItem("", stringResource(R.string.dsx_export)) { exportCsv(context) }.icon(Mark.Arrow),
+                AppBarItem("", stringResource(R.string.dsx_report)) { shareReport(context, billDay) }.icon(Mark.Arrow),
                 AppBarItem("", stringResource(R.string.dsx_saver)) { openDataSaver(context) }.icon(Mark.Down),
             ),
         )
@@ -184,6 +195,8 @@ private fun DataSenseContent(prefs: android.content.SharedPreferences) {
                         options.set(opt, on)
                         if (opt == Opt.History && !on) DataHistory.clear(context)
                         if (opt == Opt.History && on) refresh++
+                        DataLimitWatch.schedule(context)
+                        if (on && opt in NEEDS_NOTIFY && Build.VERSION.SDK_INT >= 33 && !DataLimitWatch.canNotify(context)) notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     }, Modifier.testTag("ds:opt:${opt.key}"))
                 }
             }
@@ -194,12 +207,18 @@ private fun DataSenseContent(prefs: android.content.SharedPreferences) {
 
 private const val LIVE_MS = 3_000L
 
+/** The switches that end in a notification: turning one on asks for the permission to show it. */
+private val NEEDS_NOTIFY = setOf(Opt.Renew, Opt.AppLimits, Opt.TimeGoals, Opt.RoamingAlert, Opt.Hot, Opt.Charge80)
+
 @Composable
 private fun LimitDialog(prefs: android.content.SharedPreferences, onDone: (Long, Int, Int) -> Unit, onCancel: () -> Unit) {
     val options = LocalDsOptions.current
     var text by remember { mutableStateOf(DataMath.limitText(prefs.getLong("limit_mb", 0L))) }
     var dayText by remember { mutableStateOf(prefs.getInt("bill_day", 1).toString()) }
     var pctText by remember { mutableStateOf(prefs.getInt("alert_pct", DataPeriods.DEFAULT_WARN).toString()) }
+    var dayLimitText by remember { mutableStateOf(DataMath.limitText(prefs.getLong("limit_day_mb", 0L))) }
+    var weekLimitText by remember { mutableStateOf(DataMath.limitText(prefs.getLong("limit_week_mb", 0L))) }
+    var renewText by remember { mutableStateOf(prefs.getInt("renew_days", 3).toString()) }
     var priceText by remember { mutableStateOf(prefs.getFloat("plan_price", 0f).takeIf { it > 0f }?.toString().orEmpty()) }
     var extraText by remember { mutableStateOf(prefs.getFloat("extra_price", 0f).takeIf { it > 0f }?.toString().orEmpty()) }
     var error by remember { mutableStateOf<Int?>(null) }
@@ -209,6 +228,9 @@ private fun LimitDialog(prefs: android.content.SharedPreferences, onDone: (Long,
             MetroTextField(text, { text = it.filter { c -> c.isLetterOrDigit() || c == '.' || c == ',' || c == ' ' }.take(12) }, stringResource(R.string.dsx_limit_hint), Modifier.testTag("ds:limit"), keyboardType = KeyboardType.Text)
             MetroTextField(dayText, { dayText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.ds_billing_day), Modifier.testTag("ds:billday"), keyboardType = KeyboardType.Number)
             MetroTextField(pctText, { pctText = it.filter(Char::isDigit).take(2) }, stringResource(R.string.dsx_alert_pct_hint), Modifier.testTag("ds:alertpct"), keyboardType = KeyboardType.Number)
+            MetroTextField(dayLimitText, { dayLimitText = it.filter { c -> c.isLetterOrDigit() || c == '.' || c == ',' || c == ' ' }.take(12) }, stringResource(R.string.dsx_limit_day_hint), Modifier.testTag("ds:limit:day"), keyboardType = KeyboardType.Text)
+            MetroTextField(weekLimitText, { weekLimitText = it.filter { c -> c.isLetterOrDigit() || c == '.' || c == ',' || c == ' ' }.take(12) }, stringResource(R.string.dsx_limit_week_hint), Modifier.testTag("ds:limit:week"), keyboardType = KeyboardType.Text)
+            if (options[Opt.Renew]) MetroTextField(renewText, { renewText = it.filter(Char::isDigit).take(1) }, stringResource(R.string.dsx_renew_days_hint), Modifier.testTag("ds:renewdays"), keyboardType = KeyboardType.Number)
             if (options[Opt.Cost]) {
                 MetroTextField(priceText, { priceText = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, stringResource(R.string.dsx_plan_price), Modifier.testTag("ds:price"), keyboardType = KeyboardType.Decimal)
                 MetroTextField(extraText, { extraText = it.filter { c -> c.isDigit() || c == '.' }.take(8) }, stringResource(R.string.dsx_extra_price), Modifier.testTag("ds:extra"), keyboardType = KeyboardType.Decimal)
@@ -219,15 +241,20 @@ private fun LimitDialog(prefs: android.content.SharedPreferences, onDone: (Long,
             val limit = if (text.isBlank()) 0L else DataMath.parseLimitMb(text)
             val day = dayText.toIntOrNull()
             val pct = pctText.toIntOrNull()
+            val dayLimit = if (dayLimitText.isBlank()) 0L else DataMath.parseLimitMb(dayLimitText)
+            val weekLimit = if (weekLimitText.isBlank()) 0L else DataMath.parseLimitMb(weekLimitText)
+            val renew = if (renewText.isBlank()) 3 else renewText.toIntOrNull()
             error = when {
-                limit == null -> R.string.dsx_limit_invalid
+                limit == null || dayLimit == null || weekLimit == null -> R.string.dsx_limit_invalid
+                renew == null || renew !in 1..7 -> R.string.dsx_renew_days_invalid
                 day == null || day !in 1..28 -> R.string.dsx_day_invalid
                 pct == null || pct !in DataPeriods.MIN_WARN..DataPeriods.MAX_WARN -> R.string.dsx_alert_pct_invalid
                 else -> null
             }
-            if (error == null && limit != null && day != null && pct != null) {
+            if (error == null && limit != null && day != null && pct != null && dayLimit != null && weekLimit != null && renew != null) {
                 prefs.edit {
                     putLong("limit_mb", limit); putInt("bill_day", day); putInt("alert_pct", pct)
+                    putLong("limit_day_mb", dayLimit); putLong("limit_week_mb", weekLimit); putInt("renew_days", renew)
                     putFloat("plan_price", priceText.toFloatOrNull() ?: 0f); putFloat("extra_price", extraText.toFloatOrNull() ?: 0f)
                 }
                 onDone(limit, day, pct)
@@ -289,6 +316,24 @@ private fun exportCsv(context: android.content.Context) {
     runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
+/** A text with the totals of the period on the page, the five apps that used most and the change from before; any app can take it. */
+private fun shareReport(context: android.content.Context, billDay: Int) {
+    val load = latestLoad ?: return
+    val wifi = load.bars.sumOf { it.second.first }
+    val mobile = load.bars.sumOf { it.second.second ?: 0L }
+    val text = DataSenseReport.build(
+        context.getString(R.string.dsx_report_title, context.getString(periodLabel(load.period, billDay))),
+        listOf(
+            context.getString(R.string.dsx_report_wifi, bytes(wifi)), context.getString(R.string.dsx_report_mobile, bytes(mobile)),
+            context.getString(R.string.dsx_report_total, bytes(wifi + mobile)),
+        ),
+        load.before?.let { DataMath.trendPercent(wifi + mobile, it.first + (it.second ?: 0L)) }?.let { context.getString(R.string.dsx_report_change, if (it > 0) "+$it" else it.toString()) },
+        context.getString(R.string.dsx_report_top), DataPlan.topApps(load.apps).map { it.label to bytes(it.total) },
+    )
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_SUBJECT, "Data Sense")
+    runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
 /** The data saver of Android: its settings for this app, or the page of the data use when the phone has no such screen. */
 internal fun openDataSaver(context: android.content.Context) {
     val own = Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -315,9 +360,9 @@ internal fun duration(ms: Long): String {
 }
 
 @Composable
-internal fun InfoRow(key: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+internal fun InfoRow(key: String, value: String, small: Boolean = false) {
+    Row(Modifier.fillMaxWidth().padding(vertical = if (small) 2.dp else 8.dp)) {
         MetroText(key, size = 18.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, modifier = Modifier.weight(1f))
-        MetroText(value, size = 20.sp, maxLines = 1)
+        MetroText(value, size = if (small) 14.sp else 20.sp, maxLines = if (small) 2 else 1, modifier = if (small) Modifier.weight(1.4f) else Modifier)
     }
 }

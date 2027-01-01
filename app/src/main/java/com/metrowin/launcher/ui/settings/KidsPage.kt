@@ -1,7 +1,6 @@
 package com.metrowin.launcher.ui.settings
 
 import com.metrowin.launcher.ui.components.MetroType
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer

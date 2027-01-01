@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the files and photos of the things to do (todo/). -->
+<resources>
+    <string name="todo_attachments">Allegati</string>
+    <string name="todo_attach_file">Allega un file</string>
+    <string name="todo_attach_photo">Scatta una foto</string>
+    <string name="todo_attach_remove">Togli l\'allegato</string>
+    <string name="todo_attach_failed">Non è stato possibile allegare il file.</string>
+    <string name="todo_attach_full">Un\'attività può avere al massimo 10 allegati.</string>
+    <string name="todo_attach_open_failed">Nessuna app può aprire questo file.</string>
+</resources>

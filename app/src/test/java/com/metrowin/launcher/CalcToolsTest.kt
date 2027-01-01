@@ -21,18 +21,6 @@ class CalcToolsTest {
     }
 
     @Test
-    fun programmerReadsAndWritesInEveryBase() {
-        assertEquals(255L, CalcTools.parseInt("FF", 16))
-        assertEquals(5L, CalcTools.parseInt("101", 2))
-        assertEquals(-8L, CalcTools.parseInt("-10", 8))
-        assertNull(CalcTools.parseInt("2", 2))
-        assertNull(CalcTools.parseInt("", 10))
-        assertNull(CalcTools.parseInt("FFFFFFFFFFFFFFFFF", 16))
-        assertEquals("FF", CalcTools.formatInt(255, 16))
-        assertEquals("-101", CalcTools.formatInt(-5, 2))
-    }
-
-    @Test
     fun programmerOperations() {
         assertEquals(4L, CalcTools.apply(12, Op.And, 6))
         assertEquals(14L, CalcTools.apply(12, Op.Or, 6))

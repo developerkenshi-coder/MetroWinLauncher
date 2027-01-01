@@ -181,6 +181,7 @@ object SettingsCodec {
         put("undoSteps", s.undoSteps)
         put("thirdPartyTiles", s.thirdPartyTiles)
         put("tileTransition", s.tileTransition.code)
+        put("folderStyle", s.folderStyle.code)
         put("newsSource", s.newsSource)
         put("newsUrl", s.newsUrl)
         put("financeBase", s.financeBase)
@@ -237,7 +238,6 @@ object SettingsCodec {
         put("todayNear", s.todayNear)
         put("todayDate", s.todayDate)
         put("todayAlarm", s.todayAlarm)
-        put("galleryApp", s.galleryApp)
         put("galleryAlbums", JSONArray(s.galleryAlbums.sorted()))
         put("gallerySource", s.gallerySource.code)
         put("galleryPhotos", JSONArray(s.galleryPhotos))
@@ -421,7 +421,7 @@ object SettingsCodec {
             accentStart = o.optBoolean("accentStart", base.accentStart),
             accentPanel = o.optBoolean("accentPanel", base.accentPanel),
             accentApps = o.optBoolean("accentApps", base.accentApps),
-            miniAccents = o.optJSONObject("miniAccents")?.let { j -> j.keys().asSequence().mapNotNull { k -> j.optInt(k, -1).takeIf { it in 0 until ACCENT_COUNT }?.let { k to it } }.toMap() } ?: base.miniAccents,
+            miniAccents = o.optJSONObject("miniAccents")?.let { j -> j.keys().asSequence().mapNotNull { k -> j.optInt(k, -1).takeIf { it in 0 until ACCENT_COUNT }?.let { (if (k == "photohub") "photos" else k) to it } }.toMap() } ?: base.miniAccents,
             metroSounds = o.optBoolean("metroSounds", base.metroSounds),
             hideSystemNotifications = o.optBoolean("hideSystemNotifications", base.hideSystemNotifications),
             edgeActionCenter = o.optBoolean("edgeActionCenter", base.edgeActionCenter),
@@ -464,6 +464,7 @@ object SettingsCodec {
             undoSteps = o.optInt("undoSteps", base.undoSteps).coerceIn(1, 20),
             thirdPartyTiles = o.optBoolean("thirdPartyTiles", base.thirdPartyTiles),
             tileTransition = if (o.has("tileTransition")) TileTransition.fromCode(o.optString("tileTransition")) else base.tileTransition,
+            folderStyle = if (o.has("folderStyle")) FolderStyle.fromCode(o.optString("folderStyle")) else base.folderStyle,
             newsSource = if (o.has("newsSource")) NewsSources.normalize(o.optString("newsSource")) else base.newsSource,
             newsUrl = o.optString("newsUrl", base.newsUrl).take(NewsSources.MAX_URL),
             financeBase = o.optString("financeBase", base.financeBase).let { if (it in Currencies.codes) it else "" },
@@ -484,7 +485,7 @@ object SettingsCodec {
             compactList = o.optBoolean("compactList", base.compactList),
             rememberSearches = o.optBoolean("rememberSearches", base.rememberSearches),
             iconPack = o.optString("iconPack", base.iconPack),
-            iconPicks = if (o.has("iconPicks")) IconPicks.decode(o.optJSONObject("iconPicks")) else base.iconPicks,
+            iconPicks = if (o.has("iconPicks")) IconPicks.decode(o.optJSONObject("iconPicks")).mapKeys { if (it.key == "stock:photohub") "stock:photos" else it.key } else base.iconPicks,
             showFrequentApps = o.optBoolean("showFrequentApps", base.showFrequentApps),
             showNewApps = o.optBoolean("showNewApps", base.showNewApps),
             showRecentApps = o.optBoolean("showRecentApps", base.showRecentApps),
@@ -522,7 +523,6 @@ object SettingsCodec {
             todayNear = o.optBoolean("todayNear", base.todayNear),
             todayDate = o.optBoolean("todayDate", base.todayDate),
             todayAlarm = o.optBoolean("todayAlarm", base.todayAlarm),
-            galleryApp = o.optString("galleryApp", base.galleryApp).take(256),
             galleryAlbums = strings("galleryAlbums", base.galleryAlbums).take(200).toSet(),
             // Backups from before the source existed: albums ticked meant "only these albums".
             gallerySource = GallerySource.fromCode(o.optString("gallerySource"))

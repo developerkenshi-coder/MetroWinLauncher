@@ -1,5 +1,20 @@
 package com.metrowin.launcher.ui.components
 
+import androidx.compose.foundation.layout.widthIn
+import com.metrowin.launcher.data.TabletOptions
+import com.metrowin.launcher.data.TabletCenter
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.LaunchedEffect
+import com.metrowin.launcher.ui.anim.Motion
+import com.metrowin.launcher.ui.anim.metroTween
 import com.metrowin.launcher.ui.theme.Danger
 import androidx.compose.ui.res.pluralStringResource
 import androidx.annotation.StringRes
@@ -209,6 +224,9 @@ fun MetroStatusBar(
     }
     val notifications by NotificationHub.entries.collectAsState()
     val is24 = DateFormat.is24HourFormat(context)
+    // A tablet has the room for the date and the name of the network.
+    val tablet = remember { TabletOptions.active(context) }
+    val network = remember(tablet, reading, cell) { if (tablet) networkName(context) else null }
     fun on(item: StatusItem) = item.id !in hidden
     val holes = rememberTopCutouts(height)
     val notificationsPart: @Composable () -> Unit = {
@@ -272,10 +290,20 @@ fun MetroStatusBar(
             MetroText("R", size = 9.sp, weight = FontWeight.Bold, color = color, maxLines = 1, modifier = Modifier.testTag("statusbar:roaming").semantics { contentDescription = said })
         }
         if (on(StatusItem.Wifi)) reading.wifi?.let { Said(R.string.a11y_sb_wifi) { WifiFan(it, color) } }
+        if (on(StatusItem.Network) && !reading.airplane) network?.let {
+            MetroText(it, size = MetroType.Caption, color = color, maxLines = 1, modifier = Modifier.widthIn(max = 160.dp).testTag("statusbar:networkname"))
+        }
     }
     val batteryPart: @Composable () -> Unit = {
         if (on(StatusItem.Saver) && reading.saver) Said(R.string.a11y_sb_saver) { SaverPlus(color) }
         // As on Windows Phone 8.1 the clock is to the left of the battery.
+        if (tablet && on(StatusItem.Time)) MetroText(
+            remember(clock) {
+                val locale = java.util.Locale.getDefault()
+                java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale))
+            },
+            size = MetroType.Caption, color = color, maxLines = 1, modifier = Modifier.testTag("statusbar:date"),
+        )
         if (on(StatusItem.Time)) MetroText(
             ClockFormat.time(clock, is24, java.util.Locale.getDefault()), size = MetroType.Caption, color = color, maxLines = 1,
             modifier = Modifier.testTag("statusbar:time"),
@@ -291,12 +319,34 @@ fun MetroStatusBar(
             BatteryCell(it, color, sweep = { sweep.value })
         }
     }
+    // Windows Phone: the icons of what the phone is doing go after a while and only the battery and the clock stay; a touch drops them back.
+    // Never with TalkBack, which has to be able to find them.
+    val seconds = com.metrowin.launcher.data.Extras.iconSeconds(context)
+    val hides = seconds > 0 && com.metrowin.launcher.ui.theme.LocalStyle.current.isClassic && !com.metrowin.launcher.ui.start.rememberTouchExploration()
+    var touched by remember { mutableStateOf(0) }
+    var iconsOut by remember { mutableStateOf(true) }
+    LaunchedEffect(hides, seconds, touched) {
+        iconsOut = true
+        if (hides) {
+            delay(seconds * 1_000L)
+            iconsOut = false
+        }
+    }
+    val still = com.metrowin.launcher.ui.theme.LocalReduceMotion.current
+    val dropping: @Composable (@Composable () -> Unit) -> Unit = { part ->
+        AnimatedVisibility(
+            iconsOut,
+            enter = if (still) EnterTransition.None else slideInVertically(metroTween(250, easing = Motion.Decelerate)) { -it } + fadeIn(metroTween(250)),
+            exit = if (still) ExitTransition.None else slideOutVertically(metroTween(200, easing = Motion.Accelerate)) { -it } + fadeOut(metroTween(200)),
+        ) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) { part() } }
+    }
     val gap = Arrangement.spacedBy(7.dp)
     val openLabel = stringResource(R.string.gact_action_center)
     Row(
         modifier.fillMaxWidth().background(background).then(if (background == Color.Transparent) Modifier.drawBehind { drawRect(scrim(color)) } else Modifier).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).height(height)
             .padding(start = 10.dp + holes.left, end = 10.dp + holes.right)
             .testTag("statusbar")
+            .then(if (hides) Modifier.pointerInput(Unit) { detectTapGestures { touched++ } } else Modifier)
             .then(if (onOpenActionCenter == null) Modifier else Modifier.semantics { onClick(label = openLabel) { onOpenActionCenter(); true } }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -304,7 +354,7 @@ fun MetroStatusBar(
             // A camera in the middle: what is on the left stays on its left, the rest on its right, and none of it is under the glass.
             val room = (holes.centerStart!! - 10.dp - holes.left).coerceAtLeast(0.dp)
             Row(Modifier.width(room), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
-                notificationsPart(); togglesPart(); radiosPart()
+                notificationsPart(); dropping { togglesPart(); radiosPart() }
             }
             Spacer(Modifier.width(holes.centerEnd!! - holes.centerStart))
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End)) {
@@ -314,7 +364,7 @@ fun MetroStatusBar(
             notificationsPart()
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
-                togglesPart(); radiosPart(); batteryPart()
+                dropping { togglesPart(); radiosPart() }; batteryPart()
             }
         }
     }
@@ -478,3 +528,10 @@ internal fun BatteryCell(
         }
     }
 }
+
+/** See [TabletCenter.networkName]. */
+@Suppress("DEPRECATION") // connectionInfo is still what gives the name without a callback
+private fun networkName(context: Context): String? = TabletCenter.networkName(
+    runCatching { context.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)?.connectionInfo?.ssid }.getOrNull(),
+    runCatching { context.getSystemService(android.telephony.TelephonyManager::class.java)?.networkOperatorName }.getOrNull(),
+)

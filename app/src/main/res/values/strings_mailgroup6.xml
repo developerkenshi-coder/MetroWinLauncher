@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail and Messages: unsubscribe, images, mark all read, out of office, lock. -->
+    <string name="mini_lock_title">Locked</string>
+    <string name="mini_lock_hint">Confirm it is you with your fingerprint or the PIN of the phone.</string>
+    <string name="mini_lock_open">Unlock</string>
+    <string name="mini_lock_none">Set a screen lock in Android first: this option needs it.</string>
+    <string name="mail_unsubscribe">Unsubscribe</string>
+    <string name="mail_unsubscribe_failed">This link cannot be opened.</string>
+    <string name="mail_images_always">Always load from this sender</string>
+    <string name="mail_images_forget">Stop loading images from %s</string>
+    <string name="mail_opt_image_senders">Senders whose images load</string>
+    <string name="mail_opt_remote">Always load images from other servers</string>
+    <string name="mail_opt_remote_hint">Off: pictures that live on other servers (and the tracking pixels in them) wait for a touch, because they tell the sender that the message was read.</string>
+    <string name="mail_opt_autoreply">Out of office reply</string>
+    <string name="mail_opt_autoreply_hint">Answers each sender once with the text below, only while the days below hold (empty: no limit), never to lists, bulk mail, no-reply addresses or automatic messages. It works only while the app looks at the mail (every half hour, or at once with real-time mail): a switched-off or sleeping phone answers nothing. A day must be written yyyy-mm-dd; a wrong day turns the answer off.</string>
+    <string name="mail_auto_from">First day (yyyy-mm-dd)</string>
+    <string name="mail_auto_to">Last day (yyyy-mm-dd)</string>
+    <string name="mail_auto_text">Text of the reply</string>
+    <string name="mail_opt_lock">Lock Mail</string>
+    <string name="mail_opt_lock_hint">Mail opens only after the fingerprint or the PIN of the phone, and again each time you leave it. Needs a screen lock on the phone.</string>
+    <string name="messages_opt_applock">Lock Messages with fingerprint or PIN</string>
+    <string name="mail_mark_all_folder">Mark folder as read</string>
+    <string name="mail_mark_all_account">Mark account as read</string>
+    <string name="mail_mark_all_ask_folder">Mark every message of %s as read?</string>
+    <string name="mail_mark_all_ask_account">Mark every message of %s as read, in all its folders?</string>
+    <string name="mail_mark_all_do">Mark as read</string>
+</resources>

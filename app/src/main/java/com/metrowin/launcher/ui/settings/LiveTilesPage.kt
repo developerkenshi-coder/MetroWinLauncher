@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.metrowin.launcher.R
-import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import com.metrowin.launcher.data.PlaceMatch
 import com.metrowin.launcher.data.SavedCities

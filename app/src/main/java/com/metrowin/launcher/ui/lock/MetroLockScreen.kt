@@ -17,7 +17,6 @@ import kotlinx.coroutines.delay
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -117,7 +116,6 @@ import com.metrowin.launcher.ui.components.GlyphIcon
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.shrinkToHeight
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -139,6 +137,9 @@ data class LockOptions(
     val iconsOneRow: Boolean = false,
     /** The battery fills in sweeps while charging, and a word says so for a moment when the cable goes in. */
     val chargeAnimation: Boolean = true,
+    /** A line that switches the flashlight, and a line that opens the emergency card (see [LockExtras]): set by the screen from the owner's choice. */
+    val torch: Boolean = false,
+    val emergency: Boolean = false,
 )
 
 /** The options the settings give the lock screen. */
@@ -223,6 +224,8 @@ fun MetroLockScreen(
     locale: Locale = Locale.getDefault(),
 ) {
     val scope = rememberCoroutineScope()
+    val extras = LockExtras(LocalContext.current)
+    val shown = remember(options) { options.copy(torch = extras.torch, emergency = extras.emergency) }
     val lift = remember { Animatable(0f) }
     var height by remember { mutableIntStateOf(1) }
     val hop = with(LocalDensity.current) { HOP.toPx() }
@@ -325,7 +328,8 @@ fun MetroLockScreen(
             })
         }
         val date = @Composable { LockDate(time, locale) }
-        val lines = @Composable { LockLines(info, options, zone, is24Hour, locale, countOnly = !hasStatus, onOpen) }
+        val lines = @Composable { LockLines(info, shown, zone, is24Hour, locale, countOnly = !hasStatus, onOpen) }
+        val large = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
         if (lockTwoColumns(maxWidth.value, maxHeight.value)) {
             // A screen that is wide and short (a phone on its side or on its dock, a tablet): the time on the left, what is going on on the right.
             Row(
@@ -342,7 +346,8 @@ fun MetroLockScreen(
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (call != null) CallCard(call)
-                    if (playing != null) MusicCard(playing, onOpen)
+                    if (playing != null) MusicCard(playing, onOpen, art = if (large) 200.dp else 72.dp)
+                    if (large) TabletDay(info, shown, zone, is24Hour, locale, Modifier.shrinkToHeight(MIN_FIT))
                     Spacer(Modifier.weight(1f))
                     if (hasStatus) Box(Modifier.shrinkToHeight(MIN_FIT)) { QuickStatus(status, options.iconsOneRow) }
                 }
@@ -393,9 +398,11 @@ private fun Modifier.sensorSpot(y: Float, ownIcon: Boolean) = graphicsLayer(comp
 /** The time, big and light, with AM or PM next to it on a 12 hour clock. */
 @Composable
 private fun LockClock(time: java.time.ZonedDateTime, is24Hour: Boolean, locale: Locale, modifier: Modifier = Modifier) {
+    val shown = ClockFormat.time(time.toLocalTime(), is24Hour, locale)
+    val stacked = com.metrowin.launcher.data.Extras.stackedClock(androidx.compose.ui.platform.LocalContext.current)
     Row(modifier, verticalAlignment = Alignment.Bottom) {
         MetroText(
-            ClockFormat.time(time.toLocalTime(), is24Hour, locale), size = 100.sp, color = Color.White, maxLines = 1, tabular = true,
+            if (stacked) shown.replaceFirst(':', '\n') else shown, size = 100.sp, color = Color.White, maxLines = if (stacked) 2 else 1, lineHeight = if (stacked) 96.sp else androidx.compose.ui.unit.TextUnit.Unspecified, tabular = true,
             modifier = Modifier.weight(1f, fill = false).testTag("lock:time"),
         )
         val meridiem = ClockFormat.meridiem(time.toLocalTime(), is24Hour, locale)
@@ -449,6 +456,40 @@ private fun LockLines(info: LockInfo, options: LockOptions, zone: ZoneId, is24Ho
         if (countOnly && options.showNotifications && info.notifications > 0) {
             LockLine(Glyph.Bell, info.notifications.toString(), "lock:notifications")
         }
+        if (options.torch) {
+            val torch = LockTorch.rememberState()
+            if (torch.on != null) LockLine(Glyph.Flashlight, stringResource(if (torch.on) R.string.wxe_torch_off else R.string.wxe_torch_on), "lock:torch", 5, onClick = torch.toggle)
+        }
+        if (options.emergency) {
+            val context = LocalContext.current
+            LockLine(
+                Glyph.People, stringResource(R.string.wxe_line), "lock:emergency", 6,
+                onClick = { onOpen?.invoke(LockTarget.Emergency) ?: runCatching { context.startActivity(LockTarget.Emergency.intent(context)) } },
+            )
+        }
+    }
+}
+
+/** The column of a large screen: the hours and days of the weather kept, and the events of the day ahead. */
+@Composable
+private fun TabletDay(info: LockInfo, options: LockOptions, zone: ZoneId, is24Hour: Boolean, locale: Locale, modifier: Modifier = Modifier) {
+    val weather = info.weather.takeIf { options.showWeather }
+    val events = info.agenda.takeIf { options.showEvent }.orEmpty()
+    if (weather == null && events.isEmpty()) return
+    Column(modifier.fillMaxWidth().testTag("lock:day"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (weather != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                weather.hours.drop(1).take(6).forEach { hour ->
+                    MetroText(ClockFormat.time(hour.time, is24Hour, locale) + "\n" + "${hour.temperature}°", size = 15.sp, color = Color.White, maxLines = 2)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                weather.days.take(6).forEach { day ->
+                    MetroText(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale) + "\n${day.high}° ${day.low}°", size = 15.sp, color = Color.White.copy(alpha = 0.85f), maxLines = 2)
+                }
+            }
+        }
+        events.forEach { event -> MetroText(LockText.event(event, info.nowMillis, zone, is24Hour, locale), size = 18.sp, color = Color.White, maxLines = 1) }
     }
 }
 
@@ -530,14 +571,15 @@ private fun PackageIcon(packageName: String, size: Dp, modifier: Modifier = Modi
 
 /** The song that plays: its cover, its name and artist, and the buttons that go back, pause or play, and skip. */
 @Composable
-private fun MusicCard(media: MediaInfo, onOpen: ((LockTarget) -> Unit)?, modifier: Modifier = Modifier) {
+private fun MusicCard(media: MediaInfo, onOpen: ((LockTarget) -> Unit)?, modifier: Modifier = Modifier, art: Dp = 72.dp) {
     val open = onOpen.opening(LockTarget.NowPlaying)
     val press = if (open != null) Modifier.metroPress(onClick = open) else Modifier
     LockCard("lock:music", modifier) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(72.dp).then(press).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            val art = media.art
-            if (art != null) {
-                Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().testTag("lock:music:art"))
+        val cover = art
+        Box(Modifier.size(cover).then(press).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+            val picture = media.art
+            if (picture != null) {
+                Image(picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().testTag("lock:music:art"))
             } else {
                 GlyphIcon(Glyph.Music, 36.dp, color = Color.White)
             }
@@ -653,7 +695,7 @@ private fun LockLine(glyph: Glyph, text: String, tag: String, index: Int = 0, de
         Spacer(Modifier.width(12.dp))
         AnimatedContent(
             targetState = if (other && detail != null) detail else text,
-            transitionSpec = { (slideInVertically(tween(320)) { it / 2 } + fadeIn(tween(320))) togetherWith (slideOutVertically(tween(240)) { -it / 2 } + fadeOut(tween(200))) },
+            transitionSpec = { (slideInVertically(metroTween(320)) { it / 2 } + fadeIn(metroTween(320))) togetherWith (slideOutVertically(metroTween(240)) { -it / 2 } + fadeOut(metroTween(200))) },
             label = "lock-line",
         ) { shown -> MetroText(shown, size = 22.sp, color = Color.White) }
     }

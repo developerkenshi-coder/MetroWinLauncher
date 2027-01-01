@@ -104,7 +104,7 @@ internal class LayoutController(application: Application, private val host: Layo
         if (host.settings.activeLayout == id) host.updateSettings { it.copy(activeLayout = "") }
     }
 
-    fun setLayoutHour(id: String, hour: Int) = saveLayouts(_layouts.value.map { if (it.id == id) it.copy(hour = hour.takeIf { h -> h in 0..23 } ?: -1) else it })
+    fun setLayoutHour(id: String, hour: Int) = saveLayouts(_layouts.value.map { if (it.id == id) it.copy(hour = hour.takeIf { h -> h in 0..Layouts.CHARGING } ?: -1) else it })
 
     /**
      * Puts a layout on Start. What is on Start now first goes back into the layout that was on, so what was changed during the day is not
@@ -164,9 +164,18 @@ internal class LayoutController(application: Application, private val host: Layo
     }
 
     /** With the schedule on, the layout whose hour came last takes Start once, when its hour comes; a layout chosen by hand stays until the next hour. */
-    fun applyScheduledLayout() {
+    fun applyScheduledLayout(charging: Boolean = false) {
         if (!host.settings.layoutSchedule) return
-        val due = Layouts.due(_layouts.value, java.time.LocalTime.now().hour) ?: return
+        val due = Layouts.due(_layouts.value, java.time.LocalTime.now().hour, charging)
+        val active = host.settings.activeLayout
+        // Off the charger: its layout gives Start back, when no hour says otherwise.
+        if (_layouts.value.any { it.id == active && it.hour == Layouts.CHARGING } && !charging && (due == null || due.id == layoutStore.lastScheduled)) {
+            layoutStore.lastScheduled = ""
+            layoutStore.beforeCharging.takeIf { it.isNotEmpty() }?.let(::applyLayout)
+            return
+        }
+        if (due == null) return
+        if (due.hour == Layouts.CHARGING && due.id != active) layoutStore.beforeCharging = active
         if (due.id == layoutStore.lastScheduled) return
         layoutStore.lastScheduled = due.id
         if (due.id != host.settings.activeLayout) applyLayout(due.id)

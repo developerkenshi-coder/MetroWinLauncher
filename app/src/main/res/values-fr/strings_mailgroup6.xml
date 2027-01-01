@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail and Messages: unsubscribe, images, mark all read, out of office, lock. -->
+    <string name="mini_lock_title">Verrouillé</string>
+    <string name="mini_lock_hint">Confirme que c\'est toi avec l\'empreinte ou le code PIN du téléphone.</string>
+    <string name="mini_lock_open">Déverrouiller</string>
+    <string name="mini_lock_none">Configure d\'abord un verrouillage d\'écran dans Android : cette option en a besoin.</string>
+    <string name="mail_unsubscribe">Se désabonner</string>
+    <string name="mail_unsubscribe_failed">Ce lien ne peut pas être ouvert.</string>
+    <string name="mail_images_always">Toujours charger depuis cet expéditeur</string>
+    <string name="mail_images_forget">Ne plus charger les images de %s</string>
+    <string name="mail_opt_image_senders">Expéditeurs dont les images se chargent</string>
+    <string name="mail_opt_remote">Toujours charger les images d\'autres serveurs</string>
+    <string name="mail_opt_remote_hint">Désactivé : les images hébergées sur d\'autres serveurs (et les pixels espions) attendent un toucher, car elles disent à l\'expéditeur que le message a été lu.</string>
+    <string name="mail_opt_autoreply">Réponse automatique (absence)</string>
+    <string name="mail_opt_autoreply_hint">Répond une fois à chaque expéditeur avec le texte ci-dessous, seulement pendant les jours indiqués (vide : sans limite), jamais aux listes, aux envois en masse, aux adresses no-reply ou aux messages automatiques. Elle ne fonctionne que pendant que l\'app relève le courrier (toutes les demi-heures, ou aussitôt avec le courrier en temps réel) : un téléphone éteint ou en veille ne répond pas. Un jour s\'écrit aaaa-mm-jj ; un jour erroné désactive la réponse.</string>
+    <string name="mail_auto_from">Premier jour (aaaa-mm-jj)</string>
+    <string name="mail_auto_to">Dernier jour (aaaa-mm-jj)</string>
+    <string name="mail_auto_text">Texte de la réponse</string>
+    <string name="mail_opt_lock">Verrouiller Mail</string>
+    <string name="mail_opt_lock_hint">Mail ne s\'ouvre qu\'avec l\'empreinte ou le code PIN du téléphone, et de nouveau à chaque sortie. Il faut un verrouillage d\'écran sur le téléphone.</string>
+    <string name="messages_opt_applock">Verrouiller Messages avec empreinte ou PIN</string>
+    <string name="mail_mark_all_folder">Marquer le dossier comme lu</string>
+    <string name="mail_mark_all_account">Marquer le compte comme lu</string>
+    <string name="mail_mark_all_ask_folder">Marquer comme lus tous les messages de %s ?</string>
+    <string name="mail_mark_all_ask_account">Marquer comme lus tous les messages de %s, dans tous ses dossiers ?</string>
+    <string name="mail_mark_all_do">Marquer comme lus</string>
+</resources>

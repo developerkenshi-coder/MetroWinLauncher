@@ -5,9 +5,9 @@ import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.Spacing
 import com.metrowin.launcher.ui.components.MetroType
 import com.metrowin.launcher.ui.start.TrendText
+import com.metrowin.launcher.ui.anim.flipIn
 import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -66,7 +66,6 @@ import com.metrowin.launcher.data.Reminder
 import com.metrowin.launcher.data.Reminders
 import com.metrowin.launcher.notifications.NotificationEntry
 import com.metrowin.launcher.ui.anim.metroPress
-import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.ui.start.ageText
@@ -302,14 +301,7 @@ private fun RoundButton(glyph: String, description: String, tag: String, onClick
     }
 }
 
-/** What to say when the people cannot be read: the permission they need, and a button to give it. */
-@Composable
-private fun PermissionNote(text: String, tag: String, onRequest: () -> Unit) {
-    PageNote(text, Modifier.padding(bottom = Spacing.Medium))
-    MetroButton(stringResource(R.string.page_allow), Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag(tag), onClick = onRequest)
-}
-
-/** The favourites as a grid of photos, three to a line: a touch calls. */
+/** The favourites (the starred contacts and the favourites of the People hub) as a grid of photos, three to a line: a touch calls, a long touch opens the person in the People hub ([onOpen]). */
 @Composable
 fun DialGridPage(
     favourites: List<Favourite>?,
@@ -317,31 +309,40 @@ fun DialGridPage(
     onRequestPermission: () -> Unit,
     onCall: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpen: ((Favourite) -> Unit)? = null,
+    onAdd: (() -> Unit)? = null,
+    onRemove: ((Favourite) -> Unit)? = null,
 ) {
+    var removing by remember { mutableStateOf(false) }
     PageFrame(stringResource(R.string.dialgrid_page_header), stringResource(R.string.dialgrid_default_label), modifier) {
         when {
-            !hasPermission -> PermissionNote(stringResource(R.string.page_needs_contacts), "dialgrid:allow", onRequestPermission)
+            !hasPermission -> PermissionAsk(stringResource(R.string.page_needs_contacts), "dialgrid:allow", onRequestPermission)
             favourites == null -> Unit
             favourites.isEmpty() -> PageNote(stringResource(R.string.dialgrid_empty), Modifier.testTag("dialgrid:empty"))
             else -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.Medium), modifier = Modifier.padding(bottom = Spacing.Page)) {
                 favourites.chunked(3).forEachIndexed { row, group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
                         group.forEachIndexed { column, person ->
-                            Box(Modifier.weight(1f)) { FavouriteSquare(person, "dialgrid:${row * 3 + column}", onCall) }
+                            Box(Modifier.weight(1f)) {
+                                FavouriteSquare(person, "dialgrid:${row * 3 + column}", if (removing) { _: String -> onRemove?.invoke(person); Unit } else onCall, Modifier.flipIn(row * 3 + column, person.lookupUri), onOpen)
+                                if (removing) Box(Modifier.align(Alignment.TopEnd).background(Color.Black).padding(6.dp)) { MarkIcon(Mark.Close, 18.dp, color = Color.White) }
+                            }
                         }
                         repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
         }
+        if (hasPermission && onAdd != null) MetroButton(stringResource(R.string.quick_add), Modifier.fillMaxWidth().padding(bottom = Spacing.Medium).testTag("dialgrid:add")) { removing = false; onAdd() }
+        if (onRemove != null && !favourites.isNullOrEmpty()) MetroButton(stringResource(if (removing) R.string.quick_done else R.string.quick_remove), Modifier.fillMaxWidth().padding(bottom = Spacing.Page).testTag("dialgrid:remove")) { removing = !removing }
     }
 }
 
 /** One person as a square: the photo (or the first letter) and the name over it. */
 @Composable
-internal fun FavouriteSquare(person: Favourite, tag: String, onCall: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun FavouriteSquare(person: Favourite, tag: String, onCall: (String) -> Unit, modifier: Modifier = Modifier, onOpen: ((Favourite) -> Unit)? = null) {
     Box(
-        modifier.fillMaxWidth().aspectRatio(1f).testTag(tag).metroPress(onClick = { onCall(person.number) }).background(LocalAccent.current),
+        modifier.fillMaxWidth().aspectRatio(1f).testTag(tag).metroPress(onClick = { onCall(person.number) }, onLongClick = onOpen?.let { open -> { open(person) } }).background(LocalAccent.current),
     ) {
         if (person.photo != null) {
             Image(person.photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -378,7 +379,7 @@ fun PeopleHubPage(
     PageFrame(stringResource(R.string.peoplehub_page_header), stringResource(R.string.peoplehub_default_label), modifier) {
         MetroText(stringResource(R.string.peoplehub_favourites), size = MetroType.Lead, color = colors.subtle, modifier = Modifier.padding(bottom = Spacing.Medium))
         when {
-            !hasContacts -> PermissionNote(stringResource(R.string.page_needs_contacts), "peoplehub:allow:contacts", onRequestContacts)
+            !hasContacts -> PermissionAsk(stringResource(R.string.page_needs_contacts), "peoplehub:allow:contacts", onRequestContacts)
             favourites == null -> Unit
             favourites.isEmpty() -> PageNote(stringResource(R.string.dialgrid_empty), Modifier.padding(bottom = Spacing.Medium))
             else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Medium), modifier = Modifier.padding(bottom = Spacing.Medium).testTag("peoplehub:favourites")) {
@@ -387,7 +388,7 @@ fun PeopleHubPage(
         }
         MetroText(stringResource(R.string.peoplehub_recent), size = MetroType.Lead, color = colors.subtle, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
         when {
-            !hasCallLog -> PermissionNote(stringResource(R.string.page_needs_calls), "peoplehub:allow:calls", onRequestCallLog)
+            !hasCallLog -> PermissionAsk(stringResource(R.string.page_needs_calls), "peoplehub:allow:calls", onRequestCallLog)
             calls == null -> Unit
             calls.isEmpty() -> PageNote(stringResource(R.string.peoplehub_no_calls))
             else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -1,5 +1,6 @@
 package com.metrowin.launcher.ui.anim
 
+import com.metrowin.launcher.data.LaunchPlans
 import com.metrowin.launcher.data.ThemeStyle
 
 /** The things that open and close on top of the screen and need a time to do it. */
@@ -21,6 +22,7 @@ object MotionTable {
         Surface.Dialog to Timing(250, 180),
         Surface.Menu to Timing(160, 120),
     )
+    private val originalPage = Timing(LaunchPlans.ORIGINAL_IN_MS, LaunchPlans.ORIGINAL_OUT_MS)
     private val reducedPage = Timing(120, 120)
     private val still = Timing(0, 0)
 
@@ -32,7 +34,7 @@ object MotionTable {
 
     fun timing(surface: Surface, style: ThemeStyle, reduced: Boolean): Timing {
         if (reduced) return if (surface == Surface.Page) reducedPage else still
-        val base = classic.getValue(surface)
+        val base = if (surface == Surface.Page && style == ThemeStyle.Classic && MotionStyle.original) originalPage else classic.getValue(surface)
         val k = scale(style)
         return Timing((base.inMs * k).toInt(), (base.outMs * k).toInt())
     }

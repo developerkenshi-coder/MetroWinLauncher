@@ -77,9 +77,6 @@ object PowerPolicy {
     /** An automatic sync waits this long after the last one: [baseGapMs] normally, four times as much when saving. */
     fun syncGapMs(baseGapMs: Long, saving: Boolean): Long = if (saving) baseGapMs * 4 else baseGapMs
 
-    /** Whether tiles flip and photos cycle by themselves. Never while saving. */
-    fun idleAnimations(saving: Boolean): Boolean = !saving
-
     /** Whether to ask the screen for its fastest refresh rate. Saving gives the 120 Hz up, whatever the setting says. */
     fun highRefreshRate(wanted: Boolean, saving: Boolean): Boolean = wanted && !saving
 

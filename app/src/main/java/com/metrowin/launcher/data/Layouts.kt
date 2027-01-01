@@ -17,6 +17,8 @@ data class SavedLayout(val id: String, val name: String, val hour: Int, val page
 object Layouts {
     const val MAX = 8
     const val MAX_NAME = 24
+    /** In place of an hour: the layout that takes Start while the device is charging (on its dock). */
+    const val CHARGING = 24
 
     fun encode(layouts: List<SavedLayout>): String = JSONArray().apply {
         layouts.forEach { l ->
@@ -29,7 +31,7 @@ object Layouts {
         (0 until array.length()).mapNotNull { i ->
             val o = array.getJSONObject(i)
             val id = o.optString("id").ifEmpty { return@mapNotNull null }
-            SavedLayout(id, o.optString("name").take(MAX_NAME), o.optInt("hour", -1).takeIf { it in 0..23 } ?: -1, o.optString("pages"), o.optString("shortcuts"))
+            SavedLayout(id, o.optString("name").take(MAX_NAME), o.optInt("hour", -1).takeIf { it in 0..CHARGING } ?: -1, o.optString("pages"), o.optString("shortcuts"))
         }.take(MAX)
     }.getOrDefault(emptyList())
 
@@ -37,7 +39,8 @@ object Layouts {
      * The layout the schedule wants at [hour]: the one whose hour came last (the last of yesterday before the first of today), or null when
      * no layout has an hour. Two layouts with the same hour: the one saved first.
      */
-    fun due(layouts: List<SavedLayout>, hour: Int): SavedLayout? {
+    fun due(layouts: List<SavedLayout>, hour: Int, charging: Boolean = false): SavedLayout? {
+        if (charging) layouts.firstOrNull { it.hour == CHARGING }?.let { return it }
         val scheduled = layouts.filter { it.hour in 0..23 }
         if (scheduled.isEmpty()) return null
         return scheduled.filter { it.hour <= hour }.maxByOrNull { it.hour } ?: scheduled.maxByOrNull { it.hour }
@@ -57,6 +60,10 @@ class LayoutStore(context: Context) {
     fun saveSnapshots(list: List<SavedLayout>) = prefs.edit { putString(KEY_SNAPSHOTS, Layouts.encode(list)) }
 
     /** The layout the schedule asked for last, so a layout chosen by hand is not taken back at the next return to Start. */
+    var beforeCharging: String
+        get() = prefs.getString("layouts_before_charging", "").orEmpty()
+        set(value) = prefs.edit { putString("layouts_before_charging", value) }
+
     var lastScheduled: String
         get() = prefs.getString(KEY_LAST, "").orEmpty()
         set(value) = prefs.edit { putString(KEY_LAST, value) }

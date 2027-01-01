@@ -23,6 +23,8 @@ data class LockInfo(
     val nextEvent: LiveEvent? = null,
     /** The text of the thing to do that is late or due soonest (next 24 hours), or null: none. */
     val nextTodo: String? = null,
+    /** On a large screen: the events of the day ahead, for the column of the agenda. */
+    val agenda: List<LiveEvent> = emptyList(),
 )
 
 /** Text of the lock screen, kept pure so it can be tested in any language. */
@@ -81,6 +83,7 @@ class LockInfoSource(
         weather = runCatching { weatherRepository.cached() }.getOrNull(),
         nextEvent = if (withEvent) nextEvent(nowMillis) else null,
         nextTodo = if (withEvent) runCatching { findTodo(nowMillis) }.getOrNull() else null,
+        agenda = if (withEvent && context.resources.configuration.smallestScreenWidthDp >= 600) runCatching { CalendarSearch(context).upcoming(nowMillis, DAY_MILLIS, AGENDA) }.getOrDefault(emptyList()) else emptyList(),
     )
 
     /**
@@ -99,6 +102,7 @@ class LockInfoSource(
 
     companion object {
         private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+        private const val AGENDA = 6
 
         /** How long the next event of the calendar is kept on the lock screen before the calendar is asked again. */
         const val EVENT_KEPT_MS = 5L * 60 * 1000

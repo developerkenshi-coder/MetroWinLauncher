@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- People app strings: delete a contact, ringtone, SIM import, last heard. -->
+<resources>
+    <string name="pp_write_denied">Das Recht, Kontakte zu ändern, wurde nicht erteilt: nichts wurde geändert.</string>
+    <string name="pp_ringtone">Klingelton</string>
+    <string name="pp_ringtone_title">Klingelton von %1$s</string>
+    <string name="pp_ringtone_saved">Klingelton gespeichert</string>
+    <string name="pp_ringtone_fail">Der Klingelton konnte nicht gespeichert werden</string>
+    <string name="pp_delete">Kontakt löschen</string>
+    <string name="pp_delete_confirm">%1$s vom Telefon löschen? Der Kontakt verschwindet aus jedem Konto, das ihn speichert, und lässt sich nicht wiederherstellen.</string>
+    <string name="pp_delete_yes">Löschen</string>
+    <string name="pp_deleted">Kontakt gelöscht</string>
+    <string name="pp_delete_fail">Der Kontakt konnte nicht gelöscht werden</string>
+    <string name="pp_sim_import">Von SIM importieren</string>
+    <string name="pp_sim_title">Kontakte auf der SIM</string>
+    <string name="pp_sim_empty">Auf der SIM ist kein Kontakt.</string>
+    <string name="pp_sim_error">Dieses Telefon erlaubt Apps nicht, die Kontakte der SIM zu lesen.</string>
+    <string name="pp_sim_go">%1$d importieren</string>
+    <string name="pp_sim_done">%1$d Kontakte importiert</string>
+    <string name="pp_opt_last_heard">Zeigen, wie lange der letzte Kontakt her ist, und einen Filter für lange nicht gehörte Personen</string>
+    <string name="pp_not_heard">Lange nicht gehört</string>
+    <string name="pp_ago_today">heute</string>
+    <plurals name="pp_ago_days">
+        <item quantity="one">vor %d Tag</item>
+        <item quantity="other">vor %d Tagen</item>
+    </plurals>
+    <plurals name="pp_ago_weeks">
+        <item quantity="one">vor %d Woche</item>
+        <item quantity="other">vor %d Wochen</item>
+    </plurals>
+    <plurals name="pp_ago_months">
+        <item quantity="one">vor %d Monat</item>
+        <item quantity="other">vor %d Monaten</item>
+    </plurals>
+    <plurals name="pp_ago_years">
+        <item quantity="one">vor %d Jahr</item>
+        <item quantity="other">vor %d Jahren</item>
+    </plurals>
+</resources>

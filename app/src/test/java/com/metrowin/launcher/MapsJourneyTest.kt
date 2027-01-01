@@ -3,7 +3,6 @@ package com.metrowin.launcher
 import com.metrowin.launcher.maps.Geo
 import com.metrowin.launcher.maps.Journey
 import com.metrowin.launcher.maps.MapsOption
-import com.metrowin.launcher.maps.MapsStore
 import com.metrowin.launcher.maps.NavMath
 import com.metrowin.launcher.maps.Place
 import com.metrowin.launcher.maps.Route

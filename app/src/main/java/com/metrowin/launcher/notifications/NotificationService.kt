@@ -41,9 +41,12 @@ class NotificationService : NotificationListenerService() {
         NotificationHub.service = this
         NotificationHub.attach(this)
         plugReceiver = ChargeAnnounce.listen(this)
+        // History, ListenBrainz and "open when the music starts" of Now Playing, when one is switched on.
+        com.metrowin.launcher.music.NpWatch.sync(this)
         runCatching { registerReceiver(screenWatch, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_USER_PRESENT); addAction(Intent.ACTION_SCREEN_OFF) }) }
         NotificationHub.clearOnOpen = SettingsStore.of(this).load().clearOnOpen
         NotificationHub.actionCenterOn = SettingsStore.of(this).actionCenterOn()
+        syncHints()
         syncEdge()
         changed()
         // What is in the shade of Android already, when the setting asks for it to be moved away.
@@ -79,6 +82,10 @@ class NotificationService : NotificationListenerService() {
             return
         }
         keepAtOnce(sbn)
+        if (holdForDigest(sbn)) {
+            changed()
+            return
+        }
         // A banner that was due and could not be drawn leaves the notification of Android where it is: it is shown by one of the two, never by none.
         if (showOverBanner(sbn)) hideSystemCopy(sbn)
         changed(news = !sbn.isOngoing)
@@ -107,6 +114,23 @@ class NotificationService : NotificationListenerService() {
     }
 
     /**
+     * The notifications of the apps chosen for the scheduled summary (see [NotificationDigest]) are noted and taken out of the shade, with no banner. Only when the
+     * Action Center is on (it keeps the copy, so nothing is lost) and for what the launcher may hide anyway: never a call, an alarm or an ongoing one. True when held.
+     */
+    private fun holdForDigest(sbn: StatusBarNotification): Boolean {
+        if (!NotificationDigest.holds(this, sbn.packageName) || !SettingsStore.of(this).actionCenterOn()) return false
+        val notification = sbn.notification
+        val allowed = NotificationHub.mayHide(
+            ongoing = sbn.isOngoing, clearable = sbn.isClearable, fromUs = isOwn(sbn),
+            category = notification.category, fullScreen = notification.fullScreenIntent != null, hiddenFromCenter = false,
+        ) && notification.flags and Notification.FLAG_GROUP_SUMMARY == 0
+        if (!allowed) return false
+        NotificationDigest.hold(this, Held(sbn.key, sbn.packageName))
+        cancelNotification(sbn.key)
+        return true
+    }
+
+    /**
      * A notification of the app you are in is read where it is: if that app is still in front a moment later, the notification (and the
      * number on its tile) goes, without a touch on it.
      */
@@ -122,15 +146,30 @@ class NotificationService : NotificationListenerService() {
      * got a banner: a quiet one (a silent channel, a group summary). The banner decides what is shown, never what is taken away.
      * With the screen off or locked it stays where it is for now: Android stops the sound and the vibration of a notification the moment
      * it is cancelled, so the ones that came while you were away would be silent. [screenWatch] moves them when you look at the phone.
+     * With the Metro sounds on too, while they are passed to the smartwatch (see [staysInAndroid]): a watch drops its copy as soon as
+     * the phone cancels, and a watch that mutes the phone mutes the Metro sound with it, so nothing at all told the notification.
      */
     private fun hideSystemCopy(sbn: StatusBarNotification) {
         val store = SettingsStore.of(this)
         if (!store.actionCenterOn() || !store.hideSystemOn()) return
         val settings = store.load()
-        // With the Metro sounds on the sound is Metro's, so the copy goes at once even with the screen off: left in the shade, an
-        // app that updates it with "alert only once" (WhatsApp does) made no sound for every message after the first.
-        if (awayFromScreen() && !settings.metroSounds) return
+        // With the Metro sounds on and the smartwatch switch off the sound is Metro's, so the copy goes at once even with the screen off:
+        // left in the shade, an app that updates it with "alert only once" (WhatsApp does) made no sound for every message after the first.
+        if (staysInAndroid(settings)) return
         hideFromAndroid(sbn, settings)
+    }
+
+    private fun staysInAndroid(settings: LauncherSettings) =
+        NotificationHub.staysInAndroid(awayFromScreen(), settings.metroSounds, NotifAlertOptions.toWatch(this), NotifAlertOptions.watchMode(this))
+
+    private fun silenced() = NotifAlertOptions.watchMode(this)?.silences(awayFromScreen()) == true
+
+    /**
+     * Asks Android to keep the phone quiet for notifications (not for calls) when only the watch is to tell them: the notification is
+     * posted as always, so the watch gets it. Android holds the request while the launcher sleeps.
+     */
+    internal fun syncHints() {
+        runCatching { requestListenerHints(if (silenced()) HINT_HOST_DISABLE_NOTIFICATION_EFFECTS else 0) }.logged("notifications.hints")
     }
 
     private fun isOwn(sbn: StatusBarNotification) = NotificationHub.isOwn(sbn.packageName, packageName, sbn.notification.channelId)
@@ -144,6 +183,7 @@ class NotificationService : NotificationListenerService() {
     private val screenWatch = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             // The app that was in front when the screen went off is not in front now: nothing says which one is until a window changes.
+            syncHints()
             if (intent.action == Intent.ACTION_SCREEN_OFF) NotificationHub.foregroundPackage = null
             else if (!awayFromScreen()) handler.post { hideAllNow() }
         }
@@ -185,7 +225,7 @@ class NotificationService : NotificationListenerService() {
         val now = System.currentTimeMillis()
         var waiting = false
         runCatching { activeNotifications }.logged("notifications.hideFiltered").getOrNull()?.forEach { sbn ->
-            if (dropFiltered(sbn, settings) || !settings.hideSystemNotifications) return@forEach
+            if (dropFiltered(sbn, settings) || !settings.hideSystemNotifications || staysInAndroid(settings)) return@forEach
             if (NotificationHub.soundMayPlay(sbn.postTime, now)) waiting = true else hideFromAndroid(sbn, settings)
         }
         handler.removeCallbacks(sweepLater)
@@ -241,6 +281,8 @@ class NotificationService : NotificationListenerService() {
         // Only the launcher's own screen shows its banner itself. The Metro status bar over other apps and the lock screen also count as "watching" (they read the notifications), but they draw no banner: counting them here swallowed every banner while the bar was up.
         if (isOwn(sbn)) return true
         if (NotificationHub.launcherDrawsBanners()) return true
+        if (silenced()) return true.also { skipped(sbn, "only the watch tells it") }
+        if (NotificationHub.late(sbn.postTime, System.currentTimeMillis())) return true.also { skipped(sbn, "it came late, after the phone slept") }
         // A bank in front: no window of ours over it, but the notification of Android is no window of ours: it stays where it is, or it would show nowhere until the launcher is back.
         if (LockAccessibilityService.safe) return false.also { skipped(sbn, "a bank or a listed app is in front") }
         // The call of another app (and an alarm) has its own buttons, heads-up or full screen: a banner of ours over them would hide them.
@@ -282,11 +324,16 @@ class NotificationService : NotificationListenerService() {
      * has passed since it came. A silent one (no sound, no vibration, low importance, Do Not Disturb) goes at once either way.
      */
     internal fun cancelAfterSound(key: String, postTime: Long, packageName: String, summary: Boolean = false, words: String = "") {
+        val settings = SettingsStore.of(this).load()
         fun take() {
+            // The screen may have gone off while the sound was waited for.
+            if (staysInAndroid(settings)) return
             BannerGate.cancelled(key, words, System.currentTimeMillis())
             cancelNotification(key)
         }
         pendingCancel.remove(key)?.let(handler::removeCallbacks)
+        // No Metro sound either: Android's own is playing on the notification that stays.
+        if (staysInAndroid(settings)) return
         // The heading of a bundle ("3 new messages") makes no sound of its own: its messages do, and a second chime for it is noise.
         if (summary) return take()
         val ranking = Ranking()
@@ -298,8 +345,8 @@ class NotificationService : NotificationListenerService() {
             take()
             return
         }
-        val settings = SettingsStore.of(this).load()
-        if (settings.metroSounds) {
+        // "Never on the watch" takes the copy at once, whoever makes the sound: waiting for Android's would hand it to the watch.
+        if (settings.metroSounds || NotifAlertOptions.watchMode(this) == WatchMode.NEVER) {
             NotifAlert.alert(this, key, postTime, packageName, settings)
             take()
             return
@@ -448,7 +495,7 @@ class NotificationService : NotificationListenerService() {
     }
 
     /** [groupHeadings]: a group's heading is read too (it is kept, and shown only when none of the group's own notifications is). */
-    private fun toEntry(sbn: StatusBarNotification, withPictures: Boolean = true, groupHeadings: Boolean = false): NotificationEntry? {
+    private fun toEntry(sbn: StatusBarNotification, withPictures: Boolean = true, groupHeadings: Boolean = false, stuck: Boolean = false): NotificationEntry? {
         val notification = sbn.notification
         val extras = notification.extras
         // Android's "shown over other apps" notice about the launcher's own windows.
@@ -460,7 +507,7 @@ class NotificationService : NotificationListenerService() {
         } ?: extras.getCharSequence(Notification.EXTRA_TEXT) ?: extras.getCharSequence(Notification.EXTRA_SUB_TEXT)
         val summary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
         val worthShowing = NotificationHub.isWorthShowing(
-            ongoing = sbn.isOngoing || !sbn.isClearable,
+            ongoing = !stuck && (sbn.isOngoing || !sbn.isClearable),
             groupSummary = summary && !groupHeadings,
             fromUs = isOwn(sbn),
             title = title,
@@ -492,8 +539,29 @@ class NotificationService : NotificationListenerService() {
             group = notification.group,
             summary = summary,
             appKey = NotificationHub.appKeyOf(sbn.packageName, packageName, notification.channelId),
+            progress = progressOf(extras),
         )
     }
+
+    private fun progressOf(extras: android.os.Bundle): Float? {
+        val max = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
+        return when {
+            extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false) -> -1f
+            max > 0 -> (extras.getInt(Notification.EXTRA_PROGRESS, 0).toFloat() / max).coerceIn(0f, 1f)
+            else -> null
+        }
+    }
+
+    /** The notifications of other apps that are going on now (the music has its own card). */
+    internal fun ongoing(): List<NotificationEntry> = runCatching {
+        activeNotifications.orEmpty()
+            .filter { !isOwn(it) && (it.isOngoing || !it.isClearable) && it.notification.category != Notification.CATEGORY_TRANSPORT && it.notification.extras.get(Notification.EXTRA_MEDIA_SESSION) == null }
+            .mapNotNull { toEntry(it, withPictures = false, stuck = true) }
+    }.getOrDefault(emptyList())
+
+    internal fun snoozed(): List<NotificationEntry> = runCatching {
+        snoozedNotifications.orEmpty().mapNotNull { toEntry(it, withPictures = false, stuck = true) }
+    }.getOrDefault(emptyList())
 
     /** The picture of a notification with one (a photo that came in a chat, a screenshot), or null. Kept at most [PICTURE_MAX_PX] wide: held entries keep it for good. */
     private fun pictureOf(extras: android.os.Bundle): android.graphics.Bitmap? = runCatching {

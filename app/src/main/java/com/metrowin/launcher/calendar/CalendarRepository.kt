@@ -46,6 +46,38 @@ class CalendarRepository(private val context: Context) {
         out
     }.getOrDefault(emptyList())
 
+    /**
+     * Makes a calendar that lives only on this phone (account of type LOCAL, no sync): for who has no account. Its id, or 0 ([failure] says why).
+     * Written as the provider asks for a calendar of a local account: through the sync adapter form of the address.
+     */
+    fun createLocalCalendar(name: String, color: Int): Long = guarded(0L) {
+        val account = "MetroWin"
+        val uri = CalendarContract.Calendars.CONTENT_URI.buildUpon()
+            .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
+            .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, account)
+            .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL).build()
+        val values = ContentValues().apply {
+            put(CalendarContract.Calendars.ACCOUNT_NAME, account)
+            put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
+            put(CalendarContract.Calendars.NAME, name)
+            put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, name)
+            put(CalendarContract.Calendars.CALENDAR_COLOR, color)
+            put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER)
+            put(CalendarContract.Calendars.OWNER_ACCOUNT, account)
+            put(CalendarContract.Calendars.VISIBLE, 1)
+            put(CalendarContract.Calendars.SYNC_EVENTS, 1)
+        }
+        resolver.insert(uri, values)?.let { ContentUris.parseId(it) } ?: 0L
+    }
+
+    /** Moves a whole event to another calendar that accepts events. False (and [failure]) when the provider refuses or the target is read only. */
+    fun moveToCalendar(event: CalEvent, calendarId: Long): Boolean = guarded(false) {
+        if (event.readOnly || event.birthday || event.holiday) { failure = Failure.ReadOnly; return@guarded false }
+        if (writableCalendars().none { it.id == calendarId }) { failure = Failure.ReadOnly; return@guarded false }
+        val body = ContentValues().apply { put(CalendarContract.Events.CALENDAR_ID, calendarId) }
+        resolver.update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.id), body, null, null) > 0
+    }
+
     /** The calendars that accept new events. */
     fun writableCalendars(): List<CalendarInfo> = calendars().filter { it.writable }
 

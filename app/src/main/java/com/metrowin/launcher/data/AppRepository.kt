@@ -44,10 +44,6 @@ class AppRepository(private val context: Context) {
     private val owner = Process.myUserHandle()
     private val profiles = ProfilesController(context)
 
-    /** The gallery the Photos tile opens (see [LauncherSettings.galleryApp]); empty leaves the choice to the phone. */
-    @Volatile
-    var galleryApp: String = ""
-
     /** Blocking, call it off the main thread. Returns the list in alphabetical order. */
     fun load(): List<AppItem> {
         val own = context.packageName
@@ -63,10 +59,15 @@ class AppRepository(private val context: Context) {
         val merged = HashSet<ComponentName>()
         val items = ArrayList<AppItem>(ownerActivities.size + otherActivities.size + MetroCatalog.apps.size)
 
+        val noPhone = TabletOptions.noPhone(context)
         for (stock in MetroCatalog.apps) {
+            if (noPhone && stock.id in TabletOptions.PHONE_APPS) continue
             val id = MetroCatalog.idOf(stock)
             val label = context.getString(stock.label)
-            MiniApps.activities[stock.id]?.let { activity ->
+            // With MetroGram on the phone its own app is the one the tile opens (and the number it publishes is that app's); without it, the page that explains and downloads it.
+            val mini = MiniApps.activities[stock.id]?.takeUnless { stock.id == MetroGram.ID && MetroGram.PACKAGE in byPackage }
+            if (stock.id == MetroGram.ID && mini != null && MetroGram.PACKAGE in TileFeed.tiles.value) TileFeed.clear(context, MetroGram.PACKAGE)
+            mini?.let { activity ->
                 items += AppItem(
                     id = id,
                     label = label,
@@ -150,7 +151,12 @@ class AppRepository(private val context: Context) {
             category = AppCategory.fromAndroid(info.applicationInfo.category),
             installedAt = info.firstInstallTime,
             // Whichever weather app is pinned, its tile shows the forecast of the launcher.
-            live = if (isOwner && WeatherApps.matches(component.packageName)) LiveKind.Weather else null,
+            live = when {
+                isOwner && WeatherApps.matches(component.packageName) -> LiveKind.Weather
+                // Any gallery app (Samsung Gallery, Google Photos, the album of vivo...) shows the same turning pictures as the Photos tile.
+                isOwner && GalleryApps.matches(component.packageName) -> LiveKind.Photos
+                else -> null
+            },
         )
     }
 
@@ -204,8 +210,28 @@ class AppRepository(private val context: Context) {
                         )
                     } else if (inside != null) {
                         val (kind, id) = inside
+                        if (kind == MiniLink.SCENE) {
+                            // A scene is applied at once, with no screen: the same commands as the page of the scenes.
+                            applyScene(id)
+                            return@runCatching
+                        }
+                        if (kind == MiniLink.APPS) {
+                            val apps = id.split('\n').mapNotNull(android.content.ComponentName::unflattenFromString)
+                            com.metrowin.launcher.gestures.MultiWindow.group(context, apps)
+                            return@runCatching
+                        }
                         val fdroid = kind == MiniLink.FDROID || kind == MiniLink.FDROID_LIST || kind == MiniLink.FDROID_SEARCH
-                        val intent = Intent(context, if (fdroid) com.metrowin.launcher.fdroid.FdroidActivity::class.java else if (kind == MiniLink.MAPS) com.metrowin.launcher.maps.MapsActivity::class.java else if (kind == MiniLink.NOTE) NotesActivity::class.java else TodoActivity::class.java)
+                        val page = when {
+                            fdroid -> com.metrowin.launcher.fdroid.FdroidActivity::class.java
+                            kind == MiniLink.MAPS -> com.metrowin.launcher.maps.MapsActivity::class.java
+                            kind == MiniLink.NOTE -> NotesActivity::class.java
+                            kind == MiniLink.WALLET -> com.metrowin.launcher.wallet.WalletActivity::class.java
+                            kind == MiniLink.MAIL -> com.metrowin.launcher.mail.MailActivity::class.java
+                            kind == MiniLink.DATA_LIMIT -> com.metrowin.launcher.datasense.DataSenseActivity::class.java
+                            kind == MiniLink.RECENTS -> com.metrowin.launcher.recents.RecentsActivity::class.java
+                            else -> TodoActivity::class.java
+                        }
+                        val intent = Intent(context, page)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             .putExtra(com.metrowin.launcher.ui.mini.PageTurn.EXTRA, ownPage)
                         when (kind) {
@@ -215,13 +241,18 @@ class AppRepository(private val context: Context) {
                             // The map takes the text as a shared one: a point opens at once, words go to its search.
                             MiniLink.MAPS -> intent.setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, id)
                             MiniLink.NOTE -> intent.putExtra(NotesActivity.EXTRA_NOTE, id)
+                            MiniLink.TODO_LIST -> intent.putExtra(TodoActivity.EXTRA_LIST, id)
+                            MiniLink.WALLET -> intent.putExtra(com.metrowin.launcher.wallet.WalletActivity.EXTRA_CARD, id)
+                            MiniLink.MAIL -> intent.putExtra(com.metrowin.launcher.mail.MailLink.ACCOUNT, id)
+                            MiniLink.DATA_LIMIT, MiniLink.RECENTS -> Unit
                             else -> intent.putExtra(TodoActivity.EXTRA_TODO, id.toLong())
                         }
                         context.startActivity(intent, options)
                     } else if (shortcut != null) {
                         // A shortcut of an app, pinned to Start: the system starts it (only for the app that is the phone's Home).
                         val (pkg, serial, id) = shortcut
-                        launcherApps.startShortcut(pkg, id, null, options, userManager.getUserForSerialNumber(serial) ?: owner)
+                        val own = AppShortcuts.ownIntent(context, pkg, id)
+                        if (own != null) context.startActivity(own, options) else launcherApps.startShortcut(pkg, id, null, options, userManager.getUserForSerialNumber(serial) ?: owner)
                     } else if (number != null) {
                         // A speed dial tile: it calls at once when the phone permission was given, else it opens the dialer.
                         val direct = LivePermissions.isGranted(context, PhoneCalls.permission)
@@ -245,7 +276,18 @@ class AppRepository(private val context: Context) {
                     }
                 }
             }
-        }.isSuccess
+        }.logged("apps.launch", withMessage = false).isSuccess
+    }
+
+    /** Applies the scene of the system settings called [name] (the commands of the page of the scenes, run as it runs them). */
+    private fun applyScene(name: String) {
+        val scene = com.metrowin.launcher.systemsettings.SettingsPrefs.scenes(context).firstOrNull { it.name == name }
+        if (scene == null) {
+            com.metrowin.launcher.ui.actioncenter.MetroToast.show(context, R.string.hub_scene_gone)
+            return
+        }
+        com.metrowin.launcher.systemsettings.SettingsExtras.sceneCmds(scene).forEach { com.metrowin.launcher.systemsettings.exec(context, *it) }
+        com.metrowin.launcher.ui.actioncenter.MetroToast.show(context, R.string.ssx_scene_applied)
     }
 
     private fun startActivity(target: Launch.Activity, sourceBounds: Rect?, options: android.os.Bundle, turnPage: Boolean = false) {
@@ -274,7 +316,7 @@ class AppRepository(private val context: Context) {
     fun appInfo(item: AppItem): Boolean {
         val launch = item.launch as? Launch.Activity ?: return false
         if (launch.user == owner) return false
-        return runCatching { launcherApps.startAppDetailsActivity(launch.component, launch.user, null, null) }.isSuccess
+        return runCatching { launcherApps.startAppDetailsActivity(launch.component, launch.user, null, null) }.logged("apps.details", withMessage = false).isSuccess
     }
 
     fun uninstall(item: AppItem): Boolean {
@@ -283,7 +325,7 @@ class AppRepository(private val context: Context) {
             context.startActivity(
                 Intent(Intent.ACTION_DELETE, "package:$pkg".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
-        }.isSuccess
+        }.logged("apps.details", withMessage = false).isSuccess
     }
 
     /** Calls [onChange] whenever apps are installed, updated or removed. Returns the stop function. */
@@ -307,9 +349,6 @@ class AppRepository(private val context: Context) {
         byPackage: Map<String, List<LauncherActivityInfo>>,
         claimed: Set<ComponentName>,
     ): LauncherActivityInfo? {
-        if (stock.id == PHOTOS_STOCK && galleryApp.isNotEmpty()) {
-            byPackage[galleryApp]?.firstOrNull { it.componentName !in claimed }?.let { return it }
-        }
         // Once the launcher is the phone app of the phone, the Phone tile opens its own dialer.
         if (stock.id == "phone" && DialerRole.isDefault(context)) {
             byPackage[context.packageName]?.firstOrNull { it.name == DialerActivity::class.java.name }?.let { return it }
@@ -406,7 +445,6 @@ class AppRepository(private val context: Context) {
         const val ROUTE_USAGE = "usage"
         const val ROUTE_MONITOR = "monitor"
         const val WEATHER_ID = "launcher:weather"
-        private const val PHOTOS_STOCK = "photos"
         const val ROUTE_WEATHER = "weather"
     }
 }

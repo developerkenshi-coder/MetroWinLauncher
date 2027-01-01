@@ -1,6 +1,9 @@
 package com.metrowin.launcher.notes
 
+import com.metrowin.launcher.ui.anim.Motion
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.ui.platform.LocalDensity
+import com.metrowin.launcher.ui.components.describe
 import com.metrowin.launcher.ui.components.MarkIcon
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.windowClass
@@ -114,15 +117,37 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.MediaRecorder
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontFamily
+import androidx.core.content.ContextCompat
+import com.metrowin.launcher.calendar.CalendarActivity
+import com.metrowin.launcher.todo.TodoQuick
+import com.metrowin.launcher.ui.mini.DateTimeDialog
+import androidx.compose.runtime.mutableLongStateOf
 
 /** The title, the bold and the boxes already ticked, shown as such while the text is typed. The characters stay as they are, so the cursor and the selection need no mapping. */
-private class LiveStyle(private val subtle: Color, private val bold: FontWeight) : VisualTransformation {
+private class LiveStyle(
+    private val subtle: Color, private val bold: FontWeight, private val styled: Boolean = true,
+    /** Where the words that are being looked for start, how long they are and which one is the current (it is lit more). */
+    private val matches: List<Int> = emptyList(), private val length: Int = 0, private val current: Int = -1, private val lit: Color = Color.Yellow,
+) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text
         val styled = buildAnnotatedString {
             append(raw)
             var start = 0
-            for (line in raw.split('\n')) {
+            if (this@LiveStyle.styled) for (line in raw.split('\n')) {
                 val end = start + line.length
                 when {
                     line.startsWith("## ") -> addStyle(SpanStyle(fontSize = 23.sp, fontWeight = bold), start, end)
@@ -131,7 +156,8 @@ private class LiveStyle(private val subtle: Color, private val bold: FontWeight)
                 }
                 start = end + 1
             }
-            NoteText.boldRanges(raw).forEach { addStyle(SpanStyle(fontWeight = bold), it.first, it.last + 1) }
+            if (this@LiveStyle.styled) NoteText.boldRanges(raw).forEach { addStyle(SpanStyle(fontWeight = bold), it.first, it.last + 1) }
+            matches.forEachIndexed { i, at -> if (at + length <= raw.length) addStyle(SpanStyle(background = if (i == current) lit else lit.copy(alpha = 0.35f), color = if (i == current) Color.Black else Color.Unspecified), at, at + length) }
         }
         return TransformedText(styled, OffsetMapping.Identity)
     }
@@ -143,6 +169,8 @@ internal fun NoteEditor(
     noteFiles: NoteFiles,
     prefs: NotePrefs,
     folders: List<String>,
+    all: List<Note>,
+    onOpenNote: (Note) -> Unit,
     onChange: (Note) -> Unit,
     onSketch: () -> Unit,
     onDelete: () -> Unit,
@@ -159,21 +187,67 @@ internal fun NoteEditor(
     var present by remember { mutableStateOf(false) }
     var viewing by remember { mutableIntStateOf(-1) }
     var folderText by remember(note.id) { mutableStateOf(note.folder) }
+    var tagsText by remember(note.id) { mutableStateOf(note.tags.joinToString(", ")) }
+    var finding by remember(note.id) { mutableStateOf(false) }
+    var findQuery by remember(note.id) { mutableStateOf("") }
+    var findAt by remember(note.id) { mutableIntStateOf(0) }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val textScroll = rememberScrollState()
     val history = remember(note.id) { NoteHistory(note.text) }
     // The steps of undo and redo are not state: this changes when they do, and the two buttons are drawn again.
     var steps by remember(note.id) { mutableIntStateOf(0) }
 
-    fun toast(id: Int) = MetroToast.show(context, context.getString(id))
+    fun toast(id: Int) = MetroToast.show(context, id)
+
+    // The reminder of the note (0 for none) and the dialog that picks its time.
+    var remindAt by remember(note.id) { mutableLongStateOf(0L) }
+    var remindPicking by remember { mutableStateOf(false) }
+    LaunchedEffect(note.id, more) { if (more) remindAt = withContext(Dispatchers.IO) { NoteReminder.at(context, note.id) } }
 
     val latest by rememberUpdatedState(note)
     val latestTitle by rememberUpdatedState(title)
     val latestBody by rememberUpdatedState(body.text)
     val latestFolder by rememberUpdatedState(folderText.trim())
-    fun snapshot() = latest.copy(title = latestTitle, text = latestBody, folder = latestFolder, updated = System.currentTimeMillis())
-    fun dirty() = latestTitle != latest.title || latestBody != latest.text || latestFolder != latest.folder
+    val latestTags by rememberUpdatedState(tagsText)
+    fun snapshot() = latest.copy(title = latestTitle, text = latestBody, folder = latestFolder, tags = NoteCodec.cleanTags(latestTags), updated = System.currentTimeMillis())
+    fun dirty() = latestTitle != latest.title || latestBody != latest.text || latestFolder != latest.folder || NoteCodec.cleanTags(latestTags) != latest.tags
+
+    // A recording made in the note: the sound is kept in a file of the cache until it is stopped, and then goes in the files of the note.
+    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    val recFile = remember { arrayOfNulls<java.io.File>(1) }
+    fun stopRecording() {
+        val r = recorder ?: return
+        recorder = null
+        val f = recFile[0]
+        recFile[0] = null
+        val ok = runCatching { r.stop() }.isSuccess
+        runCatching { r.release() }
+        if (f == null) return
+        // A few seconds of sound to copy: done here, so a recording stopped by leaving the page is not lost with it.
+        val name = if (ok && latest.files.size < NoteCodec.MAX_FILES) runCatching { f.inputStream().use { noteFiles.add(it, "m4a") } }.getOrNull() else null
+        f.delete()
+        if (name == null) toast(R.string.notes_record_failed) else onChange(snapshot().let { it.copy(files = it.files + name) })
+    }
+    fun startRecording() {
+        val f = java.io.File(context.cacheDir, "note-recording.m4a")
+        @Suppress("DEPRECATION")
+        val r = runCatching {
+            (if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()).apply {
+                setAudioSource(MediaRecorder.AudioSource.MIC)
+                setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                setOutputFile(f.path)
+                prepare()
+                start()
+            }
+        }.getOrNull()
+        if (r == null) { f.delete(); toast(R.string.notes_record_failed) } else { recorder = r; recFile[0] = f }
+    }
+    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) startRecording() else toast(R.string.notes_record_denied) }
+    DisposableEffect(note.id) { onDispose { stopRecording() } }
 
     // What is typed is kept half a second after the last key, when the note is left, and when the app goes to the background (it may not come back).
-    LaunchedEffect(title, body.text, folderText) {
+    LaunchedEffect(title, body.text, folderText, tagsText) {
         delay(500)
         if (dirty()) onChange(snapshot())
     }
@@ -185,7 +259,7 @@ internal fun NoteEditor(
     DisposableEffect(note.id) { onDispose { if (dirty()) onChange(snapshot()) } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, note.id) {
-        val watcher = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP && dirty()) onChange(snapshot()) }
+        val watcher = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) { stopRecording(); if (dirty()) onChange(snapshot()) } }
         lifecycle.addObserver(watcher)
         onDispose { lifecycle.removeObserver(watcher) }
     }
@@ -200,7 +274,9 @@ internal fun NoteEditor(
     fun pdfTo(out: java.io.OutputStream, shot: Note) {
         val photos = if (withPhotos) shot.files.filter(NoteFiles::isPicture).mapNotNull { noteFiles.picture(it, 1400) } else emptyList()
         try {
-            NotePdf.write(shot, if (shot.strokes.isEmpty()) null else sketchPng(shot.strokes, paper = shot.paper), out, photos)
+            val back = backdropOf(shot, noteFiles)
+            NotePdf.write(shot, if (shot.strokes.isEmpty()) null else sketchPng(shot.strokes, paper = shot.paper, backdrop = back), out, photos)
+            back?.recycle()
         } finally {
             photos.forEach { it.recycle() }
         }
@@ -223,7 +299,7 @@ internal fun NoteEditor(
     }
     val png = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
         val shot = snapshot()
-        export(uri) { it.write(sketchPng(shot.strokes, paper = shot.paper)) }
+        export(uri) { it.write(sketchPng(shot.strokes, paper = shot.paper, backdrop = backdropOf(shot, noteFiles))) }
     }
     fun attach(uri: Uri?) {
         uri ?: return
@@ -284,13 +360,61 @@ internal fun NoteEditor(
         steps++
     }
 
+    fun doBold() {
+        history.push(NoteHistory.State(body.text, body.selection.start))
+        val (text, range) = NoteText.bold(body.text, body.selection.start, body.selection.end)
+        body = TextFieldValue(text, TextRange(range.first, range.last + 1))
+    }
+    fun doUndo() = go(history.undo(NoteHistory.State(body.text, body.selection.start)))
+    val dictate = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return@rememberLauncherForActivityResult
+        val next = NoteText.insertSpoken(body.text, body.selection.start, body.selection.end, spoken)
+        if (next == null) { if (spoken.isNotBlank()) toast(R.string.notes_limit_text); return@rememberLauncherForActivityResult }
+        history.push(NoteHistory.State(body.text, body.selection.start))
+        body = TextFieldValue(next.first, TextRange(next.second))
+    }
+    fun startDictation() {
+        val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag())
+        runCatching { dictate.launch(intent) }.onFailure { toast(R.string.todo_dictation_missing) }
+    }
+    fun toTodo(index: Int) {
+        val text = NoteText.boxBody(body.text, index)
+        toast(if (text != null && runCatching { TodoQuick.add(context, text, 0L, latestTitle) }.getOrDefault(false)) R.string.notes_to_todo_done else R.string.notes_to_todo_failed)
+    }
+    fun toEvent() {
+        val shot = snapshot()
+        val title = shot.title.ifBlank { NoteText.parse(shot.text).firstOrNull { it.body.isNotBlank() }?.body?.replace("**", "").orEmpty() }.trim().take(80)
+        runCatching {
+            context.startActivity(
+                android.content.Intent(context, CalendarActivity::class.java)
+                    .putExtra(CalendarActivity.EXTRA_NEW_TITLE, title).putExtra(CalendarActivity.EXTRA_NEW_NOTE, shot.text.trim().take(4_000)),
+            )
+        }
+    }
+    /** Ctrl+B, Ctrl+Z, Ctrl+Y, Ctrl+F, Ctrl+S of a keyboard that is fitted to the phone or the tablet. */
+    fun keyed(e: androidx.compose.ui.input.key.KeyEvent): Boolean {
+        if (e.type != KeyEventType.KeyDown) return false
+        val letter = when (e.key) { Key.B -> 'b'; Key.Z -> 'z'; Key.Y -> 'y'; Key.F -> 'f'; Key.S -> 's'; else -> return false }
+        return when (NoteOps.shortcut(e.isCtrlPressed || e.isMetaPressed, e.isShiftPressed, letter)) {
+            NoteOps.Shortcut.Bold -> { doBold(); true }
+            NoteOps.Shortcut.Undo -> { if (prefs.on(NotePrefs.UNDO)) doUndo(); true }
+            NoteOps.Shortcut.Redo -> { if (prefs.on(NotePrefs.UNDO)) go(history.redo()); true }
+            NoteOps.Shortcut.Find -> { reading = false; finding = true; true }
+            NoteOps.Shortcut.Save -> { if (dirty()) onChange(snapshot()); true }
+            null -> false
+        }
+    }
+
     if (present) {
         val view = LocalView.current
         DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
         MiniFrame {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp).pointerInput(Unit) { detectTapGestures { present = false } }.testTag("notes:present")) {
                 if (title.isNotBlank()) MetroText(title, size = 40.sp, modifier = Modifier.padding(bottom = 16.dp))
-                NoteBody(body.text, onToggle = {}, scale = 1.5f)
+                NoteBody(body.text, onToggle = {}, scale = 1.5f, mono = prefs.on(NotePrefs.MONO))
             }
         }
         return
@@ -298,9 +422,26 @@ internal fun NoteEditor(
 
     val subtle = colors.subtle
     val bold = style.weight(FontWeight.SemiBold)
-    val live = remember(subtle, bold) { LiveStyle(subtle, bold) }
+    val matches = remember(body.text, findQuery, finding) { if (finding) NoteText.find(body.text, findQuery) else emptyList() }
+    val currentMatch = if (matches.isEmpty()) -1 else findAt.mod(matches.size)
+    val accentColor = LocalAccent.current
+    val styledOn = prefs.on(NotePrefs.LIVE)
+    val live = remember(subtle, bold, styledOn, matches, findQuery, currentMatch, accentColor) { LiveStyle(subtle, bold, styledOn, matches, findQuery.length, currentMatch, accentColor) }
+    // The match that is looked at is brought into view.
+    LaunchedEffect(currentMatch, matches, layout) {
+        val result = layout ?: return@LaunchedEffect
+        val at = matches.getOrNull(currentMatch) ?: return@LaunchedEffect
+        if (at < result.layoutInput.text.length) textScroll.animateScrollTo((result.getLineTop(result.getLineForOffset(at)).toInt() - 100).coerceAtLeast(0))
+    }
+    val textPx = NoteOps.textSize(prefs[NotePrefs.TEXT_SIZE])
+    val mono = prefs.on(NotePrefs.MONO)
+    val linkedTo = remember(all, body.text) { NoteText.links(body.text).mapNotNull { NoteOps.resolve(all, it) }.filter { it.id != note.id }.distinctBy { it.id } }
+    val mentionedIn = remember(all, note.id, note.title) { NoteOps.backlinks(all, note) }
     val pictures = note.files.filter(NoteFiles::isPicture)
     val sketchCd = stringResource(R.string.notes_sketch_cd)
+    val backdropPicture by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, note.backdrop, note.files) {
+        value = if (note.backdrop.isEmpty() || note.backdrop !in note.files) null else withContext(Dispatchers.IO) { noteFiles.picture(note.backdrop, 700)?.asImageBitmap() }
+    }
 
     MiniFrame {
         Column(Modifier.weight(1f).imePadding().padding(horizontal = 24.dp)) {
@@ -310,24 +451,56 @@ internal fun NoteEditor(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).testTag("notes:title"),
                 decorationBox = { inner -> Box { if (title.isEmpty()) MetroText(stringResource(R.string.notes_title_hint), size = 30.sp, color = colors.subtle); inner() } },
             )
+            if (finding) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MetroTextField(findQuery, { findQuery = it.take(80); findAt = 0 }, stringResource(R.string.notes_find_hint), Modifier.weight(1f).testTag("notes:find"))
+                    MetroText(if (findQuery.isEmpty()) "" else if (matches.isEmpty()) stringResource(R.string.notes_find_none) else stringResource(R.string.notes_find_count, currentMatch + 1, matches.size), size = 14.sp, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.testTag("notes:find:count"))
+                    PageChip("▲", false, "notes:find:prev", Modifier.semantics { contentDescription = context.getString(R.string.notes_find_prev) }) { findAt = if (matches.isEmpty()) 0 else (currentMatch - 1).mod(matches.size) }
+                    PageChip("▼", false, "notes:find:next", Modifier.semantics { contentDescription = context.getString(R.string.notes_find_next) }) { findAt = if (matches.isEmpty()) 0 else (currentMatch + 1).mod(matches.size) }
+                    PageChip("✕", false, "notes:find:close", Modifier.describe(stringResource(R.string.a11y_close_search))) { finding = false; findQuery = "" }
+                }
+            }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 // On a wide screen turned sideways the text is on one side and the sketch and the files on the other.
                 val sideBySide = maxWidth.windowClass.isWide && maxWidth > maxHeight
                 val text: @Composable () -> Unit = {
                     if (reading) {
-                        NoteBody(body.text, onToggle = { index -> history.push(NoteHistory.State(body.text, body.selection.start)); body = TextFieldValue(NoteText.toggle(body.text, index)) })
+                        NoteBody(
+                            body.text,
+                            onToggle = { index ->
+                                history.push(NoteHistory.State(body.text, body.selection.start))
+                                val toggled = NoteText.toggle(body.text, index)
+                                body = TextFieldValue(if (prefs.on(NotePrefs.CHECKED_LAST)) NoteText.checkedLast(toggled) else toggled)
+                            },
+                            scale = textPx / 19f, mono = mono, onHold = ::toTodo,
+                        )
                     } else {
                         BasicTextField(
                             value = body, onValueChange = ::typed,
-                            textStyle = fieldTextStyle(colors.foreground, 19.sp).copy(lineHeight = 27.sp), cursorBrush = SolidColor(LocalAccent.current),
-                            visualTransformation = if (prefs.on(NotePrefs.LIVE)) live else VisualTransformation.None,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("notes:body"),
+                            textStyle = fieldTextStyle(colors.foreground, textPx.sp).copy(lineHeight = (textPx * 27f / 19f).sp).let { if (mono) it.copy(fontFamily = FontFamily.Monospace) else it }, cursorBrush = SolidColor(LocalAccent.current),
+                            visualTransformation = if (styledOn || finding) live else VisualTransformation.None,
+                            onTextLayout = { layout = it },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).onPreviewKeyEvent(::keyed).testTag("notes:body"),
                             decorationBox = { inner -> Box { if (body.text.isEmpty()) MetroText(stringResource(R.string.notes_body_hint), size = 19.sp, color = colors.subtle); inner() } },
                         )
                     }
+                    // The notes this one points to with [[their title]], and the ones that point to it.
+                    fun visit(target: Note) { if (dirty()) onChange(snapshot()); onOpenNote(target) }
+                    if (linkedTo.isNotEmpty()) {
+                        MetroText(stringResource(R.string.notes_links), size = 14.sp, weight = FontWeight.Normal, color = colors.subtle)
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            linkedTo.forEachIndexed { i, n -> PageChip(n.title, false, "notes:link:$i") { visit(n) } }
+                        }
+                    }
+                    if (mentionedIn.isNotEmpty()) {
+                        MetroText(stringResource(R.string.notes_backlinks), size = 14.sp, weight = FontWeight.Normal, color = colors.subtle)
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            mentionedIn.forEachIndexed { i, n -> PageChip(n.title.ifBlank { snippet(n) }.ifBlank { stringResource(R.string.notes_untitled) }, false, "notes:backlink:$i") { visit(n) } }
+                        }
+                    }
                 }
                 val extras: @Composable () -> Unit = {
-                    if (note.strokes.isNotEmpty()) SketchPreview(note.strokes, note.paper, sketchCd, onSketch)
+                    if (note.strokes.isNotEmpty()) SketchPreview(note.strokes, note.paper, backdropPicture, sketchCd, onSketch)
                     note.files.forEach { name ->
                         Attachment(
                             name, noteFiles, playing == name, position,
@@ -336,40 +509,40 @@ internal fun NoteEditor(
                         ) {
                             if (playing == name) play(name)
                             noteFiles.delete(name)
-                            onChange(snapshot().let { it.copy(files = it.files - name) })
+                            onChange(snapshot().let { it.copy(files = it.files - name, backdrop = if (it.backdrop == name) "" else it.backdrop) })
                         }
                     }
                 }
                 if (sideBySide) {
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Column(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState())) { Column(Modifier.widthIn(max = TEXT_WIDTH), content = { text() }) }
+                        Column(Modifier.weight(1f).fillMaxSize().verticalScroll(textScroll)) { Column(Modifier.widthIn(max = TEXT_WIDTH), content = { text() }) }
                         Column(Modifier.weight(0.8f).fillMaxSize().verticalScroll(rememberScrollState())) { extras() }
                     }
                 } else {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    Column(Modifier.fillMaxSize().verticalScroll(textScroll)) {
                         Column(Modifier.widthIn(max = TEXT_WIDTH), content = { text() })
                         extras()
                     }
                 }
             }
+            if (recorder != null) MetroButton(stringResource(R.string.notes_record_stop) + " · " + stringResource(R.string.notes_recording), Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("notes:record:stop"), role = ButtonRole.Danger) { stopRecording() }
             if (!reading) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (prefs.on(NotePrefs.UNDO)) {
                         // Reading `steps` here is what draws them again when a step is taken or undone.
                         val back = steps >= 0 && (history.canUndo || body.text != history.text)
-                        PageChip("↶", false, "notes:fmt:undo", Modifier.alpha(if (back) 1f else 0.4f).semantics { contentDescription = context.getString(R.string.sketch_undo) }) { if (back) go(history.undo(NoteHistory.State(body.text, body.selection.start))) }
+                        PageChip("↶", false, "notes:fmt:undo", Modifier.alpha(if (back) 1f else 0.4f).semantics { contentDescription = context.getString(R.string.sketch_undo) }) { if (back) doUndo() }
                         PageChip("↷", false, "notes:fmt:redo", Modifier.alpha(if (history.canRedo) 1f else 0.4f).semantics { contentDescription = context.getString(R.string.sketch_redo) }) { go(history.redo()) }
                     }
                     PageChip(stringResource(R.string.notes_fmt_h1), false, "notes:fmt:h1", Modifier.semantics { contentDescription = context.getString(R.string.notes_fmt_h1_cd) }) { mark("# ") }
                     PageChip(stringResource(R.string.notes_fmt_h2), false, "notes:fmt:h2", Modifier.semantics { contentDescription = context.getString(R.string.notes_fmt_h2_cd) }) { mark("## ") }
                     PageChip(stringResource(R.string.notes_fmt_bold), false, "notes:fmt:bold", Modifier.semantics { contentDescription = context.getString(R.string.notes_fmt_bold_cd) }) {
-                        history.push(NoteHistory.State(body.text, body.selection.start))
-                        val (text, range) = NoteText.bold(body.text, body.selection.start, body.selection.end)
-                        body = TextFieldValue(text, TextRange(range.first, range.last + 1))
+                        doBold()
                     }
                     PageChip("•", false, "notes:fmt:bullet", Modifier.semantics { contentDescription = context.getString(R.string.notes_fmt_bullet_cd) }) { mark("- ") }
                     PageChip("☐", false, "notes:fmt:box", Modifier.semantics { contentDescription = context.getString(R.string.notes_fmt_box_cd) }) { mark("☐ ") }
                     PageChip("✎", false, "notes:fmt:sketch", Modifier.semantics { contentDescription = context.getString(R.string.notes_sketch) }, onClick = onSketch)
+                    PageChip("🎤", false, "notes:fmt:dictate", Modifier.semantics { contentDescription = context.getString(R.string.notes_dictate) }) { startDictation() }
                 }
             }
         }
@@ -382,8 +555,21 @@ internal fun NoteEditor(
         )
     }
     if (viewing in pictures.indices) PhotoViewer(pictures, viewing, noteFiles) { viewing = -1 }
+    if (remindPicking) DateTimeDialog(
+        if (remindAt > 0L) remindAt else System.currentTimeMillis() + 3_600_000L,
+        onChoose = { at ->
+            remindPicking = false
+            val shot = snapshot()
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { NoteReminder.set(context, shot, at, context.getString(R.string.note_default_label)) }
+                if (ok) { remindAt = at; toast(R.string.notes_remind_done) } else toast(R.string.notes_remind_failed)
+            }
+        },
+        onCancel = { remindPicking = false },
+    )
     if (more) {
         DialogFrame(onCancel = { more = false }) {
+            NoteText.stats(body.text).let { MetroText(stringResource(R.string.notes_stats, it.words, it.chars, it.minutes), size = 14.sp, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.testTag("notes:stats")) }
             MetroText(stringResource(R.string.notes_color), size = 16.sp, weight = FontWeight.Normal, color = colors.subtle)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (0..NoteCodec.MAX_COLOR).forEach { index ->
@@ -399,8 +585,23 @@ internal fun NoteEditor(
             if (folders.isNotEmpty()) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(folders) { name -> PageChip(name, folderText == name, "notes:pick:$name") { folderText = name } } }
             }
+            MetroText(stringResource(R.string.notes_tags), size = 16.sp, weight = FontWeight.Normal, color = colors.subtle)
+            MetroTextField(tagsText, { tagsText = it.take(NoteCodec.MAX_TAGS * (NoteCodec.MAX_TAG + 2)) }, stringResource(R.string.notes_tags_hint), Modifier.testTag("notes:tags"))
             if (prefs.on(NotePrefs.LOCK) || note.locked) {
                 MetroToggle(stringResource(R.string.notes_lock), note.locked, { on -> onChange(snapshot().copy(locked = on)) }, Modifier.testTag("notes:lock"))
+            }
+            MetroButton(stringResource(R.string.notes_find), Modifier.fillMaxWidth().testTag("notes:findopen")) { more = false; reading = false; finding = true }
+            if (NoteText.boxes(body.text).second > 0) MetroButton(stringResource(R.string.notes_checked_last), Modifier.fillMaxWidth().testTag("notes:checkedlast")) {
+                history.push(NoteHistory.State(body.text, body.selection.start))
+                body = TextFieldValue(NoteText.checkedLast(body.text))
+                more = false
+            }
+            MetroButton(stringResource(R.string.notes_to_event), Modifier.fillMaxWidth().testTag("notes:toevent")) { more = false; toEvent() }
+            if (remindAt > 0L) MetroText(stringResource(R.string.notes_remind_at, android.text.format.DateUtils.formatDateTime(context, remindAt, android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_ALL)), size = 14.sp, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.testTag("notes:remind:at"))
+            MetroButton(stringResource(R.string.notes_remind), Modifier.fillMaxWidth().testTag("notes:remind")) { remindPicking = true }
+            if (remindAt > 0L) MetroButton(stringResource(R.string.notes_remind_clear), Modifier.fillMaxWidth().testTag("notes:remind:clear")) {
+                scope.launch(Dispatchers.IO) { NoteReminder.clear(context, note.id) }
+                remindAt = 0L
             }
             MetroButton(stringResource(R.string.pin_to_start), Modifier.fillMaxWidth().testTag("notes:pinstart")) {
                 val shot = snapshot()
@@ -413,7 +614,7 @@ internal fun NoteEditor(
             }
             if (note.strokes.isNotEmpty()) MetroButton(stringResource(R.string.notes_share_sketch), Modifier.fillMaxWidth()) {
                 val shot = snapshot()
-                scope.launch { NoteShare.sendBytes(context, "$fileName.png", "image/png", withContext(Dispatchers.IO) { sketchPng(shot.strokes, paper = shot.paper) }) }
+                scope.launch { NoteShare.sendBytes(context, "$fileName.png", "image/png", withContext(Dispatchers.IO) { sketchPng(shot.strokes, paper = shot.paper, backdrop = backdropOf(shot, noteFiles)) }) }
             }
             if (pictures.isNotEmpty()) MetroButton(stringResource(R.string.notes_share_photos), Modifier.fillMaxWidth()) {
                 NoteShare.sendFiles(context, pictures.mapNotNull { n -> noteFiles.file(n)?.takeIf { it.isFile }?.let { n to it } }, "image/*")
@@ -427,6 +628,18 @@ internal fun NoteEditor(
             }
             MetroButton(stringResource(R.string.notes_attach_photo), Modifier.fillMaxWidth().testTag("notes:photo")) { more = false; photo.launch("image/*") }
             MetroButton(stringResource(R.string.notes_attach_audio), Modifier.fillMaxWidth().testTag("notes:audio")) { more = false; audio.launch("audio/*") }
+            if (recorder == null && note.files.size < NoteCodec.MAX_FILES) MetroButton(stringResource(R.string.notes_record), Modifier.fillMaxWidth().testTag("notes:record")) {
+                more = false
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startRecording() else mic.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            if (pictures.isNotEmpty()) MetroButton(stringResource(R.string.notes_sketch_on_photo), Modifier.fillMaxWidth().testTag("notes:sketchphoto")) {
+                // Each press takes the next photo of the note as the paper of the sketch.
+                val next = pictures[(pictures.indexOf(note.backdrop) + 1) % pictures.size]
+                more = false
+                onChange(snapshot().copy(backdrop = next))
+                onSketch()
+            }
+            if (note.backdrop.isNotEmpty()) MetroButton(stringResource(R.string.notes_sketch_photo_off), Modifier.fillMaxWidth()) { more = false; onChange(snapshot().copy(backdrop = "")) }
             MetroButton(stringResource(R.string.notes_export_text), Modifier.fillMaxWidth()) { md.launch("$fileName.md") }
             MetroButton(stringResource(R.string.notes_export_pdf), Modifier.fillMaxWidth().testTag("notes:pdf")) { pdf.launch("$fileName.pdf") }
             if (note.strokes.isNotEmpty()) MetroButton(stringResource(R.string.notes_export_sketch), Modifier.fillMaxWidth()) { png.launch("$fileName.png") }
@@ -504,16 +717,16 @@ private fun PhotoViewer(names: List<String>, start: Int, noteFiles: NoteFiles, o
 }
 
 @Composable
-private fun SketchPreview(strokes: List<Stroke>, paper: Int, description: String, onClick: () -> Unit) {
+private fun SketchPreview(strokes: List<Stroke>, paper: Int, backdrop: androidx.compose.ui.graphics.ImageBitmap?, description: String, onClick: () -> Unit) {
     Canvas(
         Modifier.fillMaxWidth(0.7f).aspectRatio(SketchPage.WIDTH / SketchPage.HEIGHT).padding(vertical = 8.dp)
             .testTag("notes:sketch").semantics { contentDescription = description }.background(SketchPaper).metroPress(onClick = onClick),
-    ) { drawPaper(paper); drawStrokes(strokes) }
+    ) { backdrop?.let { drawBackdrop(it) } ?: drawPaper(paper); drawStrokes(strokes) }
 }
 
 /** The text of a note as it is read: titles, lists, bold, and boxes that can be ticked. [scale] makes it all bigger (the presentation). */
 @Composable
-private fun NoteBody(text: String, onToggle: (Int) -> Unit, scale: Float = 1f) {
+private fun NoteBody(text: String, onToggle: (Int) -> Unit, scale: Float = 1f, mono: Boolean = false, onHold: ((Int) -> Unit)? = null) {
     val colors = LocalMetroColors.current
     val style = LocalStyle.current
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("notes:read")) {
@@ -525,8 +738,12 @@ private fun NoteBody(text: String, onToggle: (Int) -> Unit, scale: Float = 1f) {
             } * scale
             val done = line.kind == NoteText.Kind.Checked
             // A box that is ticked fades to the quiet colour instead of changing at once.
-            val ink by animateColorAsState(if (done) colors.subtle else colors.foreground, label = "noteDone")
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
+            val ink by animateColorAsState(if (done) colors.subtle else colors.foreground, metroTween(Motion.FADE_IN_MS), label = "noteDone")
+            val holdLabel = stringResource(R.string.notes_to_todo)
+            val isBox = line.kind == NoteText.Kind.Unchecked || line.kind == NoteText.Kind.Checked
+            // A long press on a box line makes a thing to do of it.
+            val hold = if (isBox && onHold != null) Modifier.metroPress(onClick = {}, onLongClick = { onHold(line.index) }, longClickLabel = holdLabel) else Modifier
+            Row(Modifier.fillMaxWidth().then(hold).padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
                 when (line.kind) {
                     NoteText.Kind.Bullet -> MetroText("•", size = size, modifier = Modifier.width(24.dp * scale))
                     NoteText.Kind.Numbered -> MetroText("${line.number}.", size = size, modifier = Modifier.width(34.dp * scale))
@@ -549,7 +766,7 @@ private fun NoteBody(text: String, onToggle: (Int) -> Unit, scale: Float = 1f) {
                             pop()
                         }
                     },
-                    style = TextStyle(color = ink, fontSize = size, textDecoration = if (done) TextDecoration.LineThrough else null, fontFamily = style.font),
+                    style = TextStyle(color = ink, fontSize = size, textDecoration = if (done) TextDecoration.LineThrough else null, fontFamily = if (mono) FontFamily.Monospace else style.font),
                     modifier = Modifier.weight(1f),
                 )
             }

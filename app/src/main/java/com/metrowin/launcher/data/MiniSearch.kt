@@ -40,14 +40,44 @@ object MiniLink {
     fun fdroidSearch(words: String) = "$SCHEME$FDROID_SEARCH/" + android.net.Uri.encode(words)
     fun maps(text: String) = "$SCHEME$MAPS/" + android.net.Uri.encode(text)
 
-    private val KINDS = setOf(NOTE, TODO, FDROID, FDROID_LIST, FDROID_SEARCH, MAPS)
+    /**
+     * The shortcuts out of the hubs, kept on Start as a [ShortcutKind.HubLink] tile: a list of the to do (its name), a card of the wallet (its id), a mail account (its id),
+     * a scene of the system settings (its name), the data limit and the recent apps (these two have no id).
+     */
+    const val TODO_LIST = "todolist"
+    const val WALLET = "wallet"
+    const val MAIL = "mail"
+    const val SCENE = "scene"
+    const val DATA_LIMIT = "datalimit"
+    const val RECENTS = "recents"
+    /** Apps opened together (tablets): components, one per line. */
+    const val APPS = "apps"
+
+    fun apps(components: List<String>) = "$SCHEME$APPS/" + android.net.Uri.encode(components.joinToString("\n"))
+
+    fun todoList(name: String) = "$SCHEME$TODO_LIST/" + android.net.Uri.encode(name)
+    fun wallet(cardId: String) = "$SCHEME$WALLET/" + android.net.Uri.encode(cardId)
+    fun mail(accountId: String) = "$SCHEME$MAIL/" + android.net.Uri.encode(accountId)
+    fun scene(name: String) = "$SCHEME$SCENE/" + android.net.Uri.encode(name)
+    fun dataLimit() = "$SCHEME$DATA_LIMIT/"
+    fun recents() = "$SCHEME$RECENTS/"
+
+    private val KINDS = setOf(NOTE, TODO, FDROID, FDROID_LIST, FDROID_SEARCH, MAPS, TODO_LIST, WALLET, MAIL, SCENE, DATA_LIMIT, RECENTS, APPS)
+    private val ENCODED = setOf(FDROID_LIST, FDROID_SEARCH, MAPS, TODO_LIST, WALLET, MAIL, SCENE, APPS)
+    private val NO_ID = setOf(DATA_LIMIT, RECENTS)
+
+    /** The links a [ShortcutKind.HubLink] tile may hold: the ones above and the conversation with a number. */
+    private val HUB = setOf(TODO_LIST, WALLET, MAIL, SCENE, DATA_LIMIT, RECENTS, APPS)
+
+    fun isHub(uri: String): Boolean = uri.startsWith(SMS) || parse(uri)?.first in HUB
 
     /** The kind (`note` or `todo`) and the id of [uri], or null when it is not a link to a mini app. */
     fun parse(uri: String): Pair<String, String>? {
         if (!uri.startsWith(SCHEME)) return null
         val kind = uri.removePrefix(SCHEME).substringBefore('/')
         val id = uri.removePrefix(SCHEME).substringAfter('/', "")
-        return if (kind in KINDS && id.isNotEmpty()) kind to (if (kind == FDROID_LIST || kind == FDROID_SEARCH || kind == MAPS) android.net.Uri.decode(id) else id) else null
+        if (kind !in KINDS || (id.isEmpty() && kind !in NO_ID)) return null
+        return kind to (if (kind in ENCODED) android.net.Uri.decode(id) else id)
     }
 }
 

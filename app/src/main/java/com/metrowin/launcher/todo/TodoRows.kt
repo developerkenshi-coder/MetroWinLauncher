@@ -1,10 +1,11 @@
 package com.metrowin.launcher.todo
 
+import com.metrowin.launcher.ui.anim.Motion
+import com.metrowin.launcher.ui.anim.metroTween
 import com.metrowin.launcher.ui.components.MarkIcon
 import com.metrowin.launcher.ui.components.Mark
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -75,7 +75,9 @@ import com.metrowin.launcher.ui.theme.LocalReduceMotion
 import com.metrowin.launcher.ui.theme.LocalStyle
 import com.metrowin.launcher.ui.theme.litFill
 import com.metrowin.launcher.ui.theme.onAccent
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -105,6 +107,8 @@ class RowEnv(
     val completing: Set<Long>,
     val onToggle: (TodoItem) -> Unit,
     val onEdit: (TodoItem) -> Unit,
+    /** The ids of the rows picked to be changed together (empty while nothing is being picked). */
+    val picked: Set<Long> = emptySet(),
 )
 
 /** One thing to do: the box, the text, and under it when it is for, which reminder and list it has, its steps and the first line of its note. */
@@ -119,14 +123,18 @@ fun TodoRow(item: TodoItem, env: RowEnv, modifier: Modifier = Modifier) {
     val dense = o.view == TodoOptions.View.Compact
     val completing = item.id in env.completing
     val shownDone = item.done || completing
-    val late = !item.done && item.due != 0L && item.due < env.now
+    val late = Todos.isLate(item, env.now)
+    val picked = item.id in env.picked
     val subtle = if (o.contrast) colors.foreground else colors.subtle
-    val dim by animateFloatAsState(if (completing) 0.55f else 1f, label = "completing")
+    val dim by animateFloatAsState(if (completing) 0.55f else 1f, metroTween(Motion.FADE_IN_MS), label = "completing")
     val stateText = stringResource(if (item.done) R.string.todo_state_done else R.string.todo_state_open)
     Row(
         modifier.fillMaxWidth()
             // A side bar for what is late, in the room kept at the left of every row.
-            .drawBehind { if (late) drawRect(accent, Offset.Zero, Size(3.dp.toPx(), size.height)) }
+            .drawBehind {
+                if (picked) drawRect(accent.copy(alpha = 0.22f))
+                if (late) drawRect(accent, Offset.Zero, Size(3.dp.toPx(), size.height))
+            }
             .padding(start = 6.dp, top = if (dense) 0.dp else 3.dp, bottom = if (dense) 0.dp else 3.dp)
             .graphicsLayer { alpha = dim },
         verticalAlignment = Alignment.Top,
@@ -160,10 +168,22 @@ fun TodoRow(item: TodoItem, env: RowEnv, modifier: Modifier = Modifier) {
                 if (item.due != 0L) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         GlyphIcon(if (item.reminderId != 0L) Glyph.Bell else Glyph.Calendar, (14 * k).dp, color = if (late) accent else subtle)
-                        MetroText(whenText(item.due, env.now) + if (item.repeat != Repeat.None) " ↻" else "", size = small, weight = weight, color = if (late) accent else subtle)
+                        val whenLabel = if (item.allDay) ClockFormat.date(Instant.ofEpochMilli(item.due).atZone(ZoneId.systemDefault()).toLocalDate(), Locale.getDefault()) else whenText(item.due, env.now)
+                        MetroText(whenLabel + if (item.repeat != Repeat.None) " ↻" else "", size = small, weight = weight, color = if (late) accent else subtle)
                     }
                 }
+                if (item.priority != Priority.Normal) {
+                    MetroText(if (item.priority == Priority.High) "!" else "↓", size = small, weight = FontWeight.Bold, color = if (item.priority == Priority.High) accent else subtle)
+                }
                 if (item.list.isNotEmpty()) MetroText(item.list, size = small, weight = weight, color = tint ?: subtle)
+                if (item.spent >= 60L) MetroText(stringResource(R.string.todo_spent, (item.spent / 60L).toInt()), size = small, weight = weight, color = subtle)
+                if (item.done && item.completedAt != 0L) {
+                    MetroText(
+                        stringResource(R.string.todo_done_on, ClockFormat.date(Instant.ofEpochMilli(item.completedAt).atZone(ZoneId.systemDefault()).toLocalDate(), Locale.getDefault())),
+                        size = small, weight = weight, color = subtle,
+                    )
+                }
+                if (item.files.isNotEmpty()) MetroText("📎 ${item.files.size}", size = small, weight = weight, color = subtle)
                 if (item.subs.isNotEmpty()) MetroText(stringResource(R.string.todo_steps, item.subs.count { it.done }, item.subs.size), size = small, weight = weight, color = subtle)
             }
             if (o.preview && !dense && item.note.isNotEmpty()) {
@@ -177,7 +197,7 @@ fun TodoRow(item: TodoItem, env: RowEnv, modifier: Modifier = Modifier) {
 @Composable
 private fun Burst(color: Color, modifier: Modifier) {
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(BURST_MS)) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, metroTween(BURST_MS)) }
     Canvas(modifier.size(48.dp)) {
         repeat(8) { i ->
             val angle = i * Math.PI / 4
@@ -286,5 +306,25 @@ fun EmptyArt(done: Boolean, modifier: Modifier = Modifier) {
             drawLine(accent, Offset(size.width / 2, size.height * 0.3f), Offset(size.width / 2, size.height * 0.7f), 4.dp.toPx())
             drawLine(accent, Offset(size.width * 0.3f, size.height / 2), Offset(size.width * 0.7f, size.height / 2), 4.dp.toPx())
         }
+    }
+}
+
+/** The open things to do with a date, by day, read from the store while [enabled] (what the calendar shows beside its events; nothing is copied into it). */
+@Composable
+fun rememberTodoDue(enabled: Boolean): Map<LocalDate, List<TodoItem>> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.produceState(emptyMap<LocalDate, List<TodoItem>>(), enabled) {
+        value = if (enabled) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Todos.byDay(TodoStore(context).load()) } else emptyMap()
+    }.value
+}
+
+/** One thing to do in the calendar: a line, with its hour when it has one. It is read only. */
+@Composable
+fun TodoDueLine(item: TodoItem, modifier: Modifier = Modifier) {
+    val colors = LocalMetroColors.current
+    val hour = if (item.allDay) "" else "  " + java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).format(Instant.ofEpochMilli(item.due).atZone(ZoneId.systemDefault()))
+    Row(modifier.fillMaxWidth().padding(vertical = 2.dp).testTag("cal:todo"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        MarkIcon(Mark.Box, 16.dp, color = LocalAccent.current)
+        MetroText(item.text + hour, size = 16.sp, weight = FontWeight.Normal, color = colors.foreground, maxLines = 1)
     }
 }

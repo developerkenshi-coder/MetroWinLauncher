@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
-import com.metrowin.launcher.data.ActionBarStyle
 import com.metrowin.launcher.model.Glyph
 import com.metrowin.launcher.model.TileSize
 import com.metrowin.launcher.model.TileStyle

@@ -1,5 +1,6 @@
 package com.metrowin.launcher.calls
 
+import com.metrowin.launcher.ui.anim.LaunchedWhileStarted
 import com.metrowin.launcher.ui.components.MarkIcon
 import com.metrowin.launcher.ui.components.Mark
 import android.graphics.BitmapFactory
@@ -71,7 +72,14 @@ import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.dialer.CallGreen
 import com.metrowin.launcher.dialer.CallRed
+import com.metrowin.launcher.dialer.DeclineTimes
 import com.metrowin.launcher.dialer.DialPad
+import com.metrowin.launcher.dialer.NumberBook
+import com.metrowin.launcher.dialer.NumberBookStore
+import com.metrowin.launcher.dialer.PhoneCountry
+import com.metrowin.launcher.data.PhoneCalls
+import com.metrowin.launcher.ui.components.MetroButton
+import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.dialer.PhonePrefs
 import com.metrowin.launcher.dialer.prettyNumber
 import com.metrowin.launcher.dialer.spokenDuration
@@ -129,6 +137,8 @@ fun InCallScreen(lines: List<CallLine>, audio: CallAudio, actions: CallActions, 
     var typed by rememberSaveable { mutableStateOf("") }
     var outputs by remember { mutableStateOf<List<AudioOutput>?>(null) }
     var texts by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf(false) }
+    remember { PhoneCountry.read(context); true }
     // Back closes the keypad of the call before it leaves the screen of the call.
     BackHandler(enabled = keypad) { keypad = false }
     val accent = LocalAccent.current
@@ -149,6 +159,13 @@ fun InCallScreen(lines: List<CallLine>, audio: CallAudio, actions: CallActions, 
             BoxWithConstraints(Modifier.fillMaxSize().topBarsPadding().navigationBarsPadding()) {
                 val wide = maxWidth >= WIDE && maxWidth > maxHeight
                 val compact = !wide && maxHeight < COMPACT
+                // The small window of a tablet (picture in picture): who and how long, nothing to touch.
+                if (com.metrowin.launcher.data.TabletOptions.on && maxHeight < SMALL_WINDOW) {
+                    Box(Modifier.fillMaxSize().padding(8.dp).testTag("incall:small")) { Header(main, lines, actions, true, false) }
+                    return@BoxWithConstraints
+                }
+                // With the room of a tablet the note of the number is written beside the buttons.
+                val noteBeside = com.metrowin.launcher.data.TabletOptions.on && wide && main.number.isNotEmpty()
                 val big = settings.bigText
                 val header: @Composable () -> Unit = { Header(main, lines, actions, compact, big) }
                 val body: @Composable (Modifier) -> Unit = { m ->
@@ -161,6 +178,7 @@ fun InCallScreen(lines: List<CallLine>, audio: CallAudio, actions: CallActions, 
                         Controls(main, lines, audio, actions, settings, keypad) { which ->
                             when (which) {
                                 Control.Keypad -> keypad = true
+                                Control.Note -> note = true
                                 Control.Route -> {
                                     val list = if (settings.audioPicker) actions.outputs() else emptyList()
                                     if (list.size > 2) outputs = list else actions.onRoute()
@@ -174,6 +192,7 @@ fun InCallScreen(lines: List<CallLine>, audio: CallAudio, actions: CallActions, 
                     wide -> Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                         Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                             header()
+                            if (noteBeside) NoteField(main.number)
                             if (!(keypad && !main.ringing)) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { body(Modifier) }
                         }
                         Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
@@ -209,9 +228,13 @@ fun InCallScreen(lines: List<CallLine>, audio: CallAudio, actions: CallActions, 
                     }
                 }
             }
+            if (note && main.number.isNotEmpty()) NoteDialog(main.number) { note = false }
             if (texts && main.ringing) {
                 val offered = remember { settings.declineTexts ?: emptyList() }
-                val shown = offered.ifEmpty { stringArrayOf(context) }.filter { it.isNotBlank() }
+                // After the texts of the user, the times of a call back: in a quarter of an hour, half an hour, an hour.
+                val clock = android.text.format.DateFormat.getTimeFormat(context)
+                val shown = offered.ifEmpty { stringArrayOf(context) }.filter { it.isNotBlank() } +
+                    DeclineTimes.times(System.currentTimeMillis()).map { context.getString(R.string.incall_text_callback, clock.format(java.util.Date(it))) }
                 DialogFrame(onCancel = { texts = false }, title = stringResource(R.string.incall_decline_with)) {
                     shown.forEach { text ->
                         Row(Modifier.fillMaxWidth().testTag("incall:text").metroPress(onClick = { texts = false; actions.onDeclineText(main.id, text) }).padding(vertical = 10.dp)) {
@@ -220,6 +243,29 @@ fun InCallScreen(lines: List<CallLine>, audio: CallAudio, actions: CallActions, 
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NoteField(number: String) {
+    val context = LocalContext.current
+    val book = remember { NumberBookStore(context.applicationContext) }
+    var text by remember(number) { mutableStateOf(book.notes()[PhoneCalls.clean(number)].orEmpty()) }
+    MetroTextField(text, { text = it.take(NumberBook.MAX_NOTE); book.saveNotes(NumberBook.withNote(book.notes(), number, text)) }, stringResource(R.string.incall_note_hint), Modifier.testTag("incall:note:beside"), singleLine = false)
+}
+
+/** The note of the number on the line, written during the call: it is the one that shows under the keypad of the phone and in the history. */
+@Composable
+private fun NoteDialog(number: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val book = remember { NumberBookStore(context.applicationContext) }
+    var text by remember { mutableStateOf(book.notes()[PhoneCalls.clean(number)].orEmpty()) }
+    DialogFrame(onCancel = onDismiss, title = stringResource(R.string.incall_note)) {
+        MetroTextField(text, { text = it.take(NumberBook.MAX_NOTE) }, stringResource(R.string.incall_note_hint), Modifier.testTag("incall:note:field"))
+        MetroButton(stringResource(android.R.string.ok), Modifier.fillMaxWidth().testTag("incall:note:ok")) {
+            book.saveNotes(NumberBook.withNote(book.notes(), number, text))
+            onDismiss()
         }
     }
 }
@@ -246,7 +292,7 @@ private fun Ended(modifier: Modifier) {
     )
 }
 
-private enum class Control { Keypad, Route }
+private enum class Control { Keypad, Route, Note }
 
 /** Who it is, and in what state; with a conference its parts, and a second call under it. */
 @Composable
@@ -262,6 +308,12 @@ private fun Header(main: CallLine, lines: List<CallLine>, actions: CallActions, 
             main.sim?.let { SimBadge(it) }
         }
         if (main.name != null && main.number.isNotEmpty()) MetroText(prettyNumber(main.number), size = 20.sp, weight = FontWeight.Normal, color = colors.subtle)
+        if (main.hd || main.wifi) {
+            MetroText(
+                listOfNotNull(if (main.hd) stringResource(R.string.incall_hd) else null, if (main.wifi) stringResource(R.string.incall_wifi) else null).joinToString(" · "),
+                size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 2.dp).testTag("incall:quality"),
+            )
+        }
         val state = stateText(main)
         // The state of the call is said to TalkBack as a state, and the time of a call is read as words ("1 minute 5 seconds"), not as digits.
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -388,7 +440,7 @@ private fun stateText(line: CallLine): String = when {
 @Composable
 internal fun rememberElapsedSeconds(since: Long): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(since) {
+    LaunchedWhileStarted(since) {
         while (true) {
             now = System.currentTimeMillis()
             delay(1_000)
@@ -412,12 +464,8 @@ internal fun elapsed(since: Long): String = clockText(rememberElapsedSeconds(sin
 private fun CallTimer(since: Long, size: Int, modifier: Modifier = Modifier) {
     val seconds = rememberElapsedSeconds(since)
     val spoken = spokenDuration(seconds)
-    Row(modifier.semantics(mergeDescendants = true) { contentDescription = spoken }, verticalAlignment = Alignment.CenterVertically) {
-        clockText(seconds).forEach { c ->
-            val cell = if (c == ':') (size * 0.3f).dp else (size * 0.58f).dp
-            Box(Modifier.width(cell), contentAlignment = Alignment.Center) { MetroText(c.toString(), size = size.sp, weight = FontWeight.Light, color = LocalAccent.current, maxLines = 1, minScale = 1f) }
-        }
-    }
+    // One text with tabular digits: cells of a fixed width cut the digits into "…" when the drawn size grew (type ramp, large text).
+    MetroText(clockText(seconds), modifier.semantics { contentDescription = spoken }, size = size.sp, color = LocalAccent.current, maxLines = 1, tabular = true)
 }
 
 /** The keys of the call, with the number that was sent and the way back to the buttons. */
@@ -440,23 +488,33 @@ private fun KeypadBlock(main: CallLine, typed: String, onTyped: (String) -> Unit
 /** The round buttons of the call, in two rows, and under them what a conference or a waiting call can do. */
 @Composable
 private fun Controls(main: CallLine, lines: List<CallLine>, audio: CallAudio, actions: CallActions, prefs: PhonePrefs, keypad: Boolean, onControl: (Control) -> Unit) {
-    val size = if (prefs.carMode) 88.dp else 64.dp
-    val width = if (prefs.carMode) 112.dp else 96.dp
-    // The labels sit under round buttons of a fixed size: they are not made bigger than 1.2 times, so DE and FR words still fit on two lines.
+    val car = prefs.carMode
+    val size = if (car) 88.dp else 56.dp
+    val width = if (car) 112.dp else null
+    val mute: @Composable (Modifier) -> Unit = { m -> RoundButton(CallIcon.Mute, stringResource(R.string.incall_mute), audio.muted, "incall:mute", size, width, Modifier.flipIn(0, keypad).then(m)) { actions.onMute(!audio.muted) } }
+    val pad: @Composable (Modifier) -> Unit = { m -> RoundButton(CallIcon.Keypad, stringResource(R.string.incall_keypad), false, "incall:keypad", size, width, Modifier.flipIn(1, keypad).then(m)) { onControl(Control.Keypad) } }
+    val speaker: @Composable (Modifier) -> Unit = { m ->
+        RoundButton(
+            CallIcon.Speaker, stringResource(if (audio.bluetooth) R.string.incall_bluetooth else R.string.incall_speaker), audio.speaker, "incall:speaker", size, width, Modifier.flipIn(2, keypad).then(m),
+        ) { onControl(Control.Route) }
+    }
+    val hold: @Composable (Modifier) -> Unit = { m -> RoundButton(CallIcon.Hold, stringResource(R.string.incall_hold), main.held, "incall:hold", size, width, Modifier.flipIn(3, keypad).then(m), enabled = main.canHold) { actions.onHold(main.id, !main.held) } }
+    val add: @Composable (Modifier) -> Unit = { m -> RoundButton(CallIcon.Add, stringResource(R.string.incall_add), false, "incall:add", size, width, Modifier.flipIn(4, keypad).then(m)) { actions.onAddCall() } }
+    // The labels sit under round buttons of a fixed size: they are not made bigger than 1.2 times, so DE and FR words still fit.
     FontScaleAtMost(1.2f) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(bottom = 16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                RoundButton(CallIcon.Mute, stringResource(R.string.incall_mute), audio.muted, "incall:mute", size, width, Modifier.flipIn(0, keypad)) { actions.onMute(!audio.muted) }
-                RoundButton(CallIcon.Keypad, stringResource(R.string.incall_keypad), false, "incall:keypad", size, width, Modifier.flipIn(1, keypad)) { onControl(Control.Keypad) }
-                RoundButton(
-                    CallIcon.Speaker, stringResource(if (audio.bluetooth) R.string.incall_bluetooth else R.string.incall_speaker), audio.speaker, "incall:speaker", size, width, Modifier.flipIn(2, keypad),
-                ) { onControl(Control.Route) }
+            if (car) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { mute(Modifier); pad(Modifier); speaker(Modifier) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { hold(Modifier); add(Modifier) }
+            } else {
+                // As the bar of a call on Windows Phone: the five round buttons side by side in one row.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    listOf(mute, pad, speaker, hold, add).forEach { button -> button(Modifier.weight(1f)) }
+                }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                RoundButton(CallIcon.Hold, stringResource(R.string.incall_hold), main.held, "incall:hold", size, width, Modifier.flipIn(3, keypad), enabled = main.canHold) { actions.onHold(main.id, !main.held) }
-                RoundButton(CallIcon.Add, stringResource(R.string.incall_add), false, "incall:add", size, width, Modifier.flipIn(4, keypad)) { actions.onAddCall() }
-                RoundButton(CallIcon.Merge, stringResource(R.string.incall_merge), false, "incall:merge", size, width, Modifier.flipIn(5, keypad), enabled = lines.count { !it.child } > 1 || main.canMerge) { actions.onMerge(main.id) }
-            }
+            // Two calls (or a conference that can take one more): the join is a bar of its own, not a sixth round button.
+            if (lines.count { !it.child } > 1 || main.canMerge) CallButton(stringResource(R.string.incall_merge), false, "incall:merge", Modifier.fillMaxWidth()) { actions.onMerge(main.id) }
+            if (main.number.isNotEmpty()) CallButton(stringResource(R.string.incall_note), false, "incall:note", Modifier.fillMaxWidth()) { onControl(Control.Note) }
             if (main.canSwap) CallButton(stringResource(R.string.incall_swap), false, "incall:swap", Modifier.fillMaxWidth()) { actions.onSwap(main.id) }
         }
     }
@@ -479,15 +537,15 @@ private enum class CallIcon { Mute, Keypad, Speaker, Hold, Add, Merge }
 
 /** A round button of the call, as the buttons of the app bar: a ring with a picture in it and the name under it; filled with the accent while it is on. */
 @Composable
-private fun RoundButton(icon: CallIcon, label: String, on: Boolean, tag: String, size: Dp, width: Dp, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+private fun RoundButton(icon: CallIcon, label: String, on: Boolean, tag: String, size: Dp, width: Dp?, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = LocalMetroColors.current
     val ink = (if (on) onAccent() else colors.foreground).copy(alpha = if (enabled) 1f else 0.4f)
-    Column(modifier.width(width).testTag(tag).metroPress(onClick = onClick, enabled = enabled), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column((if (width != null) modifier.width(width) else modifier).testTag(tag).metroPress(onClick = onClick, enabled = enabled), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(size).then(if (on) Modifier.background(LocalAccent.current, CircleShape) else Modifier.border(2.dp, ink, CircleShape)),
             contentAlignment = Alignment.Center,
         ) { CallGlyph(icon, ink, struck = on && icon == CallIcon.Mute) }
-        MetroText(label, size = 13.sp, weight = FontWeight.Normal, color = colors.subtle.copy(alpha = if (enabled) 1f else 0.5f), maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+        MetroText(label, size = 12.sp, weight = FontWeight.Normal, color = colors.subtle.copy(alpha = if (enabled) 1f else 0.5f), maxLines = 1, minScale = 0.6f, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -566,3 +624,5 @@ private fun BigButton(text: String, color: Color, tag: String, height: Dp, modif
 private val WIDE = 700.dp
 private val COMPACT = 560.dp
 private val MIN_PORTRAIT = 64.dp
+
+private val SMALL_WINDOW = 260.dp

@@ -1,5 +1,6 @@
 package com.metrowin.launcher.notifications
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.Ringtone
@@ -33,7 +34,12 @@ internal object NotifAlert {
     /** Alerts for the post of [key] made at [postTime], when the Metro sounds are on and it has not alerted yet. */
     @Synchronized
     fun alert(context: Context, key: String, postTime: Long, packageName: String, settings: LauncherSettings) {
-        if (!settings.metroSounds || played[key] == postTime) return
+        // Without this, everything that waited for the phone to wake rang at once.
+        val mode = NotifAlertOptions.watchMode(context)
+        val away = !context.getSystemService(PowerManager::class.java).isInteractive || context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        // Only the watch tells it; or the copy stays with Android, which plays its own sound; or Android's is cut by "never on the watch".
+        if (mode?.silences(away) == true || mode == WatchMode.BOTH && settings.hideSystemNotifications) return
+        if (!settings.metroSounds && mode != WatchMode.NEVER || played[key] == postTime || NotificationHub.late(postTime, System.currentTimeMillis())) return
         if (played.size >= MAX_KEYS) played.clear()
         played[key] = postTime
         play(context.applicationContext, packageName, settings)

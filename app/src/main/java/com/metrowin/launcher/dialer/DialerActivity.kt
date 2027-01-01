@@ -20,6 +20,7 @@ open class DialerActivity : MiniActivity() {
 
     private var number by mutableStateOf("")
     private var initialPage = PAGE_KEYPAD
+    private var initialFilter = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         number = savedInstanceState?.getString(STATE_NUMBER) ?: numberIn(intent)
@@ -31,11 +32,12 @@ open class DialerActivity : MiniActivity() {
                 else -> firstPage
             },
         )
+        initialFilter = intent.getIntExtra("filter", 0)
         super.onCreate(savedInstanceState)
     }
 
     @Composable
-    override fun Content() = DialerScreen(number, { number = it }, onPlaced = ::callPlaced, initialPage = initialPage)
+    override fun Content() = DialerScreen(number, { number = it }, onPlaced = ::callPlaced, initialPage = initialPage, initialFilter = initialFilter)
 
     /**
      * The call was handed to Android: this screen goes without the trip back to Start that [finish] makes when it ends. That trip ran after

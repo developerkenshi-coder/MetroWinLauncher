@@ -1,5 +1,9 @@
 package com.metrowin.launcher.ui.actioncenter
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.metrowin.launcher.ui.components.metroItem
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -16,6 +20,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import com.metrowin.launcher.ui.theme.pageBackground
 import com.metrowin.launcher.ui.theme.squareClip
 import android.text.format.DateUtils
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.platform.LocalConfiguration
+import com.metrowin.launcher.calendar.CalendarLogic
+import com.metrowin.launcher.data.CenterSide
+import com.metrowin.launcher.data.TabletCenter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -35,7 +44,6 @@ import com.metrowin.launcher.ui.anim.featherIn
 import com.metrowin.launcher.ui.anim.flipIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -56,7 +64,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -128,7 +135,6 @@ import com.metrowin.launcher.notifications.MessageLine
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import android.text.format.DateFormat
-import androidx.compose.foundation.Image
 import androidx.compose.ui.platform.LocalContext
 import com.metrowin.launcher.data.ClockFormat
 import com.metrowin.launcher.data.ClockHours
@@ -204,7 +210,28 @@ fun ActionCenter(
     /** The quick profiles of the settings (home, work, night) that hold something, with the one on now; null or none saved leaves the row out. */
     quickProfiles: ProfileState? = null,
     onProfile: ((QuickProfile) -> Unit)? = null,
+    /** On a tablet the panel is at one side and shows one of its two halves; [CenterSide.Full] is the panel of the phone. */
+    side: CenterSide = CenterSide.Full,
+    /** The apps silenced from the panel and until when, with the way to let one speak again; null leaves the list out. */
+    muted: Map<String, Long> = emptyMap(),
+    onUnmute: ((String) -> Unit)? = null,
+    /** On a phone, the half of the top edge the panel was pulled from, used when the options ask for it. */
+    openedFrom: CenterSide? = null,
 ) {
+    val context = LocalContext.current
+    val options = remember { AcOptions(AcOptions.prefs(context)) }
+    var optionsOpen by remember { mutableStateOf(false) }
+    var viewing by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var search by remember { mutableStateOf("") }
+    // From the room the panel has, not from the way the phone is held: a narrow window of a phone on its side keeps one column.
+    var landscape by remember { mutableStateOf(false) }
+    // The half on screen: the one the finger asked for, and the other by the link at the top (the only way without a swipe).
+    var zone by remember(side) { mutableStateOf(side) }
+    val tablet = side != CenterSide.Full
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val panelWidth = minOf(screenWidth, if (zone == CenterSide.Controls) TabletCenter.CONTROLS_DP else TabletCenter.NOTIFICATIONS_DP)
+    val twoColumns = zone == CenterSide.Notifications && panelWidth >= TabletCenter.TWO_COLUMNS_DP
+    val currentClose by rememberUpdatedState(onClose)
     // The music that plays in any app, with its buttons, while the panel is up.
     val media = rememberMediaInfo(true)
     val colors = LocalMetroColors.current
@@ -217,8 +244,11 @@ fun ActionCenter(
     // The arrange mode: a touch picks a button, the next touch on another puts the first one in its place.
     var arranging by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<QuickAction?>(null) }
-    val all = order ?: (slots + QuickAction.entries.filter { it !in slots })
-    val topFour = all.take(QuickAction.SLOTS)
+    val every = order ?: (slots + QuickAction.entries.filter { it !in slots })
+    // While arranging every button is there to be moved, the hidden ones too.
+    val all = if (arranging) every else every.filter { it.id !in options.hiddenButtons }
+    val columns = options.columns
+    val topFour = all.take(columns)
     val holdButton: ((QuickAction) -> Unit)? = if (arranging || (onConnectionList == null && onHoldAction == null)) null else { action ->
         val hasList = action == QuickAction.Wifi || action == QuickAction.Bluetooth
         if (action == QuickAction.Flashlight && controls != null && controls.torchLevels > 1) {
@@ -236,8 +266,18 @@ fun ActionCenter(
             }
         }
     }
+    // A radio takes a moment: its button shows a bar until the state changes, or for three seconds.
+    var busy by remember { mutableStateOf<Pair<QuickAction, Boolean?>?>(null) }
+    LaunchedEffect(busy, states) {
+        val waiting = busy ?: return@LaunchedEffect
+        if (states[waiting.first] != waiting.second) busy = null
+    }
+    LaunchedEffect(busy) { if (busy != null) { delay(3_000); busy = null } }
+    val view = androidx.compose.ui.platform.LocalView.current
     val tap: (QuickAction) -> Unit = { action ->
         if (!arranging) {
+            if (options.haptic) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            if (action in SLOW && states[action] != null) busy = action to states[action]
             onAction(action)
         } else {
             val current = picked
@@ -245,47 +285,136 @@ fun ActionCenter(
                 current == null -> picked = action
                 current == action -> picked = null
                 else -> {
-                    onOrder?.invoke(QuickAction.move(all, all.indexOf(current), all.indexOf(action)))
+                    onOrder?.invoke(QuickAction.move(every, every.indexOf(current), every.indexOf(action)))
                     picked = null
                 }
             }
         }
     }
     val shownStates = if (arranging) QuickAction.entries.associateWith { it == picked } else states
-    val listed = remember(notifications, groupConversations) { NotificationGroups.build(notifications, groupConversations) }
+    // A tablet always puts the notifications of an app together.
+    val grouped = groupConversations || tablet
+    // Swiped away but not gone yet: a few seconds to take it back. Gone when the panel goes.
+    val leaving = remember { androidx.compose.runtime.mutableStateListOf<NotificationEntry>() }
+    var stamp by remember { mutableStateOf(0) }
+    val commit by rememberUpdatedState {
+        val going = leaving.toList()
+        leaving.clear()
+        going.forEach(onDismissNotification)
+    }
+    LaunchedEffect(stamp) { if (stamp > 0) { delay(4_000); commit() } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { commit() } }
+    val dismiss: (NotificationEntry) -> Unit = { entry ->
+        if (options.undo) { leaving.removeAll { it.key == entry.key }; leaving += entry; stamp++ } else onDismissNotification(entry)
+    }
+    val pinned = options.pinned
+    val here = notifications.filter { n -> leaving.none { it.key == n.key } }
+    val wanted = if (search.isBlank()) here else HistoryFilter.apply(here, search, null) { appsByPackage[it]?.label ?: it }
+    // The pinned ones stay on top, alone: a group would hide them.
+    val listed = remember(wanted, grouped, pinned) {
+        wanted.filter { it.key in pinned }.map(NotificationItem::Single) + NotificationGroups.build(wanted.filter { it.key !in pinned }, grouped)
+    }
     var openGroups by remember { mutableStateOf(emptySet<String>()) }
+    // Pulled from the right half: every button; from the left half: the notifications.
+    val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(openedFrom, panel.isShown) {
+        if (!panel.isShown || tablet || !options.sides) return@LaunchedEffect
+        if (openedFrom == CenterSide.Controls) expanded = true
+        if (openedFrom == CenterSide.Notifications) scroll.scrollToItem(1)
+    }
     val dead = PullRules.PUSH_UP_DEAD_DP * LocalDensity.current.density
+    // A second pull down on the open panel opens all the buttons.
+    val again = dead * 4
+    val pullAgain = remember(panel, again) {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            var sum = 0f
+            override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                if (source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput && available.y > 0f && panel.progress >= 1f) {
+                    sum += available.y
+                    if (sum > again) { expanded = true; sum = 0f }
+                } else if (available.y < 0f) sum = 0f
+                return Offset.Zero
+            }
+        }
+    }
     val pushUp = remember(panel, dead) { pushUpConnection(panel, dead) }
-    CompositionLocalProvider(LocalMessageLines provides messageLines) {
+    val ac = remember(options, onClose) {
+        AcScope(options, { viewing = it }, onClose)
+    }
+    ac.notifications = here
+    ac.dismiss = dismiss
+    ac.snooze = onSnooze
+    ac.mute = onMute
+    CompositionLocalProvider(LocalMessageLines provides messageLines, LocalWideReply provides tablet, LocalAc provides ac) {
     Box(
         modifier
             .fillMaxSize()
             // The only place the progress is read, and in the draw phase: pulling never recomposes the panel.
             .graphicsLayer { translationY = -(1f - panel.progress.coerceIn(0f, 1f)) * size.height }
-            .pageBackground()
+            .then(
+                when {
+                    tablet -> Modifier
+                    options.opacity >= 100 -> Modifier.pageBackground()
+                    else -> Modifier.background(colors.background.copy(alpha = options.opacity / 100f))
+                },
+            )
             .nestedScroll(pushUp)
+            .nestedScroll(pullAgain)
             // Dragging on the buttons and the headings, which do not scroll, moves the panel too.
             .draggable(
                 orientation = Orientation.Vertical,
                 state = rememberDraggableState { delta -> panel.dragByPx(delta) },
                 onDragStopped = { velocity -> panel.release(velocity) },
             )
-            // Swallow touches so Start underneath does not react.
-            .pointerInput(Unit) { detectTapGestures { } },
+            // Swallow touches so Start underneath does not react. On a tablet a touch beside the panel puts it away.
+            .pointerInput(tablet) { detectTapGestures { if (tablet) currentClose() } },
     ) {
         Column(
-            Modifier.fillMaxSize().then(
-                if (contentPadding != null) Modifier.padding(contentPadding) else Modifier.topBarsPadding().navigationBarsPadding().cutoutSidesPadding(),
-            ).centeredContent(),
+            Modifier
+                .onSizeChanged { landscape = it.width > it.height }
+                .then(
+                    if (!tablet) Modifier.fillMaxSize() else Modifier
+                        .align(if (zone == CenterSide.Notifications) Alignment.TopStart else Alignment.TopEnd)
+                        .width(panelWidth.dp).fillMaxHeight()
+                        .pageBackground()
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        .testTag("ac:side:${zone.name}"),
+                )
+                .then(if (contentPadding != null) Modifier.padding(contentPadding) else Modifier.topBarsPadding().navigationBarsPadding().cutoutSidesPadding())
+                .then(if (tablet) Modifier else Modifier.centeredContent()),
         ) {
             // The buttons, the sliders and the notifications are one list that scrolls together: on a short screen or with big
             // text the notifications are reached by scrolling, not squeezed out of the panel.
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            val reducedMotion = com.metrowin.launcher.ui.theme.LocalReduceMotion.current
+            var clearing by remember { mutableStateOf(false) }
+            LaunchedEffect(clearing) {
+                if (!clearing) return@LaunchedEffect
+                kotlinx.coroutines.delay(CLEAR_ALL_MS)
+                onClearAll()
+                clearing = false
+            }
+            val quickItems: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
                 item(key = "quick") {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PanelClock(clockHours, Modifier.padding(start = 12.dp, bottom = 4.dp))
-                        SimOperators(panel.isShown)
-                        QuickRow(topFour, shownStates, tap, timeout, connections = connections, onHold = holdButton)
+                    Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        PanelClock(clockHours, Modifier.padding(horizontal = 4.dp), onClose)
+                        // As on 8.1 the closed panel says little: the rest is read once it is opened.
+                        if (expanded || tablet) {
+                            HeadInfo(options, panel.isShown, onClose)
+                            SimOperators(panel.isShown)
+                        }
+                        if (tablet) {
+                            val other = if (zone == CenterSide.Controls) CenterSide.Notifications else CenterSide.Controls
+                            Box(Modifier.testTag("ac:switch").metroPress(onClick = { zone = other }).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                MetroText(
+                                    stringResource(if (other == CenterSide.Controls) R.string.tablet_ac_controls else R.string.tablet_ac_notifications),
+                                    size = 17.sp, weight = FontWeight.Normal, color = LocalAccent.current,
+                                )
+                            }
+                        }
+                        if (zone != CenterSide.Notifications) {
+                        val (mobile, hotspot) = dataCaptions(panel.isShown)
+                        val extra = mapOf(QuickAction.MobileData to mobile, QuickAction.Hotspot to hotspot)
+                        QuickRow(topFour, shownStates, tap, timeout, connections = connections, onHold = holdButton, columns = columns, captions = extra, busy = busy?.first)
                         AnimatedVisibility(
                             openList != null,
                             enter = metroExpand,
@@ -294,7 +423,9 @@ fun ActionCenter(
                             ConnectionList(
                                 action = lastList, panel = connections, on = states[lastList],
                                 onAllow = { onAllowConnections?.invoke(lastList) },
-                                onOpenSettings = { onAction(lastList) },
+                                // The screen of Android, never the button itself: that switches the radio.
+                                onOpenSettings = { onHoldAction?.invoke(lastList) },
+                                onLeave = { panel.close() },
                                 onClose = { openList = null },
                             )
                         }
@@ -307,14 +438,14 @@ fun ActionCenter(
                         }
                         // The rest of the buttons open out, and turn in one after the other like the tiles of Start.
                         AnimatedVisibility(
-                            expanded || arranging,
-                            enter = metroExpand,
+                            expanded || arranging || tablet,
+                            enter = expandVertically(metroTween(durationMillis = 180, easing = Motion.Decelerate)) + fadeIn(metroTween(120)),
                             exit = metroCollapse,
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                val others = all.drop(QuickAction.SLOTS)
-                                others.chunked(QuickAction.SLOTS).forEachIndexed { rowIndex, row ->
-                                    QuickRow(row, shownStates, tap, timeout, firstIndex = rowIndex * QuickAction.SLOTS, connections = connections, onHold = holdButton)
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                val others = all.drop(columns)
+                                others.chunked(columns).forEachIndexed { rowIndex, row ->
+                                    QuickRow(row, shownStates, tap, timeout, firstIndex = rowIndex * columns, connections = connections, onHold = holdButton, columns = columns, captions = extra, busy = busy?.first)
                                 }
                             }
                         }
@@ -324,20 +455,26 @@ fun ActionCenter(
                                 modifier = Modifier.testTag("ac:arrange:hint"),
                             )
                         }
-                        if (controls != null) ControlsBlock(controls, expanded)
-                        if (media != null) MediaCard(media)
+                        // A tablet has the room: every volume and the brightness together.
+                        if (controls != null && (expanded || tablet)) ControlsBlock(controls, expanded || tablet, options, states[QuickAction.AutoBrightness]) { onAction(QuickAction.AutoBrightness) }
+                        val sessions = mediaSessions(panel.isShown)
+                        var picked2 by remember { mutableStateOf<String?>(null) }
+                        val playing = sessions.firstOrNull { it.packageName == picked2 } ?: media
+                        if (playing != null) {
+                            MediaCard(playing, large = tablet)
+                            MediaExtras(playing, sessions, { picked2 = it }, onClose)
+                        }
+                        if (tablet) MonthCalendar()
                         if (quickProfiles != null && quickProfiles.saved.isNotEmpty() && onProfile != null) ProfileChips(quickProfiles, onProfile)
                         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             // As on the phone: the link to all the settings on the left, the arrow that opens the rest of the buttons on the right.
                             Row(
-                                Modifier.testTag("ac:allsettings").metroPress(onClick = onAllSettings).padding(horizontal = 8.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                Modifier.weight(1f).testTag("ac:allsettings").metroPress(onClick = onAllSettings).padding(horizontal = 4.dp, vertical = 10.dp),
                             ) {
-                                GlyphIcon(Glyph.DeviceSettings, 22.dp, color = LocalAccent.current)
-                                MetroText(stringResource(R.string.ac_all_settings), size = 17.sp, weight = FontWeight.Normal, color = LocalAccent.current)
+                                MetroText(stringResource(R.string.ac_all_settings).uppercase(), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
                             }
-                            if (onOrder != null) {
+                            val full = expanded || arranging || tablet || optionsOpen
+                            if (onOrder != null && full) {
                                 Box(
                                     Modifier.testTag("ac:arrange").metroPress(onClick = {
                                         arranging = !arranging
@@ -347,29 +484,53 @@ fun ActionCenter(
                                     }).padding(horizontal = 8.dp, vertical = 8.dp),
                                 ) {
                                     MetroText(
-                                        stringResource(if (arranging) R.string.ac_arrange_done else R.string.ac_arrange),
-                                        size = 17.sp, weight = FontWeight.Normal, color = LocalAccent.current,
+                                        stringResource(if (arranging) R.string.ac_arrange_done else R.string.ac_arrange).uppercase(),
+                                        size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current,
                                     )
                                 }
                             }
-                            Spacer(Modifier.weight(1f))
-                            ExpandChevron(expanded) { expanded = !expanded }
+                            val optionsLabel = stringResource(R.string.ac_options)
+                            // A gear and not a word: in the longer languages there is no room for one next to the two other links.
+                            if (full) Box(
+                                Modifier.testTag("ac:options:open").semantics { contentDescription = optionsLabel }
+                                    .metroPress(onClick = { optionsOpen = !optionsOpen }).padding(horizontal = 10.dp, vertical = 8.dp),
+                            ) { GlyphIcon(Glyph.Settings, 22.dp, color = LocalAccent.current) }
+                            if (!tablet) ExpandChevron(expanded) { expanded = !expanded }
+                        }
+                        if (optionsOpen) OptionsBlock(options)
                         }
                     }
                 }
+            }
+            val noteItems: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
+                if (zone != CenterSide.Controls) {
                 item(key = "heading") {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(colors.foreground.copy(alpha = 0.2f)))
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 6.dp),
+                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        MetroText(stringResource(R.string.ac_notifications), size = 26.sp, modifier = Modifier.weight(1f).semantics { heading() })
+                        MetroText(
+                            stringResource(R.string.ac_notifications).uppercase() + if (here.isNotEmpty()) " (${here.size})" else "", size = 13.sp, weight = FontWeight.SemiBold, color = colors.subtle,
+                            modifier = Modifier.weight(1f).padding(vertical = 10.dp).semantics { heading() },
+                        )
                         if (notifications.isNotEmpty()) {
-                            Box(Modifier.metroPress(onClick = onClearAll).padding(8.dp)) {
-                                MetroText(stringResource(R.string.ac_clear_all), size = 17.sp, weight = FontWeight.Normal, color = LocalAccent.current)
+                            Box(Modifier.metroPress(onClick = {
+                                // With the undo each one is only set aside; the whole list goes when the time is up.
+                                if (options.undo) here.forEach(dismiss) else if (reducedMotion) onClearAll() else clearing = true
+                            }).padding(8.dp)) {
+                                MetroText(stringResource(R.string.ac_clear_all).uppercase(), size = 13.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
                             }
                         }
                     }
                 }
+                if (leaving.isNotEmpty()) item(key = "undo") {
+                    AcLink(stringResource(R.string.ac_undo, leaving.size), Modifier.padding(horizontal = 12.dp).testTag("ac:undo")) { leaving.clear() }
+                }
+                if (here.size > 4 || search.isNotEmpty()) item(key = "search") {
+                    MetroTextField(search, { search = it }, stringResource(R.string.notif_history_search), Modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag("ac:search"))
+                }
+                if (hasNotificationAccess && options.ongoing) item(key = "ongoing") { Ongoing(panel.isShown, appsByPackage, onOpenNotification) }
                 when {
                     !hasNotificationAccess -> item(key = "access") {
                         Column(
@@ -383,20 +544,22 @@ fun ActionCenter(
                             MetroButton(stringResource(R.string.ac_turn_on), onClick = onTurnOnNotificationAccess)
                         }
                     }
-                    notifications.isEmpty() -> item(key = "empty") {
+                    here.isEmpty() -> item(key = "empty") {
                         MetroText(
                             stringResource(R.string.ac_empty),
                             size = 17.sp, weight = FontWeight.Normal, color = colors.subtle,
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                         )
                     }
-                    else -> itemsIndexed(listed, key = { _, item -> item.key }) { index, item ->
+                    else -> itemsIndexed(listed.chunked(if (twoColumns) 2 else 1), key = { _, row -> row.first().key }) { index, row ->
                         // New ones come in as they arrive, and the others move over to make room.
-                        val enter = Modifier.animateItem().featherIn(index, item.key)
+                        Row(metroItem()) {
+                        row.forEach { item ->
+                        val enter = Modifier.weight(1f).featherIn(index, item.key)
                         when (item) {
                             is NotificationItem.Single ->
                                 NotificationRow(
-                                    item.entry, appsByPackage[item.entry.appKey], onOpenNotification, onDismissNotification, onReply, onSnooze,
+                                    item.entry, appsByPackage[item.entry.appKey], onOpenNotification, dismiss, onReply, onSnooze,
                                     onAppNotificationSettings, onNotificationAction, enter, onMute = onMute,
                                 )
                             is NotificationItem.Group -> {
@@ -405,7 +568,7 @@ fun ActionCenter(
                                     GroupRow(
                                         item, appsByPackage[item.latest.appKey], open,
                                         onToggle = { openGroups = if (open) openGroups - item.packageName else openGroups + item.packageName },
-                                        onDismiss = { item.entries.forEach(onDismissNotification) },
+                                        onDismiss = { item.entries.forEach(dismiss) },
                                     )
                                     // The notifications of the app open out under its line, and come in one after the other.
                                     AnimatedVisibility(
@@ -416,7 +579,7 @@ fun ActionCenter(
                                         Column(Modifier.testTag("notification:group:list:${item.packageName}")) {
                                             item.entries.forEachIndexed { slot, entry ->
                                                 Box(Modifier.padding(start = 24.dp).featherIn(slot, entry.key)) {
-                                                    NotificationRow(entry, null, onOpenNotification, onDismissNotification, onReply, onSnooze, onAppNotificationSettings, onNotificationAction, onMute = onMute)
+                                                    NotificationRow(entry, null, onOpenNotification, dismiss, onReply, onSnooze, onAppNotificationSettings, onNotificationAction, onMute = onMute)
                                                 }
                                             }
                                         }
@@ -424,21 +587,147 @@ fun ActionCenter(
                                 }
                             }
                         }
+                        }
+                        if (twoColumns && row.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
+                if (hasNotificationAccess) item(key = "snoozed") { Snoozed(panel.isShown, appsByPackage, onOpenNotification) }
+                if (onUnmute != null) item(key = "muted") { Muted(muted, onUnmute) }
                 if (history.isNotEmpty()) {
                     item(key = "history") { HistoryBlock(history, appsByPackage, onOpenNotification, onClearHistory) }
                 }
+                }
+            }
+            androidx.compose.runtime.CompositionLocalProvider(LocalClearing provides clearing) {
+            // A phone on its side has room for two columns: the buttons, and the notifications.
+            if (!tablet && landscape) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag("ac:left"), content = quickItems)
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag("ac:right"), content = noteItems)
+                }
+            } else {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), scroll) {
+                    quickItems()
+                    noteItems()
+                }
+            }
             }
 
             PullUpHandle(onClose)
         }
+        viewing?.let { PictureViewer(it) { viewing = null } }
     }
+    }
+}
+
+/** What the rows of the notifications need of the panel. */
+private class AcScope(val options: AcOptions, val view: (android.graphics.Bitmap) -> Unit, val leave: () -> Unit) {
+    var notifications: List<NotificationEntry> = emptyList()
+    var dismiss: (NotificationEntry) -> Unit = {}
+    var snooze: ((NotificationEntry, Snooze.Option) -> Unit)? = null
+    var mute: ((NotificationEntry, Mute.Option) -> Unit)? = null
+}
+
+private val LocalAc = staticCompositionLocalOf<AcScope> { error("no action center") }
+
+/** The buttons whose work takes a moment to show. */
+private val SLOW = setOf(QuickAction.Wifi, QuickAction.Bluetooth, QuickAction.Airplane, QuickAction.MobileData, QuickAction.Location, QuickAction.Nfc)
+
+@Composable
+private fun Ongoing(shown: Boolean, apps: Map<String, AppItem>, onOpen: (NotificationEntry) -> Unit) {
+    val context = LocalContext.current
+    val list by produceState<List<NotificationEntry>>(emptyList(), shown) {
+        while (shown) {
+            value = com.metrowin.launcher.notifications.NotificationHub.ongoing()
+            delay(1_000)
+        }
+    }
+    if (list.isEmpty()) return
+    Section(stringResource(R.string.ac_ongoing), list.size, "ac:ongoing", startOpen = list.any { it.progress != null }) {
+        list.forEach { e ->
+            SectionRow(listOf(apps[e.appKey]?.label ?: appName(context, e.packageName), e.title).filter { it.isNotBlank() }.joinToString(": "), e.text, null, e.progress, { onOpen(e) })
+        }
+    }
+}
+
+@Composable
+private fun Snoozed(shown: Boolean, apps: Map<String, AppItem>, onOpen: (NotificationEntry) -> Unit) {
+    val context = LocalContext.current
+    val list by produceState<List<NotificationEntry>>(emptyList(), shown) {
+        while (shown) {
+            value = com.metrowin.launcher.notifications.NotificationHub.snoozed()
+            delay(2_000)
+        }
+    }
+    if (list.isEmpty()) return
+    val wake = stringResource(R.string.ac_wake)
+    Section(stringResource(R.string.ac_snoozed), list.size, "ac:snoozed") {
+        list.forEach { e ->
+            SectionRow(apps[e.appKey]?.label ?: appName(context, e.packageName), e.title.ifBlank { e.text }, wake, onOpen = { onOpen(e) }) {
+                com.metrowin.launcher.notifications.NotificationHub.wake(e.key)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Muted(muted: Map<String, Long>, onUnmute: (String) -> Unit) {
+    val context = LocalContext.current
+    val now = System.currentTimeMillis()
+    val list = muted.filterValues { it > now }.toList()
+    if (list.isEmpty()) return
+    val unmute = stringResource(R.string.ac_unmute)
+    Section(stringResource(R.string.ac_muted), list.size, "ac:muted") {
+        list.forEach { (pkg, until) ->
+            SectionRow(appName(context, pkg), DateUtils.getRelativeTimeSpanString(until, now, DateUtils.MINUTE_IN_MILLIS).toString(), unmute, onOpen = {}) { onUnmute(pkg) }
+        }
     }
 }
 
 /** The messages of the notifications that hold several (see [ActionCenter]); read by each row. */
 private val LocalMessageLines = staticCompositionLocalOf<Map<String, List<MessageLine>>> { emptyMap() }
+
+/** True on a tablet: the answer to a notification has its wide field there already. */
+private val LocalWideReply = staticCompositionLocalOf { false }
+
+/** The month of today, with today lit, as the calendar of the panel of a tablet. */
+@Composable
+private fun MonthCalendar() {
+    val colors = LocalMetroColors.current
+    val accent = LocalAccent.current
+    val locale = Locale.getDefault()
+    var today by remember { mutableStateOf(java.time.LocalDate.now()) }
+    LaunchedWhileStarted(Unit) { today = java.time.LocalDate.now() }
+    val first = java.time.temporal.WeekFields.of(locale).firstDayOfWeek
+    val weeks = remember(today, first) { CalendarLogic.weeks(java.time.YearMonth.from(today), first) }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).testTag("ac:calendar"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        MetroText(
+            today.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", locale)), size = 18.sp, weight = FontWeight.Normal,
+            modifier = Modifier.padding(start = 6.dp).semantics { heading() },
+        )
+        Row(Modifier.fillMaxWidth()) {
+            weeks.first().forEach { day ->
+                MetroText(
+                    day.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, locale), size = 13.sp, weight = FontWeight.Normal,
+                    color = colors.subtle, textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        weeks.forEach { week ->
+            Row(Modifier.fillMaxWidth()) {
+                week.forEach { day ->
+                    val now = day == today
+                    MetroText(
+                        "${day.dayOfMonth}", size = 15.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center,
+                        color = if (now) onAccent() else if (day.month == today.month) colors.foreground else colors.subtle.copy(alpha = 0.5f),
+                        modifier = Modifier.weight(1f).then(if (now) Modifier.background(accent) else Modifier).padding(vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
 
 /** The operator of each SIM under the clock, read each time the panel comes up (it needs the phone permission; without it the line is left out). */
 @Composable
@@ -448,13 +737,13 @@ private fun SimOperators(shown: Boolean) {
         if (shown) value = withContext(Dispatchers.IO) { SimReader.operatorLine(SimReader.operators(context)) }
     }
     line?.let {
-        MetroText(it, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1, modifier = Modifier.padding(start = 12.dp, bottom = 4.dp).testTag("ac:operators"))
+        MetroText(it, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp).testTag("ac:operators"))
     }
 }
 
-/** The time in large light type with the date next to it, at the top of the panel; redrawn when the minute changes. */
+/** The status line at the top of the panel, as on Windows Phone 8.1: the time, and the date at the other end; redrawn when the minute changes. */
 @Composable
-private fun PanelClock(hours: ClockHours, modifier: Modifier = Modifier) {
+private fun PanelClock(hours: ClockHours, modifier: Modifier = Modifier, onLeave: () -> Unit = {}) {
     val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedWhileStarted(Unit) {
@@ -467,24 +756,38 @@ private fun PanelClock(hours: ClockHours, modifier: Modifier = Modifier) {
     val locale = Locale.getDefault()
     val is24 = hours.is24(DateFormat.is24HourFormat(context))
     val meridiem = ClockFormat.meridiem(now.toLocalTime(), is24, locale)
-    Column(modifier.fillMaxWidth().testTag("ac:clock")) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            MetroText(ClockFormat.time(now.toLocalTime(), is24, locale), size = 44.sp)
-            if (meridiem.isNotEmpty()) MetroText(meridiem, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
-        }
+    Row(modifier.fillMaxWidth().testTag("ac:clock"), verticalAlignment = Alignment.Bottom) {
+        MetroText(ClockFormat.time(now.toLocalTime(), is24, locale), size = 26.sp, modifier = Modifier.testTag("ac:time").metroPress(onClick = { openClock(context); onLeave() }))
+        if (meridiem.isNotEmpty()) MetroText(meridiem, size = 13.sp, weight = FontWeight.Normal, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
         MetroText(
-            ClockFormat.date(now.toLocalDate(), locale), size = 15.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle,
-            maxLines = Int.MAX_VALUE,
+            ClockFormat.date(now.toLocalDate(), locale), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle,
+            textAlign = TextAlign.End, maxLines = Int.MAX_VALUE, modifier = Modifier.weight(1f).testTag("ac:date").metroPress(onClick = { openCalendar(context); onLeave() }).padding(start = 12.dp, bottom = 3.dp),
         )
     }
 }
 
 /** The song that plays in any app: its picture, its name and who plays it, with previous, play or pause, and next. */
 @Composable
-private fun MediaCard(media: MediaInfo) {
+private fun MediaCard(media: MediaInfo, large: Boolean = false) {
     val colors = LocalMetroColors.current
+    val background = colors.containers.getOrElse(0) { colors.surface }
+    if (large) {
+        // A tablet: the picture, the names under it, and big buttons.
+        Column(Modifier.fillMaxWidth().testTag("ac:music").background(background).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (media.art != null) Image(media.art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(200.dp))
+            MetroText(media.title, size = 24.sp, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).testTag("ac:music:title"))
+            if (media.artist.isNotBlank()) MetroText(media.artist, size = 16.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                val big = Modifier.graphicsLayer { scaleX = LARGE_BUTTON; scaleY = LARGE_BUTTON }
+                Box(big) { TransportButton(Transport.Previous, "ac:music:prev", colors.foreground) { media.previous() } }
+                Box(big) { TransportButton(if (media.playing) Transport.Pause else Transport.Play, "ac:music:toggle", colors.foreground) { media.playPause() } }
+                Box(big) { TransportButton(Transport.Next, "ac:music:next", colors.foreground) { media.next() } }
+            }
+        }
+        return
+    }
     Row(
-        Modifier.fillMaxWidth().testTag("ac:music").background(colors.containers.getOrElse(0) { colors.surface }).padding(8.dp),
+        Modifier.fillMaxWidth().testTag("ac:music").background(background).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (media.art != null) {
@@ -544,66 +847,32 @@ private fun TorchPanel(controls: ActionControls) {
     }
 }
 
-/** The volume and the brightness as sliders, and the three sound modes as buttons. */
+/** The volume and the brightness as sliders (the ones chosen, in the order chosen), and the three sound modes as buttons. */
 @Composable
-private fun ControlsBlock(controls: ActionControls, expanded: Boolean = false) {
+private fun ControlsBlock(controls: ActionControls, expanded: Boolean, options: AcOptions, auto: Boolean?, onAuto: () -> Unit) {
     val colors = LocalMetroColors.current
     Column(Modifier.padding(top = 6.dp).testTag("ac:controls"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        controls.volume?.let { volume ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GlyphIcon(Glyph.Bell, 26.dp, color = colors.subtle)
-                Box(Modifier.weight(1f).padding(start = 12.dp).testTag("ac:volume")) {
-                    MetroSlider(volume, controls.onVolume, stringResource(R.string.ac_volume))
-                }
-            }
-        }
-        // The other volumes, apart from that of the media: the ringtone and the alarms, when the panel is opened out.
-        AnimatedVisibility(
-            expanded && (controls.ringVolume != null || controls.alarmVolume != null),
-            enter = expandVertically(metroTween(durationMillis = 300, easing = Motion.Decelerate)) + fadeIn(metroTween(200)),
-            exit = shrinkVertically(metroTween(durationMillis = 200, easing = Motion.Accelerate)) + fadeOut(metroTween(140)),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                controls.ringVolume?.let { ring ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        GlyphIcon(Glyph.Phone, 26.dp, color = colors.subtle)
-                        Box(Modifier.weight(1f).padding(start = 12.dp).testTag("ac:ringvolume")) {
-                            MetroSlider(ring, controls.onRingVolume, stringResource(R.string.ac_ring_volume))
+        @Composable
+        fun row(value: Float, onChange: (Float) -> Unit, label: Int, tag: String, glyph: Glyph, tail: @Composable () -> Unit = {}) =
+            SliderRow(value, onChange, stringResource(label), tag, { GlyphIcon(glyph, 26.dp, color = colors.subtle) }, tail)
+        options.sliders().filter { it.name !in options.hiddenSliders }.forEach { slider ->
+            when (slider) {
+                AcSlider.Volume -> controls.volume?.let { row(it, controls.onVolume, R.string.ac_volume, "ac:volume", Glyph.Bell) }
+                // The ringtone and the alarms come out when the panel is opened out.
+                AcSlider.Ring -> if (expanded) controls.ringVolume?.let { row(it, controls.onRingVolume, R.string.ac_ring_volume, "ac:ringvolume", Glyph.Phone) }
+                AcSlider.Alarm -> if (expanded) controls.alarmVolume?.let { row(it, controls.onAlarmVolume, R.string.ac_alarm_volume, "ac:alarmvolume", Glyph.Alarm) }
+                AcSlider.Brightness -> controls.brightness?.let { brightness ->
+                    if (controls.canSetBrightness) {
+                        row(brightness, controls.onBrightness, R.string.ac_brightness, "ac:brightness", Glyph.Brightness) {
+                            AcChip("A", Modifier.padding(start = 8.dp).testTag("ac:autobrightness"), auto == true, onAuto)
+                        }
+                    } else {
+                        Box(Modifier.testTag("ac:brightness:allow").metroPress(onClick = controls.onAllowBrightness).padding(vertical = 10.dp)) {
+                            MetroText(stringResource(R.string.ac_brightness_allow), size = 16.sp, weight = FontWeight.Normal, color = LocalAccent.current)
                         }
                     }
                 }
-                controls.alarmVolume?.let { alarm ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        GlyphIcon(Glyph.Alarm, 26.dp, color = colors.subtle)
-                        Box(Modifier.weight(1f).padding(start = 12.dp).testTag("ac:alarmvolume")) {
-                            MetroSlider(alarm, controls.onAlarmVolume, stringResource(R.string.ac_alarm_volume))
-                        }
-                    }
-                }
-            }
-        }
-        controls.brightness?.let { brightness ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GlyphIcon(Glyph.Brightness, 26.dp, color = colors.subtle)
-                if (controls.canSetBrightness) {
-                    Box(Modifier.weight(1f).padding(start = 12.dp).testTag("ac:brightness")) {
-                        MetroSlider(brightness, controls.onBrightness, stringResource(R.string.ac_brightness))
-                    }
-                } else {
-                    Box(
-                        Modifier.weight(1f).testTag("ac:brightness:allow").metroPress(onClick = controls.onAllowBrightness).padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
-                    ) {
-                        MetroText(stringResource(R.string.ac_brightness_allow), size = 16.sp, weight = FontWeight.Normal, color = LocalAccent.current)
-                    }
-                }
-            }
-        }
-        controls.torch?.let { torch ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GlyphIcon(Glyph.Flashlight, 26.dp, color = colors.subtle)
-                Box(Modifier.weight(1f).padding(start = 12.dp).testTag("ac:torch")) {
-                    MetroSlider(torch, controls.onTorch, stringResource(R.string.ac_torch))
-                }
+                AcSlider.Torch -> controls.torch?.let { row(it, controls.onTorch, R.string.ac_torch, "ac:torch", Glyph.Flashlight) }
             }
         }
         if (controls.profiles.isNotEmpty()) {
@@ -657,19 +926,26 @@ private fun QuickRow(
     firstIndex: Int = -1,
     connections: ConnectionPanel = ConnectionPanel(),
     onHold: ((QuickAction) -> Unit)? = null,
+    columns: Int = QuickAction.SLOTS,
+    captions: Map<QuickAction, String?> = emptyMap(),
+    busy: QuickAction? = null,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         actions.forEachIndexed { column, action ->
-            val turn = if (firstIndex >= 0) Modifier.flipIn(firstIndex + column) else Modifier
+            // Fast: a dozen buttons are all there in under a third of a second.
+            val turn = if (firstIndex >= 0) Modifier.flipIn(firstIndex + column, stepMs = 10, durationMs = 180) else Modifier
+            Box(Modifier.weight(1f)) {
             QuickButton(
-                action, states[action], onAction, Modifier.weight(1f).then(turn),
+                action, states[action], onAction, Modifier.fillMaxWidth().then(turn),
                 detail = if (action == QuickAction.ScreenTimeout) timeout else null,
                 // Only while it is on: off, the button says what it is.
-                caption = if (states[action] == true) connections.captionFor(action) else null,
+                caption = if (states[action] == true) connections.captionFor(action) ?: captions[action] else null,
                 onLongClick = if (onHold != null) ({ onHold(action) }) else null,
             )
+            if (busy == action) com.metrowin.launcher.ui.components.MetroProgressBar(Modifier.fillMaxWidth().testTag("quick:busy:${action.id}"))
+            }
         }
-        repeat(QuickAction.SLOTS - actions.size) { Spacer(Modifier.weight(1f)) }
+        repeat(columns - actions.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -687,11 +963,11 @@ fun QuickButton(
 ) {
     val colors = LocalMetroColors.current
     val lit = on == true
-    // The picture and the name one under the other, in a square: the name gets the room that is left and is made smaller to fit it.
+    // As on Windows Phone 8.1: a flat tile wider than tall, the picture in the middle and the name small in the bottom left corner.
     FontScaleAtMost(QUICK_FONT_SCALE) {
         Column(
             modifier
-                .squareUpTo(QUICK_MAX_SIDE)
+                .flatter(QUICK_MAX_HEIGHT)
                 .testTag("quick:${action.id}")
                 .metroPress(
                     onClick = { onClick(action) },
@@ -699,17 +975,19 @@ fun QuickButton(
                     longClickLabel = if (onLongClick != null) stringResource(R.string.ac_conn_list_label) else null,
                 )
                 .litFill(lit, LocalStyle.current.cardShape)
-                .padding(horizontal = 3.dp, vertical = 5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .padding(horizontal = 5.dp, vertical = 4.dp),
+            // The corner is for the square tiles: in a round one the name would be cut, so it stays in the middle.
+            horizontalAlignment = if (LocalStyle.current.isClassic) Alignment.Start else Alignment.CenterHorizontally,
         ) {
-            GlyphIcon(action.glyph, 32.dp, color = if (lit) onAccent() else colors.foreground)
+            // The picture takes what the name leaves: they can never lie one over the other.
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                GlyphIcon(action.glyph, 28.dp, color = if (lit) onAccent() else colors.foreground)
+            }
             MetroText(
                 // The screen timeout says how long it is now ("30 s"); the others say what they are.
                 detail?.let { timeoutText(it) } ?: caption ?: stringResource(action.label),
-                size = 11.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center, minScale = 0.55f,
-                color = if (lit) onAccent() else colors.subtle,
-                modifier = Modifier.padding(top = 2.dp),
+                size = 11.sp, weight = FontWeight.Normal, minScale = 0.55f,
+                color = if (lit) onAccent() else colors.foreground,
             )
         }
     }
@@ -718,22 +996,25 @@ fun QuickButton(
 /** "30 s", "2 min": a screen timeout in the words of the button. */
 @Composable
 private fun timeoutText(millis: Int): String {
+    // A day or more is how phones store "never" (Int.MAX): not a number of minutes to read.
+    if (millis >= 86_400_000) return stringResource(R.string.qa_timeout_never)
     val (value, seconds) = ScreenTimeouts.parts(millis)
     return stringResource(if (seconds) R.string.qa_timeout_seconds else R.string.qa_timeout_minutes, value)
 }
 
 /** The names of the buttons are not drawn bigger than this, however big the text is: they would not fit the square. */
 private const val QUICK_FONT_SCALE = 1.3f
+private const val LARGE_BUTTON = 1.4f
 
-/** A square button is not taller than this: on a wide screen, a phone on its side, the buttons stay buttons and do not become slabs. */
-private val QUICK_MAX_SIDE = 96.dp
+/** A button is not taller than this: on a wide screen, a phone on its side, the buttons stay buttons and do not become slabs. */
+private val QUICK_MAX_HEIGHT = 76.dp
 
-/** As wide as it is given, and as tall as it is wide, but never taller than [max]. */
-private fun Modifier.squareUpTo(max: Dp): Modifier = layout { measurable, constraints ->
+/** As wide as it is given, and four fifths as tall, but never taller than [max]. */
+private fun Modifier.flatter(max: Dp): Modifier = layout { measurable, constraints ->
     val width = constraints.maxWidth
-    val side = minOf(width, max.roundToPx())
-    val placeable = measurable.measure(Constraints.fixed(width, side))
-    layout(width, side) { placeable.place(0, 0) }
+    val height = minOf(width * 4 / 5, max.roundToPx())
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(width, height) { placeable.place(0, 0) }
 }
 
 @Composable
@@ -742,7 +1023,7 @@ private fun ExpandChevron(expanded: Boolean, onClick: () -> Unit) {
     // The arrow turns over as the part it opens comes out.
     val turn by animateFloatAsState(if (expanded) 1f else 0f, metroTween(durationMillis = 240, easing = Motion.Decelerate), label = "chevron")
     val description = stringResource(if (expanded) R.string.ac_a11y_collapse else R.string.ac_a11y_expand)
-    Box(Modifier.size(48.dp).metroPress(onClick = onClick).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+    Box(Modifier.testTag("ac:expand").size(48.dp).metroPress(onClick = onClick).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(18.dp, 10.dp)) {
             val stroke = 2.4.dp.toPx()
             val tipY = size.height * (1f - turn)
@@ -793,7 +1074,7 @@ private fun GroupRow(group: NotificationItem.Group, app: AppItem?, open: Boolean
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            MetroText(app?.label ?: group.latest.title, size = 18.sp, weight = FontWeight.Normal)
+            MetroText((app?.label ?: group.latest.title).uppercase(), size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1)
             MetroText(
                 pluralStringResource(R.plurals.notif_group_count, group.entries.size, group.entries.size),
                 size = 15.sp, color = LocalAccent.current,
@@ -831,8 +1112,17 @@ private fun NotificationRow(
     // A long text is read in full by a touch on the link under it.
     var wholeText by remember { mutableStateOf(false) }
     var earlier by remember { mutableStateOf(false) }
-    val canExpand = entry.longText != null || entry.text.length > LONG_TEXT
-    val hasMore = onSnooze != null || onAppSettings != null || onMute != null
+    val ac = LocalAc.current
+    var revealed by remember { mutableStateOf(false) }
+    val covered = entry.packageName in ac.options.hiddenContent && !revealed
+    val compact = ac.options.compact
+    val pinned = entry.key in ac.options.pinned
+    val canExpand = !covered && (entry.longText != null || entry.text.length > LONG_TEXT)
+    val leftSwipe: (() -> Unit)? = when (ac.options.swipeLeft) {
+        SwipeLeft.Snooze.name -> onSnooze?.let { put -> { put(entry, Snooze.Option.Hour) } }
+        SwipeLeft.Mute.name -> ac.mute?.let { quiet -> { quiet(entry, Mute.Option.Hour) } }
+        else -> null
+    }
     // The part that opens the notification is one button for TalkBack; the reply, which has controls of its own, is
     // below it and not inside it, so that those controls can be reached.
     Column(
@@ -841,32 +1131,33 @@ private fun NotificationRow(
             // Whatever opens or closes in the notification (the whole text, the options, the answer) takes the room smoothly.
             .animateContentSize(metroTween(durationMillis = 280, easing = Motion.Decelerate))
             .testTag("notification:${entry.key}")
-            .swipeToDismiss { onDismiss(entry) },
+            .swipeToDismiss({ onDismiss(entry) }, leftSwipe),
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .metroPress(
-                    onClick = { onOpen(entry) },
-                    onLongClick = if (hasMore) ({ more = !more }) else null,
-                    longClickLabel = if (hasMore) stringResource(R.string.a11y_more_options) else null,
+                    onClick = { if (covered) revealed = true else onOpen(entry) },
+                    onLongClick = { more = !more },
+                    longClickLabel = stringResource(R.string.a11y_more_options),
                 )
                 // The bar at the left is in the colour of the app, as in the Action Center of Windows Phone.
                 .drawBehind { drawRect(barColor, size = Size(3.dp.toPx(), size.height)) }
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 12.dp, end = 12.dp, top = if (compact) 3.dp else 8.dp, bottom = if (compact) 3.dp else 8.dp),
             verticalAlignment = Alignment.Top,
         ) {
             if (app != null) {
-                AppSquare(app, 44.dp)
+                AppSquare(app, if (compact) 32.dp else 44.dp)
             } else {
-                Box(Modifier.size(44.dp).squareClip().background(colors.surface), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(if (compact) 32.dp else 44.dp).squareClip().background(colors.surface), contentAlignment = Alignment.Center) {
                     GlyphIcon(Glyph.Bell, 26.dp, color = colors.subtle)
                 }
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
+                val context = LocalContext.current
                 Row(verticalAlignment = Alignment.Top) {
-                    if (entry.title.isNotBlank()) MetroText(entry.title, size = 18.sp, weight = FontWeight.Normal, modifier = Modifier.weight(1f))
+                    if (entry.title.isNotBlank() || covered) MetroText((if (pinned) "★ " else "") + if (covered) app?.label ?: appName(context, entry.packageName) else entry.title, size = 18.sp, weight = FontWeight.Normal, modifier = Modifier.weight(1f))
                     else Spacer(Modifier.weight(1f))
                     // The time is on the right of the first line.
                     MetroText(
@@ -877,22 +1168,26 @@ private fun NotificationRow(
                         modifier = Modifier.padding(start = 8.dp, top = 4.dp),
                     )
                 }
-                if (entry.text.isNotBlank()) {
+                if (covered) {
+                    MetroText(stringResource(R.string.ac_covered), size = 15.sp, color = colors.subtle, modifier = Modifier.testTag("notification:covered:${entry.key}"))
+                } else if (entry.text.isNotBlank()) {
                     MetroText(
                         if (wholeText) entry.longText ?: entry.text else entry.text, size = 15.sp, color = colors.subtle,
-                        maxLines = if (wholeText) Int.MAX_VALUE else 2, modifier = Modifier.animateContentSize(),
+                        maxLines = if (wholeText) Int.MAX_VALUE else if (compact) 1 else 2, modifier = Modifier.animateContentSize(metroTween(Motion.COLLAPSE_MS)),
                     )
                 }
-                entry.picture?.let { picture ->
+                entry.progress?.let { ProgressLine(it, Modifier.testTag("notification:progress:${entry.key}")) }
+                entry.picture?.takeIf { !covered && !compact }?.let { picture ->
                     Image(
                         picture.asImageBitmap(), contentDescription = stringResource(R.string.cd_notification_picture), contentScale = ContentScale.Crop,
-                        modifier = Modifier.padding(top = 6.dp).fillMaxWidth().heightIn(max = 160.dp).testTag("notification:picture:${entry.key}"),
+                        modifier = Modifier.padding(top = 6.dp).fillMaxWidth().heightIn(max = 160.dp).testTag("notification:picture:${entry.key}").metroPress(onClick = { ac.view(picture) }),
                     )
                 }
             }
         }
         // A conversation with several messages says so under the newest one, and the earlier ones open out below it.
-        val lines = LocalMessageLines.current[entry.key].orEmpty()
+        if (!covered) FoundChips(entry, Modifier.padding(start = 12.dp + 44.dp + 14.dp, end = 12.dp, bottom = 6.dp), ac.leave)
+        val lines = if (covered) emptyList() else LocalMessageLines.current[entry.key].orEmpty()
         if (lines.size > 1) {
             Box(
                 Modifier.padding(start = 12.dp + 44.dp + 14.dp).testTag("notification:earlier:${entry.key}")
@@ -946,7 +1241,7 @@ private fun NotificationRow(
             Box(Modifier.padding(start = 12.dp + 44.dp + 14.dp, end = 12.dp, bottom = 6.dp)) { ReplyBox(entry, onReply) }
         }
         AnimatedVisibility(
-            more && hasMore,
+            more,
             enter = expandVertically(metroTween(durationMillis = 280, easing = Motion.Decelerate)) + fadeIn(metroTween(200)),
             exit = shrinkVertically(metroTween(durationMillis = 200, easing = Motion.Accelerate)) + fadeOut(metroTween(120)),
         ) {
@@ -981,6 +1276,10 @@ private fun NotificationRow(
                         }
                     }
                 }
+                val context = LocalContext.current
+                MoreChips(entry, ac.options, app?.label ?: appName(context, entry.packageName), {
+                    ac.notifications.filter { it.packageName == entry.packageName }.forEach(ac.dismiss)
+                }, ac.leave)
                 if (onAppSettings != null) {
                     Box(Modifier.testTag("notification:appsettings:${entry.key}").metroPress(onClick = { onAppSettings(entry) }).padding(vertical = 10.dp)) {
                         MetroText(stringResource(R.string.notif_app_settings), size = 16.sp, weight = FontWeight.Normal, color = LocalAccent.current)
@@ -1036,7 +1335,13 @@ private fun HistoryBlock(
                 if (shown.isEmpty()) {
                     MetroText(stringResource(R.string.notif_history_none), size = 15.sp, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp).testTag("ac:history:none"))
                 }
+                var lastDay = ""
                 shown.forEachIndexed { index, entry ->
+                    val day = DateUtils.getRelativeTimeSpanString(entry.postTime, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()
+                    if (day != lastDay) {
+                        lastDay = day
+                        MetroText(day, size = 13.sp, weight = FontWeight.SemiBold, color = colors.subtle, modifier = Modifier.padding(start = 12.dp, top = 8.dp))
+                    }
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -1084,6 +1389,21 @@ private fun ReplyBox(entry: NotificationEntry, onReply: (NotificationEntry, Stri
             failed = true
         }
     }
+    if (LocalWideReply.current) {
+        Column(Modifier.padding(top = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroTextField(
+                    text, { text = it; failed = false }, stringResource(R.string.notif_reply_hint),
+                    Modifier.weight(1f).testTag("notification:replyfield:${entry.key}"), onSearch = ::send,
+                )
+                MetroButton(stringResource(R.string.notif_send), Modifier.testTag("notification:send:${entry.key}")) { send() }
+            }
+            if (failed) {
+                MetroText(stringResource(R.string.notif_reply_failed), size = 14.sp, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.testTag("notification:replyfailed:${entry.key}"))
+            }
+        }
+        return
+    }
     if (!typing) {
         Box(
             Modifier.metroPress(onClick = { typing = true }).padding(vertical = 8.dp).testTag("notification:reply:${entry.key}"),
@@ -1109,22 +1429,32 @@ private fun ReplyBox(entry: NotificationEntry, onReply: (NotificationEntry, Stri
     }
 }
 
-/** Swipe to the right and the row slides off, fading, and [onDismissed] is called. A short swipe springs back. */
+/** Swipe to the right and the row slides off, and [onDismissed] is called. A short swipe springs back. */
 @Composable
-private fun Modifier.swipeToDismiss(onDismissed: () -> Unit): Modifier {
+private fun Modifier.swipeToDismiss(onDismissed: () -> Unit, onLeft: (() -> Unit)? = null): Modifier {
+    val currentLeft by rememberUpdatedState(onLeft)
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var width by remember { mutableFloatStateOf(1f) }
     val currentDismissed by rememberUpdatedState(onDismissed)
     val dismissLabel = stringResource(R.string.a11y_dismiss)
+    val clearing = LocalClearing.current
+    val reduced = com.metrowin.launcher.ui.theme.LocalReduceMotion.current
+    var top by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(clearing) {
+        if (!clearing || reduced) return@LaunchedEffect
+        kotlinx.coroutines.delay((top / CLEAR_PX_PER_MS).toLong().coerceIn(0L, CLEAR_STAGGER_MAX_MS))
+        offset.animateTo(width, metroTween(durationMillis = 180, easing = com.metrowin.launcher.ui.anim.Motion.ExpoIn))
+    }
     return this
+        .onGloballyPositioned { top = it.positionInWindow().y }
         // The swipe is not the only way: TalkBack and the switch controls offer it among the actions of the row.
         .semantics { dismiss(label = dismissLabel) { currentDismissed(); true } }
         .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
         .draggable(
             orientation = Orientation.Horizontal,
             state = rememberDraggableState { delta ->
-                scope.launch { offset.snapTo((offset.value + delta).coerceAtLeast(-width * 0.15f)) }
+                scope.launch { offset.snapTo((offset.value + delta).coerceAtLeast(if (currentLeft != null) -width * 0.6f else -width * 0.15f)) }
             },
             onDragStopped = { velocity ->
                 if (offset.value > width * SWIPE_FRACTION || velocity > SWIPE_VELOCITY) {
@@ -1135,14 +1465,15 @@ private fun Modifier.swipeToDismiss(onDismissed: () -> Unit): Modifier {
                         currentDismissed()
                     }
                 } else {
-                    offset.animateTo(0f, spring())
+                    val left = currentLeft?.takeIf { offset.value < -width * SWIPE_FRACTION || velocity < -SWIPE_VELOCITY }
+                    offset.animateTo(0f, metroTween(durationMillis = 200, easing = Motion.ExpoOut))
+                    left?.invoke()
                 }
             },
         )
         // After the drag, which must follow the finger in the window's coordinates and not in those of a row that moves.
         .graphicsLayer {
             translationX = offset.value
-            alpha = 1f - (abs(offset.value) / width).coerceIn(0f, 1f)
         }
 }
 
@@ -1151,6 +1482,12 @@ private const val LONG_TEXT = 90
 
 private const val SWIPE_FRACTION = 0.35f
 private const val SWIPE_VELOCITY = 1_500f
+private const val CLEAR_PX_PER_MS = 8f
+private const val CLEAR_STAGGER_MAX_MS = 220L
+private const val CLEAR_ALL_MS = 420L
+
+/** True while "clear all" sends the rows away. */
+private val LocalClearing = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** One chip for each quick profile that was saved; the one on now is lit, a touch on another puts its settings on. */
 @Composable

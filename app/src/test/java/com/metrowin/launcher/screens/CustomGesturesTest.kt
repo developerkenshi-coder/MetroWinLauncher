@@ -3,7 +3,6 @@ package com.metrowin.launcher.screens
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -245,7 +244,7 @@ class CustomGesturesTest : ScreenshotBase() {
         show { GesturesSettings() }
         advance(500)
         compose.onNodeWithTag("gestures:twoup:header").performClick()
-        advance(100)
+        advance(600) // the page of choices swings in
         // The list is longer than the screen: scroll to the option before touching it.
         scrollIntoView("gestures:twoup:${GestureAction.Recents.ordinal}", topMargin = 0.2f)
         compose.onNodeWithTag("gestures:twoup:${GestureAction.Recents.ordinal}").performClick()

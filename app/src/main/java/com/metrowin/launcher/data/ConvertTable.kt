@@ -6,9 +6,10 @@ package com.metrowin.launcher.data
  * come from the network ([Currencies]). Pure.
  */
 object ConvertTable {
-    enum class Kind { Length, Area, Volume, Mass, Temperature, Speed, Time, Data, Energy, Pressure, Angle }
+    enum class Kind { Length, Area, Volume, Mass, Temperature, Speed, Time, Data, Energy, Pressure, Angle, Fuel }
 
-    class Unit(val symbol: String, val factor: Double, val offset: Double = 0.0)
+    /** An [inverse] unit is litres for a distance (l/100 km) while the base is distance for a volume (km/l): [factor] is then divided by the amount, not multiplied by it. */
+    class Unit(val symbol: String, val factor: Double, val offset: Double = 0.0, val inverse: Boolean = false)
 
     val units: Map<Kind, List<Unit>> = mapOf(
         Kind.Length to listOf(
@@ -52,6 +53,10 @@ object ConvertTable {
             Unit("mmHg", 133.322387415),
         ),
         Kind.Angle to listOf(Unit("°", 1.0), Unit("rad", 180.0 / Math.PI), Unit("grad", 0.9), Unit("rev", 360.0)),
+        // The base is the kilometre for a litre; a mile is 1.609344 km, a US gallon 3.785411784 l and an imperial one 4.54609 l.
+        Kind.Fuel to listOf(
+            Unit("km/l", 1.0), Unit("l/100km", 100.0, inverse = true), Unit("mpg US", 1.609344 / 3.785411784), Unit("mpg UK", 1.609344 / 4.54609),
+        ),
     )
 
     /** The units of a kind by their symbol: one lookup per row instead of a scan of the list. */
@@ -75,5 +80,8 @@ object ConvertTable {
     fun parseAmount(text: String): Double? = text.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
 
     /** [value] of [from] in [to], two units of the same kind. */
-    fun convert(value: Double, from: Unit, to: Unit): Double = ((value + from.offset) * from.factor) / to.factor - to.offset
+    fun convert(value: Double, from: Unit, to: Unit): Double {
+        val base = if (from.inverse) from.factor / value else (value + from.offset) * from.factor
+        return if (to.inverse) to.factor / base else base / to.factor - to.offset
+    }
 }

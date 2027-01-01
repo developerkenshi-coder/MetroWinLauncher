@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of group 10a: default apps and VPN page of the system settings, cast link, pause over an app, scheduled notification summary. -->
+<resources>
+    <string name="ssx_page_defaults">apps padrão</string>
+    <string name="ssx_def_none">nenhum escolhido</string>
+    <string name="ssx_def_browser">Navegador</string>
+    <string name="ssx_def_phone">Telefone</string>
+    <string name="ssx_def_sms">SMS</string>
+    <string name="ssx_def_launcher">Tela inicial</string>
+    <string name="ssx_def_change">Alterar apps padrão</string>
+    <string name="ssx_def_hint">A escolha é do Android: aqui você vê quem responde agora e abre a tela dele para alterar.</string>
+    <string name="ssx_vpn">VPN</string>
+    <string name="ssx_vpn_on">ativa</string>
+    <string name="ssx_vpn_off">inativa</string>
+    <string name="ssx_vpn_open">Configurações de VPN</string>
+    <string name="cast_to_tv">Transmitir para a TV</string>
+    <string name="cast_missing">Este telefone não tem tela de transmissão.</string>
+    <string name="dsx_opt_time_pause">Tela de pausa quando uma meta de tempo se esgota (só ao abrir pelo launcher)</string>
+    <string name="dsx_pause_title">Hora de fazer uma pausa</string>
+    <string name="dsx_pause_text">%1$s: %2$d min usados hoje, meta %3$d min.</string>
+    <string name="dsx_pause_close">Agora não</string>
+    <string name="dsx_pause_open">Abrir mesmo assim</string>
+    <string name="digest_channel">Resumo de notificações</string>
+    <string name="digest_title">Resumo de notificações</string>
+    <string name="digest_setting">Resumo programado de notificações</string>
+    <string name="digest_hint">As notificações das apps escolhidas esperam e chegam juntas nas horas indicadas. A Central de notificações guarda todas.</string>
+    <string name="digest_needs_center">Precisa da Central de notificações ligada: guarda as notificações em espera.</string>
+    <string name="digest_hours">Horas do resumo</string>
+    <string name="digest_apps">Apps no resumo</string>
+    <plurals name="digest_text">
+        <item quantity="one">%1$d notificação (apps: %2$d)</item>
+        <item quantity="many">%1$d notificações (apps: %2$d)</item>
+        <item quantity="other">%1$d notificações (apps: %2$d)</item>
+    </plurals>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail: add to calendar, rules for new mail, hide in Recents. -->
+    <string name="mail_to_calendar">Add to calendar</string>
+    <string name="mail_opt_secure">Hide Mail in Recents and screenshots</string>
+    <string name="mail_opt_secure_hint">Screenshots of Mail are blocked and the card of Mail in the recent apps shows nothing.</string>
+    <string name="mail_rules_title">Rules for new mail</string>
+    <string name="mail_rules_hint">A rule runs on each new message when Mail looks at the inbox (every half hour, or at once with real-time mail). The first rule that fits is used. Trash means the trash of the account, never a deletion for good. No rule, nothing runs.</string>
+    <string name="mail_rule_sender">If the sender contains</string>
+    <string name="mail_rule_subject">If the subject contains</string>
+    <string name="mail_rule_read">Mark as read</string>
+    <string name="mail_rule_archive">Move to Archive</string>
+    <string name="mail_rule_junk">Move to Spam</string>
+    <string name="mail_rule_trash">Move to Trash</string>
+    <string name="mail_rule_text">Text to look for</string>
+    <string name="mail_rule_add">Add rule</string>
+    <string name="mail_rule_line">%1$s “%2$s”: %3$s</string>
+    <string name="mail_rule_delete">Delete the rule: %s</string>
+</resources>

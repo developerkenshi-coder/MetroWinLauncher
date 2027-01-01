@@ -155,7 +155,8 @@ internal fun secureNeeded(option: Boolean, driving: Boolean, saved: Boolean, sho
 internal fun placeOf(intent: Intent?): Pair<Place?, String?>? {
     intent ?: return null
     val text = when (intent.action) {
-        Intent.ACTION_VIEW -> intent.dataString
+        // A file another app opens (content:) is for the importers, not words to search.
+        Intent.ACTION_VIEW -> intent.dataString?.takeIf { intent.data?.scheme != "content" }
         Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
         else -> null
     }?.trim()?.takeIf { it.isNotEmpty() && it.length <= Geo.MAX_LINK * 2 } ?: return null
@@ -167,8 +168,9 @@ internal fun placeOf(intent: Intent?): Pair<Place?, String?>? {
     val point = (q?.substringBefore('(')?.let { Geo.parse(it) }) ?: whole.firstNotNullOfOrNull { Geo.parse(it) }
         ?: Regex("""https?://\S+""").findAll(text).firstNotNullOfOrNull { Geo.parse(it.value) }
     if (point != null) return Place(label ?: Geo.decimal(point.first, point.second), point.first, point.second) to null
-    val words = Names.clean((q ?: text).substringBefore('(').lineSequence().first(), 100)
-    return if (words.length >= 2 && !words.startsWith("http")) null to words else null
+    // The words of a Google link with no point in it; else the first line of the text, without a link in it (a share of Maps is "Name, address, link").
+    val words = Geo.linkWords(text) ?: Names.clean((q ?: text).substringBefore('(').lineSequence().first().replace(Regex("""https?://\S+"""), " "), 100)
+    return if (words.length >= 2) null to words else null
 }
 
 internal fun durationText(context: Context, seconds: Double): String {
@@ -250,15 +252,6 @@ internal fun padded(north: Double, south: Double, top: Double, bottom: Double): 
     val b = bottom.coerceIn(0.0, 0.8 - t)
     val whole = (north - south) / (1 - t - b)
     return (north + whole * t) to (south - whole * b)
-}
-
-/** The mark for a place found by "Near me": a short sign of the kind, since the tile has room for three letters. */
-internal fun kindSymbol(kind: String): String? = when (kind) {
-    "pharmacy" -> "+"
-    "fuel" -> "F"
-    "food" -> "R"
-    "atm" -> "ATM"
-    else -> null
 }
 
 internal fun Drawable.bitmap(): Bitmap = (this as? BitmapDrawable)?.bitmap ?: Bitmap.createBitmap(intrinsicWidth.coerceAtLeast(1), intrinsicHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {

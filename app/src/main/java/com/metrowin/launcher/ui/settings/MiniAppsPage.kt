@@ -15,7 +15,8 @@ fun MiniAppsPage() {
     val context = LocalContext.current
     val values = remember { mutableStateMapOf<String, Boolean>().apply { MiniOptions.all.forEach { put(it.id, it.read(context)) } } }
     SettingsPage {
-        MiniOptions.apps.forEach { app ->
+        val noPhone = com.metrowin.launcher.data.TabletOptions.noPhone
+        MiniOptions.apps.filterNot { noPhone && it in com.metrowin.launcher.data.TabletOptions.PHONE_APPS }.forEach { app ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
                 SettingHeading(stringResource(MiniOptions.appLabel(app)))
                 MiniOptions.all.filter { it.app == app }.forEach { option ->

@@ -16,12 +16,16 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- The place a picture was taken in (the Places page of the Photo hub): without it Android takes the place out of the pictures it hands over. -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
     <!-- The file manager: it shows and changes every file of the phone, which is the whole of its job. Android 11 and later ask the user for it in a screen of the settings. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Only the People hub, on a tap of the user (delete a contact, a ringtone for one, import from the SIM): asked at the first of them, never before. -->
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- The wallet reads the code of a card with the camera (live, nothing is kept or sent). -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -38,6 +42,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- A long copy, move or archive of the file manager goes on with the screen off, with a notification that shows how far it is. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- The player of the launcher goes on with the screen off, with the media notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <!-- Only to ask, in the tutorial, that Android does not close the launcher to save battery. -->
@@ -77,6 +83,8 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Only to move the brightness slider of the Action Center: the user gives it in a screen of Android, never by a dialog. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <!-- Only for the switch of automatic synchronization in the system settings app: a normal permission, nothing is asked. -->
+    <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
 
     <!--
         A launcher has to see every installed app. LauncherApps and the <queries> below already cover the
@@ -98,6 +106,8 @@
         The weather tile asks Open-Meteo for the forecast of one city (nothing else is sent), and can use the last
         known position, only when you ask for "use my location".
     -->
+    <!-- The F-Droid mini app installs as a store: Android 14 asks this normal permission (no prompt) to keep the updates of an app it installed. -->
+    <uses-permission android:name="android.permission.ENFORCE_UPDATE_OWNERSHIP" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -112,6 +122,9 @@
     <!-- Connected and paired devices on the Bluetooth button of the Action Center (Android 12 asks for BLUETOOTH_CONNECT). -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- "Search for devices" of the same list, only when touched; never used to know where the phone is. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
 
     <!-- "uninstall" in the app list context menu. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -254,6 +267,7 @@
 
     <application
         android:name=".MetroApp"
+        tools:ignore="MissingIntentFilterForMediaSearch"
         android:requestLegacyExternalStorage="true"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -293,6 +307,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- The shortcuts of the icon in another launcher (a long press): a new note, record, write an SMS. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- The dialer: opened for "dial" and tel: links, and listed as an app of its own. Android needs both tel: filters to offer the launcher as the phone app. -->
@@ -336,13 +352,75 @@
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
+            android:name=".clock.ClockActivity"
+            android:taskAffinity="${applicationId}.mini.clock"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="false"
+            android:label="@string/stock_alarms"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+        <!-- The screen of an alarm that rings: over the lock screen, out of the recent apps. -->
+        <activity
+            android:name=".clock.RingActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+        <!-- The emergency card of the owner, shown over the lock screen only when the owner turned it on. -->
+        <activity
+            android:name=".ui.lock.EmergencyActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true" />
+        <activity
+            android:name=".notes.NotesWindowActivity"
+            android:exported="false"
+            android:label="@string/stock_notes"
+            android:taskAffinity="${applicationId}.mini.noteswindow"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <!-- The quick note of a pen (the notes role of Android 14): a new sheet, also over the lock screen. -->
+        <activity
+            android:name=".notes.QuickSketchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/stock_notes"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity="${applicationId}.mini.quicksketch"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            tools:ignore="NonResizeableActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_NOTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".notes.NotesActivity"
             android:taskAffinity="${applicationId}.mini.notes"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/stock_notes"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize|stateHidden" />
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <!-- A text or Markdown file from another app becomes a note (a copy; the file is not written back). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".fdroid.FdroidActivity"
             android:taskAffinity="${applicationId}.mini.fdroid"
@@ -390,6 +468,28 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="www.openstreetmap.org" />
             </intent-filter>
+            <!-- A link of Google Maps (the short ones, maps.app.goo.gl and goo.gl/maps, need the network to be read: they are not taken, only a text shared with one is). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="maps.google.com" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.google.com" android:pathPrefix="/maps" />
+                <data android:scheme="https" android:host="google.com" android:pathPrefix="/maps" />
+            </intent-filter>
+            <!-- A track or places of another app: a GPX or a KML file is shown on the map, not kept. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/vnd.google-earth.kml+xml" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -405,6 +505,17 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- The scheduled power off or restart of the battery hub (off until turned on): the warning, the command, and the alarms set again after a reboot. -->
+        <receiver android:name=".power.PowerScheduleReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- The alarm of the "unplug at 80%" notification of the battery hub. -->
+        <receiver android:name=".data.ChargeLevelReceiver" android:exported="false" />
 
         <service
             android:name=".maps.TrackService"
@@ -449,14 +560,42 @@
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
+        <!-- "Record a sound" asked by another app (MediaStore RECORD_SOUND): the recorder opens in its task, and the recording is given back when it is stopped. -->
+        <activity
+            android:name=".recorder.RecordSoundActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="true"
+            android:label="@string/recorder_default_label"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <intent-filter>
+                <action android:name="android.provider.MediaStore.RECORD_SOUND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".calendar.CalendarActivity"
             android:taskAffinity="${applicationId}.mini.calendar"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/stock_calendar"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize|stateHidden" />
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <!-- A calendar file from another app: its events are shown and can be imported. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:mimeType="text/calendar" />
+                <data android:mimeType="application/ics" />
+            </intent-filter>
+            <!-- "Add an event" from another app: the form opens filled in with what it sent. -->
+            <intent-filter>
+                <action android:name="android.intent.action.INSERT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.dir/event" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".recents.RecentsActivity"
@@ -465,6 +604,24 @@
             android:label="@string/rc_title"
             android:launchMode="singleTask"
             android:excludeFromRecents="true" />
+
+        <!-- The page that explains MetroGram and downloads it from GitHub when the user presses Download; the tile opens the app itself once it is installed. -->
+        <activity
+            android:name=".ui.anim.LaunchCoverActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:taskAffinity="${applicationId}.cover"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="false" />
+
+        <activity
+            android:name=".metrogram.MetroGramActivity"
+            android:taskAffinity="${applicationId}.mini.metrogram"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="false"
+            android:label="@string/stock_metrogram"
+            android:launchMode="singleTask" />
 
         <activity
             android:name=".power.PowerActivity"
@@ -479,7 +636,7 @@
             android:taskAffinity="${applicationId}.mini.systemsettings"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
-            android:label="@string/stock_settings"
+            android:label="@string/stock_system_settings"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
@@ -501,6 +658,14 @@
             android:launchMode="singleTask" />
 
         <activity
+            android:name=".datasense.StorageSenseActivity"
+            android:taskAffinity="${applicationId}.mini.storagesense"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="false"
+            android:label="@string/stock_storagesense"
+            android:launchMode="singleTask" />
+
+        <activity
             android:name=".wallet.WalletActivity"
             android:taskAffinity="${applicationId}.mini.wallet"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
@@ -508,6 +673,25 @@
             android:label="@string/stock_wallet"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <!-- A pass (.pkpass) opened or shared from Mail, Files or any app: only this alias is open to other apps, and it only brings the file to the wallet, which reads it as a card. -->
+        <activity-alias
+            android:name=".wallet.WalletPassAlias"
+            android:targetActivity=".wallet.WalletActivity"
+            android:exported="true"
+            android:label="@string/stock_wallet">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:mimeType="application/vnd.apple.pkpass" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.apple.pkpass" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name=".news.NewsActivity"
@@ -521,10 +705,42 @@
             android:name=".people.PeopleActivity"
             android:taskAffinity="${applicationId}.mini.people"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/stock_people"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize|stateHidden" />
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <!-- A vCard file from another app: its contacts are shown and can be imported. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:mimeType="text/x-vcard" />
+                <data android:mimeType="text/vcard" />
+            </intent-filter>
+        </activity>
+
+        <!-- The contact picker of other apps (a contact, a number or a mail address): it runs in the task of the app that asks and gives the address back. -->
+        <activity
+            android:name=".people.PeoplePickActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="true"
+            android:label="@string/stock_people"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.PICK" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.dir/contact" />
+                <data android:mimeType="vnd.android.cursor.dir/phone_v2" />
+                <data android:mimeType="vnd.android.cursor.dir/email_v2" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.GET_CONTENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.item/contact" />
+                <data android:mimeType="vnd.android.cursor.item/phone_v2" />
+                <data android:mimeType="vnd.android.cursor.item/email_v2" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".dialer.CallHistoryActivity"
@@ -541,7 +757,8 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_nowplaying"
-            android:launchMode="singleTask" />
+            android:launchMode="singleTask"
+            android:supportsPictureInPicture="true" />
 
         <activity
             android:name=".music.MusicActivity"
@@ -551,6 +768,37 @@
             android:label="@string/stock_musichub"
             android:launchMode="singleTask" />
 
+        <!-- The integrated video player. It is also what the audio and video files of other apps are opened with (a song is handed on to Now Playing). -->
+        <activity
+            android:name=".player.PlayerActivity"
+            android:taskAffinity="${applicationId}.mini.player"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="true"
+            android:label="@string/pl_channel"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
+            </intent-filter>
+            <!-- A playlist file (M3U, M3U8, PLS): its songs that are on the phone play, in order. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/x-mpegurl" />
+                <data android:mimeType="application/mpegurl" />
+                <data android:mimeType="application/pls+xml" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".photos.PhotosActivity"
             android:taskAffinity="${applicationId}.mini.photos"
@@ -559,14 +807,115 @@
             android:label="@string/stock_photohub"
             android:launchMode="singleTask" />
 
+        <!-- The Photo hub as an app that opens pictures for other apps. Off: the user turns it on in the options of the hub (PhotoOpenWith), and picks it in the list Android shows. -->
+        <activity-alias
+            android:name=".photos.PhotoViewAlias"
+            android:targetActivity=".photos.PhotosActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/stock_photohub">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- The widget of the Photo hub for the home screen of Android: a recent picture. -->
+        <receiver
+            android:name=".photos.PhotoWidget"
+            android:exported="true"
+            android:label="@string/stock_photohub">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/photo_widget_info" />
+        </receiver>
+
+        <!-- The videos of the vault of the Photo hub, read by the player of the launcher (and only by it) block by block, never as a file on the disk. -->
+        <provider
+            android:name=".photos.PhotoVaultProvider"
+            android:authorities="${applicationId}.photovault"
+            android:exported="false" />
+
+        <!-- The trash of the Photo hub: what was deleted from it a month ago goes for good, once a day. -->
+        <service
+            android:name=".photos.PhotoTrashJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <activity
+            android:name=".files.FilesWindowActivity"
+            android:exported="false"
+            android:label="@string/stock_files"
+            android:enableOnBackInvokedCallback="true"
+            android:taskAffinity="${applicationId}.mini.fileswindow"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
         <activity
             android:name=".files.FilesActivity"
+            android:enableOnBackInvokedCallback="true"
             android:taskAffinity="${applicationId}.mini.files"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:label="@string/stock_files"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <!-- "Attach a file" in other apps: the file manager as a picker that only reads (nothing is changed from it), in the task of the app that asks. -->
+        <activity
+            android:name=".files.FilePickActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="true"
+            android:label="@string/stock_files"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.GET_CONTENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- "Save in Files": what another app shares is written in the folder the person picks, never over a file. -->
+        <activity
+            android:name=".files.FileSaveActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/fmp_save_in_files"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- A zip or a 7z that another app opens: what is inside is listed, and one file can be taken out. -->
+        <activity
+            android:name=".files.ArchiveViewActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/stock_files"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-7z-compressed" />
+            </intent-filter>
+        </activity>
 
         <!-- The messages app: opened for "send a message" links, and listed as an app of its own. Android needs all of the parts below to offer the launcher as the messaging app. -->
         <activity
@@ -605,6 +954,20 @@
                 <data android:mimeType="application/vnd.wap.mms-message" />
             </intent-filter>
         </receiver>
+        <!-- Texts that wait for their time: the alarm sends them, and a reboot or an update of the launcher sets the alarms again. -->
+        <receiver android:name=".messages.SmsScheduleReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Birthday notifications of the People app (off until the user turns them on): the alarm rings here, and a reboot or an update sets it again. -->
+        <receiver android:name=".people.BirthdayReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".messages.SmsReplyReceiver" android:exported="false" />
         <receiver android:name=".messages.SmsSentReceiver" android:exported="false" />
         <receiver android:name=".messages.SmsDeliveredReceiver" android:exported="false" />
@@ -615,6 +978,14 @@
                 android:value="Keeps an IMAP IDLE connection open to the user's mail servers so that new mail is told at once; off by default, stopped from its notification." />
         </service>
         <service android:name=".recorder.RecorderService" android:exported="false" android:foregroundServiceType="microphone" />
+        <service android:name=".player.PlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <!-- The music for the car and smart headphones (Android Auto): a list of what was played and the playlists; only the car, the assistant and the system may browse it. -->
+        <service android:name=".music.MusicBrowserService" android:exported="true" tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
         <service android:name=".files.FilesWorkService" android:exported="false" android:foregroundServiceType="dataSync" />
         <!-- The downloads of the F-Droid mini app go on with the screen closed; it stops itself when none is under way. -->
         <service android:name=".fdroid.FdDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
@@ -635,6 +1006,14 @@
 
         <!-- The Metro Mail app -->
         <activity
+            android:name=".mail.MailWindowActivity"
+            android:exported="false"
+            android:label="@string/mail_app_title"
+            android:taskAffinity="${applicationId}.mini.mailwindow"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <activity
             android:name=".mail.MailActivity"
             android:taskAffinity="${applicationId}.mini.mail"
             android:exported="true"
@@ -649,11 +1028,25 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.metrowin.launcher" android:host="oauth" />
             </intent-filter>
+            <!-- Mail as the app for e-mail links and shares of text: the page to write opens filled in. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SENDTO" />
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mailto" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- The screen of the calls, shown by the in-call service below. -->
         <activity
             android:name=".calls.InCallActivity"
+            android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
             android:exported="false"
             android:launchMode="singleTask"
@@ -699,9 +1092,25 @@
             android:name=".fdroid.FdUpdateJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- One notification after the phone started, when F-Droid downloads were left unfinished (on by default, nothing is started). -->
+        <receiver android:name=".fdroid.FdBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <!-- The look at the mobile data used, every hour while a limit is set. -->
         <service
             android:name=".datasense.DataLimitJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Apps left alone for hours are ended, when the user turned it on in the recent apps. -->
+        <service
+            android:name=".recents.RecentsIdleJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- The news sources read once a day, when the user turned it on. -->
+        <service
+            android:name=".news.NewsRefreshJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- A look at Shizuku every 15 minutes while buttons that need it are on. -->
@@ -714,6 +1123,34 @@
             android:name=".data.BatteryLogJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Rings without sound, or refuses by prefix, the calls the user chose (both off at the start); it needs the phone app role or the call screening role. -->
+        <service
+            android:name=".dialer.PhoneScreeningService"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+        <!-- The daily cleanup of old calls, only while the user chose a number of days. -->
+        <service
+            android:name=".dialer.CallCleanupJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- The reminder "call back" and the buttons of the notification after a call. -->
+        <receiver android:name=".dialer.CallbackReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".calls.PhoneActionReceiver" android:exported="false" />
+        <!-- Only the system sends this one, and only to the phone app: a new voicemail. -->
+        <receiver android:name=".calls.VoicemailReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.telephony.action.SHOW_VOICEMAIL_NOTIFICATION" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name=".data.UpdateResultReceiver"
             android:exported="false" />
@@ -728,6 +1165,16 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The alarms and timers of the clock app: each is an alarm clock of Android that wakes this receiver; it also sets them again after a reboot, an update, or a change of the time or the zone. -->
+        <receiver android:name=".clock.ClockReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 
@@ -771,6 +1218,26 @@
 
         <!-- The glance screen (the time and the icons of the apps with news on black, moving every minute), offered as another screen saver. -->
         <service
+            android:name=".ui.lock.MetroPhotoFrameService"
+            android:exported="true"
+            android:label="@string/dream_photos_label"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".ui.lock.MetroNightService"
+            android:exported="true"
+            android:label="@string/dream_night_label"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+        <service
             android:name=".ui.lock.MetroGlanceService"
             android:exported="true"
             android:label="@string/glance_dream_label"
@@ -796,6 +1263,52 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/lock_accessibility_service" />
+        </service>
+
+        <!-- "Scan code": the camera reader outside the wallet. The action is the entry of the search; the tile is in ShortcutTiles. -->
+        <activity
+            android:name=".scan.ScanActivity"
+            android:taskAffinity="${applicationId}.mini.scan"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="false"
+            android:label="@string/scan_title"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="com.metrowin.launcher.action.SCAN_CODE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Quick note, Record and Scan code tiles for the Quick Settings (see ShortcutTiles). -->
+        <service
+            android:name=".gestures.NoteTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_note"
+            android:label="@string/sc_new_note"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".gestures.RecordTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_record"
+            android:label="@string/sc_record"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".gestures.ScanTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_scan"
+            android:label="@string/scan_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
         </service>
 
         <!-- The Recent apps tile for the Quick Settings (see RecentsTileService). -->

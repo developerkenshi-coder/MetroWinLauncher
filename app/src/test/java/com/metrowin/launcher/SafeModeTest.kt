@@ -3,7 +3,6 @@ package com.metrowin.launcher
 import android.content.Context
 import android.view.accessibility.AccessibilityEvent
 import androidx.test.core.app.ApplicationProvider
-import com.metrowin.launcher.data.SafeStart
 import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.Prefs
 import com.metrowin.launcher.data.SectionReset
@@ -11,8 +10,9 @@ import com.metrowin.launcher.data.SettingsStore
 import com.metrowin.launcher.data.SettingsCodec
 import com.metrowin.launcher.gestures.LockAccessibilityService
 import com.metrowin.launcher.gestures.SafeMode
-import org.junit.Before
+import com.metrowin.launcher.data.SafeStart
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,18 +26,18 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SafeModeTest {
-    @After
-    fun tearDown() {
-        LockAccessibilityService.safeSettingsChanged(LauncherSettings(bankSafe = false))
-        LockAccessibilityService.safeSettingsChanged(LauncherSettings())
-    }
-
     // A crash of an earlier test (the handler of the app stays installed) may have left the safe mode on for the next ones.
     @Before
     fun calm() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         SafeStart.leave(context)
         SafeStart.init(context)
+    }
+
+    @After
+    fun tearDown() {
+        LockAccessibilityService.safeSettingsChanged(LauncherSettings(bankSafe = false))
+        LockAccessibilityService.safeSettingsChanged(LauncherSettings())
     }
 
     @Test

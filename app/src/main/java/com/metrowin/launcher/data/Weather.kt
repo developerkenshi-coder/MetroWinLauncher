@@ -159,7 +159,7 @@ object SavedCities {
             if (!o.has("la") || !o.has("lo")) return@mapNotNull null
             SavedCity(o.optString("n"), o.getDouble("la"), o.getDouble("lo"))
         }.distinctBy { it.key }.take(MAX)
-    }.getOrDefault(emptyList())
+    }.logged("weather.savedCities", withMessage = false).getOrDefault(emptyList())
 }
 
 /** The weather apps the phone may have: the live tile shows the forecast whichever of them is pinned. */
@@ -540,5 +540,5 @@ object OpenMeteo {
                 )
             },
         )
-    }.getOrNull()
+    }.logged("weather.saved", withMessage = false).getOrNull()
 }

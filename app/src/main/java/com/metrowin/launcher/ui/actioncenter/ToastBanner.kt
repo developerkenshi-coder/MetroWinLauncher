@@ -1,11 +1,12 @@
 package com.metrowin.launcher.ui.actioncenter
 
+import com.metrowin.launcher.ui.theme.LocalStyle
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -106,13 +107,23 @@ fun ToastBanner(
         currentDismiss()
     }
     val colors = LocalMetroColors.current
+    val swivel = com.metrowin.launcher.ui.theme.LocalStyle.current.isClassic && !reduced
     Row(
         modifier
             .then(if (topInset != null) Modifier.padding(top = topInset) else Modifier.topBarsPadding())
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .fillMaxWidth()
             .onSizeChanged { height = it.height.coerceAtLeast(1); width = it.width.coerceAtLeast(1) }
-            .graphicsLayer { translationY = -(1f - shown.value) * (height + 80.dp.toPx()) + offset.value; translationX = aside.value * (width + 24.dp.toPx()) + slide.value }
+            .graphicsLayer {
+                // Windows Phone: the toast swings down about its top edge; the other looks slide in.
+                if (swivel) {
+                    transformOrigin = TransformOrigin(0.5f, 0f)
+                    rotationX = -90f * (1f - shown.value)
+                    cameraDistance = Motion.CAMERA * this.density
+                    translationY = offset.value
+                } else translationY = -(1f - shown.value) * (height + 80.dp.toPx()) + offset.value
+                translationX = aside.value * (width + 24.dp.toPx()) + slide.value
+            }
             .draggable(
                 orientation = Orientation.Vertical,
                 state = rememberDraggableState { delta -> scope.launch { offset.snapTo((offset.value + delta).coerceAtMost(0f)) } },
@@ -147,7 +158,8 @@ fun ToastBanner(
         Column(Modifier.weight(1f).padding(start = if (app != null) 14.dp else 0.dp)) {
             if (entry.title.isNotBlank()) MetroText(entry.title, size = 19.sp, maxLines = 1, modifier = Modifier.testTag("banner:title"))
             if (!hideText && entry.text.isNotBlank()) {
-                MetroText(entry.text, size = 15.sp, weight = FontWeight.Normal, maxLines = 2, color = colors.subtle, modifier = Modifier.testTag("banner:text"))
+                // One line, as the toast of Windows Phone; two with larger text, so little is cut away.
+                MetroText(entry.text, size = 15.sp, weight = FontWeight.Normal, maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1f) 1 else 2, color = colors.subtle, modifier = Modifier.testTag("banner:text"))
             }
             if (replying) {
                 MetroTextField(answer, { answer = it; failed = false }, stringResource(R.string.notif_reply_hint), Modifier.padding(top = 8.dp).focusRequester(typing).testTag("banner:replyfield"), onSearch = ::send)

@@ -20,19 +20,12 @@ object Places {
     /** Navigation to [address] in Google Maps. */
     fun navigationUri(address: String): String = NAVIGATION + encode(address)
 
-    /** [address] on the map of any app that shows addresses. */
-    fun geoUri(address: String): String = GEO + encode(address)
-
     /** What to try, in order, to open [uri]: a navigation address has two more ways to open when Google Maps is not there. */
     fun fallbacks(uri: String): List<String> {
         if (!uri.startsWith(NAVIGATION)) return listOf(uri)
         val encoded = uri.removePrefix(NAVIGATION)
         return listOf(uri, GEO + encoded, WEB + encoded)
     }
-
-    /** The address a navigation [uri] is going to, as it was typed; null for any other address. */
-    fun addressOf(uri: String): String? =
-        uri.takeIf { it.startsWith(NAVIGATION) }?.removePrefix(NAVIGATION)?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
 
     private fun encode(text: String) = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
 

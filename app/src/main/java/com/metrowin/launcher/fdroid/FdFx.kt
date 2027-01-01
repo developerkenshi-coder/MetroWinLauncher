@@ -1,7 +1,7 @@
 package com.metrowin.launcher.fdroid
 
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -97,7 +97,7 @@ fun Modifier.segmented(frac: Float, color: Color, count: Int = 20): Modifier = d
 fun FdCheck(side: Dp, color: Color, modifier: Modifier = Modifier) {
     val reduce = LocalReduceMotion.current
     val progress = remember { Animatable(if (reduce) 1f else 0f) }
-    LaunchedEffect(Unit) { if (progress.value < 1f) progress.animateTo(1f, tween(420)) }
+    LaunchedEffect(Unit) { if (progress.value < 1f) progress.animateTo(1f, metroTween(420)) }
     Canvas(modifier.size(side)) {
         val whole = Path().apply { moveTo(size.width * 0.10f, size.height * 0.54f); lineTo(size.width * 0.40f, size.height * 0.82f); lineTo(size.width * 0.90f, size.height * 0.20f) }
         val part = Path()
@@ -121,7 +121,7 @@ fun FdOfflineMark(side: Dp, color: Color, modifier: Modifier = Modifier) {
 fun Modifier.cascadeIn(play: Boolean, index: Int): Modifier {
     val reduce = LocalReduceMotion.current
     val t = remember { Animatable(if (play && !reduce) 0f else 1f) }
-    LaunchedEffect(Unit) { if (t.value < 1f) { delay(index.coerceIn(0, 12) * 50L); t.animateTo(1f, tween(220)) } }
+    LaunchedEffect(Unit) { if (t.value < 1f) { delay(index.coerceIn(0, 12) * 50L); t.animateTo(1f, metroTween(220)) } }
     return if (t.value >= 1f) this else this.graphicsLayer { alpha = t.value; translationX = (1f - t.value) * 40.dp.toPx() }
 }
 

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clk_alarms">Alarms</string>
+    <string name="clk_timers">Timers</string>
+    <string name="clk_stopwatch">Stopwatch</string>
+    <string name="clk_world">World clock</string>
+    <string name="clk_new_alarm">New alarm</string>
+    <string name="clk_new_timer">New timer</string>
+    <string name="clk_add_city">Add a city</string>
+    <string name="clk_reset">Reset</string>
+    <string name="clk_no_alarms">No alarms yet. Touch + to add one.</string>
+    <string name="clk_no_timers">No timers yet. Touch + to add one.</string>
+    <string name="clk_no_cities">No cities yet. Touch + to add one.</string>
+    <string name="clk_rings_in">Rings in %1$s</string>
+    <string name="clk_once">Once</string>
+    <string name="clk_every_day">Every day</string>
+    <string name="clk_label_hint">Label (optional)</string>
+    <string name="clk_save">Save</string>
+    <string name="clk_delete">Delete</string>
+    <string name="clk_pause">Pause</string>
+    <string name="clk_start">Start</string>
+    <string name="clk_stop">Stop</string>
+    <string name="clk_lap">Lap</string>
+    <string name="clk_lap_n">Lap %1$d</string>
+    <string name="clk_hours">hours</string>
+    <string name="clk_minutes">minutes</string>
+    <string name="clk_seconds">seconds</string>
+    <string name="clk_here">Here</string>
+    <string name="clk_today">Today</string>
+    <string name="clk_tomorrow">Tomorrow</string>
+    <string name="clk_yesterday">Yesterday</string>
+    <string name="clk_tap_remove">touch to remove</string>
+    <string name="clk_search_city">Search a city or a region</string>
+    <string name="clk_snooze">Snooze 10 min</string>
+    <string name="clk_alarm_title">Alarm</string>
+    <string name="clk_channel_alarm">Alarms</string>
+    <string name="clk_channel_alarm_desc">Rings when an alarm of the clock goes off.</string>
+    <string name="clk_channel_timer">Clock timers</string>
+    <string name="clk_channel_timer_desc">Rings when a timer of the clock ends.</string>
+</resources>

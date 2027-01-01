@@ -36,6 +36,40 @@ object SketchGeometry {
     }
 
     /** [stroke] shifted by ([dx], [dy]), less if it would leave the page: it keeps its shape and stays whole on the page. */
+    /** The strokes a lasso [loop] goes around: those with every point inside it. */
+    fun inside(strokes: List<Stroke>, loop: List<Pt>): Set<Int> {
+        if (loop.size < 3) return emptySet()
+        fun within(p: Pt): Boolean {
+            var odd = false
+            var j = loop.lastIndex
+            for (i in loop.indices) {
+                val a = loop[i]
+                val b = loop[j]
+                if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) odd = !odd
+                j = i
+            }
+            return odd
+        }
+        return strokes.indices.filterTo(mutableSetOf()) { i -> strokes[i].points.isNotEmpty() && strokes[i].points.all(::within) }
+    }
+
+    /** The strokes [which] grown (or shrunk) by [by] around their common middle, lines included. */
+    fun scaled(strokes: List<Stroke>, which: Set<Int>, by: Float): List<Stroke> {
+        val points = which.flatMap { strokes.getOrNull(it)?.points.orEmpty() }
+        if (points.isEmpty()) return strokes
+        val x = (points.minOf { it.x } + points.maxOf { it.x }) / 2
+        val y = (points.minOf { it.y } + points.maxOf { it.y }) / 2
+        return strokes.mapIndexed { i, s ->
+            if (i !in which) s else s.copy(width = s.width * by, points = s.points.map { Pt((x + (it.x - x) * by).coerceIn(0f, SketchPage.WIDTH), (y + (it.y - y) * by).coerceIn(0f, SketchPage.HEIGHT)) })
+        }
+    }
+
+    /**
+     * How much wider a line of a pen is: [pressure] 0 to 1 (0.5 keeps the width), [tilt] in radians from upright.
+     * shortcut: one width for the whole line; a width per point needs a new note format.
+     */
+    fun penWidth(pressure: Float, tilt: Float): Float = (0.4f + 1.2f * pressure.coerceIn(0f, 1f)) * (1f + tilt.coerceIn(0f, 1.57f) / 1.57f)
+
     fun moved(stroke: Stroke, dx: Float, dy: Float): Stroke {
         if (stroke.points.isEmpty()) return stroke
         // A backup can hold points off the page: such a stroke is not held back (the range would be empty).

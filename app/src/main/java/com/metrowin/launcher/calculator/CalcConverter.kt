@@ -1,7 +1,7 @@
 package com.metrowin.launcher.calculator
 
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +46,7 @@ import com.metrowin.launcher.data.CalcLimits
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.AppBar
 import com.metrowin.launcher.ui.components.AppBarItem
+import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.ui.pages.PageNote
@@ -62,7 +65,7 @@ import java.util.Locale
 
 /** The converter of units and money. The rates are asked for only when the money is looked at, and only if the ones kept are old. */
 @Composable
-internal fun ConverterPage(options: CalcOptions, menu: List<AppBarItem>) {
+internal fun ConverterPage(options: CalcOptions, menu: List<AppBarItem>, incoming: String?, onIncomingUsed: () -> Unit) {
     val context = LocalContext.current
     val locale = Locale.getDefault()
     val look = options[CalcOption.Look]
@@ -78,12 +81,28 @@ internal fun ConverterPage(options: CalcOptions, menu: List<AppBarItem>) {
     val kind = kinds.getOrNull(kindIndex)
     val repository = remember { CurrencyRepository(context) }
     var rates by remember { mutableStateOf(repository.cached()) }
-    LaunchedEffect(kind == null) {
-        if (kind == null) {
+    // The network is asked only when the option allows it, or when "update" is pressed.
+    val net = options[CalcOption.NetRates]
+    val scope = rememberCoroutineScope()
+    var updating by remember { mutableStateOf(false) }
+    fun refresh() {
+        if (updating) return
+        updating = true
+        scope.launch {
+            withContext(Dispatchers.IO) { repository.fetch(System.currentTimeMillis()) }?.let { rates = it }
+            updating = false
+        }
+    }
+    LaunchedEffect(kind == null, net) {
+        if (kind == null && net) {
             val now = System.currentTimeMillis()
             val kept = rates
             if (kept == null || now - kept.fetchedAt > Currencies.MAX_AGE_MS) withContext(Dispatchers.IO) { repository.fetch(now) }?.let { rates = it }
         }
+    }
+    // A number sent from the calculator ("long press on the result") lands in the amount.
+    LaunchedEffect(incoming) {
+        if (incoming != null) { input = ConvertTable.cleanAmount(incoming); onIncomingUsed() }
     }
     val kindName = kind?.name ?: "Currency"
     val base: List<String> = kind?.let { k -> ConvertTable.units.getValue(k).map { it.symbol } } ?: rates?.let { (it.perEuro.keys + "EUR").sorted() }.orEmpty()
@@ -104,9 +123,16 @@ internal fun ConverterPage(options: CalcOptions, menu: List<AppBarItem>) {
     }
 
     fun format(value: Double?): String =
-        value?.let { CalcEngine.format(BigDecimal(it).round(MathContext(10)).toDouble(), locale) } ?: "—"
+        value?.takeIf { it.isFinite() }?.let { CalcEngine.format(BigDecimal(it).round(MathContext(10)).toDouble(), locale) } ?: "—"
 
-    fun chooseKind(index: Int) { kindIndex = index; fromSymbol = ""; toSymbol = "" }
+    // The pair last used for a kind comes back when the kind is chosen again.
+    fun chooseKind(index: Int) {
+        kindIndex = index
+        val saved = options.pair(kinds.getOrNull(index)?.name ?: "Currency")
+        fromSymbol = saved?.first.orEmpty(); toSymbol = saved?.second.orEmpty()
+    }
+    LaunchedEffect(Unit) { if (fromSymbol.isEmpty() && toSymbol.isEmpty()) options.pair(kindName)?.let { fromSymbol = it.first; toSymbol = it.second } }
+    LaunchedEffect(kindName, from, to) { if (from != null && to != null) options.rememberPair(kindName, from, to) }
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).padding(horizontal = 24.dp)) {
@@ -114,7 +140,8 @@ internal fun ConverterPage(options: CalcOptions, menu: List<AppBarItem>) {
                 items(kinds) { k -> Chip(kindName(k), kind == k, "calc:kind:${k.name}", look = look) { chooseKind(kinds.indexOf(k)) } }
                 item { Chip(stringResource(R.string.calc_kind_currency), kind == null, "calc:kind:Currency", look = look) { chooseKind(kinds.size) } }
             }
-            if (kind == null && rates == null) PageNote(stringResource(R.string.calc_rates_missing), Modifier.padding(bottom = 8.dp).testTag("calc:rates:missing"))
+            if (kind == null && rates == null) PageNote(stringResource(if (net) R.string.calc_rates_missing else R.string.calc_rates_off), Modifier.padding(bottom = 8.dp).testTag("calc:rates:missing"))
+            if (kind == null) MetroButton(stringResource(R.string.calc_rates_refresh), Modifier.padding(bottom = 8.dp).testTag("calc:rates:refresh")) { refresh() }
             MetroTextField(input, { input = ConvertTable.cleanAmount(it) }, stringResource(R.string.calc_amount), Modifier.testTag("calc:amount"), keyboardType = KeyboardType.Decimal)
             if (input.isNotEmpty() && amount == null) PageNote(stringResource(R.string.calc_amount_invalid), Modifier.padding(top = 4.dp).testTag("calc:amount:invalid"))
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +207,7 @@ private fun currencySymbol(code: String, locale: Locale): String =
 private fun Chip(
     text: String, selected: Boolean, tag: String, modifier: Modifier = Modifier, look: Boolean, rotation: Float = 0f, description: String? = null, onClick: () -> Unit,
 ) {
-    val turn by animateFloatAsState(rotation, tween(if (LocalReduceMotion.current) 0 else 260), label = "swap")
+    val turn by animateFloatAsState(rotation, metroTween(if (LocalReduceMotion.current) 0 else 260), label = "swap")
     Box(
         modifier.testTag(tag).metroPress(onClick = onClick).litFill(selected).padding(horizontal = 14.dp, vertical = 8.dp)
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
@@ -207,6 +234,7 @@ private fun kindName(kind: ConvertTable.Kind): String = stringResource(
         ConvertTable.Kind.Energy -> R.string.calc_kind_energy
         ConvertTable.Kind.Pressure -> R.string.calc_kind_pressure
         ConvertTable.Kind.Angle -> R.string.calc_kind_angle
+        ConvertTable.Kind.Fuel -> R.string.calc_kind_fuel
     },
 )
 

@@ -43,7 +43,6 @@ import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.ButtonRole
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
-import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import kotlinx.coroutines.Dispatchers
@@ -139,11 +138,11 @@ fun FdSearchGroups(words: List<String>, ui: FdUi, results: List<FdApp>, onCatego
     val authors = remember(words, results) { if (words.isEmpty()) emptyList() else results.asSequence().map { it.author }.filter { a -> a.isNotBlank() && words.any { w -> FdText.fold(a).contains(w) } }.distinct().take(6).toList() }
     if (cats.isNotEmpty()) {
         FdGroupTitle(stringResource(R.string.fd_categories))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { cats.forEachIndexed { i, c -> PageChip(FdStyle.categoryGlyph(c) + " " + ui.category(c), false, "fd:g:cat:$i") { onCategory(c) } } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { cats.forEachIndexed { i, c -> FdChip(FdStyle.categoryGlyph(c) + " " + ui.category(c), false, "fd:g:cat:$i") { onCategory(c) } } }
     }
     if (authors.isNotEmpty()) {
         FdGroupTitle(stringResource(R.string.fd_g_devs))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { authors.forEachIndexed { i, a -> PageChip(a, false, "fd:g:dev:$i") { onAuthor(a) } } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { authors.forEachIndexed { i, a -> FdChip(a, false, "fd:g:dev:$i") { onAuthor(a) } } }
     }
     if ((cats.isNotEmpty() || authors.isNotEmpty()) && results.isNotEmpty()) FdGroupTitle(stringResource(R.string.fd_g_apps))
 }

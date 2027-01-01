@@ -22,11 +22,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -69,7 +67,6 @@ import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.AppBar
 import com.metrowin.launcher.ui.components.AppBarItem
-import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.HubPager
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroProgressBar
@@ -79,10 +76,8 @@ import com.metrowin.launcher.ui.components.TurnstileHost
 import com.metrowin.launcher.ui.components.isWide
 import com.metrowin.launcher.ui.components.pullToRefresh
 import com.metrowin.launcher.ui.mini.MiniFrame
-import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
-import com.metrowin.launcher.ui.theme.LocalMetroColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,6 +92,7 @@ private sealed class Sheet {
     object Status : Sheet()
     object Proxy : Sheet()
     object AddRepo : Sheet()
+    class Folder(val uri: android.net.Uri, val fingerprint: String) : Sheet()
     class Metered(val policy: FdPolicy, val bytes: Long, val go: () -> Unit) : Sheet()
     class Quick(val app: FdApp) : Sheet()
     object Options : Sheet()
@@ -177,8 +173,10 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
     val guide = remember { FdGuide() }
     var picking by rememberSaveable { mutableStateOf(false) }
     val picked = remember { mutableStateListOf<String>() }
-    val homeList = rememberLazyListState()
+    // FD7: the place in the home list is kept when the mini app is left, and found again when it is opened.
+    val homeList = rememberLazyListState(store.scroll("home").first, store.scroll("home").second)
     val resultsList = rememberLazyListState()
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { store.setScroll("home", homeList.firstVisibleItemIndex, homeList.firstVisibleItemScrollOffset) }
 
     fun setFilter(f: FdFilter) { filter = f; store.filter = f }
 
@@ -210,15 +208,16 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
         val empty = withContext(Dispatchers.IO) { !db.hasCatalog() }
         // The first fetch waits for the user when the switch says so: nothing goes to the network before it is asked for (F326).
         if (empty && !store.on(FdOption.AskFirst)) refresh(false)
-        // Opening only shows what is kept (F430): the jobs, the cleaning and the shortcuts wait until the first screen is up, and run off the main thread.
+        // Opening only shows what is kept (F430): the jobs and the cleaning wait until the first screen is up, and run off the main thread.
         kotlinx.coroutines.delay(1_000)
         withContext(Dispatchers.IO) {
             FdAuto.schedule(context)
             FdBackground.schedule(context)
             FdTransfers.clean(context, store); FdTransfers.restore(context)
             FdImages.trim(context, store.imageMb)
-            FdShortcuts.publish(context, store, db)
         }
+        // FD9: the language of the phone changed: the descriptions are read again at the first use, on a network that costs nothing.
+        if (!empty && store.on(FdOption.LangRefresh) && FdSync.staleLanguage(context, store) && FdNet.policy(context) == FdPolicy.Ok) refresh(false, confirmed = true)
     }
 
     fun reload() {
@@ -286,9 +285,9 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
     LaunchedEffect(base == null) { if (base != null) homeList.scrollToItem(0) }
     val ignored = remember(tick, chosen, sheet) { store.ignored() }
     val removed = remember(tick, chosen) { store.tried().toSet() }
-    // The apps looked at stay in the list of the viewed (F351) and are offered as shortcuts of the icon (F366).
+    // The apps looked at stay in the list of the viewed (F351); the last two are shortcuts of the app in the launcher (F366, see MiniShortcuts).
     LaunchedEffect(chosen) {
-        chosen?.let { id -> store.view(id); withContext(Dispatchers.IO) { FdShortcuts.publish(context, store, db) } }
+        chosen?.let { store.view(it) }
     }
     fun toggleIgnored(id: String) { store.toggleIgnored(id); tick++ }
     fun toggleFavorite(id: String) { store.toggleFavorite(id); favorites = store.favorites().toSet() }
@@ -311,6 +310,7 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
         system = system, ignored = ignored, density = if (store.on(FdOption.SimpleMode)) 2 else store.density, summary = store.on(FdOption.RowSummary), version = store.on(FdOption.RowVersion), size = store.on(FdOption.RowSize),
         grid = store.on(FdOption.Grid), cols = store.gridCols, swipe = store.on(FdOption.SwipeRows), simple = store.on(FdOption.SimpleMode), showAnti = store.on(FdOption.ShowAnti), onLong = { sheet = Sheet.Quick(it); store.markSeen("hint") },
         onSwipeRow = { app, right -> if (right) toggleFavorite(app.id) else toggleIgnored(app.id) }, onInstall = { quickInstall(it) }, since = since,
+        repoNames = FdG2.repoNames(repos.orEmpty()),
     )
     val counts by produceIO(version, filter) { db.categoryCounts(request(null, filter.copy(state = FdState.Any), FdSort.Name, false)).sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }) }
     val licenses by produceIO(version) { db.licenseFamilies() }
@@ -336,6 +336,18 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
 
     // The list on the screen as a file for a spreadsheet (F497).
     var csvApps by remember { mutableStateOf<List<FdApp>>(emptyList()) }
+    // FD15: a repository in a folder of the phone; the key that signed its index is shown before it is trusted.
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) scope.launch {
+            val key = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    FdLocal.fingerprint(context, uri)
+                }.getOrNull()
+            }
+            if (key != null) sheet = Sheet.Folder(uri, key) else MetroToast.show(context, R.string.fd_folder_bad)
+        }
+    }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) scope.launch {
             val n = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(FdCsv.of(csvApps).toByteArray(Charsets.UTF_8)) } ?: error("no stream"); csvApps.size }.getOrNull() }
@@ -454,8 +466,8 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
                             var hint by remember { mutableStateOf(!store.seen("hint")) }
                             if (hint) { PageNote(stringResource(R.string.fd_hint_long)); LaunchedEffect(Unit) { store.markSeen("hint") } }
                             FlowRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf(R.string.fd_new, R.string.fd_recent, R.string.fd_foryou, R.string.fd_stale).forEachIndexed { i, label -> PageChip(stringResource(label), latestMode == i, "fd:latest:$i") { latestMode = i } }
-                                PageChip(stringResource(if (ui.grid) R.string.fd_v_list else R.string.fd_v_grid), ui.grid, "fd:view") { store.set(FdOption.Grid, !ui.grid); tick++ }
+                                listOf(R.string.fd_new, R.string.fd_recent, R.string.fd_foryou, R.string.fd_stale).forEachIndexed { i, label -> FdChip(stringResource(label), latestMode == i, "fd:latest:$i") { latestMode = i } }
+                                FdChip(stringResource(if (ui.grid) R.string.fd_v_list else R.string.fd_v_grid), ui.grid, "fd:view") { store.set(FdOption.Grid, !ui.grid); tick++ }
                             }
                             FdFilterSummary(filter, ui, { setFilter(FdFilter()) }, onChange = ::setFilter)
                             val shown = remember(base, all, latestMode, installed, ignored) {
@@ -496,9 +508,9 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
                             val list = remember(base, installed) { base.orEmpty().filter { it.id in installed }.sortedBy { FdText.fold(it.name) } }
                             FdFilterSummary(filter, ui, { setFilter(FdFilter()) }, onChange = ::setFilter)
                             Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                PageChip(stringResource(R.string.fd_up_select), picking, "fd:inst:select") { picking = !picking; if (!picking) picked.clear() }
-                                if (picking && picked.isNotEmpty()) PageChip(stringResource(R.string.fd_un_selected, picked.size), false, "fd:inst:remove") { sheet = Sheet.Remove(list.filter { it.id in picked && it.id !in system }) }
-                                if (store.on(FdOption.Adopt)) PageChip(stringResource(R.string.fd_adopt_title), false, "fd:inst:adopt") { sheet = Sheet.Adopt }
+                                FdChip(stringResource(R.string.fd_up_select), picking, "fd:inst:select") { picking = !picking; if (!picking) picked.clear() }
+                                if (picking && picked.isNotEmpty()) FdChip(stringResource(R.string.fd_un_selected, picked.size), false, "fd:inst:remove") { sheet = Sheet.Remove(list.filter { it.id in picked && it.id !in system }) }
+                                if (store.on(FdOption.Adopt)) FdChip(stringResource(R.string.fd_adopt_title), false, "fd:inst:adopt") { sheet = Sheet.Adopt }
                             }
                             val pickUi = ui.picking(picking, picked.toSet()) { a -> if (a.id in picked) picked.remove(a.id) else if (a.id !in system) picked.add(a.id) }.withExtras(health = true)
                             FdInstalledList(list, all.orEmpty(), pickUi, store, db, instMode, { instMode = it }, { app, l -> open(app, l) }, { tick++ })
@@ -520,8 +532,12 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
                                 }
                             },
                             onMove = { r, up -> scope.launch { withContext(Dispatchers.IO) { db.move(r.id, up) }; version++ } },
-                            onRemove = { r -> scope.launch { withContext(Dispatchers.IO) { db.removeRepo(r.id) }; version++ } },
+                            onRemove = { r ->
+                                if (FdLocal.isLocal(r.url) && !r.builtin) runCatching { context.contentResolver.releasePersistableUriPermission(android.net.Uri.parse(r.url), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                                scope.launch { withContext(Dispatchers.IO) { db.removeRepo(r.id) }; version++ }
+                            },
                             onAdd = { sheet = Sheet.AddRepo },
+                            onAddFolder = { runCatching { folder.launch(null) } },
                         )
                     }
                 }
@@ -533,7 +549,7 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
                 MetroText("⌕", size = 24.sp, color = LocalAccent.current, maxLines = 1)
                 Box(Modifier.weight(1f)) { MetroTextField(text, { query = it.take(60) }, stringResource(R.string.fd_search_hint), Modifier.testTag("fd:search")) }
                 val speech = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                if (speech.resolveActivity(context.packageManager) != null) PageChip(stringResource(R.string.fd_voice), false, "fd:voice") { runCatching { voice.launch(speech) } }
+                if (speech.resolveActivity(context.packageManager) != null) FdChip(stringResource(R.string.fd_voice), false, "fd:voice") { runCatching { voice.launch(speech) } }
             }
         }
     }
@@ -619,6 +635,11 @@ private fun FdroidBody(start: FdStart?, store: FdStore) {
             },
             onClose = { sheet = null },
         )
+        is Sheet.Folder -> FdFolderSheet(FdLocal.nameOf(s.uri), s.fingerprint, {
+            val id = runCatching { db.addRepo(FdLocal.nameOf(s.uri), s.uri.toString(), s.fingerprint) }.getOrNull()
+            version++
+            if (id != null) scope.launch { withContext(Dispatchers.IO) { db.repo(id)?.let { FdSync.refresh(context, it) } }; version++ }
+        }) { sheet = null }
         is Sheet.Metered -> FdMeteredSheet(s.policy, s.bytes, s.go) { sheet = null }
         is Sheet.Quick -> FdQuickSheet(
             s.app, ui, store, { toggleFavorite(s.app.id) }, { toggleIgnored(s.app.id) }, { quickInstall(s.app) }, { open(s.app, emptyList()) }, { sheet = null },
@@ -663,8 +684,8 @@ private fun Categories(
             if (best) inside.sortedWith(compareBy<FdApp> { it.anti.isNotEmpty() }.thenByDescending { it.updated }) else inside.sortedBy { FdText.fold(it.name) }
         }
         Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PageChip(stringResource(R.string.fd_cat_best), best, "fd:cat:best") { onBest(true) }
-            PageChip(stringResource(R.string.fd_s_name), !best, "fd:cat:name") { onBest(false) }
+            FdChip(stringResource(R.string.fd_cat_best), best, "fd:cat:best") { onBest(true) }
+            FdChip(stringResource(R.string.fd_s_name), !best, "fd:cat:name") { onBest(false) }
         }
         FdList(sectioned(list, if (best) FdSort.Relevance else FdSort.Name, ::dayText), ui, { onApp(it, list) }, Modifier, rail = !best)
         return
@@ -686,7 +707,7 @@ private fun ColumnScope.SearchResults(
         if (history.isNotEmpty()) {
             PageNote(stringResource(R.string.fd_history), Modifier.padding(top = 8.dp))
             history.forEach { h -> MetroText(h, size = 20.sp, maxLines = 1, modifier = Modifier.fillMaxWidth().metroPress(onClick = { onQuery(h) }).padding(vertical = 8.dp)) }
-            PageChip(stringResource(R.string.fd_history_clear), false, "fd:history:clear") { store.clearHistory(); cleared++ }
+            FdChip(stringResource(R.string.fd_history_clear), false, "fd:history:clear") { store.clearHistory(); cleared++ }
         } else PageNote(stringResource(R.string.fd_search_help), Modifier.padding(top = 8.dp))
         // The apps looked at last come first when nothing is typed yet (F352).
         val viewed = remember(cleared, catalog) { store.viewed().take(5).mapNotNull { id -> catalog.firstOrNull { it.id == id } } }
@@ -700,7 +721,7 @@ private fun ColumnScope.SearchResults(
     val list = results.orEmpty()
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         PageNote(pluralStringResource(R.plurals.fd_results, list.size, list.size), Modifier.weight(1f).testTag("fd:count"))
-        PageChip(stringResource(if (ui.grid) R.string.fd_v_list else R.string.fd_v_grid), ui.grid, "fd:view") { onView() }
+        FdChip(stringResource(if (ui.grid) R.string.fd_v_list else R.string.fd_v_grid), ui.grid, "fd:view") { onView() }
         if (list.size > 12) MetroText(stringResource(R.string.fd_top), size = 14.sp, color = accentText(), maxLines = 1, modifier = Modifier.metroPress(onClick = { scope.launch { state.animateScrollToItem(0) } }).padding(8.dp))
     }
     // The categories and the developers the words name come first, then the apps (FG30).
@@ -711,6 +732,6 @@ private fun ColumnScope.SearchResults(
 @Composable
 private fun FlowRowHints(hints: List<String>, onPick: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        hints.take(4).forEachIndexed { i, h -> PageChip("⌕ " + h, false, "fd:hint:$i") { onPick(h) } }
+        hints.take(4).forEachIndexed { i, h -> FdChip("⌕ " + h, false, "fd:hint:$i") { onPick(h) } }
     }
 }

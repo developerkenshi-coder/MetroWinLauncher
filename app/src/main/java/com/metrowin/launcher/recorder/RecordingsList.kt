@@ -1,5 +1,7 @@
 package com.metrowin.launcher.recorder
 
+import com.metrowin.launcher.ui.anim.metroTween
+import com.metrowin.launcher.ui.anim.Motion
 import com.metrowin.launcher.ui.components.MarkIcon
 import com.metrowin.launcher.ui.components.Mark
 import androidx.compose.animation.AnimatedVisibility
@@ -172,7 +174,7 @@ private fun RecRowBody(rec: Rec, chosen: Boolean, playing: Boolean, pretty: Bool
             if (rec.meta.transcript.isNotEmpty() || rec.meta.noteId.isNotEmpty()) Chip(stringResource(R.string.rec_chip_text))
             if (rec.meta.made.isNotEmpty()) Chip(madeLabel(rec.meta.made))
             if (labels && rec.meta.label.isNotEmpty()) Chip(rec.meta.label, filled = true)
-            AnimatedVisibility(chosen && !classic, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+            AnimatedVisibility(chosen && !classic, enter = scaleIn(metroTween(220)) + fadeIn(metroTween(220)), exit = scaleOut(metroTween(150, easing = Motion.Accelerate)) + fadeOut(metroTween(150))) {
                 Box(Modifier.size(26.dp).background(accent, CircleShape).semantics { contentDescription = "✓" }, contentAlignment = Alignment.Center) {
                     MarkIcon(Mark.Check, 16.dp, color = androidx.compose.ui.graphics.Color.White)
                 }
@@ -188,6 +190,7 @@ internal fun madeLabel(kind: String): String = stringResource(
         "normalised" -> R.string.rec_chip_loud
         "merged" -> R.string.rec_chip_merged
         "faded" -> R.string.rec_chip_faded
+        "denoised" -> R.string.rec_chip_denoised
         else -> R.string.rec_chip_edited
     },
 )

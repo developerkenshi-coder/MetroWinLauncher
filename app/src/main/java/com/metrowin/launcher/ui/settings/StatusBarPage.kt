@@ -67,6 +67,15 @@ fun StatusBarPage(env: SettingsEnv) {
                 tag = "statusbar:mainsim", id = "statusbar.mainsim",
             )
             SettingHint(stringResource(R.string.statusbar_main_sim_hint))
+            val barContext = androidx.compose.ui.platform.LocalContext.current
+            val times = com.metrowin.launcher.data.Extras.ICON_SECONDS
+            DropdownSetting(
+                label = stringResource(R.string.statusbar_icon_time),
+                options = times.map { if (it == 0) stringResource(R.string.statusbar_icon_time_always) else stringResource(R.string.statusbar_icon_time_seconds, it) },
+                selected = times.indexOf(com.metrowin.launcher.data.Extras.iconSeconds(barContext)).coerceAtLeast(0),
+                onSelect = { i -> com.metrowin.launcher.data.Extras.setIconSeconds(barContext, times[i]) },
+                tag = "statusbar:icontime", id = "statusbar.icontime",
+            )
             AdvancedGroup(StatusItem.entries.map { "statusbar.${it.id}" }, title = stringResource(R.string.statusbar_items)) {
             SettingHint(stringResource(R.string.statusbar_items_hint))
             StatusItem.entries.forEach { item ->

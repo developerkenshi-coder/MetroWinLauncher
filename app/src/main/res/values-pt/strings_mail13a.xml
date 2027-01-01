@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail: add to calendar, rules for new mail, hide in Recents. -->
+    <string name="mail_to_calendar">Adicionar ao calendário</string>
+    <string name="mail_opt_secure">Ocultar E-mail em Recentes e capturas</string>
+    <string name="mail_opt_secure_hint">As capturas de tela do E-mail ficam bloqueadas e o cartão do E-mail nos apps recentes não mostra nada.</string>
+    <string name="mail_rules_title">Regras para o correio novo</string>
+    <string name="mail_rules_hint">Uma regra age em cada mensagem nova quando o E-mail verifica a caixa de entrada (a cada meia hora, ou na hora com o e-mail em tempo real). Vale a primeira regra que corresponde. Lixeira é a lixeira da conta, nunca uma exclusão definitiva. Sem regras, nada acontece.</string>
+    <string name="mail_rule_sender">Se o remetente contém</string>
+    <string name="mail_rule_subject">Se o assunto contém</string>
+    <string name="mail_rule_read">Marcar como lida</string>
+    <string name="mail_rule_archive">Mover para Arquivo</string>
+    <string name="mail_rule_junk">Mover para Spam</string>
+    <string name="mail_rule_trash">Mover para a lixeira</string>
+    <string name="mail_rule_text">Texto a procurar</string>
+    <string name="mail_rule_add">Adicionar regra</string>
+    <string name="mail_rule_line">%1$s “%2$s”: %3$s</string>
+    <string name="mail_rule_delete">Excluir a regra: %s</string>
+</resources>

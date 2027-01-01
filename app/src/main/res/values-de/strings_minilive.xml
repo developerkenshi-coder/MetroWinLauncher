@@ -21,6 +21,10 @@
     <string name="infom_live_phone">Die Telefon-Kachel auf Start zeigt, wie viele Anrufe du verpasst hast und wer zuletzt angerufen hat. Braucht die Erlaubnis, die Anrufliste zu lesen.</string>
     <string name="infom_live_notes">Die Notizen-Kachel auf Start zeigt Titel und erste Zeile der zuletzt geänderten Notiz. Eine gesperrte Notiz zeigt nur, dass sie gesperrt ist; Notizen im Papierkorb zählen nicht.</string>
     <string name="infom_live_voicerecorder">Die Rekorder-Kachel auf Start zeigt Datum und Namen der letzten Aufnahme. Vom Ton wird nichts gelesen.</string>
-    <string name="infom_live_wallet">Die Wallet-Kachel auf Start zeigt den Namen der meistgenutzten Karte (oder des ersten Favoriten). Nie den Code, die Nummer oder die Notizen. Bei eingeschalteter Wallet-Sperre zeigt die Kachel nichts.</string>
+    <string name="infom_live_wallet">Die Wallet-Kachel auf Start zeigt den Namen der meistgenutzten Karte (oder des ersten Favoriten). Nie den Code, die Nummer oder die Notizen. Bei eingeschalteter Wallet-Sperre zeigt die Kachel nichts. Eine zweite Seite nennt nur, wie viele Karten innerhalb von 30 Tagen ablaufen, nie welche.</string>
     <string name="infom_live_nowplaying">Die Kachel Wiedergabe auf Start zeigt den Titel, der in irgendeiner App läuft, mit dem Künstler. Sie nutzt die Benachrichtigungen, die der Launcher schon liest, und nur wenn Live-Inhalte an sind.</string>
+    <plurals name="minilive_cards_expiring">
+        <item quantity="one">%d Karte läuft bald ab</item>
+        <item quantity="other">%d Karten laufen bald ab</item>
+    </plurals>
 </resources>

@@ -26,7 +26,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Date
 import kotlin.math.roundToInt
@@ -191,7 +190,7 @@ internal object NavSession {
         active = true
         simulating = simulate
         if (at == 0) r.steps.firstOrNull()?.let { say(stepText(app, it), true) }
-        refresh(null)
+        refresh()
         save()
         if (simulate) simulate() else {
             listen()
@@ -350,7 +349,7 @@ internal object NavSession {
             2 -> { say(stepText(app, next), NavMath.important(next)); NavMath.vibration(next)?.let { buzz(it) } }
         }
         adapt(speed)
-        refresh(f)
+        refresh()
         if (now - lastSave > 15_000) save()
     }
 
@@ -403,7 +402,7 @@ internal object NavSession {
 
     fun togglePause() {
         paused = !paused
-        refresh(fix)
+        refresh()
     }
 
     // --- a new route
@@ -441,7 +440,7 @@ internal object NavSession {
             if (found != null && active) {
                 if (closed.isNotEmpty() && ClosedRoads.touches(found, closed)) tell = R.string.mt3_closed_unavoidable
                 if (skipped != null && stops.firstOrNull() === skipped) { stops.removeAt(0); stopsLeft = stops.toList() }
-                useRoute(found); n.index = 0; index = 0; n.offSaid = false; refresh(fix); save()
+                useRoute(found); n.index = 0; index = 0; n.offSaid = false; refresh(); save()
             }
         }
     }
@@ -478,7 +477,7 @@ internal object NavSession {
 
     // --- the notification text (read by the service) and the file
 
-    private fun refresh(f: Location?) {
+    private fun refresh() {
         val r = route ?: return
         val next = NavMath.upcoming(r.steps, index, 0)
         noticeTitle = if (paused) app.getString(R.string.mp4_nav_paused) else if (rerouting) app.getString(R.string.mp4_nav_recalc) else if (next == null) app.getString(R.string.mp_step_arrive) else app.getString(R.string.mp_nav_in, distanceText(toNext, miles = cfg.miles), stepText(app, next))

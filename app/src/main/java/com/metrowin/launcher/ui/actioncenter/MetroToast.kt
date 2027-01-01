@@ -1,6 +1,7 @@
 package com.metrowin.launcher.ui.actioncenter
 
 import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -13,6 +14,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.metrowin.launcher.MainActivity
+import com.metrowin.launcher.R
 import com.metrowin.launcher.model.AppItem
 import com.metrowin.launcher.model.Launch
 import com.metrowin.launcher.notifications.NotificationEntry
@@ -47,7 +50,32 @@ object MetroToast {
         }
     }
 
-    fun show(context: Context, @StringRes id: Int) = show(context, context.getString(id))
+    fun show(context: Context, @StringRes id: Int) = show(context, context.getString(id), id)
+
+    fun show(context: Context, @StringRes id: Int, vararg args: Any) = show(context, context.getString(id, *args), id)
+
+    /** A message the app says when something went wrong (see [isFailure]): the banner offers "Report", the plain toast says where to report. */
+    private fun show(context: Context, text: String, @StringRes id: Int) {
+        if (!isFailure(runCatching { context.resources.getResourceEntryName(id) }.getOrNull().orEmpty())) return show(context, text)
+        if (hosts.get() == 0) return show(context, text + "\n" + context.getString(R.string.bug_report_hint))
+        show(context, text, context.getString(R.string.bug_report_action)) { openReport(context) }
+    }
+
+    /** The settings page of the bug ticket, from anywhere (a mini app too). Never throws. */
+    fun openReport(context: Context) {
+        runCatching {
+            context.startActivity(
+                Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_SETTINGS, true).putExtra(MainActivity.EXTRA_SETTINGS_PAGE, "BugReport")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+
+    /** By the name of the string: a failure of the app is worth a report; a wrong password, a login or a missing permission or network is the user's to fix, not a bug. */
+    fun isFailure(name: String): Boolean = FAILURE.containsMatchIn(name) && !USER_SIDE.containsMatchIn(name)
+
+    private val FAILURE = Regex("fail|error|cannot|could_not|couldnt|unable")
+    private val USER_SIDE = Regex("pass|login|auth|pin_|network|offline|permission|denied|no_error|last_error|invalid|limit")
 
     internal fun attach() { hosts.incrementAndGet() }
     internal fun detach() { hosts.decrementAndGet() }
@@ -58,7 +86,7 @@ object MetroToast {
 
 /** Where the toasts of [MetroToast] show: once per screen (the launcher, a mini app). Give it the top centre of a Box that fills the screen: the banner leaves the room of the status bar and of the camera hole. */
 @Composable
-fun MetroToastHost(modifier: Modifier = Modifier) {
+fun MetroToastHost(modifier: Modifier = Modifier, topInset: androidx.compose.ui.unit.Dp? = null) {
     // Counted only while its screen is started: a launcher stopped behind another app must not swallow a toast.
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
@@ -83,7 +111,7 @@ fun MetroToastHost(modifier: Modifier = Modifier) {
     }
     val app = remember(m.packageName) { AppItem(id = "toast:${m.packageName}", label = "", launch = Launch.Link(""), packageName = context.packageName, pinOnly = true) }
     ToastBanner(
-        entry = entry, app = app, hideText = false, onOpen = { MetroToast.clear(m.id) }, onDismiss = { MetroToast.clear(m.id) }, modifier = modifier,
+        entry = entry, app = app, hideText = false, onOpen = { MetroToast.clear(m.id) }, onDismiss = { MetroToast.clear(m.id) }, modifier = modifier, topInset = topInset,
         action = m.action, onAction = { m.onAction?.invoke(); MetroToast.clear(m.id) },
     )
 }

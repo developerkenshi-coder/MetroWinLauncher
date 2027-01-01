@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tiles on Start that open a place inside a hub (to do list, card, mail account, scene, data limit, recent apps). -->
+<resources>
+    <string name="hub_scene_gone">That scene is no longer saved.</string>
+    <string name="add_hublink">Inside an app</string>
+    <string name="hub_pick_title">Keep on Start</string>
+    <string name="hub_row_todo">To do: %1$s</string>
+    <string name="hub_row_wallet">Wallet: %1$s</string>
+    <string name="hub_row_mail">Mail: %1$s</string>
+    <string name="hub_row_scene">Scene: %1$s</string>
+    <string name="hub_data_limit">Data limit</string>
+    <string name="hub_recents">Recent apps</string>
+    <string name="pp_opt_tile_numbers">On speed dial tiles, show the calls missed and texts unread from that person</string>
+</resources>

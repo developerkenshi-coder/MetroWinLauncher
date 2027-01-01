@@ -1,6 +1,7 @@
 package com.metrowin.launcher.mail
 
 import android.content.Context
+import com.metrowin.launcher.ui.components.describe
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -255,7 +256,7 @@ internal fun AccountsPage(
                     MetroText(acc.email, size = 20.sp, weight = FontWeight.SemiBold, color = if (acc.id == currentId) LocalAccent.current else LocalMetroColors.current.foreground)
                     MetroText("${acc.providerName} · ${acc.imapHost}", size = 14.sp, color = LocalMetroColors.current.subtle)
                 }
-                MetroButton("✕", onClick = { onRemoveAccount(acc.id) })
+                MetroButton("✕", Modifier.describe(stringResource(R.string.a11y_remove_account)), onClick = { onRemoveAccount(acc.id) })
             }
         }
         if (accounts.isNotEmpty()) item {

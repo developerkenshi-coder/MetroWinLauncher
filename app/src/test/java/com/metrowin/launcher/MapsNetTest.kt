@@ -388,7 +388,6 @@ class MapsNetTest {
         val a = Place("a", 45.0, 9.0)
         val b = Place("b", 45.1, 9.1)
         val servers = MapsServers(route = "https://first.example", route2 = "https://second.example")
-        assertEquals("second.example", servers.route2Host)
         assertTrue(MapsNet.routeUrl(Travel.Car, listOf(a, b), "", servers, "driving").startsWith("https://first.example/route/v1/driving/"))
         assertTrue(MapsNet.routeUrl(Travel.Car, listOf(a, b), "", servers, "driving", servers.route2).startsWith("https://second.example/route/v1/driving/"))
         assertEquals("", MapsServers().route2)

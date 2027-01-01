@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the second batch of the recent apps (recents/). -->
+<resources>
+    <string name="rcb_menu_info">App-Info</string>
+    <string name="rcb_menu_start">Zu Start hinzufügen</string>
+    <string name="rcb_menu_uninstall">Deinstallieren</string>
+    <string name="rcb_menu_hide">Aus dieser Liste ausnehmen</string>
+    <string name="rcb_menu_nopic">Nie sein Bild zeigen</string>
+    <string name="rcb_menu_pic">Sein Bild wieder zeigen</string>
+    <string name="rcb_open">Öffnen</string>
+    <string name="rcb_undo_one">%1$s geschlossen. Die Karte kommt zurück, die App bleibt beendet.</string>
+    <string name="rcb_undo_all">%1$d Apps geschlossen. Die Karten kommen zurück, die Apps bleiben beendet.</string>
+    <string name="rcb_age_now">gerade eben</string>
+    <string name="rcb_age_min">vor %1$d Min.</string>
+    <string name="rcb_age_hour">vor %1$d Std.</string>
+    <string name="rcb_age_day">vor %1$d T.</string>
+    <string name="rcb_today_min">%1$d Min. heute</string>
+    <string name="rcb_today_hm">%1$d Std. %2$d Min. heute</string>
+    <string name="rcb_mem_free">%1$s Speicher frei</string>
+    <string name="rcb_mem_gain">%1$s Speicher frei, %2$s mehr als vorher</string>
+    <string name="rcb_bg_title">im Hintergrund</string>
+    <string name="rcb_bg_hint">Apps mit einem Vordergrunddienst (die Benachrichtigung, die man nicht wegwischen kann), in den letzten 24 Stunden gesehen. Tippe auf eine App, um ihre Einstellungen zu öffnen und sie dort zu stoppen.</string>
+    <string name="rcb_options">Optionen</string>
+    <string name="rcb_opt_title">Optionen der letzten Apps</string>
+    <string name="rcb_opt_window">Rückblick: %1$d Std. (zum Ändern tippen)</string>
+    <string name="rcb_opt_cards">Karten: höchstens %1$d (zum Ändern tippen)</string>
+    <string name="rcb_opt_idle">Ungenutzt seit %1$d Std. (zum Ändern tippen)</string>
+    <string name="rcb_t_age">Zeit der letzten Nutzung</string>
+    <string name="rcb_t_age_h">Eine graue Zeile auf jeder Karte: wie lange die App her genutzt wurde.</string>
+    <string name="rcb_t_today">Heutige Nutzungsminuten</string>
+    <string name="rcb_t_today_h">Unter dem Namen jeder App, aus dem Nutzungszugriff. Nur Zahlen, nichts verlässt das Telefon. Zunächst aus.</string>
+    <string name="rcb_t_memory">Freier Speicher oben</string>
+    <string name="rcb_t_memory_h">Wie viel Speicher frei ist und wie viel «Alle schließen» freigegeben hat.</string>
+    <string name="rcb_t_bg">Bereich: im Hintergrund</string>
+    <string name="rcb_t_bg_h">Listet Apps mit einem Vordergrunddienst auf, um zu sehen, warum der Akku sinkt. Zunächst aus.</string>
+    <string name="rcb_t_sort">Meistgenutzte zuerst</string>
+    <string name="rcb_t_sort_h">Sortiert die Karten nach den Nutzungsminuten der letzten 7 Tage statt nach der letzten Nutzung.</string>
+    <string name="rcb_t_minithumb">Bilder der Mini-Apps</string>
+    <string name="rcb_t_minithumb_h">Der Launcher kopiert den Bildschirm einer Mini-App beim Verlassen, ohne Shizuku. Nur im Speicher (höchstens 6) und gelöscht, wenn du die Option ausschaltest. Zunächst aus: Es sind Bildschirme mit persönlichen Daten.</string>
+    <string name="rcb_mini_nopic">Kein Bild von %1$s</string>
+    <string name="rcb_t_auto">Ungenutzte Apps beenden</string>
+    <string name="rcb_t_auto_h">Alle 15 Minuten beendet der Launcher Apps, die so viele Stunden (siehe unten) ungenutzt waren, wie beim Wegwischen. Verschont: gesperrte Karten, Apps mit Wiedergabe oder Benachrichtigung, System-Apps. Zunächst aus: Eine App ohne Vordergrunddienst kann ihre Nachrichten verspätet bekommen.</string>
+    <string name="rcb_left_out">Aus der Liste ausgenommene Apps (%1$d)</string>
+    <string name="rcb_left_out_h">Sie erscheinen nie als Karten und haben nie ein Bild. Für eine Bank- oder Gesundheits-App.</string>
+    <string name="rcb_nopic_apps">Apps, die immer das Symbol zeigen (%1$d)</string>
+    <string name="rcb_nopic_h">Auch bei eingeschalteten Vorschauen zeigen diese nur ihr Symbol.</string>
+    <string name="rcb_diag_title">Übersicht von Android</string>
+    <string name="rcb_diag_last">Zuletzt gesehenes Fenster: %1$s</string>
+    <string name="rcb_diag_none">noch keines (der Bedienungshilfen-Dienst hat kein Fenster gesehen)</string>
+    <string name="rcb_diag_copy">Letztes Fenster kopieren</string>
+    <string name="rcb_diag_copied">Kopiert</string>
+    <string name="rcb_diag_names">Namen des Übersichtsfensters, einer pro Zeile</string>
+    <string name="rcb_diag_hint">Öffne die letzten Apps von Android, komm hierher zurück, kopiere das letzte Fenster und füge den Klassennamen oben ein: Der Launcher übernimmt dann auch dieses Fenster (wenn der Ersatz aktiv ist). Das Fenster bleibt nur im Speicher.</string>
+    <string name="rcb_tip_keys">Pfeile bewegen, Enter öffnet, Entf schließt, Esc verlässt.</string>
+</resources>

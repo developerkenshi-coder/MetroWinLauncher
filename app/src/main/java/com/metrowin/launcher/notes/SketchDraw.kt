@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.LayoutDirection
 import java.io.ByteArrayOutputStream
 
@@ -47,6 +50,17 @@ fun DrawScope.drawPaper(paper: Int) {
         var x = step
         while (x < size.width) { drawLine(PaperInk, Offset(x, 0f), Offset(x, size.height), line); x += step }
     }
+}
+
+/** The picture a sketch of [note] is drawn over (its backdrop, read down to the size of a page), or null for plain paper. */
+fun backdropOf(note: Note, noteFiles: NoteFiles): Bitmap? = note.backdrop.takeIf { it.isNotEmpty() && it in note.files }?.let { noteFiles.picture(it, 1000) }
+
+/** The picture [image] over the whole page, as large as it can be without being cut, in the middle. */
+fun DrawScope.drawBackdrop(image: ImageBitmap) {
+    val fit = minOf(size.width / image.width, size.height / image.height)
+    val w = (image.width * fit).toInt().coerceAtLeast(1)
+    val h = (image.height * fit).toInt().coerceAtLeast(1)
+    drawImage(image, dstOffset = IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()), dstSize = IntSize(w, h))
 }
 
 /** Draws [strokes] on a page whose width is the width of the scope ([SketchPage.WIDTH] units across). */
@@ -105,13 +119,13 @@ fun DrawScope.drawStroke(stroke: Stroke, k: Float) {
     }
 }
 
-/** The sketch as a PNG, [width] pixels across, on the paper (number [paper], see [drawPaper]). */
-fun sketchPng(strokes: List<Stroke>, width: Int = 1000, paper: Int = 0): ByteArray {
+/** The sketch as a PNG, [width] pixels across, on the paper (number [paper], see [drawPaper]) or over the picture [backdrop]. */
+fun sketchPng(strokes: List<Stroke>, width: Int = 1000, paper: Int = 0, backdrop: Bitmap? = null): ByteArray {
     val height = (width * SketchPage.HEIGHT / SketchPage.WIDTH).toInt()
     val image = ImageBitmap(width, height)
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(width.toFloat(), height.toFloat())) {
         drawRect(SketchPaper)
-        drawPaper(paper)
+        if (backdrop != null) drawBackdrop(backdrop.asImageBitmap()) else drawPaper(paper)
         drawStrokes(strokes)
     }
     return ByteArrayOutputStream().also { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()

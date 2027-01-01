@@ -1,7 +1,6 @@
 package com.metrowin.launcher.ui.settings
 
 import android.content.Intent
-import android.net.Uri
 import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement

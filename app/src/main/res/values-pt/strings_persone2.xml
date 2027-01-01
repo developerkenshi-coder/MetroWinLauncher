@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- People app strings: delete a contact, ringtone, SIM import, last heard. -->
+<resources>
+    <string name="pp_write_denied">A permissão para alterar os contactos não foi dada: nada foi alterado.</string>
+    <string name="pp_ringtone">Toque</string>
+    <string name="pp_ringtone_title">Toque de %1$s</string>
+    <string name="pp_ringtone_saved">Toque guardado</string>
+    <string name="pp_ringtone_fail">Não foi possível guardar o toque</string>
+    <string name="pp_delete">Eliminar contacto</string>
+    <string name="pp_delete_confirm">Eliminar %1$s do telefone? O contacto desaparece de todas as contas que o guardam e não se pode recuperar.</string>
+    <string name="pp_delete_yes">Eliminar</string>
+    <string name="pp_deleted">Contacto eliminado</string>
+    <string name="pp_delete_fail">Não foi possível eliminar o contacto</string>
+    <string name="pp_sim_import">Importar do SIM</string>
+    <string name="pp_sim_title">Contactos do SIM</string>
+    <string name="pp_sim_empty">Não há nenhum contacto no SIM.</string>
+    <string name="pp_sim_error">Este telefone não deixa as apps ler os contactos do SIM.</string>
+    <string name="pp_sim_go">Importar %1$d</string>
+    <string name="pp_sim_done">%1$d contactos importados</string>
+    <string name="pp_opt_last_heard">Mostrar há quanto tempo foi o último contacto e um filtro para quem não ouves há algum tempo</string>
+    <string name="pp_not_heard">Sem falar há algum tempo</string>
+    <string name="pp_ago_today">hoje</string>
+    <plurals name="pp_ago_days">
+        <item quantity="one">há %d dia</item>
+        <item quantity="other">há %d dias</item>
+    </plurals>
+    <plurals name="pp_ago_weeks">
+        <item quantity="one">há %d semana</item>
+        <item quantity="other">há %d semanas</item>
+    </plurals>
+    <plurals name="pp_ago_months">
+        <item quantity="one">há %d mês</item>
+        <item quantity="other">há %d meses</item>
+    </plurals>
+    <plurals name="pp_ago_years">
+        <item quantity="one">há %d ano</item>
+        <item quantity="other">há %d anos</item>
+    </plurals>
+</resources>

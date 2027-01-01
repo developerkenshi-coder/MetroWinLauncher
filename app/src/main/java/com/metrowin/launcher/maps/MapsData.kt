@@ -77,8 +77,6 @@ enum class Nearby(val tag: String, @param:StringRes val label: Int) {
  */
 class MapsServers(val search: String = DEFAULT_SEARCH, val route: String = DEFAULT_ROUTE, val tiles: String = "", val transit: String = Transit.DEFAULT, val route2: String = "") {
     val searchHost: String get() = hostOf(search)
-    val routeHost: String get() = hostOf(route)
-    val route2Host: String get() = hostOf(route2)
 
     companion object {
         const val DEFAULT_SEARCH = "https://nominatim.openstreetmap.org"

@@ -29,15 +29,11 @@ import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.AirQuality
 import com.metrowin.launcher.data.HourForecast
-import com.metrowin.launcher.data.MoonPhase
 import com.metrowin.launcher.data.OpenMeteo
 import com.metrowin.launcher.data.RainOutlook
-import com.metrowin.launcher.data.WeatherBlock
-import com.metrowin.launcher.data.WeatherData
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
-import java.time.LocalDate
 import java.util.Locale
 
 /** One number with a plain decimal point of the language of the phone, one decimal. */

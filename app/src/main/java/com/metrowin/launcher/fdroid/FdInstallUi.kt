@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.provider.Settings
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,7 +45,6 @@ import com.metrowin.launcher.ui.components.ButtonRole
 import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroText
-import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
@@ -134,9 +132,9 @@ fun FdKeptSheet(onInstall: (File) -> Unit, onClose: () -> Unit) {
                     MetroText(f.name, size = 15.sp, weight = FontWeight.Normal, maxLines = 2)
                     PageNote(Formatter.formatShortFileSize(context, f.length()) + " · " + whenText(f.lastModified()))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PageChip(stringResource(R.string.fd_share), false, "fd:kept:share:${f.name}") { shareFiles(context, listOf(f)) }
-                        PageChip(stringResource(R.string.fd_install), false, "fd:kept:install:${f.name}") { onInstall(f); onClose() }
-                        PageChip(stringResource(R.string.fd_kept_delete), false, "fd:kept:del:${f.name}") { f.delete(); reload++ }
+                        FdChip(stringResource(R.string.fd_share), false, "fd:kept:share:${f.name}") { shareFiles(context, listOf(f)) }
+                        FdChip(stringResource(R.string.fd_install), false, "fd:kept:install:${f.name}") { onInstall(f); onClose() }
+                        FdChip(stringResource(R.string.fd_kept_delete), false, "fd:kept:del:${f.name}") { f.delete(); reload++ }
                     }
                 }
             }
@@ -213,9 +211,9 @@ fun FdFileTools(guide: FdGuide, onApp: (String) -> Unit) {
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-        PageChip(stringResource(R.string.fd_kept_title), false, "fd:files:kept") { kept = true }
-        PageChip(stringResource(R.string.fd_file_install), false, "fd:files:install") { verifyOnly.value = false; picker.launch(arrayOf(APK_TYPE, "application/octet-stream")) }
-        PageChip(stringResource(R.string.fd_verify_title), false, "fd:files:verify") { verifyOnly.value = true; picker.launch(arrayOf(APK_TYPE, "application/octet-stream")) }
+        FdChip(stringResource(R.string.fd_kept_title), false, "fd:files:kept") { kept = true }
+        FdChip(stringResource(R.string.fd_file_install), false, "fd:files:install") { verifyOnly.value = false; picker.launch(arrayOf(APK_TYPE, "application/octet-stream")) }
+        FdChip(stringResource(R.string.fd_verify_title), false, "fd:files:verify") { verifyOnly.value = true; picker.launch(arrayOf(APK_TYPE, "application/octet-stream")) }
     }
     if (kept) FdKeptSheet({ install(it) }) { kept = false }
     report?.let { r -> FdFileReportSheet(r, { install(r.file) }) { report = null } }
@@ -264,12 +262,6 @@ fun FdShizukuSheet(store: FdStore, onClose: () -> Unit) {
         }
     }
 }
-
-/** What the rules said when a command was refused (F287, F289). */
-@Composable
-private fun gateText(g: FdGate): String = stringResource(
-    when (g) { FdGate.ReadOnly -> R.string.fd_sz_gate_readonly; FdGate.Protected -> R.string.fd_sz_gate_protected; FdGate.Own -> R.string.fd_sz_gate_own; else -> R.string.fd_sz_gate_bad; },
-)
 
 /** One step of the tools of Shizuku, shown before it runs: what it does and the exact commands (F286). */
 private class Step(val label: Int, val op: FdOp, val args: Array<String>, val extra: List<Array<String>> = emptyList(), val after: (() -> Unit)? = null)
@@ -478,7 +470,7 @@ fun FdAdoptSheet(catalog: List<FdApp>, installed: Map<String, Long>, system: Set
     val scope = rememberCoroutineScope()
     val rows by produceState<List<FdAdoptRow>?>(null) { value = withContext(Dispatchers.IO) { adoptRows(context, catalog, installed, system) } }
     var done by remember { mutableStateOf("") }
-    DialogFrame(onCancel = onClose, title = stringResource(R.string.fd_adopt_title)) {
+    DialogFrame(onCancel = onClose, title = stringResource(R.string.fd_adopt_also)) {
         Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PageNote(stringResource(R.string.fd_adopt_note))
             if (done.isNotEmpty()) PageNote(done)
@@ -487,7 +479,9 @@ fun FdAdoptSheet(catalog: List<FdApp>, installed: Map<String, Long>, system: Set
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     MetroText(r.app.name, size = 17.sp, maxLines = 1, modifier = Modifier.metroPress(onClick = { onApp(r.app); onClose() }))
                     PageNote(stringResource(R.string.fd_adopt_from, r.source.orEmpty()) + " · " + stringResource(if (r.sameKey) R.string.fd_adopt_same else if (r.unknownKey) R.string.fd_adopt_unknown else R.string.fd_adopt_other))
-                    if (tools && r.sameKey) PageChip(stringResource(R.string.fd_adopt_take), false, "fd:adopt:${r.app.id}") {
+                    // FD20: another key cannot be updated over: the app must be taken off and put on again, and the text says so.
+                    if (!r.sameKey && !r.unknownKey) PageNote(stringResource(R.string.fd_adopt_reinstall))
+                    if (tools && r.sameKey) FdChip(stringResource(R.string.fd_adopt_take), false, "fd:adopt:${r.app.id}") {
                         scope.launch {
                             val x = withContext(Dispatchers.IO) { FdShizuku.run(context, FdOp.SetInstaller, r.app.id, FdShizukuRules.setInstaller(r.app.id, context.packageName)) }
                             done = r.app.name + ": " + if (x.gate != FdGate.Ok) context.getString(gateKey(x.gate)) else if (x.ok) context.getString(R.string.st_done) else x.text
@@ -570,7 +564,7 @@ fun FdLimitChoices(store: FdStore, onChanged: () -> Unit) {
     @Composable fun Choices(title: Int, options: List<Pair<String, Int>>, selected: Int, tag: String, pick: (Int) -> Unit) {
         MetroText(stringResource(title), size = 15.sp, color = LocalAccent.current, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            options.forEachIndexed { i, (label, value) -> PageChip(label, value == selected, "$tag:$i") { pick(value) } }
+            options.forEachIndexed { i, (label, value) -> FdChip(label, value == selected, "$tag:$i") { pick(value) } }
         }
     }
     val none = stringResource(R.string.fd_any)

@@ -3,6 +3,7 @@ package com.metrowin.launcher.data
 import android.app.Activity
 import com.metrowin.launcher.calculator.CalculatorActivity
 import com.metrowin.launcher.calendar.CalendarActivity
+import com.metrowin.launcher.clock.ClockActivity
 import com.metrowin.launcher.datasense.DataSenseActivity
 import com.metrowin.launcher.dialer.CallHistoryActivity
 import com.metrowin.launcher.dialer.DialerActivity
@@ -10,6 +11,7 @@ import com.metrowin.launcher.dialer.PeopleActivity
 import com.metrowin.launcher.fdroid.FdroidActivity
 import com.metrowin.launcher.files.FilesActivity
 import com.metrowin.launcher.mail.MailActivity
+import com.metrowin.launcher.metrogram.MetroGramActivity
 import com.metrowin.launcher.maps.MapsActivity
 import com.metrowin.launcher.messages.MessagesActivity
 import com.metrowin.launcher.music.NowPlayingActivity
@@ -31,6 +33,7 @@ object MiniApps {
         "phone" to DialerActivity::class.java,
         "callhistory" to CallHistoryActivity::class.java,
         "people" to PeopleActivity::class.java,
+        "alarms" to ClockActivity::class.java,
         "calculator" to CalculatorActivity::class.java,
         "notes" to NotesActivity::class.java,
         "news" to NewsActivity::class.java,
@@ -41,12 +44,13 @@ object MiniApps {
         "files" to FilesActivity::class.java,
         "fdroid" to FdroidActivity::class.java,
         "maps" to MapsActivity::class.java,
-        "photohub" to PhotosActivity::class.java,
+        "photos" to PhotosActivity::class.java,
         "musichub" to MusicActivity::class.java,
         "nowplaying" to NowPlayingActivity::class.java,
+        "metrogram" to MetroGramActivity::class.java,
         "shizukuterminal" to ShizukuTerminalActivity::class.java,
         "settings" to SystemSettingsActivity::class.java,
         "datasense" to DataSenseActivity::class.java,
-        "storagesense" to DataSenseActivity::class.java,
+        "storagesense" to com.metrowin.launcher.datasense.StorageSenseActivity::class.java,
     )
 }

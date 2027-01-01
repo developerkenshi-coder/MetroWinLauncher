@@ -30,6 +30,8 @@ object AudioEdit {
         val normalise: Boolean = false,
         val fadeMs: Long = 0L,
         val dropSilence: Boolean = false,
+        /** Less noise: a high-pass filter and a gate (see [NoiseReduce]). */
+        val denoise: Boolean = false,
         val bitRate: Int = 96_000,
         /** The type to encode ([MediaFormat.MIMETYPE_AUDIO_AAC] or Opus) and the container that holds it. */
         val mime: String = MediaFormat.MIMETYPE_AUDIO_AAC,
@@ -331,11 +333,14 @@ object AudioEdit {
         try {
             var gain = 1f
             var threshold = 0
-            if (plan.normalise || plan.dropSilence) {
+            var quiet = 0
+            if (plan.normalise || plan.dropSilence || plan.denoise) {
                 val (peak, windows) = analyse(sources, plan, channels, cancelled) ?: return false
                 if (plan.normalise && peak > 0) gain = (0.95f * 32767f / peak).coerceIn(1f, 12f)
                 if (plan.dropSilence) threshold = silenceThreshold(windows)
+                if (plan.denoise) quiet = silenceThreshold(windows)
             }
+            val reducer = if (plan.denoise) NoiseReduce(rate, channels, quiet) else null
             val enc = Encoder(target, plan.mime, plan.container, rate, channels, plan.bitRate)
             encoder = enc
             val fadeFrames = (rate * plan.fadeMs / 1000L).toInt()
@@ -358,6 +363,7 @@ object AudioEdit {
                 val ok = stream(source, startUs, endUs, channels, { rate }, cancelled) { samples, count ->
                     // The buffer is reused by the stream: a copy goes down the chain.
                     val copy = samples.copyOf(count * channels)
+                    reducer?.process(copy, count)
                     if (gate != null) gate.push(copy, count) else shape(copy, count * channels)
                 }
                 if (!ok) return false

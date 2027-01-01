@@ -11,7 +11,6 @@ import com.metrowin.launcher.recorder.RecorderFormat
 import com.metrowin.launcher.recorder.Transcriber
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -80,15 +79,6 @@ class RecorderLogicTest {
         assertEquals("412 KB", RecorderFormat.size(412 * 1024L))
         assertEquals("3.4 MB", RecorderFormat.size((3.4 * 1048576).toLong()))
         assertEquals("3,4 MB", withLocale(java.util.Locale.ITALY) { RecorderFormat.size((3.4 * 1048576).toLong()) })
-    }
-
-    @Test
-    fun markersAreFoundAroundThePosition() {
-        val marks = listOf(10_000L, 2_000L, 30_000L)
-        assertEquals(10_000L, RecorderFormat.nextMark(marks, 2_000))
-        assertNull(RecorderFormat.nextMark(marks, 30_000))
-        assertEquals(10_000L, RecorderFormat.previousMark(marks, 12_000))
-        assertNull(RecorderFormat.previousMark(marks, 2_500))
     }
 
     // --- the meta files

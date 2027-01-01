@@ -1,5 +1,6 @@
 package com.metrowin.launcher.ui.tutorial
 
+import com.metrowin.launcher.ui.anim.turnToPage
 import com.metrowin.launcher.ui.components.Spacing
 import com.metrowin.launcher.ui.components.MetroType
 import com.metrowin.launcher.ui.components.topBarsPadding
@@ -103,7 +104,7 @@ fun TutorialScreen(
                 }
                 val next = @Composable {
                     MetroButton(stringResource(if (onLast) R.string.tut_done else R.string.tut_next), Modifier.testTag("tutorial:next")) {
-                        if (onLast) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+                        if (onLast) onFinish() else scope.launch { pager.turnToPage(pager.currentPage + 1) }
                     }
                 }
                 val progress = @Composable {
@@ -158,6 +159,10 @@ private fun StepPage(step: TutorialStep, met: Set<Need>, denied: Set<Need>, onRe
         Spacer(Modifier.height(18.dp))
         step.tips.forEach { tip -> Tip(stringResource(tip)) }
         step.link?.let { link -> LinkRow(link, onOpenLink) }
+        // Coming from another phone: the way to the backup is on the first page, before anything is set by hand.
+        if (step.id == "welcome") MetroButton(stringResource(R.string.tut_restore), Modifier.fillMaxWidth().testTag("tutorial:restore")) {
+            onOpenLink(TutorialLink("Backup", "backup.folder"))
+        }
         if (step.needs.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             step.needs.forEach { need -> NeedRow(need, need in met, need in denied, onRequest) }

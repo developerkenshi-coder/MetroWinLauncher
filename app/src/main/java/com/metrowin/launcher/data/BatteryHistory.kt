@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
 import androidx.core.content.edit
 import java.io.File
 import kotlin.concurrent.thread
@@ -26,8 +27,10 @@ class BatterySample(
     val microAmpHours: Long,
     val charging: Boolean,
     val cycles: Int,
+    /** Whether the screen was on at the reading; null for a line written before this field existed. */
+    val screenOn: Boolean? = null,
 ) {
-    fun line() = "$time,$level,$tenths,$millivolts,$microAmps,$microAmpHours,${if (charging) 1 else 0},$cycles"
+    fun line() = "$time,$level,$tenths,$millivolts,$microAmps,$microAmpHours,${if (charging) 1 else 0},$cycles" + (screenOn?.let { ",${if (it) 1 else 0}" } ?: "")
 
     /** The capacity this reading implies (mAh), or null when the phone gives no charge counter or the level is too low to trust. */
     val capacityMah: Float? get() = if (level >= MIN_LEVEL_FOR_CAPACITY && microAmpHours > 0) microAmpHours * 100f / level / 1000f else null
@@ -39,7 +42,7 @@ class BatterySample(
             val p = line.split(',')
             if (p.size < 8) return null
             return runCatching {
-                BatterySample(p[0].toLong(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toLong(), p[5].toLong(), p[6] == "1", p[7].toInt())
+                BatterySample(p[0].toLong(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toLong(), p[5].toLong(), p[6] == "1", p[7].toInt(), p.getOrNull(8)?.let { it == "1" })
             }.getOrNull()
         }
     }
@@ -64,13 +67,17 @@ class BatterySummary(
 object BatteryHistory {
     private const val FILE = "battery_history.csv"
     private const val JOB_ID = 7305
-    private const val KEEP_MS = 30L * 24 * 3_600_000
-    private const val PRUNE_BYTES = 150_000L
+    private const val DENSE_JOB_ID = 7306
+    private const val DENSE_JOB_ID_B = 7307
+    private const val DENSE_MS = 5 * 60_000L
+    private const val PRUNE_BYTES_PER_DAY = 9_000L
     private const val GAP_MS = 3L * 3_600_000
     private const val TAIL_BYTES = 1024
     private const val ON = "history"
 
     private fun file(context: Context) = File(context.filesDir, FILE)
+
+    private fun keepMs(context: Context) = BatteryOptions.keepDays(context) * 24L * 3_600_000
 
     private fun prefs(context: Context) = Prefs.open(context, Prefs.SHIZUKU)
 
@@ -112,8 +119,28 @@ object BatteryHistory {
             microAmpHours = property(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER),
             charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL,
             cycles = if (Build.VERSION.SDK_INT >= 34) intent.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, 0) else 0,
+            screenOn = context.getSystemService(PowerManager::class.java)?.isInteractive,
         )
     }
+
+    /**
+     * While charging, with the option on, one more reading in five minutes (a one-shot job; the two ids alternate so a job that is running is not replaced by
+     * its own successor). shortcut: Android may delay a one-shot job in doze, so the five minutes are a wish; drop this if a finer peak is ever needed.
+     */
+    fun chain(context: Context, currentId: Int = 0, charging: Boolean = now(context)?.charging == true) {
+        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
+        if (!enabled(context) || !BatteryOptions.dense(context) || !charging) {
+            scheduler.cancel(DENSE_JOB_ID)
+            scheduler.cancel(DENSE_JOB_ID_B)
+            return
+        }
+        if (currentId != DENSE_JOB_ID && currentId != DENSE_JOB_ID_B && (scheduler.getPendingJob(DENSE_JOB_ID) != null || scheduler.getPendingJob(DENSE_JOB_ID_B) != null)) return
+        val id = if (currentId == DENSE_JOB_ID) DENSE_JOB_ID_B else DENSE_JOB_ID
+        runCatching { scheduler.schedule(JobInfo.Builder(id, ComponentName(context, BatteryLogJob::class.java)).setMinimumLatency(DENSE_MS).build()) }
+    }
+
+    /** Called when a cable is plugged: starts the closer readings. */
+    fun plugged(context: Context) = chain(context, charging = true)
 
     /** Writes a reading unless the last one is newer than [minGapMs]. Blocking: off the main thread. */
     @Synchronized
@@ -123,7 +150,10 @@ object BatteryHistory {
         val last = lastSample(f)
         if (last != null && sample.time - last.time < minGapMs) return
         f.appendText(sample.line() + "\n")
-        if (f.length() > PRUNE_BYTES) f.writeText(readAll(context).filter { it.time >= sample.time - KEEP_MS }.joinToString("") { it.line() + "\n" })
+        if (f.length() > PRUNE_BYTES_PER_DAY * BatteryOptions.keepDays(context)) f.writeText(readAll(context).filter { it.time >= sample.time - keepMs(context) }.joinToString("") { it.line() + "\n" })
+        // What the readings say of the drain is kept for the tile (it cannot read the file while it draws), and the alerts look at the same reading.
+        BatteryInsights.drain(read(context, sample.time - 3 * 86_400_000L))?.let { BatteryOptions.setDrain(context, it) }
+        BatteryAlerts.onSample(context, sample)
     }
 
     /** The last reading of [f] from its last bytes only (a line is about 60 bytes): the file is not read whole for each new reading. */
@@ -149,10 +179,11 @@ object BatteryHistory {
     @Synchronized
     fun clear(context: Context) {
         file(context).delete()
+        BatteryNotes.clear(context)
     }
 
     /** Pairs of neighbouring readings less than three hours apart: a gap (phone off, history off) is not a slope. */
-    private fun pairs(samples: List<BatterySample>) = samples.zipWithNext().filter { (a, b) -> b.time - a.time in 1..GAP_MS }
+    internal fun pairs(samples: List<BatterySample>) = samples.zipWithNext().filter { (a, b) -> b.time - a.time in 1..GAP_MS }
 
     fun summary(samples: List<BatterySample>): BatterySummary {
         fun rate(charging: Boolean, sign: Int): Float? {
@@ -192,6 +223,7 @@ class BatteryLogJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         thread(name = "battery-log") {
             runCatching { BatteryHistory.record(applicationContext) }
+            runCatching { BatteryHistory.chain(applicationContext, params.jobId) }
             jobFinished(params, false)
         }
         return true

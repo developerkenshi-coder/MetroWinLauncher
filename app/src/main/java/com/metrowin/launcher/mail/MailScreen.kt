@@ -1,5 +1,14 @@
 package com.metrowin.launcher.mail
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import com.metrowin.launcher.ui.tablet.Dragged
+import com.metrowin.launcher.ui.tablet.dragOut
+import com.metrowin.launcher.ui.components.PivotPager
+import com.metrowin.launcher.ui.anim.turnToPage
+import com.metrowin.launcher.ui.components.metroItem
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.isWide
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,14 +23,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import com.metrowin.launcher.ui.components.pullToRefresh
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -66,26 +72,31 @@ import com.metrowin.launcher.ui.components.SwipeRow
 import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.ui.components.PivotHeader
 import com.metrowin.launcher.ui.components.SelectableRow
-import com.metrowin.launcher.ui.components.centeredContent
 import com.metrowin.launcher.ui.components.featherRow
 import com.metrowin.launcher.ui.components.scrollIndicator
 import com.metrowin.launcher.ui.components.LocalBottomBarsPadded
 import com.metrowin.launcher.ui.components.navigationBottomPaddingWithButtons
-import com.metrowin.launcher.ui.components.topBarsPadding
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.components.PageSwitch
-import com.metrowin.launcher.ui.theme.pageBackground
 import com.metrowin.launcher.ui.theme.panel
 import android.os.SystemClock
 import com.metrowin.launcher.data.Diagnostics
+import com.metrowin.launcher.messages.hostActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.mail.Flags
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import com.metrowin.launcher.notes.Note
+import com.metrowin.launcher.notes.NoteStore
+import com.metrowin.launcher.todo.TodoStore
 
 private const val INBOX = "INBOX"
 
@@ -121,6 +132,13 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     val scope = rememberCoroutineScope()
     var optionsVersion by remember { mutableIntStateOf(0) }
     val look = remember(optionsVersion) { MailLook.load(context) }
+    // No screenshots, and no picture of the mail among the recent apps, while the option is on (as in Messages and Wallet).
+    val secure = remember(optionsVersion) { MailOptions.on(context, MailOption.Secure) }
+    DisposableEffect(secure) {
+        val window = context.hostActivity()?.window
+        if (secure) window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { if (secure) window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }
+    }
     var showOptions by rememberSaveable { mutableStateOf(false) }
     var accounts by remember { mutableStateOf(repository.loadAccounts()) }
     var accountId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -136,12 +154,31 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     val listStates = remember { MailFilter.entries.associateWith { LazyListState() } }
     var filter by rememberSaveable { mutableStateOf(MailFilter.All) }
     var error by remember { mutableStateOf<String?>(null) }
+    var parked by remember { mutableStateOf(emptyList<ParkedDraft>()) }
     var selected by rememberSaveable(stateSaver = MessageSaver) { mutableStateOf<MailMessage?>(null) }
     var lastOpen by remember { mutableStateOf<MailMessage?>(null) }
     var body by remember { mutableStateOf<MailBody?>(null) }
     var bodyFailure by remember { mutableStateOf<String?>(null) }
     var composing by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable(stateSaver = Draft.Saver) { mutableStateOf(Draft()) }
+    // Each new message is kept under an id of its own, so that several can wait (see [MailDrafts]).
+    var draftId by rememberSaveable { mutableStateOf(MailDrafts.LEGACY) }
+    var unified by rememberSaveable { mutableStateOf(false) }
+    var showDrafts by remember { mutableStateOf(false) }
+    var draftList by remember { mutableStateOf(emptyList<MailDrafts.Stored>()) }
+    var waitingList by remember { mutableStateOf(emptyList<MailOutbox.Waiting>()) }
+    // A message put to sleep (the list of times is open), and the local marks of the ones asleep and the ones that woke.
+    var snoozing by remember { mutableStateOf<MailMessage?>(null) }
+    var snoozeVersion by remember { mutableIntStateOf(0) }
+    val snooze by produceState(SnoozeState(), snoozeVersion) { value = withContext(Dispatchers.IO) { MailSnooze.load(context) } }
+    // The management of folders: which one has its menu open, and the question that follows.
+    var folderMenu by remember { mutableStateOf<MailFolder?>(null) }
+    var newFolder by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<MailFolder?>(null) }
+    var deletingFolder by remember { mutableStateOf<MailFolder?>(null) }
+    var emptying by remember { mutableStateOf<MailFolder?>(null) }
+    // A message that came as a file, opened beside the others: the message, what it says and the bytes of the file.
+    var eml by remember { mutableStateOf<Triple<MailMessage, MailBody, ByteArray>?>(null) }
     // A new message is kept as it is written (encrypted) so that Back, or the phone, does not lose it; an answer is not.
     var savesDraft by rememberSaveable { mutableStateOf(false) }
     var files by remember { mutableStateOf(emptyList<Outgoing>()) }
@@ -155,6 +192,8 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     var unreadCount by remember { mutableIntStateOf(0) }
     // Ids waiting for the user's word: this folder has no trash, so deleting them is for good.
     var confirmDelete by remember { mutableStateOf<List<String>?>(null) }
+    // "Mark all as read" waits for the user's word: false for the open folder, true for every folder of the account.
+    var markAll by remember { mutableStateOf<Boolean?>(null) }
     // Ids to move, while the user picks the folder.
     var moving by remember { mutableStateOf<List<String>?>(null) }
     val pager = rememberPagerState { 5 }
@@ -164,7 +203,7 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     // The mail is on screen: the notification of the account is no use now. A message still waiting in the outbox is tried again.
     LaunchedEffect(account?.id) {
         account?.let { MailSync.dismiss(context, it.id) }
-        if (withContext(Dispatchers.IO) { MailOutbox.waiting(context) } > 0) MailOutbox.schedule(context)
+        if (withContext(Dispatchers.IO) { MailOutbox.waiting(context) } > 0) withContext(Dispatchers.IO) { MailOutbox.schedule(context); MailOutbox.scheduleAt(context) }
     }
     LaunchedEffect(pager.currentPage) { filter = when (pager.currentPage) { 1 -> MailFilter.Unseen; 2 -> MailFilter.Flagged; 0 -> MailFilter.All; else -> filter } }
     // The count of unread in each folder is one question to the server per folder: it waits for the list, which is what the user is looking at.
@@ -259,6 +298,21 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
         onServer(ids) { c, id -> c.setFlag(folder, id, Flags.Flag.FLAGGED, on) }
     }
 
+    /** Every message of the open folder (or of every folder of the account) read, on the server in one command each; the lists follow at once. */
+    fun markAllRead(wholeAccount: Boolean) {
+        val c = client ?: return
+        val from = folder
+        scope.launch {
+            val paths = if (wholeAccount) io { c.folders() }.getOrDefault(emptyList()).map { it.path } else listOf(from)
+            if (from in paths || !wholeAccount) mutate { all -> all.map { it.copy(isUnread = false) } }
+            var failed: Throwable? = null
+            paths.forEach { path -> io { c.markAllRead(path) }.onFailure { failed = it } }
+            failed?.let(::tellFailure)
+            recount()
+            reload++
+        }
+    }
+
     fun setUnreadIds(ids: List<String>) {
         mutate { all -> all.map { if (it.id in ids) it.copy(isUnread = true) else it } }
         onServer(ids) { c, id -> c.setFlag(folder, id, Flags.Flag.SEEN, false) }
@@ -275,6 +329,9 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
         if (serverSearch) delay(400)
         val began = SystemClock.elapsedRealtime()
         val key = a.id + folder
+        // What was asleep and is due is marked unread on the server, and the blocked senders are read once for the whole load.
+        io { MailSnooze.wake(context, a.id, c) }.onSuccess { if (it.isNotEmpty()) snoozeVersion++ }
+        val blocked = withContext(Dispatchers.IO) { MailBlockList.list(context) }
         // What was seen last time is shown at once (read off the main thread: it is decrypted), and the server's answer replaces it.
         if (filter == MailFilter.All && lists[filter] == null && !serverSearch) {
             withContext(Dispatchers.IO) { repository.cached(a.id, folder)?.also { validities[key] = repository.cachedValidity(a.id, folder) } }?.let { lists[filter] = it }
@@ -290,7 +347,10 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
             else Synced(0L, MailListing.firstPage(c, folder, wanted, query, kept, filter))
         }
             .onSuccess { synced ->
-                val fresh = synced.messages
+                // A blocked sender's unread message goes to the junk folder on the first look (where there is one) and is not shown.
+                val toJunk = if (folder == INBOX && !serverSearch && blocked.isNotEmpty()) synced.messages.filter { it.isUnread && MailBlocks.matches(blocked, it.senderAddress) } else emptyList()
+                val moved = if (toJunk.isEmpty()) emptySet() else io { toJunk.filter { runCatching { c.move(folder, it.id.toLong(), null, "\\Junk") }.isSuccess }.map { it.id }.toSet() }.getOrDefault(emptySet())
+                val fresh = if (moved.isEmpty()) synced.messages else synced.messages.filter { it.id !in moved }
                 lists[filter] = fresh
                 validities[key] = synced.validity
                 // The list is there: the bar of dots stops here, and what is left (lines of text, the count) fills in behind it.
@@ -326,7 +386,15 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
         val c = client ?: return@LaunchedEffect
         body = null
         bodyFailure = null
-        io { c.body(folder, m.id.toLong()) }.onSuccess { body = it }.onFailure { bodyFailure = MailErrors.text(context, it) }
+        val offline = MailOptions.on(context, MailOption.Offline)
+        val okey = MailOffline.key(account?.id.orEmpty(), folder, m.id)
+        io { c.body(folder, m.id.toLong()) }
+            .onSuccess { fetched -> body = fetched; if (offline) io { MailOffline.of(context).put(okey, m, fetched) } }
+            .onFailure { e ->
+                // No network: what was kept for reading without one, if the user asked for that, else the error.
+                val kept = if (offline) withContext(Dispatchers.IO) { MailOffline.of(context).body(okey) } else null
+                if (kept != null) body = kept else bodyFailure = MailErrors.text(context, e)
+            }
         recount()
     }
 
@@ -334,8 +402,22 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     LaunchedEffect(draft, savesDraft, composing) {
         if (!composing || !savesDraft) return@LaunchedEffect
         delay(600)
-        val blank = draft.copy(text = draft.text.takeIf { it.trim() != MailOptions.signature(context).let { s -> if (s.isBlank()) "" else "-- \n$s" }.trim() } ?: "").isBlank()
-        withContext(Dispatchers.IO) { if (blank) MailDrafts.clear(context) else MailDrafts.save(context, draft) }
+        val blank = draft.copy(text = draft.text.takeIf { it.trim() != MailOptions.signature(context, account?.id.orEmpty()).let { s -> if (s.isBlank()) "" else "-- \n$s" }.trim() } ?: "").isBlank()
+        withContext(Dispatchers.IO) { if (blank) MailDrafts.clear(context, draftId) else MailDrafts.save(context, draft, draftId) }
+    }
+    // With "drafts on the server" on, leaving the page puts a copy of the new message in the Drafts folder of the account (and takes it out when the message went or is empty).
+    var wasComposing by remember { mutableStateOf(false) }
+    LaunchedEffect(composing) {
+        if (composing) { wasComposing = true; return@LaunchedEffect }
+        if (!wasComposing) return@LaunchedEffect
+        wasComposing = false
+        val c = client ?: return@LaunchedEffect
+        if (!savesDraft || !MailOptions.on(context, MailOption.ServerDrafts)) return@LaunchedEffect
+        val id = draftId
+        val d = draft
+        val sig = MailOptions.signature(context, account?.id.orEmpty()).let { s -> if (s.isBlank()) "" else "-- \n$s" }.trim()
+        val blank = d.copy(text = d.text.takeIf { it.trim() != sig } ?: "").isBlank()
+        withContext(NonCancellable) { io { if (blank) c.dropDraftCopy(id) else c.saveDraftCopy(id, d) } }
     }
 
     /** The next page: only the older headers are asked of the server and added below, the ones shown are not fetched again. */
@@ -380,11 +462,27 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
 
     fun fetchAttachment(open: MailMessage, index: Int): suspend () -> Result<Triple<String, String, ByteArray>> = {
         val key = "${account.id}/$folder/${open.id}/$index"
-        AttachmentCache.get(key)?.let { Result.success(it) } ?: client?.let { c -> io { c.attachment(folder, open.id.toLong(), index) }.onSuccess { AttachmentCache.put(key, it) } }
+        val offline = MailOptions.on(context, MailOption.Offline)
+        val okey = MailOffline.key(account.id, folder, open.id)
+        AttachmentCache.get(key)?.let { Result.success(it) }
+            ?: (if (offline) withContext(Dispatchers.IO) { MailOffline.of(context).file(okey, index) } else null)?.let { Result.success(it) }
+            ?: client?.let { c ->
+                io { c.attachment(folder, open.id.toLong(), index) }.onSuccess {
+                    AttachmentCache.put(key, it)
+                    if (offline) withContext(Dispatchers.IO) { MailOffline.of(context).putFile(okey, index, it) }
+                }
+            }
             ?: Result.failure(IllegalStateException("no password"))
     }
 
-    fun signatureBlock() = MailOptions.signature(context).let { if (it.isBlank()) "" else "\n\n-- \n$it" }
+    fun signatureBlock() = MailOptions.signature(context, account.id).let { if (it.isBlank()) "" else "\n\n-- \n$it" }
+
+    // Another app asked for a message to write (a mailto: link, a share): the page opens on it, with the signature after what it brought.
+    LaunchedEffect(link) {
+        val asked = link?.draft ?: return@LaunchedEffect
+        files = emptyList(); draftId = MailDrafts.newId(); draft = asked.copy(text = asked.text + signatureBlock()); savesDraft = true; composing = true
+        onLinkUsed()
+    }
 
     fun answer(open: MailMessage, all: Boolean, forward: Boolean) {
         val opened = body
@@ -398,6 +496,7 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
         }
         files = emptyList()
         savesDraft = false
+        draftId = MailDrafts.newId()
         draft = if (forward) {
             Draft(subject = MailThreads.forward(open.subject), text = signatureBlock() + "\n\n---------- $who <${open.senderAddress}> ----------\n${open.subject}\n\n$text")
         } else {
@@ -424,6 +523,7 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     }
 
     fun read(message: MailMessage) {
+        if (snooze.woken.containsKey("${message.accountId}/${message.id}")) scope.launch { withContext(Dispatchers.IO) { MailSnooze.clearWoken(context, message.accountId, message.id) }; snoozeVersion++ }
         selected = message
         body = null
         bodyFailure = null
@@ -431,12 +531,51 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     }
 
     fun openNew() {
+        // On a tablet a message being written is set aside, not thrown away.
+        if (composing && com.metrowin.launcher.data.TabletOptions.on && (draft.to.isNotBlank() || draft.subject.isNotBlank() || files.isNotEmpty())) {
+            parked = parked + ParkedDraft(draftId, draft, files, savesDraft)
+        }
+        files = emptyList()
+        draftId = MailDrafts.newId()
+        draft = Draft(text = signatureBlock())
+        savesDraft = true
+        composing = true
+    }
+
+    fun openDrafts() {
         scope.launch {
-            val kept = withContext(Dispatchers.IO) { MailDrafts.load(context) }
-            files = emptyList()
-            draft = kept ?: Draft(text = signatureBlock())
-            savesDraft = true
-            composing = true
+            draftList = withContext(Dispatchers.IO) { MailDrafts.list(context) }
+            waitingList = withContext(Dispatchers.IO) { MailOutbox.waitingForTime(context) }
+            showDrafts = true
+        }
+    }
+
+    /** The message becomes a thing to do ("Reply to ...") with its sender and subject in the note of the item. */
+    fun addTodo(open: MailMessage) {
+        val who = open.senderName.ifBlank { open.senderAddress }
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                val store = TodoStore(context)
+                val items = store.load()
+                val id = store.reserve(items)
+                store.save(items + MailShare.todo(id, context.getString(R.string.mail_todo_text, who, open.subject), "$who <${open.senderAddress}>\n${open.subject}", System.currentTimeMillis()))
+            }
+            MetroToast.show(context, R.string.mail_todo_added)
+        }
+    }
+
+    /** The message becomes a note: subject, sender, date and text. */
+    fun addNote(open: MailMessage) {
+        val text = body?.text.orEmpty()
+        scope.launch {
+            val done = withContext(Dispatchers.IO) {
+                val store = NoteStore(context)
+                if (store.hasUnreadable()) return@withContext false
+                val now = System.currentTimeMillis()
+                val note = Note(java.util.UUID.randomUUID().toString(), title = open.subject, text = MailShare.noteText(open.senderName.ifBlank { open.senderAddress }, open.senderAddress, open.subject, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(open.timestamp)), text), created = now, updated = now)
+                store.save(store.load() + note)
+            }
+            MetroToast.show(context, if (done) R.string.mail_note_added else R.string.mail_download_failed)
         }
     }
 
@@ -452,24 +591,69 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
         onArchive = if (look.move && hasArchive) ({ selected = null; moveIds(listOf(open.id), null, "\\Archive") }) else null,
         onSpam = if (look.move && hasSpam) ({ selected = null; moveIds(listOf(open.id), null, "\\Junk") }) else null,
         onMove = if (look.move) ({ moving = listOf(open.id) }) else null,
+        onOpenEml = { bytes ->
+            runCatching { MailClient.parseEml(bytes) }.onSuccess { (m, b) -> eml = Triple(m, b, bytes) }.onFailure { MetroToast.show(context, R.string.mail_download_failed) }
+        },
+        onSnooze = if (folder == INBOX) ({ snoozing = open }) else null,
+        onTodo = { addTodo(open) },
+        onNote = { addNote(open) },
+        onBlock = if (open.senderAddress.isNotBlank()) ({
+            scope.launch { withContext(Dispatchers.IO) { MailBlockList.add(context, open.senderAddress) } }
+            MetroToast.show(context, context.getString(R.string.mail_blocked, open.senderAddress))
+            if (hasSpam) { selected = null; moveIds(listOf(open.id), null, "\\Junk") }
+        }) else null,
+        raw = client?.let { c ->
+            val fetch: suspend () -> Result<ByteArray> = { io { c.raw(folder, open.id.toLong()) } }
+            fetch
+        },
+        onCompose = { d -> files = emptyList(); savesDraft = false; draftId = MailDrafts.newId(); draft = d.copy(text = d.text + signatureBlock()); composing = true },
     )
 
     val hasArchive = folderList?.any { it.role == "\\Archive" || it.role == "\\All" } == true
     val hasSpam = folderList?.any { it.role == "\\Junk" } == true
 
-    BackHandler(enabled = selected != null || composing || showOptions) {
+    // A keyboard: reply, forward, archive, delete (with undo), the message after and before.
+    selected?.takeIf { !composing && !showOptions }?.let { open ->
+        val names = listOf(
+            com.metrowin.launcher.ui.tablet.TabletKeys.Listed(stringResource(R.string.mail_reply), android.view.KeyEvent.KEYCODE_R),
+            com.metrowin.launcher.ui.tablet.TabletKeys.Listed(stringResource(R.string.mail_reply_all), android.view.KeyEvent.KEYCODE_A),
+            com.metrowin.launcher.ui.tablet.TabletKeys.Listed(stringResource(R.string.mail_forward), android.view.KeyEvent.KEYCODE_F),
+            com.metrowin.launcher.ui.tablet.TabletKeys.Listed(stringResource(R.string.mail_archive), android.view.KeyEvent.KEYCODE_E),
+            com.metrowin.launcher.ui.tablet.TabletKeys.Listed(stringResource(R.string.keys_next_mail), android.view.KeyEvent.KEYCODE_J),
+            com.metrowin.launcher.ui.tablet.TabletKeys.Listed(stringResource(R.string.keys_previous_mail), android.view.KeyEvent.KEYCODE_K),
+        )
+        com.metrowin.launcher.ui.tablet.ScreenKeys(names) { event ->
+            if (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return@ScreenKeys false
+            val list = lists[MailFilter.All].orEmpty()
+            fun step(by: Int): Boolean = list.getOrNull(list.indexOfFirst { it.id == open.id } + by)?.let(::read) != null
+            when (event.keyCode) {
+                android.view.KeyEvent.KEYCODE_R -> answer(open, all = false, forward = false)
+                android.view.KeyEvent.KEYCODE_A -> answer(open, all = true, forward = false)
+                android.view.KeyEvent.KEYCODE_F -> answer(open, all = false, forward = true)
+                android.view.KeyEvent.KEYCODE_E -> if (look.move && hasArchive) { selected = null; swipeAway(open, true) } else return@ScreenKeys false
+                android.view.KeyEvent.KEYCODE_FORWARD_DEL -> { selected = null; swipeAway(open, false) }
+                android.view.KeyEvent.KEYCODE_J -> return@ScreenKeys step(1)
+                android.view.KeyEvent.KEYCODE_K -> return@ScreenKeys step(-1)
+                else -> return@ScreenKeys false
+            }
+            true
+        }
+    }
+
+    BackHandler(enabled = selected != null || composing || showOptions || unified) {
         when {
             showOptions -> showOptions = false
             composing -> composing = false
+            unified && selected == null -> unified = false
             else -> selected = null
         }
     }
     // Back goes one step back inside the app: the search closes, another folder gives way to the inbox, another tab to the first one.
-    BackHandler(enabled = !showOptions && !composing && selected == null && (picked.isNotEmpty() || searching || folder != INBOX || pager.currentPage != 0)) {
+    BackHandler(enabled = !showOptions && !composing && !unified && selected == null && (picked.isNotEmpty() || searching || folder != INBOX || pager.currentPage != 0)) {
         when {
             picked.isNotEmpty() -> picked = emptySet()
             searching -> { searching = false; query = "" }
-            pager.currentPage != 0 -> scope.launch { pager.animateScrollToPage(0) }
+            pager.currentPage != 0 -> scope.launch { pager.turnToPage(0) }
             else -> { folder = INBOX; resetLists() }
         }
     }
@@ -483,9 +667,10 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
             onPick = { message -> picked = if (message.id in picked) picked - message.id else picked + message.id },
             onMore = ::loadMore,
             onRefresh = { reload++ },
-            onSwipe = if (look.swipe) ::swipeAway else null, canArchive = look.move && hasArchive,
-            onFolder = { path -> folder = path; resetLists(); scope.launch { pager.animateScrollToPage(0) } },
-            onSelectAccount = { id -> accountId = id; resetLists(); folder = INBOX; error = null; scope.launch { pager.animateScrollToPage(0) } },
+            onSwipe = if (look.swipe) ::swipeAway else null, canArchive = look.move && hasArchive, onQuick = ::swipeAway, snooze = snooze,
+            onManageFolder = { folderMenu = it }, onNewFolder = { newFolder = true },
+            onFolder = { path -> folder = path; resetLists(); scope.launch { pager.turnToPage(0) } },
+            onSelectAccount = { id -> accountId = id; resetLists(); folder = INBOX; error = null; scope.launch { pager.turnToPage(0) } },
             onAddAccount = { added, password ->
                 repository.saveAccount(added, password)
                 accounts = repository.loadAccounts()
@@ -496,6 +681,7 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
                 repository.removeAccount(id)
                 MailClients.drop(id)
                 MailSync.forget(context, id)
+                scope.launch(Dispatchers.IO) { MailOffline.of(context).forget(id) }
                 accounts = repository.loadAccounts()
                 MailSync.schedule(context)
                 resetLists()
@@ -529,7 +715,13 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
                     AppBarItem(Mark.Search, stringResource(R.string.mail_bar_search)) { searching = !searching; if (!searching) query = "" }.marked(searching && query.isNotBlank()),
                     AppBarItem(Mark.Menu, stringResource(R.string.mail_bar_threads)) { threads = !threads }.marked(threads),
                 ),
-                menu = listOf(AppBarItem(Mark.Gear, stringResource(R.string.mail_opt_title)) { showOptions = true }),
+                menu = listOfNotNull(
+                    AppBarItem(Mark.Mail, stringResource(R.string.mail_mark_all_folder)) { markAll = false },
+                    AppBarItem(Mark.Mail, stringResource(R.string.mail_mark_all_account)) { markAll = true },
+                    AppBarItem(Mark.Menu, stringResource(R.string.mail_drafts)) { openDrafts() },
+                    if (accounts.size > 1) AppBarItem(Mark.Mail, stringResource(R.string.mail_unified)) { unified = true } else null,
+                    AppBarItem(Mark.Gear, stringResource(R.string.mail_opt_title)) { showOptions = true },
+                ),
             )
         }
     }
@@ -537,36 +729,81 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     // What is on screen: 0 the list (with the message beside it on a wide screen), 1 a message, 2 the page to write, 3 the choices.
     val view = when {
         showOptions -> 3
-        composing -> 2
+        composing && !wide -> 2
+        unified && selected == null -> 4
         selected != null && !wide -> 1
         else -> 0
+    }
+    // Keyed by the draft: another draft is another page, with its own words.
+    val composer: @Composable () -> Unit = {
+        androidx.compose.runtime.key(draftId) {
+            ComposeView(
+                draft = draft, onChange = { draft = it }, onClose = { composing = false }, files = files, onFiles = { files = it }, suggestContacts = look.contacts,
+                onSend = { d, fs, at ->
+                    // A time the writer chose, or the short hold that lets "undo" take the message back; without either it goes at once.
+                    val now = System.currentTimeMillis()
+                    val sendAt = if (at > 0L && MailSchedule.valid(at, now)) at else if (MailOptions.on(context, MailOption.UndoSend)) now + MailSchedule.HOLD_MS else 0L
+                    when (val outcome = MailOutbox.submit(context, account.id, d, fs, sendAt)) {
+                        is SendOutcome.Refused -> Result.failure(outcome.error)
+                        else -> {
+                            val id = draftId
+                            if (outcome is SendOutcome.Queued) MetroToast.show(context, R.string.mail_queued)
+                            if (outcome is SendOutcome.Held) {
+                                val text = if (at > 0L) context.getString(R.string.mail_scheduled_toast, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(outcome.at))) else context.getString(R.string.mail_sent_toast)
+                                MetroToast.show(context, text, context.getString(R.string.undo)) {
+                                    scope.launch {
+                                        val back = withContext(Dispatchers.IO) { MailOutbox.take(context, outcome.id) }
+                                        if (back == null) MetroToast.show(context, R.string.mail_undo_late)
+                                        else { draftId = MailDrafts.newId(); draft = back.first; files = back.second; savesDraft = true; composing = true }
+                                    }
+                                }
+                            }
+                            draft = Draft()
+                            files = emptyList()
+                            if (savesDraft) withContext(Dispatchers.IO) { MailDrafts.clear(context, id) }
+                            Result.success(Unit)
+                        }
+                    }
+                },
+            )
+        }
     }
     val content: @Composable (Int) -> Unit = { v ->
         when (v) {
             1 -> (selected ?: lastOpen)?.let { open ->
                 MessageReaderView(open, body, bodyFailure, readerActions(open, hasArchive, hasSpam), look, modifier)
             }
-            2 -> ComposeView(
-                draft = draft, onChange = { draft = it }, onClose = { composing = false }, files = files, onFiles = { files = it }, suggestContacts = look.contacts,
-                onSend = { d, fs ->
-                    when (val outcome = MailOutbox.submit(context, account.id, d, fs)) {
-                        is SendOutcome.Refused -> Result.failure(outcome.error)
-                        else -> {
-                            if (outcome is SendOutcome.Queued) MetroToast.show(context, R.string.mail_queued)
-                            draft = Draft()
-                            files = emptyList()
-                            if (savesDraft) withContext(Dispatchers.IO) { MailDrafts.clear(context) }
-                            Result.success(Unit)
-                        }
-                    }
-                },
-            )
+            2 -> composer()
             3 -> MailOptionsView(onBack = { showOptions = false }, onChanged = { optionsVersion++ })
-            else -> if (wide && selected != null) {
+            4 -> UnifiedInboxView(
+                accounts, repository, look,
+                onOpen = { m -> unified = false; accountId = m.accountId; folder = INBOX; resetLists(); read(m) },
+                onBack = { unified = false },
+            )
+            else -> if (wide && (selected != null || composing)) {
                 CompositionLocalProvider(LocalBottomBarsPadded provides true) { Column(modifier.fillMaxSize().navigationBottomPaddingWithButtons()) {
                     Row(Modifier.weight(1f).fillMaxWidth()) {
+                        // A very wide tablet: the folders too.
+                        if (com.metrowin.launcher.data.TabletOptions.on && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= FOLDERS_DP) {
+                            Box(Modifier.width(220.dp).fillMaxHeight().padding(horizontal = 12.dp).testTag("mail:folders:side")) {
+                                FoldersPage(folderList, folder, { path -> folder = path; resetLists() }, { folderMenu = it }, { newFolder = true })
+                            }
+                        }
                         listPane(Modifier.weight(0.4f))
-                        (selected ?: lastOpen)?.let { open -> MessageReaderView(open, body, bodyFailure, readerActions(open, hasArchive, hasSpam), look, Modifier.weight(0.6f)) }
+                        if (composing) Column(Modifier.weight(0.6f)) {
+                            // The other new messages set aside, one tab each.
+                            if (parked.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp).testTag("mail:drafts:tabs")) {
+                                parked.forEachIndexed { i, other ->
+                                    MetroText(other.draft.subject.ifBlank { stringResource(R.string.mail_bar_new) }, size = 16.sp, maxLines = 1, color = LocalAccent.current,
+                                        modifier = Modifier.metroPress(onClick = {
+                                            val now = ParkedDraft(draftId, draft, files, savesDraft)
+                                            parked = parked.filterIndexed { at, _ -> at != i } + now
+                                            draftId = other.id; draft = other.draft; files = other.files; savesDraft = other.saves
+                                        }).padding(horizontal = 10.dp, vertical = 10.dp))
+                                }
+                            }
+                            Box(Modifier.weight(1f)) { composer() }
+                        } else (selected ?: lastOpen)?.let { open -> MessageReaderView(open, body, bodyFailure, readerActions(open, hasArchive, hasSpam), look, Modifier.weight(0.6f)) }
                     }
                     listBar()
                 } }
@@ -582,7 +819,7 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
     Box(Modifier.fillMaxSize()) {
         PageSwitch(
             page = view.takeIf { it != 0 },
-            onBack = { if (showOptions) showOptions = false else if (composing) composing = false else selected = null },
+            onBack = { if (showOptions) showOptions = false else if (composing) composing = false else if (unified && selected == null) unified = false else selected = null },
             animated = look.transitions,
             list = { content(0) },
             detail = { v -> content(v) },
@@ -593,15 +830,99 @@ fun MailScreen(modifier: Modifier = Modifier, link: MailLink? = null, onLinkUsed
                 onYes = { confirmDelete = null; picked = emptySet(); deleteIds(ids, permanent = true) }, onNo = { confirmDelete = null },
             )
         }
+        markAll?.let { whole ->
+            MailConfirm(
+                stringResource(if (whole) R.string.mail_mark_all_ask_account else R.string.mail_mark_all_ask_folder, if (whole) account.email else folderName(folder)),
+                stringResource(R.string.mail_mark_all_do), onYes = { markAll = null; markAllRead(whole) }, onNo = { markAll = null },
+            )
+        }
         moving?.let { ids ->
             FolderChooser(folderList.orEmpty().filter { it.path != folder }, onPick = { path -> moving = null; moveIds(ids, path, null) }, onCancel = { moving = null })
+        }
+        snoozing?.let { m ->
+            val format = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT) }
+            val names = mapOf(
+                MailSchedule.Preset.Tonight to stringResource(R.string.mail_when_tonight), MailSchedule.Preset.Tomorrow to stringResource(R.string.mail_when_tomorrow),
+                MailSchedule.Preset.Monday to stringResource(R.string.mail_when_monday),
+            )
+            MailChoices(
+                stringResource(R.string.mail_snooze),
+                MailSchedule.presets(System.currentTimeMillis()).map { (preset, at) ->
+                    "${names.getValue(preset)}  ·  ${format.format(java.util.Date(at))}" to {
+                        snoozing = null
+                        selected = null
+                        scope.launch { withContext(Dispatchers.IO) { MailSnooze.add(context, m, at) }; snoozeVersion++ }
+                        MetroToast.show(context, context.getString(R.string.mail_snoozed, format.format(java.util.Date(at))))
+                    }
+                },
+                onCancel = { snoozing = null }, note = stringResource(R.string.mail_snooze_note),
+            )
+        }
+        if (showDrafts) {
+            DraftsDialog(
+                draftList, waitingList,
+                onDraft = { d -> showDrafts = false; files = emptyList(); draftId = d.id; draft = d.draft; savesDraft = true; composing = true },
+                onDelete = { d ->
+                    scope.launch {
+                        withContext(Dispatchers.IO) { MailDrafts.clear(context, d.id) }
+                        client?.let { c -> if (MailOptions.on(context, MailOption.ServerDrafts)) io { c.dropDraftCopy(d.id) } }
+                        draftList = withContext(Dispatchers.IO) { MailDrafts.list(context) }
+                    }
+                },
+                onWaiting = { w ->
+                    scope.launch {
+                        val back = withContext(Dispatchers.IO) { MailOutbox.take(context, w.id) }
+                        showDrafts = false
+                        if (back == null) MetroToast.show(context, R.string.mail_undo_late)
+                        else { draftId = MailDrafts.newId(); draft = back.first; files = back.second; savesDraft = true; composing = true }
+                    }
+                },
+                onCancel = { showDrafts = false },
+            )
+        }
+        folderMenu?.let { f ->
+            val plain = f.path != INBOX && f.role == null
+            MailChoices(
+                f.name,
+                listOfNotNull(
+                    if (plain) stringResource(R.string.mail_folder_rename) to { folderMenu = null; renaming = f } else null,
+                    if (f.role == "\\Trash" || f.role == "\\Junk") stringResource(R.string.mail_folder_empty) to { folderMenu = null; emptying = f } else null,
+                    if (plain) stringResource(R.string.mail_folder_delete) to { folderMenu = null; deletingFolder = f } else null,
+                ),
+                onCancel = { folderMenu = null },
+            )
+        }
+        fun folderTask(change: (MailClient) -> Unit) {
+            val c = client ?: return
+            scope.launch { io { change(c) }.onFailure { MetroToast.show(context, MailErrors.text(context, it)) }; resetLists(); reload++ }
+        }
+        if (newFolder) MailPrompt(stringResource(R.string.mail_folder_new), "", onOk = { name -> newFolder = false; folderTask { it.createFolder(name) } }, onCancel = { newFolder = false })
+        renaming?.let { f -> MailPrompt(stringResource(R.string.mail_folder_rename), f.name, onOk = { name -> renaming = null; folderTask { it.renameFolder(f.path, name) } }, onCancel = { renaming = null }) }
+        deletingFolder?.let { f ->
+            MailConfirm(stringResource(R.string.mail_folder_delete_ask, f.name), stringResource(R.string.mail_folder_delete), onYes = { deletingFolder = null; if (folder == f.path) folder = INBOX; folderTask { it.deleteFolder(f.path) } }, onNo = { deletingFolder = null })
+        }
+        emptying?.let { f ->
+            MailConfirm(stringResource(R.string.mail_folder_empty_ask, f.name), stringResource(R.string.mail_folder_empty), onYes = { emptying = null; folderTask { it.emptyFolder(f.path) } }, onNo = { emptying = null })
+        }
+        // A message that came as a file: read here, over the list; Back closes it.
+        eml?.let { (m, b, bytes) ->
+            MessageReaderView(
+                m, b, null,
+                ReaderActions(
+                    onBack = { eml = null }, onReply = {}, onReplyAll = {}, onForward = {}, onDelete = { eml = null }, onFlag = {}, onUnread = {},
+                    fetchAttachment = { index -> runCatching { MailClient.emlAttachment(bytes, index) } },
+                    onTodo = {}, onNote = {},
+                ),
+                look,
+            )
+            BackHandler { eml = null }
         }
     }
 }
 
 /** A question with two answers over the page: the text, the button that does it, and the button that does not. */
 @Composable
-private fun MailConfirm(text: String, yes: String, onYes: () -> Unit, onNo: () -> Unit) {
+internal fun MailConfirm(text: String, yes: String, onYes: () -> Unit, onNo: () -> Unit) {
     val colors = LocalMetroColors.current
     Box(
         Modifier.fillMaxSize().background(colors.background.copy(alpha = 0.85f)).pointerInput(Unit) { detectTapGestures { onNo() } },
@@ -648,7 +969,8 @@ private fun MailListScreen(
     picked: Set<String>, syncing: Boolean, error: String?, searching: Boolean, query: String, onQuery: (String) -> Unit, folders: List<MailFolder>?, current: String,
     selectedId: String?, onRead: (MailMessage) -> Unit, onPick: (MailMessage) -> Unit, onMore: () -> Unit, onFolder: (String) -> Unit, onRefresh: () -> Unit,
     onSelectAccount: (String) -> Unit, onAddAccount: (MailAccount, String) -> Unit, onRemoveAccount: (String) -> Unit,
-    onSwipe: ((MailMessage, Boolean) -> Unit)? = null, canArchive: Boolean = false,
+    onSwipe: ((MailMessage, Boolean) -> Unit)? = null, canArchive: Boolean = false, onQuick: ((MailMessage, Boolean) -> Unit)? = null, snooze: SnoozeState = SnoozeState(),
+    onManageFolder: (MailFolder) -> Unit = {}, onNewFolder: () -> Unit = {},
 ) {
     MiniFrame(modifier) {
         Column(Modifier.padding(start = 24.dp, top = 20.dp, bottom = 4.dp)) {
@@ -661,19 +983,20 @@ private fun MailListScreen(
         if (syncing) MetroProgressBar(Modifier.padding(horizontal = 24.dp, vertical = 4.dp).testTag("mail:syncing"), patient = false)
         if (searching) MetroTextField(query, onQuery, stringResource(R.string.mail_bar_search), Modifier.padding(horizontal = 24.dp, vertical = 4.dp).testTag("mail:search"))
         error?.let { RetryNote(stringResource(R.string.mail_error, it), onRefresh, Modifier.padding(horizontal = 24.dp, vertical = 4.dp), tag = "mail:retry") }
-        HorizontalPager(pager, Modifier.weight(1f), beyondViewportPageCount = 1) { page ->
+        PivotPager(pager, Modifier.weight(1f), beyondViewportPageCount = 1) { page ->
             Box(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
                 val tab = when (page) { 0 -> MailFilter.All; 1 -> MailFilter.Unseen; 2 -> MailFilter.Flagged; else -> null }
                 when {
                     tab != null -> {
                         // Marking a message read or unflagging it takes it out of its tab at once, before the server is asked again.
-                        val shown = lists[tab]?.let { all -> when (tab) { MailFilter.Unseen -> all.filter { it.isUnread }; MailFilter.Flagged -> all.filter { it.isFlagged }; else -> all } }
+                        val shown = lists[tab]?.let { raw -> snooze.apply(raw, account.id, System.currentTimeMillis()) }
+                            ?.let { all -> when (tab) { MailFilter.Unseen -> all.filter { it.isUnread }; MailFilter.Flagged -> all.filter { it.isFlagged }; else -> all } }
                         InboxPage(
                             shown, tab, onRead, (lists[tab]?.size ?: 0) >= (limits[tab] ?: MailClient.LIMIT), threads, picked, onPick, onMore, listStates.getValue(tab), look, selectedId, query.isNotBlank(), onRefresh,
-                            onSwipe, canArchive,
+                            onSwipe, canArchive, onQuick,
                         )
                     }
-                    page == 3 -> FoldersPage(folders, current, onFolder)
+                    page == 3 -> FoldersPage(folders, current, onFolder, onManageFolder, onNewFolder)
                     else -> AccountsPage(accounts, account.id, onSelectAccount, onAddAccount, onRemoveAccount)
                 }
             }
@@ -685,7 +1008,7 @@ private fun MailListScreen(
 private fun InboxPage(
     messages: List<MailMessage>?, tab: MailFilter, onSelectMessage: (MailMessage) -> Unit, hasMore: Boolean, grouped: Boolean,
     picked: Set<String>, onPick: (MailMessage) -> Unit, onMore: () -> Unit, listState: LazyListState, look: MailLook, selectedId: String?, searchingNow: Boolean, onRefresh: () -> Unit,
-    onSwipe: ((MailMessage, Boolean) -> Unit)?, canArchive: Boolean,
+    onSwipe: ((MailMessage, Boolean) -> Unit)?, canArchive: Boolean, onQuick: ((MailMessage, Boolean) -> Unit)?,
 ) {
     if (messages == null) {
         Column(Modifier.padding(top = 16.dp)) {
@@ -716,7 +1039,7 @@ private fun InboxPage(
     val swivel = rememberRowSwivel()
     val selecting = picked.isNotEmpty()
     // A touch opens the message, with the swivel of the row; while some are ticked it ticks instead.
-    fun openOrPick(key: Any, message: MailMessage) { if (selecting) onPick(message) else swivel.open(key) { onSelectMessage(message) } }
+    fun openOrPick(key: Any, message: MailMessage) { if (selecting || com.metrowin.launcher.ui.tablet.TabletKeys.ctrl) onPick(message) else swivel.open(key) { onSelectMessage(message) } }
     LazyColumn(Modifier.fillMaxSize().pullToRefresh(onRefresh).scrollIndicator(listState).testTag("mail:inbox"), state = listState) {
         threads.forEachIndexed { index, thread ->
             val head = thread.first()
@@ -724,25 +1047,25 @@ private fun InboxPage(
             item(key = head.id) {
                 val row: @Composable () -> Unit = {
                     MessageRow(
-                        head, if (thread.size > 1) thread.size else 0, Modifier.featherRow(index).swivel(swivel, head.id), look, selecting, head.id in picked, head.id == selectedId,
-                        onLongClick = { onPick(head) },
+                        head, if (thread.size > 1) thread.size else 0, Modifier.featherRow(index).swivel(swivel, head.id).dragOut { mailDrag(head) }, look, selecting, head.id in picked, head.id == selectedId,
+                        onLongClick = { onPick(head) }, onQuick = if (thread.size == 1) onQuick else null, canArchive = canArchive,
                         onClick = { if (thread.size == 1) openOrPick(head.id, head) else if (selecting) onPick(head) else open = if (expanded) open - head.id else open + head.id },
                     )
                 }
                 // A message on its own goes away sideways: to the right to the archive, to the left to the trash, with a way back. A conversation or a ticked message does not.
                 if (onSwipe != null && thread.size == 1 && !selecting) {
                     SwipeRow(
-                        Modifier.animateItem(),
+                        metroItem(),
                         onRight = if (canArchive) ({ onSwipe(head, true) }) else null, rightLabel = stringResource(R.string.mail_archive), rightColor = LocalAccent.current,
                         onLeft = { onSwipe(head, false) }, leftLabel = stringResource(R.string.mail_delete), leftColor = Color(0xFFE51400),
                     ) { row() }
                 } else {
-                    Box(Modifier.animateItem()) { row() }
+                    Box(metroItem()) { row() }
                 }
             }
             if (expanded) items(thread, key = { "${head.id}/${it.id}" }) {
                 val key = "${head.id}/${it.id}"
-                MessageRow(it, 0, Modifier.padding(start = 20.dp).animateItem().swivel(swivel, key), look, selecting, it.id in picked, it.id == selectedId, onLongClick = { onPick(it) }) { openOrPick(key, it) }
+                MessageRow(it, 0, Modifier.padding(start = 20.dp).then(metroItem()).swivel(swivel, key).dragOut { mailDrag(it) }, look, selecting, it.id in picked, it.id == selectedId, onLongClick = { onPick(it) }, onQuick = onQuick, canArchive = canArchive) { openOrPick(key, it) }
             }
         }
         if (hasMore) item {
@@ -755,14 +1078,25 @@ private fun InboxPage(
 @Composable
 private fun MessageRow(
     msg: MailMessage, count: Int, modifier: Modifier, look: MailLook, selecting: Boolean, checked: Boolean, current: Boolean,
-    onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null, onQuick: ((MailMessage, Boolean) -> Unit)? = null, canArchive: Boolean = false, onClick: () -> Unit,
 ) {
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
     val s = look.scale
     val who = msg.senderName.ifBlank { msg.senderAddress }
+    // A screen reader says the line whole (who, subject, when, unread, files) and offers archive and delete as actions, since it cannot swipe.
+    val said = MailA11y.row(
+        who, msg.subject, mailWhen(msg.timestamp), if (msg.isUnread) stringResource(R.string.mail_a11y_unread) else null,
+        if (msg.hasAttachments) stringResource(R.string.mail_a11y_attach) else null, if (msg.isFlagged) stringResource(R.string.mail_a11y_flag) else null,
+    )
+    val archiveLabel = stringResource(R.string.mail_archive)
+    val deleteLabel = stringResource(R.string.mail_delete)
+    val actions = if (onQuick == null) emptyList() else listOfNotNull(
+        if (canArchive) CustomAccessibilityAction(archiveLabel) { onQuick(msg, true); true } else null,
+        CustomAccessibilityAction(deleteLabel) { onQuick(msg, false); true },
+    )
     SelectableRow(
-        selecting, checked, onClick, modifier.padding(vertical = if (look.compact) 3.dp else 8.dp), onLongClick, verticalAlignment = Alignment.Top,
+        selecting, checked, onClick, modifier.semantics(mergeDescendants = true) { contentDescription = said; if (actions.isNotEmpty()) customActions = actions }.padding(vertical = if (look.compact) 3.dp else 8.dp), onLongClick, verticalAlignment = Alignment.Top,
     ) {
         if (look.rows) {
             // The first letter on the accent, and a dot that says unread louder than the bold type does.
@@ -793,7 +1127,7 @@ private fun MessageRow(
 }
 
 @Composable
-private fun FoldersPage(folders: List<MailFolder>?, current: String, onPick: (String) -> Unit) {
+private fun FoldersPage(folders: List<MailFolder>?, current: String, onPick: (String) -> Unit, onManage: (MailFolder) -> Unit, onNew: () -> Unit) {
     if (folders == null) {
         Column(Modifier.padding(top = 16.dp)) {
             MetroProgressBar(Modifier.fillMaxWidth())
@@ -802,8 +1136,10 @@ private fun FoldersPage(folders: List<MailFolder>?, current: String, onPick: (St
         return
     }
     LazyColumn(Modifier.fillMaxSize().testTag("mail:folders")) {
+        item { PageNote(stringResource(R.string.mail_folders_hint), Modifier.padding(bottom = 4.dp)) }
+        item { MetroText(stringResource(R.string.mail_folder_new), size = 18.sp, color = LocalAccent.current, modifier = Modifier.fillMaxWidth().metroPress(onClick = onNew).padding(vertical = 10.dp).testTag("mail:folder:new")) }
         items(folders, key = { it.path }) { f ->
-            Row(Modifier.fillMaxWidth().metroPress(onClick = { onPick(f.path) }).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().metroPress(onClick = { onPick(f.path) }, onLongClick = { onManage(f) }).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 val name = if (f.path == INBOX) stringResource(R.string.mail_folder_inbox) else f.name
                 MetroText(name, size = 22.sp, color = if (f.path == current) LocalAccent.current else LocalMetroColors.current.foreground, modifier = Modifier.weight(1f))
                 if (f.unread > 0) MetroText(f.unread.toString(), size = 18.sp, color = LocalAccent.current)
@@ -811,3 +1147,11 @@ private fun FoldersPage(folders: List<MailFolder>?, current: String, onPick: (St
         }
     }
 }
+
+/** A message carried to the calendar (an event) or to the notes: its subject and who wrote it. */
+private fun mailDrag(message: MailMessage) = Dragged.text(message.subject + "\n" + message.senderName.ifBlank { message.senderAddress })
+
+private const val FOLDERS_DP = 1000
+
+/** A new message set aside while another is written (tablets). */
+private class ParkedDraft(val id: String, val draft: Draft, val files: List<Outgoing>, val saves: Boolean)

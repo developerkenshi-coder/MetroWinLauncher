@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fmx_archive_tap_dl">Touch a file to extract only that one into Downloads.</string>
+    <string name="fmx_archive_done">Extracted to Downloads.</string>
+    <string name="sc_new_note">New note</string>
+    <string name="sc_record">Record</string>
+    <string name="sc_write_sms">Write SMS</string>
+</resources>

@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrowin.launcher.R
-import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.NavBarOptions
 import com.metrowin.launcher.data.NavBarOpts
 import com.metrowin.launcher.data.NavBarStyle

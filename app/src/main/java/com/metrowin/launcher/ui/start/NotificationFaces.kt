@@ -1,5 +1,11 @@
 package com.metrowin.launcher.ui.start
 
+import com.metrowin.launcher.ui.anim.LaunchedWhileStarted
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -245,6 +251,8 @@ internal fun ProgressCard(card: LiveCard.Progress, width: Dp) {
 @Composable
 internal fun PlayingCard(card: LiveCard.Playing, size: TileSize, height: Dp) {
     val ink = LocalMetroColors.current.tileContent
+    val progress = if (rememberNpFlag(com.metrowin.launcher.music.NpFlag.TileProgress)) rememberSongProgress(card.playing, card.title) else null
+    Box(Modifier.fillMaxSize()) {
     Row(Modifier.fillMaxSize().padding(start = FACE_MARGIN, top = FACE_MARGIN, end = FACE_MARGIN, bottom = 26.dp)) {
         card.art?.let { art ->
             val side = (height * 0.55f).coerceAtMost(if (size == TileSize.Wide) 96.dp else 72.dp)
@@ -259,6 +267,48 @@ internal fun PlayingCard(card: LiveCard.Playing, size: TileSize, height: Dp) {
         }
         PlayMark(card.playing, ink)
     }
+    if (progress != null) {
+        Box(Modifier.align(Alignment.BottomStart).padding(start = FACE_MARGIN, end = FACE_MARGIN, bottom = 22.dp).fillMaxWidth().height(3.dp).background(ink.copy(alpha = 0.3f)).testTag("card:progress")) {
+            Box(Modifier.fillMaxWidth(progress).height(3.dp).background(ink))
+        }
+    }
+    }
+}
+
+/** A switch of Now Playing as it is now: read again when the launcher comes back to the front. */
+@Composable
+internal fun rememberNpFlag(flag: com.metrowin.launcher.music.NpFlag): Boolean {
+    val context = LocalContext.current
+    val store = remember(context) { com.metrowin.launcher.music.NpStore(context) }
+    var on by remember { mutableStateOf(store.isOn(flag)) }
+    LifecycleResumeEffect(flag) {
+        on = store.isOn(flag)
+        onPauseOrDispose { }
+    }
+    return on
+}
+
+/** How far the song is, from 0 to 1, asked every few seconds while it plays; null when no player says how long it is. */
+@Composable
+private fun rememberSongProgress(playing: Boolean, title: String): Float? {
+    val context = LocalContext.current
+    var value by remember { mutableStateOf<Float?>(null) }
+    LaunchedWhileStarted(playing to title) {
+        while (true) {
+            value = runCatching {
+                val controller = com.metrowin.launcher.notifications.MediaSessions.best(com.metrowin.launcher.notifications.MediaSessions.active(context))
+                val duration = controller?.metadata?.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+                val state = controller?.playbackState
+                if (duration <= 0 || state == null) null else {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    com.metrowin.launcher.music.playbackPosition(state.position, state.lastPositionUpdateTime.takeIf { it > 0 } ?: now, now, state.playbackSpeed, playing, duration).toFloat() / duration
+                }
+            }.getOrNull()
+            if (!playing) break
+            kotlinx.coroutines.delay(5_000)
+        }
+    }
+    return value
 }
 
 

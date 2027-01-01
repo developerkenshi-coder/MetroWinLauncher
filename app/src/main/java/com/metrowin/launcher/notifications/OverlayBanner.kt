@@ -12,7 +12,14 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.WindowManager
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.metrowin.launcher.data.TabletCenter
+import com.metrowin.launcher.data.TabletOptions
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -74,10 +81,28 @@ internal class OverlayBanner(context: Context, private val host: () -> Context? 
     private var shown: Shown? = null
     private val hideLater = Runnable { hide() }
 
-    private class Shown(val view: ComposeView, val owner: OverlayWindowOwner, val windows: WindowManager)
+    private class Shown(val view: ComposeView, val owner: OverlayWindowOwner, val windows: WindowManager) {
+        /** What the window holds: one banner on a phone, a stack on a tablet. */
+        var entries by mutableStateOf(emptyList<NotificationEntry>())
+    }
+
+    private fun drop(key: String) {
+        val current = shown ?: return
+        current.entries = current.entries.filter { it.key != key }
+        if (current.entries.isEmpty()) hide()
+    }
+
+    private fun added(entry: NotificationEntry, current: Shown, settings: LauncherSettings) {
+        current.entries = TabletCenter.stack(current.entries, entry, NotificationEntry::key)
+        NotifAlert.alert(app, entry.key, entry.postTime, entry.packageName, settings)
+        handler.removeCallbacks(hideLater)
+        handler.postDelayed(hideLater, BANNER_MS + SAFETY_MS)
+    }
 
     /** False when the window could not be added (the banner is not on the screen). */
     fun show(entry: NotificationEntry, settings: LauncherSettings): Boolean {
+        val tablet = TabletOptions.active(app)
+        shown?.takeIf { tablet }?.let { added(entry, it, settings); return true }
         hide()
         val owner = OverlayWindowOwner()
         // A window of the accessibility service brings no "shown over other apps" notice; one of the app does.
@@ -85,34 +110,43 @@ internal class OverlayBanner(context: Context, private val host: () -> Context? 
         val windows = (service ?: app).getSystemService(WindowManager::class.java)
         // The window is given no insets: it is told how much the status bar and the camera hole take at the top.
         val topInset = overlayTopInset(app, windows)
-        val view = ComposeView(service ?: app).apply {
+        val view = ComposeView(service ?: app)
+        val current = Shown(view, owner, windows).also { it.entries = listOf(entry) }
+        view.apply {
             setViewTreeLifecycleOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
             setContent {
                 OverlayTheme(settings, icons) {
-                    val item = remember(entry.packageName) { overlayAppItem(entry.packageName) }
-                    AccentScope(settings.accentPanel) { ToastBanner(
-                        entry = entry, app = item, hideText = settings.liveHideText, topInset = topInset,
-                        onOpen = { NotificationHub.open(app, entry); handler.post(hideLater) },
-                        onDismiss = { handler.post(hideLater) },
-                    ) }
+                    Column {
+                        current.entries.forEachIndexed { index, one ->
+                            key(one.key) {
+                                val item = remember(one.packageName) { overlayAppItem(one.packageName) }
+                                AccentScope(settings.accentPanel) { ToastBanner(
+                                    entry = one, app = item, hideText = settings.liveHideText, topInset = if (index == 0) topInset else 0.dp,
+                                    onOpen = { NotificationHub.open(app, one); handler.post { drop(one.key) } },
+                                    onDismiss = { handler.post { drop(one.key) } },
+                                ) }
+                            }
+                        }
+                    }
                 }
             }
         }
         // Not focusable and not modal: the touches outside the banner go on to the app below it.
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            if (tablet) (TabletCenter.BANNER_DP * app.resources.displayMetrics.density).toInt() else WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             if (service != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP }
+        ).apply { gravity = if (tablet) Gravity.TOP or Gravity.END else Gravity.TOP }
         owner.resume()
         if (runCatching { windows.addView(view, params) }.isFailure) {
             owner.destroy()
             return false
         }
         NotifAlert.alert(app, entry.key, entry.postTime, entry.packageName, settings)
-        shown = Shown(view, owner, windows)
+        shown = current
         handler.postDelayed(hideLater, BANNER_MS + SAFETY_MS)
         return true
     }
@@ -154,7 +188,7 @@ internal fun OverlayTheme(settings: LauncherSettings, icons: IconLoader, accentO
         highContrast = settings.highContrast, style = settings.themeStyle, droid = droid, oled = settings.oledMode,
         textScale = settings.textScale / 100f, boldText = settings.boldText, systemFont = settings.systemFont, appFont = settings.appFont, fontRevision = settings.fontRevision,
         tilt = settings.tiltStrength / 100f, speed = settings.animationSpeed / 100f,
-        pagePadding = settings.pagePadding, actionBar = settings.actionBar, hubHeadings = settings.hubHeadings,
+        pagePadding = settings.pagePadding, actionBar = settings.actionBar, hubHeadings = settings.hubHeadings, panoramaTitles = settings.panoramaTitles,
     ) {
         CompositionLocalProvider(LocalIconLoader provides icons, content = content)
     }

@@ -1,5 +1,35 @@
 package com.metrowin.launcher
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import com.metrowin.launcher.ui.tablet.dropTarget
+import com.metrowin.launcher.ui.tablet.Dragged
+import androidx.compose.foundation.layout.navigationBars
+import com.metrowin.launcher.ui.tablet.TodayPane
+import com.metrowin.launcher.ui.tablet.SidePane
+import com.metrowin.launcher.ui.tablet.PanelDivider
+import com.metrowin.launcher.ui.tablet.NotificationsPane
+import com.metrowin.launcher.ui.tablet.LibraryPane
+import com.metrowin.launcher.ui.tablet.DockBar
+import com.metrowin.launcher.ui.tablet.DOCK_THICKNESS
+import com.metrowin.launcher.ui.gesture.PagerSplit
+import com.metrowin.launcher.gestures.DockLaunch
+import com.metrowin.launcher.data.TabletPanels
+import com.metrowin.launcher.data.SideKind
+import com.metrowin.launcher.data.DockSide
+import com.metrowin.launcher.data.DockRules
+import com.metrowin.launcher.data.DockEntry
+import com.metrowin.launcher.data.Dock
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.foundation.layout.wrapContentWidth
+import com.metrowin.launcher.ui.start.FolderPanel
+import com.metrowin.launcher.ui.components.WindowClass
+import com.metrowin.launcher.ui.anim.metroTween
+import com.metrowin.launcher.ui.theme.LocalReduceMotion
+import com.metrowin.launcher.ui.theme.LocalStyle
+import androidx.compose.animation.core.animateFloatAsState
+import com.metrowin.launcher.ui.anim.turnToPage
 import androidx.activity.result.PickVisualMediaRequest
 import com.metrowin.launcher.ui.actioncenter.MetroToast
 import com.metrowin.launcher.ui.actioncenter.MetroToastHost
@@ -37,8 +67,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -71,6 +101,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.Lifecycle
@@ -113,6 +145,7 @@ import com.metrowin.launcher.ui.start.FolderPickBar
 import com.metrowin.launcher.ui.start.MovePickBar
 import com.metrowin.launcher.data.StartEntries
 import com.metrowin.launcher.data.LaunchAnimation
+import com.metrowin.launcher.ui.anim.LaunchCover
 import com.metrowin.launcher.ui.anim.LaunchSplash
 import com.metrowin.launcher.data.LaunchPlans
 import androidx.compose.ui.platform.LocalView
@@ -186,6 +219,11 @@ import com.metrowin.launcher.ui.gesture.returnToStart
 import com.metrowin.launcher.ui.kids.KidsHeader
 import com.metrowin.launcher.ui.tutorial.TutorialHost
 import com.metrowin.launcher.data.Tutorial
+import com.metrowin.launcher.data.DeviceType
+import com.metrowin.launcher.data.TabletOptions
+import com.metrowin.launcher.data.TabletCenter
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Column
 import com.metrowin.launcher.ui.settings.SettingsEnv
 import com.metrowin.launcher.ui.settings.SettingsScreen
 import com.metrowin.launcher.ui.settings.SettingsSection
@@ -199,7 +237,6 @@ import com.metrowin.launcher.ui.pages.Panel
 import com.metrowin.launcher.ui.pages.PanelContent
 import com.metrowin.launcher.ui.pages.PanelState
 import com.metrowin.launcher.ui.pages.rememberNotificationPermission
-import com.metrowin.launcher.ui.components.topBarsPadding
 import com.metrowin.launcher.ui.actioncenter.ToastBanner
 import com.metrowin.launcher.ui.components.ChargeBanner
 import com.metrowin.launcher.gestures.ChargeAnnounce
@@ -294,8 +331,13 @@ fun LauncherApp(vm: LauncherViewModel) {
     var whatsNew by rememberSaveable { mutableStateOf(false) }
     // The invitation to follow the author on Ko-fi: once, after the update to 26.10.5S.
     var kofi by rememberSaveable { mutableStateOf(false) }
-    val tutorialVisible = (!tutorialDone || tutorialReplay) && !tutorialAside && !lookOpen
-    val tutorialPager = rememberPagerState { Tutorial.steps.size }
+    // After the looks, a tablet is asked for its profile.
+    var tabletOpen by rememberSaveable { mutableStateOf(false) }
+    val tutorialVisible = (!tutorialDone || tutorialReplay) && !tutorialAside && !lookOpen && !tabletOpen
+    val tabletContext = LocalContext.current
+    remember(tabletContext) { TabletOptions.load(tabletContext); TabletPanels.load(tabletContext); Dock.load(tabletContext); com.metrowin.launcher.data.TabletApps.load(tabletContext); true }
+    val tutorialSteps = remember(TabletOptions.mode, TabletOptions.noPhone) { Tutorial.stepsFor(TabletOptions.active(tabletContext), TabletOptions.noPhone) }
+    val tutorialPager = rememberPagerState { tutorialSteps.size }
     val homePress by vm.homePresses.collectAsStateWithLifecycle()
     val notifications by vm.notifications.collectAsStateWithLifecycle()
     val appNotifications by NotificationHub.apps.collectAsStateWithLifecycle()
@@ -354,11 +396,17 @@ fun LauncherApp(vm: LauncherViewModel) {
     val lastApps = remember(recents, listItems, settings.showRecentApps) {
         if (!settings.showRecentApps) emptyList() else listItems.associateBy { it.id }.let { byId -> recents.mapNotNull { byId[it] }.take(RECENT_GROUP) }
     }
-    val appList = remember(shownSections, frequent, fresh, lastApps, visibleLists, chosenList, settings.searchToday) {
+    // The columns of a wide app list, and whether the column of recent apps stands beside it (the width is known further down).
+    var listColumns by remember { mutableIntStateOf(1) }
+    var listSide by remember { mutableStateOf(false) }
+    var appCard by remember { mutableStateOf<String?>(null) }
+    var headerAt by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val appList = remember(shownSections, frequent, fresh, lastApps, visibleLists, chosenList, settings.searchToday, listColumns, listSide) {
         // A chosen list shows only its apps, in letters; the groups at the top are for the whole list.
         AppListModel(
-            shownSections, if (chosenList == null) frequent else emptyList(), if (chosenList == null) fresh else emptyList(), lists = visibleLists,
-            recent = if (chosenList == null) lastApps else emptyList(), today = settings.searchToday,
+            // With the column beside it, the list does not say the recent and most used apps twice.
+            shownSections, if (chosenList == null && !listSide) frequent else emptyList(), if (chosenList == null) fresh else emptyList(), lists = visibleLists,
+            recent = if (chosenList == null && !listSide) lastApps else emptyList(), today = settings.searchToday, columns = listColumns,
         )
     }
     val jumpKeys = remember(sections) { AppSections.jumpKeys(sections) }
@@ -379,7 +427,6 @@ fun LauncherApp(vm: LauncherViewModel) {
     val profiles by vm.profiles.collectAsStateWithLifecycle()
     val publishedTiles by vm.publishedTiles.collectAsStateWithLifecycle()
     val installedIconPacks by vm.installedIconPacks.collectAsStateWithLifecycle()
-    val galleryApps by vm.galleryApps.collectAsStateWithLifecycle()
     val updateState by vm.update.collectAsStateWithLifecycle()
     val backupFolderName by vm.backupFolderName.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
@@ -399,8 +446,30 @@ fun LauncherApp(vm: LauncherViewModel) {
     val screenWidthDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value }
     val screenHeightDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp().value }
     // A wide screen shows Start and the app list side by side: the tiles then have half of the width.
-    val sideBySide = !settings.kidsMode && StartPanels.active(settings.twoPanels, screenWidthDp, screenHeightDp)
-    val startWidthDp = StartPanels.startWidthDp(sideBySide, screenWidthDp)
+    val sideBySide = !settings.kidsMode && StartPanels.active(settings.twoPanels, screenWidthDp, screenHeightDp, TabletOptions.mode)
+    val tabletDevice = TabletOptions.active(TabletOptions.mode, remember(screenWidthDp, screenHeightDp) { DeviceType.of(appContext) })
+    val tabletPanels = sideBySide && tabletDevice
+    val dockSide = if (tabletDevice && Dock.on && !settings.kidsMode) { if (screenWidthDp > screenHeightDp) Dock.landscape else Dock.portrait } else null
+    val contentWidthDp = if (dockSide == DockSide.Left || dockSide == DockSide.Right) screenWidthDp - DOCK_THICKNESS.value else screenWidthDp
+    val startPaneDp = contentWidthDp * TabletPanels.split
+    val startColumnsShown = if (tabletPanels) TabletPanels.startColumns(startPaneDp, pages.size) else 1
+    val startWidthDp = if (tabletPanels) startPaneDp / startColumnsShown else StartPanels.startWidthDp(sideBySide, contentWidthDp)
+    // Start as a large screen has it: groups side by side, a folder in a panel beside the tiles.
+    val listPaneDp = if (tabletPanels) contentWidthDp - startPaneDp else contentWidthDp
+    val wideList = tabletDevice && !settings.kidsMode && listPaneDp >= com.metrowin.launcher.data.TabletApps.SIDE_MIN_LIST_DP
+    androidx.compose.runtime.SideEffect {
+        listSide = wideList
+        listColumns = if (tabletDevice && !settings.kidsMode) {
+            com.metrowin.launcher.data.TabletApps.columns(listPaneDp - if (wideList) com.metrowin.launcher.data.TabletApps.SIDE_DP else 0)
+        } else {
+            1
+        }
+    }
+    val wideStart = !settings.kidsMode && startWidthDp >= WindowClass.MEDIUM_DP &&
+        TabletOptions.active(TabletOptions.mode, remember(screenWidthDp, screenHeightDp) { DeviceType.of(appContext) })
+    val landscapeLayout = TabletOptions.splitLayouts && TabletOptions.active(TabletOptions.mode, remember(screenWidthDp, screenHeightDp) { DeviceType.of(appContext) }) &&
+        screenWidthDp > screenHeightDp
+    androidx.compose.runtime.LaunchedEffect(landscapeLayout) { vm.setStartLandscape(landscapeLayout) }
     val about = remember(appContext) { AboutInfo.of(appContext) }
     androidx.compose.runtime.LaunchedEffect(Unit) { if (vm.whatsNewDue(about.versionCode)) whatsNew = true }
     // The Ko-fi banner is asked for every time the launcher comes to the screen: an update shows it at the first one, a fresh install when the 48 hours are over.
@@ -432,7 +501,7 @@ fun LauncherApp(vm: LauncherViewModel) {
     // The Start screen that is home: the app opens on it and the Windows button returns to it. The screens before it are to its left.
     // The favourite Start screen, when the user chose one, is where it returns to instead of the home.
     val homePage = (if (settings.favoritePage >= 0) settings.favoritePage else settings.homePage).coerceIn(0, (pages.size - 1).coerceAtLeast(0))
-    val pagerState = rememberPagerState(initialPage = homePage) { pages.size + 1 }
+    val pagerState = rememberPagerState(initialPage = homePage) { if (tabletPanels) pages.size else pages.size + 1 }
     // The Start screens are read after the launcher is up: until then there is one, and home is not there yet.
     var homeShown by remember { mutableStateOf(false) }
     LaunchedEffect(pages.size) {
@@ -473,8 +542,10 @@ fun LauncherApp(vm: LauncherViewModel) {
     val panelAway = remember { Animatable(1f) }
     val ensureNotifications = rememberNotificationPermission()
     // The newest notification that came while the launcher is on screen (see LauncherViewModel.banners).
-    var banner by remember { mutableStateOf<NotificationEntry?>(null) }
-    LaunchedEffect(vm) { vm.banners.collect { banner = it } }
+    // A phone shows one banner; a tablet stacks them in the corner.
+    var banners by remember { mutableStateOf(emptyList<NotificationEntry>()) }
+    val banner = banners.lastOrNull()
+    LaunchedEffect(vm) { vm.banners.collect { banners = if (TabletOptions.active(appContext)) TabletCenter.stack(banners, it, NotificationEntry::key) else listOf(it) } }
     var searchFocus by remember { mutableIntStateOf(0) }
     // The request the search box already answered: a box composed again (pages changing, the row scrolling back) must not open the keyboard for it.
     var searchHandled by remember { mutableIntStateOf(0) }
@@ -501,6 +572,8 @@ fun LauncherApp(vm: LauncherViewModel) {
     var folderChooserFor by remember { mutableStateOf<AppItem?>(null) }
     // The VPN apps to choose from while the choice is open (null: not choosing); asked by the VPN button, which may be in the Action Center over other apps.
     var vpnChoices by remember { mutableStateOf<List<VpnApp>?>(null) }
+    // The pause over an app whose time goal of today is used up (Data Sense): the app, where it was opened from, and the numbers.
+    var timePause by remember { mutableStateOf<Triple<AppItem, String?, com.metrowin.launcher.datasense.TimePause.Ask>?>(null) }
     val vpnChoiceRequest by vm.vpnChoiceRequests.collectAsStateWithLifecycle()
     LaunchedEffect(vpnChoiceRequest) {
         if (vpnChoiceRequest == 0) return@LaunchedEffect
@@ -508,6 +581,14 @@ fun LauncherApp(vm: LauncherViewModel) {
         vm.vpnChoiceMet()
     }
     var query by remember { mutableStateOf("") }
+    var kidsDrawing by remember { mutableStateOf(false) }
+    // Where the screen was touched last, for the menus of a large screen to open there.
+    var touchX by remember { mutableFloatStateOf(0f) }
+    // The app list: a page to turn to, or on a tablet the second panel.
+    suspend fun showApps() {
+        if (tabletPanels) TabletPanels.show(appContext, SideKind.Apps) else pagerState.turnToPage(appsPage)
+    }
+    androidx.compose.runtime.LaunchedEffect(searchFocus) { if (searchFocus > 0 && tabletPanels) TabletPanels.show(appContext, SideKind.Apps) }
     // Saved with the state of the screen: after a turn of the phone the settings are on the same page of the same category.
     var settingsSection by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
     // Asked from outside (the Action Center over other apps): the settings of the launcher.
@@ -570,11 +651,16 @@ fun LauncherApp(vm: LauncherViewModel) {
     // The app of someone else that is starting: its icon on the accent colour until it is up (the splash of Windows Phone).
     var splashItem by remember { mutableStateOf<AppItem?>(null) }
     // Read again when the settings change, so a restored backup is followed too.
-    LaunchedEffect(settings) { ExtraOptions.load(appContext) }
+    LaunchedEffect(settings) {
+        ExtraOptions.load(appContext)
+        TabletOptions.load(appContext)
+        com.metrowin.launcher.data.TabletApps.load(appContext)
+    }
     var cameBackFromBackground by remember { mutableStateOf(false) }
 
     fun comeBack() {
         launching = false
+        LaunchCover.dismiss()
         splashItem = null
         launched = false
         exitRequest = null
@@ -620,7 +706,7 @@ fun LauncherApp(vm: LauncherViewModel) {
         naming.renamingFolderId = null
         openFolderId = null
         query = ""
-        if (splashItem != null && !launched) comeBack()
+        if (splashItem != null) comeBack()
         if (settingsOpen) {
             settingsOpen = false
             comeBack()
@@ -653,6 +739,13 @@ fun LauncherApp(vm: LauncherViewModel) {
         focus.clearFocus(force = true)
         keyboard?.hide()
     }
+    // Settings opened from the search: its keyboard does not stay over them.
+    LaunchedEffect(settingsOpen) {
+        if (settingsOpen) {
+            focus.clearFocus(force = true)
+            keyboard?.hide()
+        }
+    }
     LaunchedEffect(pagerState, focus) {
         snapshotFlow { pagerState.currentPage }.collect { if (it != appsPage) focus.clearFocus() }
     }
@@ -675,7 +768,7 @@ fun LauncherApp(vm: LauncherViewModel) {
             // Back goes back through the tour; on the first page it leaves a replay and does nothing on the first run.
             tutorialVisible -> InstantBack {
                 if (tutorialPager.currentPage > 0) {
-                    scope.launch { tutorialPager.animateScrollToPage(tutorialPager.currentPage - 1) }
+                    scope.launch { tutorialPager.turnToPage(tutorialPager.currentPage - 1) }
                 } else {
                     tutorialReplay = false
                 }
@@ -724,7 +817,7 @@ fun LauncherApp(vm: LauncherViewModel) {
             pagerState.currentPage >= appsPage -> PagerBack(pagerState, scope, appsPage - 1)
             // On Start, Back has nowhere to go. A swipe from the edge, which the system takes for Back, turns the
             // page instead: from the right to the next one, from the left to the previous one.
-            settings.edgeBackPan -> EdgePageBack(pagerState, scope, pages.size + 1, settings.appListLeft)
+            settings.edgeBackPan -> EdgePageBack(pagerState, scope, if (tabletPanels) pages.size else pages.size + 1, settings.appListLeft)
             else -> InstantBack { }
         }
     }
@@ -977,11 +1070,8 @@ fun LauncherApp(vm: LauncherViewModel) {
             // A duration chosen in the settings shows the screen of the app for that long before it starts, with any theme.
             val hold = if (external) ExtraOptions.splashMs else 0
             if (external && (hold > 0 || plan.tilesTurnAway && settings.themeStyle == ThemeStyle.Classic)) splashItem = item
-            if (hold > 0) {
-                delay(hold.toLong())
-                // Home, or leaving the launcher, while it was held: the app is not wanted any more.
-                if (splashItem !== item) return@launch
-            }
+            // The app starts at once and loads behind its own icon, which stays over it for the time chosen.
+            val covered = hold > 0 && LaunchCover.showWindow(context, item, settings, vm.icons, hold)
             when {
                 internal?.route == AppRepository.ROUTE_KIDS ->
                     if (settings.kidsApps.isEmpty()) {
@@ -995,8 +1085,14 @@ fun LauncherApp(vm: LauncherViewModel) {
                     settingsSection = null
                     settingsOpen = true
                 }
-                vm.launch(item, growFrom = growFrom, anchor = decorView, original = plan.original, window = if (reduceMotion) LaunchAnimation.Fade else plan.window) -> launched = true
-                else -> comeBack()
+                vm.launch(item, growFrom = growFrom, anchor = decorView, original = plan.original, window = if (reduceMotion) LaunchAnimation.Fade else plan.window) -> {
+                    launched = true
+                    if (hold > 0 && !covered) LaunchCover.showActivity(context, item, settings, vm.icons, hold)
+                }
+                else -> {
+                    LaunchCover.dismiss()
+                    comeBack()
+                }
             }
         }
     }
@@ -1042,8 +1138,12 @@ fun LauncherApp(vm: LauncherViewModel) {
     /** Opens an app, or one of the launcher's own pages. An app the user locked asks for the screen lock first. */
     fun open(item: AppItem, startKey: String?) {
         if (launching) return
+        com.metrowin.launcher.datasense.TimePause.check(appContext, item.packageName)?.let { timePause = Triple(item, startKey, it); return }
         val keyguard = context.getSystemService(KeyguardManager::class.java)
-        if (AppLock.mustConfirm(item, settings.lockedApps, keyguard?.isDeviceSecure == true)) {
+        // A tile of apps asks for the screen lock too, when one of them is locked.
+        val group = (item.launch as? Launch.Link)?.uri?.let(com.metrowin.launcher.data.MiniLink::parse)?.takeIf { it.first == com.metrowin.launcher.data.MiniLink.APPS }?.second?.split('\n').orEmpty()
+        val guarded = items.firstOrNull { it.id in settings.lockedApps && com.metrowin.launcher.gestures.MultiWindow.component(it)?.flattenToString() in group } ?: item
+        if (AppLock.mustConfirm(guarded, settings.lockedApps, keyguard?.isDeviceSecure == true)) {
             @Suppress("DEPRECATION") // still the simple way to ask for the screen lock, and it works on every version we support
             val intent = keyguard?.createConfirmDeviceCredentialIntent(lockedAppTitle, item.label)
             if (intent != null) {
@@ -1071,17 +1171,26 @@ fun LauncherApp(vm: LauncherViewModel) {
         vm.pin(item, page)
         // Show the new tile: go to its Start screen and scroll to the end, where it was added.
         scope.launch {
-            pagerState.animateScrollToPage(page)
+            pagerState.turnToPage(page)
             delay(120)
             startScrolls[page].animateScrollTo(startScrolls[page].maxValue)
         }
+    }
+
+    // A keyboard on a tablet: typing on Start searches.
+    com.metrowin.launcher.ui.tablet.ScreenKeys { event ->
+        val char = event.unicodeChar.toChar()
+        if (!tabletDevice || settingsOpen || editingKey != null || event.isCtrlPressed || event.isMetaPressed || event.isAltPressed || !char.isLetterOrDigit()) return@ScreenKeys false
+        query += char
+        scope.launch { showApps(); searchFocus++ }
+        true
     }
 
     // Asked from outside (the search button of the navigation bar): the search of the app list.
     val searchRequest by vm.searchRequests.collectAsStateWithLifecycle()
     LaunchedEffect(searchRequest) {
         if (searchRequest == 0) return@LaunchedEffect
-        pagerState.animateScrollToPage(appsPage)
+        showApps()
         searchFocus++
         vm.searchRequestMet()
     }
@@ -1110,12 +1219,12 @@ fun LauncherApp(vm: LauncherViewModel) {
             }
             GestureAction.OpenSettings -> vm.openSystemSettings()
             GestureAction.ActionCenter -> if (settings.actionCenterEnabled) panel.open()
-            GestureAction.AppList -> scope.launch { pagerState.animateScrollToPage(appsPage) }
+            GestureAction.AppList -> scope.launch { showApps() }
             GestureAction.Torch -> vm.activateQuickAction(QuickAction.Flashlight)
             GestureAction.Camera -> vm.activateQuickAction(QuickAction.Camera)
             GestureAction.Voice -> voiceRequest++
             GestureAction.Search -> {
-                scope.launch { pagerState.animateScrollToPage(appsPage) }
+                scope.launch { showApps() }
                 searchFocus++
             }
             GestureAction.OpenApp -> {
@@ -1251,11 +1360,11 @@ fun LauncherApp(vm: LauncherViewModel) {
             }
             VoiceCommand.AppList -> {
                 voice.close()
-                scope.launch { pagerState.animateScrollToPage(appsPage) }
+                scope.launch { showApps() }
             }
             VoiceCommand.Start -> {
                 voice.close()
-                scope.launch { pagerState.animateScrollToPage(lastStartPage.coerceIn(0, pages.size - 1)) }
+                scope.launch { pagerState.turnToPage(lastStartPage.coerceIn(0, pages.size - 1)) }
             }
             is VoiceCommand.NotFound -> voice.problem(R.string.voice_not_found, command.target, webQuery = command.target)
             VoiceCommand.Unclear -> voice.problem(R.string.voice_nothing)
@@ -1267,7 +1376,7 @@ fun LauncherApp(vm: LauncherViewModel) {
         voice.onHeard = ::carryOut
         voice.onEdit = { text ->
             query = text
-            scope.launch { pagerState.animateScrollToPage(appsPage) }
+            scope.launch { showApps() }
             searchFocus++
         }
     }
@@ -1352,8 +1461,20 @@ fun LauncherApp(vm: LauncherViewModel) {
         onResize = { cell -> vm.resize(cell.entryId) },
         onStretch = { cell, cols, rows -> vm.setSpan(cell.entryId, cols, rows) },
         onColor = { cell -> colorPickFor = cell.entryId },
+        onSideBySide = if (TabletOptions.active(TabletOptions.mode, DeviceType.of(context))) { cell ->
+            val item = (cell as? AppCell)?.item
+            val component = com.metrowin.launcher.gestures.MultiWindow.component(item)
+            if (item != null && component != null && item.id !in settings.lockedApps) {
+                editingKey = null
+                val other = vm.recents.value.firstNotNullOfOrNull { id -> items.firstOrNull { it.id == id && it.id != item.id && it.id !in settings.lockedApps && com.metrowin.launcher.gestures.MultiWindow.component(it) != null } }
+                com.metrowin.launcher.gestures.MultiWindow.adjacent(context, component, com.metrowin.launcher.gestures.MultiWindow.component(other))
+            }
+        } else {
+            null
+        },
         onRename = { cell -> naming.renamingFolderId = cell.folder.id },
         onMove = vm::moveTo,
+        onMoveGroup = vm::moveGroup,
         onMoveAfter = vm::moveAfter,
         onPlace = vm::placeTile,
         onMerge = { dragged, onto ->
@@ -1398,7 +1519,7 @@ fun LauncherApp(vm: LauncherViewModel) {
             // No action chosen: a double tap on an empty place takes Start back to the top.
             else -> ({ scope.launch { startScrolls[pagerState.currentPage.coerceIn(0, pages.size - 1)].animateScrollTo(0) } })
         },
-        onNextPage = { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(appsPage)) } },
+        onNextPage = { scope.launch { pagerState.turnToPage((pagerState.currentPage + 1).coerceAtMost(appsPage)) } },
     )
 
     // Pull down from the top of Start, or from the top edge of any page, to open the Action Center.
@@ -1479,9 +1600,9 @@ fun LauncherApp(vm: LauncherViewModel) {
             null
         }
     }
-    LaunchedEffect(pagerState, appsPage, settings.searchToday) {
-        if (!settings.searchToday) return@LaunchedEffect
-        snapshotFlow { sideBySide || pagerState.currentPage == appsPage }.distinctUntilChanged().filter { it }.collect { vm.refreshToday() }
+    LaunchedEffect(pagerState, appsPage, settings.searchToday, tabletPanels) {
+        if (!settings.searchToday && !tabletPanels) return@LaunchedEffect
+        snapshotFlow { if (tabletPanels) TabletPanels.side != SideKind.Notifications else sideBySide || pagerState.currentPage == appsPage }.distinctUntilChanged().filter { it }.collect { vm.refreshToday() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { if (pagerState.currentPage == appsPage) vm.refreshToday() }
 
@@ -1495,19 +1616,62 @@ fun LauncherApp(vm: LauncherViewModel) {
             openWeather = { weatherOpen = true }, speak = { InfoSpeech.speak(appContext, it) },
         )
     }
+    val notificationEntries by NotificationHub.entries.collectAsStateWithLifecycle()
+    // What stands beside Start on a tablet: the library while a tile is edited, else the panel that was chosen.
+    val TabletSide: @Composable (@Composable () -> Unit) -> Unit = { appListPane ->
+        if (editingKey != null && !settings.lockStart) {
+            val page = lastStartPage.coerceIn(0, pages.size - 1)
+            LibraryPane(
+                apps = remember(items, pages, settings.hiddenApps) { items.filter { !it.pinOnly && it.id !in settings.hiddenApps && !StartPages.isPinned(pages, it.id) } },
+                onPin = { vm.pin(it, page) },
+                onWidget = { adding.addPage = page; adding.widgetPickerOpen = true },
+                onSupertile = { adding.addPage = page; adding.infoPage = null; adding.infoNew = true; adding.infoEditingId = vm.addInfo(page) },
+            )
+        } else {
+            SidePane(TabletPanels.side, onKind = { TabletPanels.show(appContext, it); if (it == SideKind.Today) vm.refreshToday() }) {
+                when (TabletPanels.side) {
+                    // The list knows nothing of the status bar the launcher draws itself: the panel leaves it its room.
+                    SideKind.Apps -> Box(Modifier.padding(top = LocalMetroStatusBar.current)) { appListPane() }
+                    SideKind.Today -> TodayPane(
+                        Today.info(todayExtras, weather, reminders, System.currentTimeMillis()),
+                        liveNow.events.ifEmpty { listOfNotNull(todayExtras.event) },
+                        settings.clockHours,
+                    ) { action ->
+                        when (action) {
+                            TodayAction.Calendar -> vm.openCalendar()
+                            TodayAction.Weather -> weatherOpen = true
+                            TodayAction.Reminders -> panels.open(Panel.Reminders())
+                            TodayAction.Clock -> vm.openClock()
+                            else -> Unit
+                        }
+                    }
+                    SideKind.Notifications -> NotificationsPane(
+                        notificationEntries, androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(appContext).contains(appContext.packageName), vm::openNotification, vm::openNotificationAccessSettings,
+                    )
+                }
+            }
+        }
+    }
+
     CompositionLocalProvider(
         LocalTimers provides timerStates,
         LocalInfoActions provides infoActions,
         LocalMetroStatusBar provides ownBar,
-        LocalIconLoader provides vm.icons, LocalIconShape provides settings.iconShape.asShape(), LocalWidgetHost provides vm.widgets, LocalPowerSaving provides (powerSaving || tilesHidden),
+        LocalIconLoader provides vm.icons, LocalIconShape provides settings.iconShape.asShape(), com.metrowin.launcher.ui.anim.LocalTileTransition provides settings.tileTransition, LocalWidgetHost provides vm.widgets, LocalPowerSaving provides (powerSaving || tilesHidden),
         LocalTapFeedback provides tapFeedback,
         LocalHapticFeedback provides haptics,
+        com.metrowin.launcher.ui.components.LocalBottomTaken provides (dockSide == DockSide.Bottom),
     ) {
-        MetroTheme(accent = accent, dark = dark, reduceMotion = reduceMotion, highContrast = settings.highContrast, style = settings.themeStyle, droid = droid, oled = settings.oledMode, textScale = settings.textScale / 100f, boldText = settings.boldText, systemFont = settings.systemFont, appFont = settings.appFont, fontRevision = settings.fontRevision, tilt = settings.tiltStrength / 100f, parallaxSpeed = settings.parallaxSpeed / 100f, speed = settings.animationSpeed / 100f, pagePadding = settings.pagePadding, actionBar = settings.actionBar, hubHeadings = settings.hubHeadings) {
+        MetroTheme(accent = accent, dark = dark, reduceMotion = reduceMotion, highContrast = settings.highContrast, style = settings.themeStyle, droid = droid, oled = settings.oledMode, textScale = settings.textScale / 100f, boldText = settings.boldText, systemFont = settings.systemFont, appFont = settings.appFont, fontRevision = settings.fontRevision, tilt = settings.tiltStrength / 100f, parallaxSpeed = settings.parallaxSpeed / 100f, speed = settings.animationSpeed / 100f, pagePadding = settings.pagePadding, actionBar = settings.actionBar, hubHeadings = settings.hubHeadings, panoramaTitles = settings.panoramaTitles) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .pageBackground()
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed && !it.previousPressed }?.let { touchX = it.position.x }
+                        }
+                    }
                     .onSizeChanged { panel.travelPx = it.height.toFloat() }
                     .pullDownFromTop(panel, edgeZone, enabled = !pullBlocked && settings.edgePull)
                     .twoFingerSwipe(
@@ -1536,7 +1700,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                         scrollState = kidsScroll,
                         actions = startActions,
                         readOnly = true,
-                        header = { KidsHeader(onExit = ::requestExitKidsCorner) },
+                        header = { KidsHeader(onExit = ::requestExitKidsCorner, onDraw = if (tabletDevice) ({ kidsDrawing = true }) else null) },
                     )
                 } else LauncherPager(
                     startAccent = settings.accentStart,
@@ -1544,10 +1708,31 @@ fun LauncherApp(vm: LauncherViewModel) {
                     reverse = settings.appListLeft,
                     state = pagerState,
                     panels = sideBySide,
+                    split = if (tabletPanels) PagerSplit(
+                        fraction = TabletPanels.split,
+                        columns = startColumnsShown,
+                        divider = {
+                            PanelDivider(
+                                onDrag = { delta ->
+                                    val width = with(density) { contentWidthDp.dp.toPx() }
+                                    TabletPanels.drag(TabletPanels.split + delta / width * if (settings.appListLeft) -1f else 1f)
+                                },
+                                onDragEnd = { TabletPanels.saveSplit(appContext) },
+                                onSwap = { vm.updateSettings { it.copy(appListLeft = !it.appListLeft) } },
+                            )
+                        },
+                        wrap = { appListPane -> TabletSide(appListPane) },
+                    ) else null,
                     startPages = pages.size,
                     userScrollEnabled = !launching && menu == null && !jumpOpen && !tutorialVisible && folderPick == null,
                     // Start steps back while the settings swing in, and comes forward as they leave.
-                    modifier = Modifier.graphicsLayer {
+                    modifier = Modifier.padding(
+                        start = if (dockSide == DockSide.Left) DOCK_THICKNESS else 0.dp,
+                        end = if (dockSide == DockSide.Right) DOCK_THICKNESS else 0.dp,
+                    ).then(
+                        // Above the dock, which stands above the navigation bar.
+                        if (dockSide == DockSide.Bottom) Modifier.navigationBarsPadding().padding(bottom = DOCK_THICKNESS) else Modifier,
+                    ).graphicsLayer {
                         if (reduceMotion) return@graphicsLayer
                         val front = 1f - settingsAway.value
                         scaleX = 1f - Motion.TURNSTILE_RECEDE * front
@@ -1556,7 +1741,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                     },
                     behind = {
                         // One photo behind all the Starts: swiping between them moves the tiles only (see StartBackdrop).
-                        if ((startBackground != null || pageBackgrounds.isNotEmpty()) && !settings.startPhotoInside && !sideBySide) {
+                        if ((startBackground != null || pageBackgrounds.isNotEmpty()) && !settings.startPhotoInside && (!sideBySide || tabletPanels)) {
                             StartBackdrop(
                                 pagerState, pages.size, settings.appListLeft, startScrolls,
                                 { pageBackgrounds[it] ?: startBackground },
@@ -1565,8 +1750,19 @@ fun LauncherApp(vm: LauncherViewModel) {
                         }
                     },
                     start = { page ->
+                        val pageCells = cellsByPage.getOrElse(page) { emptyList() }
+                        // While a tile is being edited the folder stays open among the tiles, where its apps can be worked on.
+                        val aside = if (wideStart && editingKey == null && folderPick == null) pageCells.firstOrNull { it is FolderCell && it.expanded } as FolderCell? else null
+                        Row(Modifier.fillMaxSize()) {
                         StartScreen(
-                            cells = cellsByPage.getOrElse(page) { emptyList() },
+                            // An app of the list or a link let go on Start becomes a tile.
+                            modifier = Modifier.weight(1f).dropTarget({ types -> types.any { it.startsWith("text/") } }) { dropped ->
+                                val app = (dropped.local as? Dragged.Companion.App)?.let { d -> items.firstOrNull { it.id == d.id } }
+                                if (app != null) vm.pin(app, page)
+                                else Regex("https?://\\S+").find(dropped.text)?.value?.let { vm.pinSite("", it, page) }
+                            },
+                            bands = wideStart && TabletOptions.groupColumns,
+                            cells = if (aside == null) pageCells else pageCells.filterNot { it is AppCell && it.folderId != null },
                             live = liveNow,
                             badges = badges,
                             peeks = peeks,
@@ -1583,11 +1779,11 @@ fun LauncherApp(vm: LauncherViewModel) {
                             pickedKeys = folderPick,
                             framing = PhotoFrame(settings.startPhotoZoom, settings.startPhotoX, settings.startPhotoY),
                             photoFit = settings.startPhotoFit,
-                            photoInside = settings.startPhotoInside || sideBySide,
+                            photoInside = settings.startPhotoInside || (sideBySide && !tabletPanels),
                             photoBehind = true,
                             showNames = settings.showTileNames,
                             spacing = settings.tileSpacing.factor,
-                            features = TileFeatures(settings.tileMusicControls, settings.batteryEstimate, settings.calendarAgenda, settings.weatherBlocks, settings.stepGoal, settings.iconTileColors, settings.clockHours, settings.largeTileIcons, settings.tileOpacity, settings.glassIcons),
+                            features = TileFeatures(settings.tileMusicControls, settings.batteryEstimate, settings.calendarAgenda, settings.weatherBlocks, settings.stepGoal, settings.iconTileColors, settings.clockHours, settings.largeTileIcons, settings.tileOpacity, settings.glassIcons, folderOpening = settings.folderStyle.opening, folderAnimation = settings.folderStyle.animation),
                             showGroups = settings.groupTitles,
                             appsHint = settings.appsHint,
                             locked = settings.lockStart,
@@ -1613,6 +1809,15 @@ fun LauncherApp(vm: LauncherViewModel) {
                                 null
                             },
                         )
+                        aside?.let { folder ->
+                            FolderPanel(
+                                folder,
+                                onOpen = { open(it, null) },
+                                onEdit = { startActions.onLongClick(AppCell(Tile(it.id, TileSize.Medium), it, folderId = folder.folder.id)) },
+                                onClose = { openFolderId = null },
+                            )
+                        }
+                        }
                     },
                     apps = {
                         // What touching a search answer does, shared by the answer row and the confirm of the keyboard (the
@@ -1630,7 +1835,26 @@ fun LauncherApp(vm: LauncherViewModel) {
                                 vm.perform(answer)
                             }
                         }
-                        AppListScreen(
+                        // With a row's menu open the list steps back; the menu draws the row again, at full size.
+                        val recede by animateFloatAsState(
+                            if (menu != null && LocalStyle.current.isClassic && !LocalReduceMotion.current) 0.94f else 1f,
+                            metroTween(durationMillis = 200, easing = Motion.ExpoOut),
+                            label = "recede",
+                        )
+                        val byCategory = tabletDevice && !settings.kidsMode && com.metrowin.launcher.data.TabletApps.byCategory && query.isBlank() && appPick == null
+                        val cardItem = appCard?.takeIf { tabletDevice }?.let { id -> items.firstOrNull { it.id == id } }
+                        val byId = remember(listItems) { listItems.associateBy { it.id } }
+                        fun showMenu(item: AppItem) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menu = MenuState(item, 200f, 0f)
+                        }
+                        androidx.activity.compose.BackHandler(enabled = cardItem != null) { appCard = null }
+                        Row(Modifier.fillMaxSize()) {
+                        if (byCategory) com.metrowin.launcher.ui.tablet.CategoryColumns(listItems, { open(it, null) }, ::showMenu, Modifier.weight(1f))
+                        else AppListScreen(
+                            modifier = Modifier.weight(1f).graphicsLayer { scaleX = recede; scaleY = recede },
+                            pinnedSearch = tabletDevice && !settings.kidsMode,
+                            onHeaderAt = { headerAt = it },
                             hiddenApps = hiddenApps, hiddenOpen = hiddenOpen, onToggleHidden = ::toggleHidden,
                             settingState = { id -> SettingToggles.of(id)?.read?.invoke(settings) },
                             onFlipSetting = { id, on -> SettingToggles.of(id)?.let { toggle -> vm.updateSettings { toggle.write(it, on) } } },
@@ -1644,6 +1868,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                                     togglePick(item)
                                 } else {
                                     vm.rememberSearch(query)
+                                    vm.rememberPick(query, item.id)
                                     open(item, null)
                                 }
                             },
@@ -1698,10 +1923,77 @@ fun LauncherApp(vm: LauncherViewModel) {
                                 }
                             },
                         )
+                        if (listSide || byCategory || cardItem != null) {
+                            com.metrowin.launcher.ui.tablet.AppsSide(
+                                recent = vm.recents.collectAsStateWithLifecycle().value.mapNotNull { byId[it] }.take(5),
+                                frequent = remember(usage, byId) { AppUsage.top(usage, byId.keys).mapNotNull { byId[it] } },
+                                card = cardItem?.let { item ->
+                                    val actions = ArrayList<Pair<String, () -> Unit>>()
+                                    actions += stringResource(R.string.tablet_card_open) to { open(item, null) }
+                                    actions += stringResource(if (item.id in pinnedIds) R.string.menu_unpin else R.string.menu_pin) to { togglePin(item) }
+                                    val previous = vm.recents.value.firstOrNull { it != item.id }?.let { byId[it] }
+                                    com.metrowin.launcher.ui.tablet.windowActions(context, item, previous, settings.lockedApps).forEach { (name, action) -> actions += stringResource(name) to action }
+                                    if (item.packageName != null) actions += stringResource(R.string.menu_info) to { vm.openAppInfo(item) }
+                                    if (item.removable) actions += stringResource(R.string.menu_uninstall) to { vm.uninstall(item) }
+                                    com.metrowin.launcher.ui.tablet.AppCard(
+                                        item,
+                                        shortcuts = remember(item.id) { vm.shortcutsOf(item) },
+                                        notifications = notifications.filter { item.packageName != null && item.packageName != context.packageName && it.packageName == item.packageName },
+                                        actions = actions,
+                                        onShortcut = { vm.startShortcut(it) },
+                                        onNotification = { vm.openNotification(it) },
+                                        onClose = { appCard = null },
+                                    )
+                                },
+                                categories = byCategory,
+                                onCategories = { com.metrowin.launcher.data.TabletApps.setByCategory(appContext, it) },
+                                onOpen = { open(it, null) },
+                                onDetails = { appCard = it.id },
+                            )
+                        }
+                        }
                     },
                 )
 
                 if (panorama && settings.hasStartBackground) PanoramaTitles(pagerState, pages.size, panoramaStart, panoramaApps, reverse = settings.appListLeft)
+
+                if (dockSide != null && !tutorialVisible) {
+                    fun dockOpen(item: AppItem) { open(item, null) }
+                    // Meta and a number opens that app of the dock.
+                    com.metrowin.launcher.ui.tablet.ScreenKeys(
+                        remember(Dock.entries, items) {
+                            Dock.entries.take(9).mapIndexedNotNull { i, entry ->
+                                items.firstOrNull { it.id == entry.ids.firstOrNull() }?.let { com.metrowin.launcher.ui.tablet.TabletKeys.Listed(it.label, android.view.KeyEvent.KEYCODE_1 + i, android.view.KeyEvent.META_META_ON) }
+                            }
+                        },
+                    ) { event ->
+                        val entry = if (event.isMetaPressed) Dock.entries.getOrNull(event.keyCode - android.view.KeyEvent.KEYCODE_1) else null
+                        val item = items.firstOrNull { it.id == entry?.ids?.firstOrNull() }
+                        item?.let(::dockOpen) != null
+                    }
+                    DockBar(
+                        side = dockSide,
+                        entries = Dock.entries,
+                        recents = if (Dock.recents) DockRules.recent(vm.recents.collectAsStateWithLifecycle().value, Dock.entries) { id -> items.any { it.id == id && id !in settings.hiddenApps } } else emptyList(),
+                        app = { id -> items.firstOrNull { it.id == id } },
+                        onOpen = ::dockOpen,
+                        onPair = { first, second ->
+                            // Owner's apps only: a work app would be opened as the owner's one.
+                            val a = DockLaunch.component(first.id)
+                            val b = DockLaunch.component(second.id)
+                            // A locked app asks for the screen lock first, so it is opened by itself.
+                            if (a == null || b == null || first.id in settings.lockedApps || second.id in settings.lockedApps || !DockLaunch.pair(appContext, a, b)) dockOpen(first)
+                        },
+                        onChange = { Dock.set(appContext, it); LockAccessibilityService.syncDock() },
+                        modifier = Modifier.align(
+                            when (dockSide) {
+                                DockSide.Bottom -> Alignment.BottomCenter
+                                DockSide.Left -> AbsoluteAlignment.CenterLeft
+                                DockSide.Right -> AbsoluteAlignment.CenterRight
+                            },
+                        ),
+                    )
+                }
 
                 menu?.let { state ->
                     // What the app itself offers on a long press: asked once for each menu that opens.
@@ -1847,6 +2139,26 @@ fun LauncherApp(vm: LauncherViewModel) {
                             null
                         },
                         onDismiss = { menu = null },
+                        anchorX = if (tabletDevice) touchX else null,
+                        extra = if (!tabletDevice || settings.kidsMode) emptyList() else {
+                            val item = state.item
+                            val previous = vm.recents.value.firstOrNull { it != item.id }?.let { id -> items.firstOrNull { it.id == id } }
+                            com.metrowin.launcher.ui.tablet.windowActions(context, item, previous, settings.lockedApps).map { (name, action) -> name to { menu = null; action() } } +
+                                listOf(
+                                    R.string.tablet_card to { menu = null; appCard = item.id },
+                                    (if (com.metrowin.launcher.data.TabletApps.byCategory) R.string.tablet_by_letter else R.string.tablet_by_category) to
+                                        { menu = null; com.metrowin.launcher.data.TabletApps.setByCategory(appContext, !com.metrowin.launcher.data.TabletApps.byCategory) },
+                                )
+                        },
+                        onDock = if (tabletDevice && Dock.on && Dock.entries.none { it == DockEntry.App(state.item.id) }) {
+                            {
+                                menu = null
+                                Dock.set(appContext, DockRules.add(Dock.entries, state.item.id))
+                                LockAccessibilityService.syncDock()
+                            }
+                        } else {
+                            null
+                        },
                     )
                 }
 
@@ -1859,9 +2171,14 @@ fun LauncherApp(vm: LauncherViewModel) {
                             vm.moveEntriesToPage(picked, target)
                             folderPick = null
                             pickToMove = false
-                            scope.launch { pagerState.animateScrollToPage(target) }
+                            scope.launch { pagerState.turnToPage(target) }
                         },
                         onCancel = { folderPick = null; pickToMove = false },
+                        onEdge = if (tabletDevice) ({ toEnd ->
+                            vm.moveEntriesToEdge(picked, pagerState.currentPage.coerceIn(0, pages.size - 1), toEnd)
+                            folderPick = null
+                            pickToMove = false
+                        }) else null,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
@@ -1893,7 +2210,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                             vm.pinAll(items.filter { it.id in picked }, page)
                             appPick = null
                             scope.launch {
-                                pagerState.animateScrollToPage(page)
+                                pagerState.turnToPage(page)
                                 delay(120)
                                 startScrolls[page].animateScrollTo(startScrolls[page].maxValue)
                             }
@@ -1902,6 +2219,28 @@ fun LauncherApp(vm: LauncherViewModel) {
                         modifier = Modifier.align(Alignment.BottomCenter),
                         hint = stringResource(R.string.apps_pick_hint),
                         createLabel = stringResource(R.string.apps_pick_pin),
+                        extra = if (!tabletDevice) emptyList() else buildList {
+                            val chosen = items.filter { it.id in picked }
+                            add(stringResource(R.string.menu_hide) to {
+                                val hide = chosen.filter(AppFilter::canHide).map { it.id }
+                                vm.updateSettings { it.copy(hiddenApps = it.hiddenApps + hide) }
+                                appPick = null
+                            })
+                            add(stringResource(R.string.menu_uninstall) to {
+                                // One question of Android for each.
+                                chosen.filter { it.removable }.forEach(vm::uninstall)
+                                appPick = null
+                            })
+                            // shortcut: apps of the work profile and locked ones are left out of the group.
+                            val together = chosen.filter { it.id !in settings.lockedApps }.mapNotNull { item -> com.metrowin.launcher.gestures.MultiWindow.component(item)?.let { item to it } }
+                            val most = if (together.all { com.metrowin.launcher.gestures.MultiWindow.freeform(context, it.second) }) com.metrowin.launcher.data.TabletApps.GROUP_MAX else 2
+                            if (together.size in 2..most && together.size == chosen.size) {
+                                add(stringResource(R.string.tablet_group_tile) to {
+                                    vm.pinApps(together.joinToString(" + ") { it.first.label }, together.map { it.second.flattenToString() }, lastStartPage.coerceIn(0, pages.size - 1))
+                                    appPick = null
+                                })
+                            }
+                        },
                     )
                 }
 
@@ -1932,6 +2271,19 @@ fun LauncherApp(vm: LauncherViewModel) {
                     )
                 }
 
+                timePause?.let { (item, startKey, ask) ->
+                    com.metrowin.launcher.ui.components.DialogFrame(onCancel = { timePause = null }) {
+                        com.metrowin.launcher.ui.components.MetroText(stringResource(R.string.dsx_pause_title), size = 22.sp)
+                        com.metrowin.launcher.ui.components.MetroText(stringResource(R.string.dsx_pause_text, item.label, ask.usedMin, ask.goalMin), size = 16.sp, weight = androidx.compose.ui.text.font.FontWeight.Normal, maxLines = 4)
+                        com.metrowin.launcher.ui.components.MetroButton(stringResource(R.string.dsx_pause_close), Modifier.fillMaxWidth().testTag("pause:close")) { timePause = null }
+                        com.metrowin.launcher.ui.components.MetroButton(stringResource(R.string.dsx_pause_open), Modifier.fillMaxWidth().testTag("pause:open")) {
+                            timePause = null
+                            item.packageName?.let { com.metrowin.launcher.datasense.TimePause.letThrough(appContext, it) }
+                            open(item, startKey)
+                        }
+                    }
+                }
+
                 if (jumpOpen) {
                     JumpList(
                         keys = jumpKeys,
@@ -1960,6 +2312,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                             }
                         },
                         onDismiss = { jumpOpen = false },
+                        anchor = if (tabletDevice) headerAt else null,
                     )
                 }
 
@@ -1973,7 +2326,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                             onMovePage = { delta ->
                                 val target = (selectedPage + delta).coerceIn(0, pages.size - 1)
                                 vm.moveToPage(cell.entryId, target)
-                                scope.launch { pagerState.animateScrollToPage(target) }
+                                scope.launch { pagerState.turnToPage(target) }
                             },
                             onDone = { editingKey = null },
                             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { editBarHeight = it.height },
@@ -1986,7 +2339,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                                 folderPick = setOf(cell.entryId)
                                 editingKey = null
                             },
-                            onSelectMany = if (pages.size > 1) ({
+                            onSelectMany = if (pages.size > 1 || tabletDevice) ({
                                 pickToMove = true
                                 folderPick = setOf(cell.entryId)
                                 editingKey = null
@@ -2008,14 +2361,18 @@ fun LauncherApp(vm: LauncherViewModel) {
 
                 if (!kidsMode && pages.size > 1 && !tutorialVisible) {
                     PageDots(
-                        pagerState, pages.size + 1,
-                        Modifier.align(Alignment.BottomCenter).navigationBarsPaddingWithButtons().padding(bottom = 6.dp),
+                        pagerState, if (tabletPanels) pages.size else pages.size + 1,
+                        Modifier.align(Alignment.BottomCenter).navigationBarsPaddingWithButtons().padding(bottom = if (dockSide == DockSide.Bottom) DOCK_THICKNESS + 6.dp else 6.dp),
                         reverse = settings.appListLeft,
                     )
                 }
 
                 if (panel.isShown) {
+                    // Decided as the panel comes out: a touch inside it does not move it to the other side.
+                    val screenPx = LocalWindowInfo.current.containerSize.width.toFloat()
+                    val centerSide = remember { TabletCenter.side(tabletDevice, touchX, screenPx) }
                     AccentScope(settings.accentPanel) { ActionCenter(
+                        side = centerSide,
                         slots = QuickAction.slots(settings.quickActions),
                         order = QuickAction.order(settings.quickActions),
                         onOrder = vm::setQuickOrder,
@@ -2103,6 +2460,9 @@ fun LauncherApp(vm: LauncherViewModel) {
                         },
                         onSnooze = vm::snoozeNotification,
                         onMute = if (settings.muteFromPanel) vm::muteApp else null,
+                        muted = settings.mutedUntil,
+                        onUnmute = vm::unmuteApp,
+                        openedFrom = remember { TabletCenter.side(true, touchX, screenPx) },
                         onAppNotificationSettings = { entry ->
                             panel.close()
                             vm.openAppNotificationSettings(entry)
@@ -2133,6 +2493,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                         onFollow = vm::followPlace,
                         onUnfollow = vm::unfollowCity,
                         onUseLocation = vm::useMyLocation,
+                        radarAt = if (settings.weatherLatitude.isNaN() || settings.weatherLongitude.isNaN()) null else settings.weatherLatitude to settings.weatherLongitude,
                         onRefresh = { vm.refreshWeather(force = true) },
                         onChooseCity = {
                             weatherOpen = false
@@ -2240,7 +2601,6 @@ fun LauncherApp(vm: LauncherViewModel) {
                             update = updateState,
                             onCheckUpdate = vm::checkForUpdate,
                             onInstallUpdate = vm::installUpdate,
-                            galleryApps = galleryApps,
                             loadAlbums = vm::albums,
                             onExportTheme = vm::exportTheme,
                             onImportTheme = vm::importTheme,
@@ -2265,19 +2625,38 @@ fun LauncherApp(vm: LauncherViewModel) {
                 }
 
                 // The banner of a new notification, while the launcher is on screen and nothing covers the top of it.
-                banner?.let { entry ->
+                // The toasts of the launcher itself (see MetroToast) are the same banner, with the app's icon.
+                // A tablet has them narrow in the corner, one under the other: only the first leaves the room of the status bar.
+                val banners_ = @Composable { place: Modifier ->
                     if (!panel.isShown && !lockPreviewOpen && !tutorialVisible && !voice.isOpen) {
-                        AccentScope(settings.accentPanel) { ToastBanner(
-                            entry = entry, app = appsByPackage[entry.appKey], hideText = settings.liveHideText,
-                            onOpen = {
-                                banner = null
-                                vm.openNotification(entry)
-                            },
-                            onDismiss = { if (banner?.key == entry.key) banner = null },
-                            modifier = Modifier.align(Alignment.TopCenter),
-                            onReply = if (settings.inlineReply) { text -> vm.replyToNotification(entry, text) } else null,
-                        ) }
+                        banners.forEachIndexed { index, entry ->
+                            androidx.compose.runtime.key(entry.key) {
+                                fun drop() { banners = banners.filter { it.key != entry.key } }
+                                AccentScope(settings.accentPanel) { ToastBanner(
+                                    entry = entry, app = appsByPackage[entry.appKey], hideText = settings.liveHideText,
+                                    onOpen = {
+                                        drop()
+                                        vm.openNotification(entry)
+                                    },
+                                    onDismiss = ::drop,
+                                    modifier = place,
+                                    topInset = if (index == 0) null else 0.dp,
+                                    onReply = if (settings.inlineReply) { text -> vm.replyToNotification(entry, text) } else null,
+                                ) }
+                            }
+                        }
                     }
+                }
+                val toasts = @Composable { place: Modifier, below: Boolean ->
+                    if (!tutorialVisible) AccentScope(settings.accentPanel) { MetroToastHost(place, topInset = if (below) 0.dp else null) }
+                }
+                if (tabletDevice) {
+                    Column(Modifier.align(Alignment.TopEnd).width(TabletCenter.BANNER_DP.dp)) {
+                        banners_(Modifier)
+                        toasts(Modifier, banners.isNotEmpty())
+                    }
+                } else {
+                    banners_(Modifier.align(Alignment.TopCenter))
                 }
 
                 // A cable just plugged in, while the launcher is on screen (over the apps it is a window of the service, see ChargeAnnounce).
@@ -2288,8 +2667,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                     }
                 }
 
-                // The toasts of the launcher itself (see MetroToast): the same banner, with the app's icon.
-                if (!tutorialVisible) AccentScope(settings.accentPanel) { MetroToastHost(Modifier.align(Alignment.TopCenter)) }
+                if (!tabletDevice) toasts(Modifier.align(Alignment.TopCenter), false)
 
                 // The volume panel: over everything but the tutorial, while the launcher is on screen.
                 val volumeHud by vm.volumeHud.collectAsStateWithLifecycle()
@@ -2297,7 +2675,10 @@ fun LauncherApp(vm: LauncherViewModel) {
                     if (!tutorialVisible) {
                         AccentScope(settings.accentPanel) { VolumeHudPanel(
                             hud = hud, onSet = vm::setVolume, onToggle = vm::toggleVolumeHud, onDismiss = vm::dismissVolumeHud, onRinger = vm::toggleRinger,
-                            modifier = Modifier.align(Alignment.TopCenter),
+                            // A tablet has it narrow at the side of the volume keys.
+                            modifier = if (!tabletDevice) Modifier.align(Alignment.TopCenter) else Modifier
+                                .align(if (TabletCenter.hudAtStart(androidx.compose.ui.platform.LocalView.current.display?.rotation ?: 0)) Alignment.CenterStart else Alignment.CenterEnd)
+                                .width(TabletCenter.HUD_DP.dp),
                         ) }
                     }
                 }
@@ -2333,6 +2714,12 @@ fun LauncherApp(vm: LauncherViewModel) {
                     requestPermission = { birthdaysPermission.launch(it) },
                     ensureNotifications = ensureNotifications,
                     addWidget = ::addWidget,
+                    // Beside Start on a tablet: the tile changes in view while it is edited.
+                    infoModifier = if (tabletPanels) {
+                        Modifier.fillMaxWidth().wrapContentWidth(if (settings.appListLeft) AbsoluteAlignment.Left else AbsoluteAlignment.Right).fillMaxWidth(1f - TabletPanels.split)
+                    } else {
+                        Modifier
+                    },
                 )
 
                 colorPickFor?.let { id ->
@@ -2350,6 +2737,9 @@ fun LauncherApp(vm: LauncherViewModel) {
 
                 var safeNotice by rememberSaveable { mutableStateOf(com.metrowin.launcher.data.SafeStart.on) }
                 if (safeNotice) SafeStartDialog { safeNotice = false }
+                val crashContext = androidx.compose.ui.platform.LocalContext.current
+                var crashNotice by rememberSaveable { mutableStateOf(!com.metrowin.launcher.data.SafeStart.on && com.metrowin.launcher.data.CrashLog.unseen(crashContext)) }
+                if (crashNotice) CrashReportDialog { crashNotice = false }
                 val askMini by vm.askMini.collectAsStateWithLifecycle()
                 askMini?.let { id ->
                     val appContext = androidx.compose.ui.platform.LocalContext.current
@@ -2368,14 +2758,24 @@ fun LauncherApp(vm: LauncherViewModel) {
                     )
                 }
                 val newsOnScreen = whatsNew && !safeNotice && !tutorialVisible && !lookOpen
-                if (lookOpen && !safeNotice) com.metrowin.launcher.ui.FirstLookDialog { look -> vm.chooseLook(look); lookOpen = false }
+                if (lookOpen && !safeNotice) com.metrowin.launcher.ui.FirstLookDialog { look ->
+                    vm.chooseLook(look)
+                    lookOpen = false
+                    tabletOpen = TabletOptions.active(appContext)
+                }
+                if (tabletOpen && !safeNotice) com.metrowin.launcher.ui.TabletDialog { tablet -> tablet?.let(vm::chooseTablet); tabletOpen = false }
                 if (newsOnScreen) com.metrowin.launcher.ui.WhatsNewDialog(about.versionName) {
                     whatsNew = false
                     vm.whatsNewClosed(about.versionCode)
                 }
 
                 pendingRestore?.let { backup ->
-                    RestoreDialog(backup, settings, pages.sumOf { it.size }, onDone = vm::applyRestore, onCancel = vm::cancelRestore)
+                    var adapt by remember(backup) { mutableStateOf(true) }
+                    val canAdapt = !backup.tablet && backup.other == null && TabletOptions.active(appContext)
+                    RestoreDialog(
+                        backup, settings, pages.sumOf { it.size }, onDone = { vm.applyRestore(it, adapt) }, onCancel = vm::cancelRestore,
+                        onAdapt = if (canAdapt) { on -> adapt = on } else null,
+                    )
                 }
 
                 naming.Dialogs(vm = vm, pages = pages, items = items, settings = settings, iconPackList = installedIconPacks, onListCreated = { selectedList = it })
@@ -2412,6 +2812,22 @@ fun LauncherApp(vm: LauncherViewModel) {
                     MetroStatusBar(battery, Modifier.align(Alignment.TopStart), hidden = StatusItem.hiddenIds(settings.statusBarHidden), onOpenActionCenter = panel::open, chargeAnimation = settings.chargeAnimation, mainSim = settings.statusMainSim)
                 }
 
+                // The wall panel: everything shows and nothing answers, but a long hold to leave.
+                if (TabletOptions.wall) {
+                    val view = androidx.compose.ui.platform.LocalView.current
+                    androidx.compose.runtime.DisposableEffect(view) {
+                        view.keepScreenOn = true
+                        onDispose { view.keepScreenOn = false }
+                    }
+                    androidx.activity.compose.BackHandler { TabletOptions.wall = false }
+                    Box(Modifier.fillMaxSize().testTag("tablet:wall").pointerInput(Unit) { detectTapGestures(onLongPress = { TabletOptions.wall = false }) })
+                }
+                // The drawing of the Kid's Corner: a sheet that is not kept.
+                if (kidsDrawing && settings.kidsMode) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    com.metrowin.launcher.notes.SketchEditor(emptyList(), 0, remember { com.metrowin.launcher.notes.NotePrefs(context) }, onDraft = { _, _ -> }) { _, _ -> kidsDrawing = false }
+                }
+
                 if (tutorialVisible) {
                     TutorialHost(
                         pager = tutorialPager,
@@ -2421,6 +2837,7 @@ fun LauncherApp(vm: LauncherViewModel) {
                         },
                         onOpenNotificationAccess = vm::openNotificationAccessSettings,
                         onOpenAccessibility = vm::openAccessibilitySettings,
+                        steps = tutorialSteps,
                         onOpenSettings = { link ->
                             settingsTarget = link.target
                             settingsSection = link.section?.let(SettingsSection::valueOf)

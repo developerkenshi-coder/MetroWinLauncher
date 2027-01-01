@@ -53,8 +53,6 @@ object Alerts {
     const val OPEN_REMINDERS = "reminders"
     const val OPEN_TIMER_PREFIX = "timer:"
 
-    const val SNOOZE_MS = 10 * 60_000L
-
     private const val TIMER_NOTIFICATION = 0x7100_0000
     private const val REMINDER_NOTIFICATION = 0x7200_0000
 
@@ -127,6 +125,15 @@ object Alerts {
         PendingIntent.getActivity(
             context, requestCode,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_OPEN, what),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    /** The note a reminder was made on, opened in the notes. */
+    private fun openNote(context: Context, noteId: String, requestCode: Int): PendingIntent =
+        PendingIntent.getActivity(
+            context, requestCode,
+            Intent(context, com.metrowin.launcher.notes.NotesActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(com.metrowin.launcher.notes.NotesActivity.EXTRA_NOTE, noteId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
@@ -209,7 +216,7 @@ object Alerts {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
-            .setContentIntent(open(context, OPEN_REMINDERS, code))
+            .setContentIntent(if (reminder.noteId.isEmpty()) open(context, OPEN_REMINDERS, code) else openNote(context, reminder.noteId, code))
             .addAction(0, context.getString(R.string.reminder_done), broadcast(context, ACTION_REMINDER_DONE, code, reminder.id.toString()))
             .addAction(0, context.getString(R.string.reminder_snooze), broadcast(context, ACTION_REMINDER_SNOOZE, code, reminder.id.toString()))
             .build()
@@ -224,7 +231,7 @@ object Alerts {
 
     fun onReminderSnooze(context: Context, id: Long, now: Long = System.currentTimeMillis()) {
         val store = ReminderStore(context)
-        val list = Reminders.reschedule(store.load(), id, now + SNOOZE_MS)
+        val list = Reminders.reschedule(store.load(), id, com.metrowin.launcher.todo.TodoOptionStore(context).load().snooze.until(now))
         store.save(list)
         NotificationManagerCompat.from(context).cancel(REMINDER_NOTIFICATION + (id.toInt() and 0xFFFF))
         list.firstOrNull { it.id == id }?.let { scheduleReminder(context, it) }
@@ -286,7 +293,9 @@ class AlertReceiver : BroadcastReceiver() {
             Alerts.ACTION_TIMER -> Alerts.onTimerDone(context, id, intent.getStringExtra(Alerts.EXTRA_TEXT).orEmpty())
             com.metrowin.launcher.data.InfoBrief.ACTION -> com.metrowin.launcher.data.InfoBrief.fire(context, id)
             Alerts.ACTION_QUIET_END -> Alerts.onQuietEnd(context)
+            com.metrowin.launcher.todo.TodoDigest.ACTION -> com.metrowin.launcher.todo.TodoDigest.fire(context)
             QuietSchedule.ACTION -> QuietSchedule.sync(context)
+            NotificationDigest.ACTION -> NotificationDigest.fire(context)
             Alerts.ACTION_TORCH_OFF -> com.metrowin.launcher.data.switchTorchOff(context)
             Alerts.ACTION_TIMER_STOP -> androidx.core.app.NotificationManagerCompat.from(context).cancel(0x7100_0000 + (id.hashCode() and 0xFFFF))
             Alerts.ACTION_REMINDER -> id.toLongOrNull()?.let { Alerts.onReminderDue(context, it) }
@@ -297,6 +306,8 @@ class AlertReceiver : BroadcastReceiver() {
                 QuietSchedule.sync(context)
                 com.metrowin.launcher.data.InfoBrief.rescheduleAll(context)
                 com.metrowin.launcher.mail.MailIdle.sync(context)
+                com.metrowin.launcher.todo.TodoDigest.sync(context)
+                NotificationDigest.sync(context)
             }
         }
     }

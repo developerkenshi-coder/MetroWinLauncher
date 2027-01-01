@@ -3,7 +3,6 @@ package com.metrowin.launcher.wallet
 import com.metrowin.launcher.data.SyncCrypto
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
-import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
 import java.util.zip.ZipInputStream
@@ -23,7 +22,7 @@ sealed interface Imported {
  */
 object WalletBackup {
     fun write(cards: List<Card>, passphrase: String?): ByteArray {
-        val json = Wallet.encode(cards).toByteArray(Charsets.UTF_8)
+        val json = Wallet.encode(cards, local = false).toByteArray(Charsets.UTF_8)
         return if (passphrase.isNullOrEmpty()) json else SyncCrypto.encrypt(json, passphrase)
     }
 
@@ -66,9 +65,33 @@ object WalletBackup {
             else -> CardKind.Other
         }
         val expiry = pass.optString("expirationDate").takeIf { it.isNotBlank() }?.let { runCatching { OffsetDateTime.parse(it).toLocalDate().toEpochDay() }.getOrNull() } ?: 0L
-        val card = Card(UUID.randomUUID().toString(), name.take(Wallet.MAX_NAME), code, format, kind, expiry, created = System.currentTimeMillis())
+        val fields = passFields(pass)
+        val eventAt = pass.optString("relevantDate").takeIf { it.isNotBlank() }?.let { runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0L
+        val place = fields.firstOrNull { (key, _) -> PLACE_KEYS.any { key.contains(it, true) } }?.second.orEmpty().take(Wallet.MAX_NAME)
+        val card = Card(
+            UUID.randomUUID().toString(), name.take(Wallet.MAX_NAME), code, format, kind, expiry, created = System.currentTimeMillis(),
+            details = fields.map { it.third to it.second }.filter { it.first.isNotBlank() || it.second.isNotBlank() }, eventAt = eventAt, place = place,
+        )
         card to rgb(pass.optString("backgroundColor"))
     }.getOrNull()
+
+    private val PLACE_KEYS = listOf("venue", "location", "station", "origin", "from")
+    private val FIELD_GROUPS = listOf("headerFields", "primaryFields", "secondaryFields", "auxiliaryFields")
+    private val PASS_STYLES = listOf("eventTicket", "boardingPass", "coupon", "storeCard", "generic")
+
+    /** The facts of a pass as (key, value, label): seat, date, platform, passenger. The back of the pass, which is long text, is left out; at most [Wallet.MAX_DETAILS]. */
+    internal fun passFields(pass: JSONObject): List<Triple<String, String, String>> {
+        val style = PASS_STYLES.firstNotNullOfOrNull { pass.optJSONObject(it) } ?: return emptyList()
+        return FIELD_GROUPS.flatMap { group ->
+            val array = style.optJSONArray(group) ?: return@flatMap emptyList()
+            (0 until array.length()).mapNotNull { i ->
+                val f = array.optJSONObject(i) ?: return@mapNotNull null
+                val value = f.opt("value")?.toString().orEmpty().trim().replace(Regex("\\s+"), " ")
+                if (value.isEmpty() || value == "null") return@mapNotNull null
+                Triple(f.optString("key"), value.take(Wallet.MAX_DETAIL_VALUE), f.optString("label").ifBlank { f.optString("key") }.take(Wallet.MAX_FIELD))
+            }
+        }.take(Wallet.MAX_DETAILS)
+    }
 
     /** "rgb(12, 34, 56)" as one number, or null. */
     internal fun rgb(text: String): Int? {

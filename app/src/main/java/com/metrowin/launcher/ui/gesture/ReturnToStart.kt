@@ -1,5 +1,6 @@
 package com.metrowin.launcher.ui.gesture
 
+import com.metrowin.launcher.ui.anim.turnToPage
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.pager.PagerState
 import kotlinx.coroutines.coroutineScope
@@ -19,7 +20,7 @@ suspend fun returnToStart(pager: PagerState, starts: List<ScrollState>, instant:
         return
     }
     coroutineScope {
-        launch { if (pager.currentPage != home || pager.currentPageOffsetFraction != 0f) pager.animateScrollToPage(home) }
+        launch { if (pager.currentPage != home || pager.currentPageOffsetFraction != 0f) pager.turnToPage(home) }
         starts.forEach { start -> launch { if (start.value != 0) start.animateScrollTo(0) } }
     }
 }

@@ -55,6 +55,9 @@ object MailSync {
         return if (p.contains(TOTAL)) p.getInt(TOTAL, 0) else sum(p.all).also { p.edit { putInt(TOTAL, it) } }
     }
 
+    /** The unread messages of one account, as the last look found them. */
+    fun unreadOf(context: Context, accountId: String): Int = prefs(context).getInt("unread_$accountId", 0)
+
     private fun writeUnread(store: android.content.SharedPreferences, accountId: String, count: Int) {
         store.edit {
             putInt("unread_$accountId", count)
@@ -137,9 +140,19 @@ object MailSync {
         val store = prefs(context)
         val known = store.getLong("uid_${account.id}", -1L).takeIf { it >= 0 }
         val found = client.arrivals(INBOX, known)
-        val news = toNotify(known, found.fresh)
+        // A blocked sender goes to the junk folder before anything is told; one that cannot be moved (no junk folder) is told as any other.
+        val blocked = MailBlockList.list(context)
+        val junked = if (blocked.isEmpty()) emptySet() else found.fresh.filter { MailBlocks.matches(blocked, it.senderAddress) && runCatching { client.move(INBOX, it.id.toLong(), null, "\\Junk") }.isSuccess }.toSet()
+        // The rules of the user (none until one is made) on the messages that are new: the ones they dealt with are not told about.
+        val ruled = MailFilters.run(MailRuleStore.list(context), toNotify(known, found.fresh.filterNot { it in junked })) { m, action -> MailFilters.apply(client, INBOX, m, action) }
+        val news = toNotify(known, found.fresh.filterNot { it in junked || it in ruled })
         store.edit { putLong("uid_${account.id}", found.lastUid) }
-        writeUnread(store, account.id, found.unread)
+        // Out of office (off by default): only the messages that are new since the last look, never the old ones.
+        if (MailOptions.on(context, MailOption.AutoReply)) runCatching { MailAutoReply.run(context, account, client, news) }
+        writeUnread(store, account.id, (found.unread - junked.size - ruled.size).coerceAtLeast(0))
+        // The messages put to sleep that are due come back unread (and are told when nothing else is).
+        val back = MailSnooze.wake(context, account.id, client)
+        if (news.isEmpty() && back.isNotEmpty()) notify(context, account, back)
         if (news.isNotEmpty()) {
             // Only for the tile, and only when its switch is on: otherwise nothing of the mail is kept besides the count.
             if (com.metrowin.launcher.data.MiniTiles.on(context, "mail")) remember(context, news.first())
@@ -184,21 +197,40 @@ object MailSync {
         val count = context.resources.getQuantityString(R.plurals.mail_new_count, news.size, news.size)
         val text = if (news.size == 1) "${first.senderName.ifBlank { first.senderAddress }}: ${first.subject}" else count
         // On the lock screen who wrote and what about stay hidden (unless the user chose to show everything): only that mail came.
-        val publicVersion = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_metro).setContentTitle(context.getString(R.string.channel_mail)).setContentText(count).build()
+        val publicBuilder = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_metro).setContentTitle(context.getString(R.string.channel_mail)).setContentText(count)
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_metro).setContentTitle(account.email).setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_EMAIL).setAutoCancel(true).setContentIntent(open)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(publicVersion).setGroup(GROUP)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setGroup(GROUP)
         if (news.size == 1 && MailOptions.on(context, MailOption.NotifActions)) {
             builder.addAction(action(context, account, first.id, ACTION_READ, R.string.mail_mark_read))
             builder.addAction(action(context, account, first.id, ACTION_DELETE, R.string.mail_delete))
         }
+        // A short answer from the notification: off by default; on the lock screen only when the user chose that too.
+        if (news.size == 1 && MailOptions.on(context, MailOption.NotifReply)) {
+            val reply = replyAction(context, account, first)
+            builder.addAction(reply)
+            if (MailOptions.on(context, MailOption.NotifReplyLocked)) publicBuilder.addAction(reply)
+        }
+        builder.setPublicVersion(publicBuilder.build())
         manager.notify(account.id, NOTIFICATION_ID, builder.build())
+    }
+
+    private fun replyAction(context: Context, account: MailAccount, message: MailMessage): NotificationCompat.Action {
+        val input = androidx.core.app.RemoteInput.Builder(KEY_REPLY).setLabel(context.getString(R.string.mail_reply)).build()
+        val intent = Intent(context, MailActionReceiver::class.java).setAction(ACTION_REPLY).putExtra("account", account.id).putExtra("uid", message.id)
+            .putExtra("to", message.senderAddress).putExtra("subject", message.subject).putExtra("mid", message.messageId)
+        // Mutable: the text written is put in this intent by the system.
+        val pending = PendingIntent.getBroadcast(context, (account.id + message.id + ACTION_REPLY).hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+        return NotificationCompat.Action.Builder(0, context.getString(R.string.mail_reply), pending).addRemoteInput(input).setShowsUserInterface(false)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build()
     }
 
     const val GROUP = "mail_group"
     const val ACTION_READ = "com.metrowin.launcher.mail.READ"
     const val ACTION_DELETE = "com.metrowin.launcher.mail.DELETE"
+    const val ACTION_REPLY = "com.metrowin.launcher.mail.REPLY"
+    const val KEY_REPLY = "reply_text"
 }
 
 /** The "mark as read" and "delete" buttons of a notification: done on the server, then the notification goes away. Delete goes to the trash, never for good. */
@@ -209,6 +241,10 @@ class MailActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         thread(name = "mail-action") {
             try {
+                if (intent.action == MailSync.ACTION_REPLY) {
+                    reply(context, accountId, intent)
+                    return@thread
+                }
                 val repository = MailRepository(context)
                 val account = repository.loadAccounts().firstOrNull { it.id == accountId }
                 val client = account?.let { repository.client(it) }
@@ -226,6 +262,29 @@ class MailActionReceiver : BroadcastReceiver() {
                 pending.finish()
             }
         }
+    }
+}
+
+/** The answer written in a notification goes through the outbox like any message (kept if there is no network), the notification goes away and the message is marked read. */
+private fun reply(context: Context, accountId: String, intent: Intent) {
+    val text = androidx.core.app.RemoteInput.getResultsFromIntent(intent)?.getCharSequence(MailSync.KEY_REPLY)
+    val draft = MailShare.quickReply(text, intent.getStringExtra("to").orEmpty(), intent.getStringExtra("subject").orEmpty(), intent.getStringExtra("mid").orEmpty(), MailOptions.signature(context, accountId))
+    if (draft == null) { MailSync.dismiss(context, accountId); return }
+    val outcome = kotlinx.coroutines.runBlocking { MailOutbox.submit(context, accountId, draft, emptyList()) }
+    if (outcome is SendOutcome.Refused) {
+        MailSync.tellNotSent(context, MailErrors.text(context, outcome.error))
+        return
+    }
+    MailSync.dismiss(context, accountId)
+    val uid = intent.getStringExtra("uid")?.toLongOrNull() ?: return
+    val repository = MailRepository(context)
+    val client = repository.loadAccounts().firstOrNull { it.id == accountId }?.let { repository.client(it) } ?: return
+    try {
+        client.setFlag("INBOX", uid, javax.mail.Flags.Flag.SEEN, true)
+    } catch (e: Exception) {
+        Diagnostics.warn("mail.action", e, withMessage = false)
+    } finally {
+        client.close()
     }
 }
 

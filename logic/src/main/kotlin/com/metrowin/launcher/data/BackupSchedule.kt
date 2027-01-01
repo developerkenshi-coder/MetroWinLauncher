@@ -14,4 +14,9 @@ object BackupSchedule {
     fun isDue(everyDays: Int, folder: String, lastBackupAt: Long, now: Long): Boolean =
         everyDays > 0 && folder.isNotBlank() &&
             (lastBackupAt <= 0L || now < lastBackupAt || now - lastBackupAt >= everyDays * DAY_MILLIS)
+
+    /** An automatic backup waits for a charger or a battery above [MIN_PERCENT]; the next time the launcher goes away it is still due. */
+    const val MIN_PERCENT = 20
+
+    fun batteryOk(percent: Int, charging: Boolean): Boolean = charging || percent < 0 || percent >= MIN_PERCENT
 }

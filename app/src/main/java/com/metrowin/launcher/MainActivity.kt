@@ -30,7 +30,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.metrowin.launcher.data.LauncherSettings
-import com.metrowin.launcher.data.PowerPolicy
 import kotlinx.coroutines.launch
 import com.metrowin.launcher.data.DisplayModeInfo
 import com.metrowin.launcher.data.RefreshChoice
@@ -125,7 +124,14 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_SEARCH, false)) viewModel.requestSearch()
         if (intent.getBooleanExtra(EXTRA_ACTION_CENTER, false)) viewModel.requestActionCenter()
         // A note or a contact of a mini app asks to be kept on Start (see [StartPin]).
-        intent.getStringExtra(EXTRA_PIN_URI)?.let { viewModel.pinFromApp(it, intent.getStringExtra(EXTRA_PIN_LABEL).orEmpty()) }
+        intent.getStringExtra(EXTRA_PIN_URI)?.let { viewModel.pinFromApp(it, intent.getStringExtra(EXTRA_PIN_LABEL).orEmpty(), intent.getStringExtra(EXTRA_PIN_PHOTO)) }
+        // An album of the Photo hub asks for a tile of its own: an info tile that turns the photos of that folder.
+        intent.getStringExtra(EXTRA_PIN_ALBUM)?.let { viewModel.pinAlbum(it, intent.getStringExtra(EXTRA_PIN_LABEL).orEmpty()) }
+        // An event of the calendar asks for a countdown tile to its day.
+        if (intent.hasExtra(EXTRA_PIN_COUNTDOWN)) {
+            viewModel.addCountdown(intent.getStringExtra(EXTRA_PIN_LABEL).orEmpty(), intent.getLongExtra(EXTRA_PIN_COUNTDOWN, 0L), 0)
+            MetroToast.show(this, R.string.pin_done)
+        }
         // An app just installed from a mini app asks to be put on Start (the banner after an install).
         intent.getStringExtra(EXTRA_PIN_PACKAGE)?.let { viewModel.pinPackage(it) }
         // "Share" in any browser lists the launcher: the page is pinned to Start.
@@ -168,6 +174,8 @@ class MainActivity : ComponentActivity() {
         // (a foldable opened, an external screen).
         touched()
         com.metrowin.launcher.gestures.LockAccessibilityService.launcherFront(true)
+        // A hub album can give the Start background, a new picture each day.
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.metrowin.launcher.photos.StartRotation.pickIfDue(applicationContext) }
         timeNextFrame("start.resumeFrame", SystemClock.elapsedRealtime())
     }
 
@@ -182,7 +190,26 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    @androidx.annotation.RequiresApi(24)
+    override fun onProvideKeyboardShortcuts(data: MutableList<android.view.KeyboardShortcutGroup>, menu: android.view.Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data += com.metrowin.launcher.ui.tablet.TabletKeys.shortcutGroup(this)
+    }
+
+    /** Ctrl and the wheel: one column of tiles more or less. */
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        val wheel = ev.getAxisValue(MotionEvent.AXIS_VSCROLL)
+        if (ev.actionMasked == MotionEvent.ACTION_SCROLL && ev.metaState and KeyEvent.META_CTRL_ON != 0 && wheel != 0f &&
+            com.metrowin.launcher.data.TabletOptions.on
+        ) {
+            viewModel.zoomColumns(if (wheel > 0) -1 else 1, resources.configuration.screenWidthDp)
+            return true
+        }
+        return super.dispatchGenericMotionEvent(ev)
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        com.metrowin.launcher.ui.tablet.TabletKeys.note(ev.metaState)
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> touched()
             // The finger lifts: the rate is kept for the fling and the settling after it, then let go.
@@ -294,7 +321,10 @@ class MainActivity : ComponentActivity() {
         /** String extras of the intent that starts the launcher to keep something on Start: its address (a note link or a contact) and its name. */
         const val EXTRA_PIN_URI = "pin_uri"
         const val EXTRA_PIN_LABEL = "pin_label"
+        const val EXTRA_PIN_PHOTO = "pin_photo"
         const val EXTRA_PIN_PACKAGE = "pin_package"
+        const val EXTRA_PIN_ALBUM = "pin_album"
+        const val EXTRA_PIN_COUNTDOWN = "pin_countdown_day"
 
         /** The check for an idle screen comes a moment after the rate would run out. */
         private const val IDLE_SLACK_MS = 100L
@@ -324,7 +354,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        return super.dispatchKeyEvent(event)
+        if (com.metrowin.launcher.ui.tablet.TabletKeys.before(this, event)) return true
+        return super.dispatchKeyEvent(event) || com.metrowin.launcher.ui.tablet.TabletKeys.after(event)
     }
 
     override fun onTrimMemory(level: Int) {

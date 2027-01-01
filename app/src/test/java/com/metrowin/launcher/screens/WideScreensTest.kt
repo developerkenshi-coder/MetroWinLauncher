@@ -1,6 +1,7 @@
 package com.metrowin.launcher.screens
 
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -76,6 +77,8 @@ class WideScreensTest : ScreenshotBase() {
     @Test
     fun aMiniAppFillsTheWidthOf840dp() {
         show(size = DpSize(840.dp, 1200.dp)) { CalculatorScreen() }
+        // The session is read from the disk, in real time and not in the time of the test.
+        compose.waitUntil(5_000) { advance(100); compose.onAllNodesWithTag("calc:7").fetchSemanticsNodes().isNotEmpty() }
         advance(1_000)
         capture("calculator_840dp")
         val key = compose.onNodeWithTag("calc:7").fetchSemanticsNode()

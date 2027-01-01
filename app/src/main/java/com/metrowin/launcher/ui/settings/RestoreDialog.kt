@@ -51,7 +51,10 @@ internal object RestorePreview {
 fun RestoreDialog(
     backup: LayoutBackup, current: LauncherSettings, currentTiles: Int,
     onDone: (Set<RestorePart>) -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier,
+    /** Not null when a phone layout is restored on a tablet: whether to adapt it (on to begin with). */
+    onAdapt: ((Boolean) -> Unit)? = null,
 ) {
+    var adapt by remember { mutableStateOf(true) }
     var parts by remember { mutableStateOf(RestorePart.entries.toSet()) }
     DialogFrame(onCancel, modifier, title = stringResource(R.string.restore_title)) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -73,6 +76,10 @@ fun RestoreDialog(
                     )
                     preview(part, backup, current, currentTiles)?.let { SettingHint(it, Modifier.testTag("restore:${part.name}:preview")) }
                 }
+            }
+            if (onAdapt != null) Column {
+                MetroToggle(stringResource(R.string.tablet_adapt), adapt, onChange = { adapt = it; onAdapt(it) }, modifier = Modifier.testTag("restore:adapt"))
+                SettingHint(stringResource(R.string.tablet_adapt_hint))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.Large)) {
                 MetroButton(stringResource(R.string.restore_go), Modifier.weight(1f).testTag("restore:go")) { if (parts.isNotEmpty()) onDone(parts) }

@@ -67,9 +67,7 @@ class PowerPolicyTest {
     }
 
     @Test
-    fun savingStopsTheIdleAnimationsAndTheHighRefreshRate() {
-        assertTrue(PowerPolicy.idleAnimations(false))
-        assertFalse(PowerPolicy.idleAnimations(true))
+    fun savingStopsTheHighRefreshRate() {
         assertTrue(PowerPolicy.highRefreshRate(wanted = true, saving = false))
         assertFalse(PowerPolicy.highRefreshRate(wanted = true, saving = true))
         assertFalse("not wanted is not wanted", PowerPolicy.highRefreshRate(wanted = false, saving = false))

@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,7 +28,6 @@ import com.metrowin.launcher.data.ThemeStyle
 import com.metrowin.launcher.model.AppItem
 import com.metrowin.launcher.model.Folder
 import com.metrowin.launcher.model.Launch
-import com.metrowin.launcher.model.Tile
 import com.metrowin.launcher.model.TileSize
 import com.metrowin.launcher.notifications.NotificationEntry
 import com.metrowin.launcher.ui.actioncenter.ActionCenter

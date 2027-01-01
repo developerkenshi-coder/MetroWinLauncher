@@ -80,8 +80,24 @@ class SystemSettingsLogicTest {
 
     @Test
     fun pagesFollowTheOptions() {
-        assertEquals(listOf(Page.Sounds, Page.Info), SettingsLogic.pages(reduced = true, more = true))
+        assertEquals(listOf(Page.Sounds, Page.Display, Page.Info), SettingsLogic.pages(reduced = true, more = true, dev = true))
         assertEquals(5, SettingsLogic.pages(reduced = false, more = false).size)
         assertTrue(Page.System in SettingsLogic.pages(reduced = false, more = true))
+        assertTrue(Page.Scenes in SettingsLogic.pages(reduced = false, more = true))
+        assertFalse(Page.Dev in SettingsLogic.pages(reduced = false, more = true))
+        assertEquals(Page.Dev, SettingsLogic.pages(reduced = false, more = false, dev = true).last())
+    }
+
+    @Test
+    fun aLogLineKeepsWhatIsNeededToUndoIt() {
+        val put = arrayOf("settings", "put", "system", "screen_off_timeout", "60000")
+        assertEquals(Triple("system", "screen_off_timeout", "60000"), SettingsLogic.settingsPut(put))
+        assertNull(SettingsLogic.settingsPut(arrayOf("svc", "wifi", "enable")))
+        assertNull(SettingsLogic.settingsPut(arrayOf("settings", "put", "other", "k", "v")))
+        val line = SettingsLogic.withUndo("12-01 10:00  settings put system screen_off_timeout 60000", "system", "screen_off_timeout", "30000")
+        assertEquals("12-01 10:00  settings put system screen_off_timeout 60000", SettingsLogic.lineText(line))
+        assertEquals(listOf("settings", "put", "system", "screen_off_timeout", "30000"), SettingsLogic.undoOf(line)!!.toList())
+        assertEquals(listOf("settings", "delete", "global", "k"), SettingsLogic.undoOf(SettingsLogic.withUndo("x", "global", "k", "null"))!!.toList())
+        assertNull(SettingsLogic.undoOf("12-01 10:00  svc wifi enable"))
     }
 }

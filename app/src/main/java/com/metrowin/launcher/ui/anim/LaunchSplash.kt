@@ -14,6 +14,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.metrowin.launcher.model.AppItem
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.tween
+import com.metrowin.launcher.data.MetroGram
+import com.metrowin.launcher.ui.theme.LocalReduceMotion
+import kotlinx.coroutines.delay
 import com.metrowin.launcher.ui.components.AppIcon
 import com.metrowin.launcher.ui.theme.LocalAccent
 
@@ -28,5 +33,14 @@ fun LaunchSplash(item: AppItem, modifier: Modifier = Modifier) {
     Box(
         modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(LocalAccent.current).pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center,
-    ) { AppIcon(item, 96.dp) }
+    ) {
+        if (item.packageName == MetroGram.PACKAGE && !LocalReduceMotion.current) {
+            // The plane of MetroGram takes off while the app starts.
+            val off = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { delay(180); off.animateTo(1f, tween(320, easing = FastOutLinearInEasing)) }
+            AppIcon(item, 96.dp, Modifier.graphicsLayer { translationX = size.width * 2.5f * off.value; translationY = -size.height * 2.5f * off.value })
+        } else {
+            AppIcon(item, 96.dp)
+        }
+    }
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_opt_when_idle">Eine App nur aktualisieren, wenn sie nicht benutzt wird</string>
+    <string name="infom_fd_when_idle">Ab Android 14 wartet ein Update, bis die App nicht auf dem Bildschirm ist: Das System entscheidet und startet es. Bleibt die App etwa neun Minuten in Benutzung, endet das Update als fehlgeschlagen und kann erneut versucht werden. Ältere Android-Versionen ignorieren das. Am Anfang aus.</string>
+    <string name="fd_opt_lang_refresh">Katalog neu lesen, wenn sich die Telefonsprache ändert</string>
+    <string name="infom_fd_lang_refresh">Hat sich die Sprache des Telefons geändert, werden die Beschreibungen des Katalogs bei der ersten Benutzung neu gelesen, nur in einem Netz ohne Kosten. Aus, ändern sie sich nur mit der Aktualisieren-Taste. Am Anfang aus.</string>
+    <string name="fd_opt_resume_notice">Nach einem Neustart sagen, wie viele Downloads warten</string>
+    <string name="infom_fd_resume_notice">Nach dem Start des Telefons sagt eine Benachrichtigung, wie viele F-Droid-Downloads unfertig geblieben sind; ein Tippen öffnet die Download-Seite. Nichts startet, lädt oder installiert sich von selbst. Am Anfang an.</string>
+    <string name="fd_fail_timeout">Die App blieb in Benutzung und das Update startete nicht. Später erneut versuchen, wenn sie nicht benutzt wird.</string>
+    <string name="fd_notif_resume_text">Tippen, um die Downloads zu öffnen. Nichts startet von selbst.</string>
+    <string name="fd_sc_favorites">Favoriten</string>
+    <string name="fd_perm_differ">das APK verlangt auch: %1$s (nicht im Katalog)</string>
+    <string name="fd_target_old">Für alte Android-Versionen gebaut (Stufe %1$d): dieses Android (%2$s) lehnt so alte Apps ab, die Installation scheitert.</string>
+    <string name="fd_adopt_also">Auch auf F-Droid</string>
+    <string name="fd_adopt_reinstall">Anderer Schlüssel: kein Update darüber möglich. Zum Umzug hierher muss sie entfernt und neu installiert werden, die Daten gehen verloren, wenn Sie sie nicht vorher sichern.</string>
+    <string name="fd_folder_add">Repository aus einem Ordner des Telefons hinzufügen</string>
+    <string name="fd_folder_title">Repository in einem Ordner</string>
+    <string name="fd_folder_warn">Vertrauen Sie diesem Ordner nur, wenn Sie den Schlüssel unten kennen: Er hat den Index signiert. Jede Datei wird gegen diesen signierten Index geprüft, doch nichts anderes bürgt für den Schlüssel.</string>
+    <string name="fd_folder_trust">Ich kenne diesen Schlüssel: Ordner hinzufügen</string>
+    <string name="fd_folder_bad">Dieser Ordner hat keinen lesbaren signierten Index (entry.jar oder index-v1.jar).</string>
+    <plurals name="fd_notif_resume">
+        <item quantity="one">%d Download fortzusetzen</item>
+        <item quantity="other">%d Downloads fortzusetzen</item>
+    </plurals>
+</resources>

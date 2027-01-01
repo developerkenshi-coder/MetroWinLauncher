@@ -1,7 +1,6 @@
 package com.metrowin.launcher.shizukuterminal
 
 import android.content.Intent
-import android.net.Uri
 import androidx.core.net.toUri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +64,8 @@ fun ButtonsPage(state: ShizukuState) {
             listOf(R.string.st_how_1, R.string.st_how_2, R.string.st_how_3, R.string.st_how_4, R.string.st_how_5, R.string.st_how_6).forEachIndexed { i, step ->
                 Step(i + 1, stringResource(step))
             }
+            // Android 17: the official Shizuku cannot list the packages (RikkaApps/Shizuku issue 1965), so its list of apps stays empty.
+            if (state != ShizukuState.Missing && android.os.Build.VERSION.SDK_INT >= 37) PageNote(stringResource(R.string.st_a17_note))
             when (state) {
                 ShizukuState.Missing -> MetroButton(stringResource(R.string.st_download)) { open(context, Intent(Intent.ACTION_VIEW, DOWNLOAD_URL.toUri())) }
                 ShizukuState.Stopped -> MetroButton(stringResource(R.string.st_open_shizuku)) {
@@ -108,7 +109,7 @@ fun ButtonsPage(state: ShizukuState) {
         ShizukuButtons.none.forEach { action ->
             Column {
                 MetroText(stringResource(action.label), size = 22.sp)
-                PageNote(stringResource(if (action == QuickAction.Vpn) R.string.st_no_vpn else R.string.st_no_hotspot))
+                PageNote(stringResource(R.string.st_no_vpn))
             }
         }
         Spacer(Modifier.height(16.dp))

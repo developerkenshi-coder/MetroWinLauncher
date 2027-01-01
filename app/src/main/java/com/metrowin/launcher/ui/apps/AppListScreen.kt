@@ -1,5 +1,12 @@
 package com.metrowin.launcher.ui.apps
 
+import com.metrowin.launcher.ui.tablet.dragOut
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.draw.drawWithContent
 import com.metrowin.launcher.ui.anim.featherIn
 import com.metrowin.launcher.ui.components.scrollIndicator
 import com.metrowin.launcher.ui.components.pageSide
@@ -11,6 +18,7 @@ import com.metrowin.launcher.ui.components.hideKeyboardWhenGone
 import com.metrowin.launcher.ui.anim.metroTween
 import com.metrowin.launcher.notifications.NotificationEntry
 import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.BasicTextField
@@ -37,7 +45,6 @@ import com.metrowin.launcher.data.QuickAnswerActions
 import com.metrowin.launcher.data.SearchEngine
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import com.metrowin.launcher.R
@@ -45,7 +52,6 @@ import com.metrowin.launcher.model.Glyph
 import com.metrowin.launcher.ui.components.GlyphIcon
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.theme.fieldTextStyle
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -75,7 +81,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
-import com.metrowin.launcher.model.AppCategory
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import java.util.Locale
@@ -122,19 +127,16 @@ import com.metrowin.launcher.ui.anim.Motion
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
 import com.metrowin.launcher.ui.components.ReorderSpring
-import com.metrowin.launcher.ui.anim.turnstile
+import com.metrowin.launcher.ui.anim.screenTurnstile
 import com.metrowin.launcher.ui.components.AppSquare
 import com.metrowin.launcher.ui.components.MetroToggle
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.sectionHeader
 import com.metrowin.launcher.ui.theme.LocalAccent
-import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.theme.LocalStyle
 import com.metrowin.launcher.ui.theme.litFill
 import com.metrowin.launcher.ui.theme.onAccent
 import com.metrowin.launcher.ui.theme.panel
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.RectangleShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 
@@ -158,6 +160,11 @@ sealed interface ListRow {
     /** An app. [group] is empty in the alphabetical list and names the group ("f" most used, "n" new) at the top. */
     data class App(val item: AppItem, val group: String = "") : ListRow {
         override val key = if (group.isEmpty()) "app:${item.id}" else "app:$group:${item.id}"
+    }
+
+    /** A line of the grid of a wide list (tablets): up to as many apps as there are columns. */
+    data class Apps(val items: List<AppItem>, val group: String = "") : ListRow {
+        override val key = "apps:$group:${items.first().id}"
     }
 
     /** What the search box answers by itself: a sum, a conversion, a number to call, a link, a timer. */
@@ -261,11 +268,13 @@ class AppListModel(
     today: Boolean = false,
     /** The apps opened last, newest first; empty (the default) leaves the group out. */
     recent: List<AppItem> = emptyList(),
+    /** More than one (wide lists of tablets): the apps go side by side under their letter. */
+    val columns: Int = 1,
 ) {
     /** How many rows come before the first one that belongs to the apps: the search box, and the Today card when there is one. */
     val head: Int = if (today) 2 else 1
 
-    val rows: List<ListRow> = buildList {
+    val rows: List<ListRow> = grid(buildList {
         if (today) add(ListRow.Today)
         add(ListRow.Search)
         if (lists != null) add(ListRow.Categories)
@@ -285,6 +294,27 @@ class AppListModel(
             add(ListRow.Header(section.key))
             section.items.forEach { add(ListRow.App(it)) }
         }
+    })
+
+    private fun grid(plain: List<ListRow>): List<ListRow> {
+        if (columns <= 1) return plain
+        val out = ArrayList<ListRow>()
+        val run = ArrayList<ListRow.App>()
+        fun flush() {
+            run.chunked(columns).forEach { line -> out += ListRow.Apps(line.map { it.item }, line[0].group) }
+            run.clear()
+        }
+        plain.forEach { row ->
+            if (row is ListRow.App) {
+                if (run.isNotEmpty() && run[0].group != row.group) flush()
+                run += row
+            } else {
+                flush()
+                out += row
+            }
+        }
+        flush()
+        return out
     }
     val headerIndex: Map<String, Int> =
         rows.withIndex().filter { it.value is ListRow.Header }.associate { (it.value as ListRow.Header).letter to it.index }
@@ -299,7 +329,9 @@ class AppListModel(
             recent.map { ListRow.Recent(it) } + rows.drop(head).filter { it !== ListRow.Categories }
 
     /** Position of the row of app [id], or null when the list does not show it. */
-    fun indexOfApp(id: String): Int? = rows.indexOfFirst { it is ListRow.App && it.group.isEmpty() && it.item.id == id }.takeIf { it >= 0 }
+    fun indexOfApp(id: String): Int? = rows.indexOfFirst {
+        (it is ListRow.App && it.group.isEmpty() && it.item.id == id) || (it is ListRow.Apps && it.group.isEmpty() && it.items.any { app -> app.id == id })
+    }.takeIf { it >= 0 }
 
     companion object {
         const val GROUP_FREQUENT = "f"
@@ -388,9 +420,15 @@ fun AppListScreen(
     settingState: (String) -> Boolean? = { null },
     /** Flips such a setting without opening its page. */
     onFlipSetting: (String, Boolean) -> Unit = { _, _ -> },
+    /** The search box stays at the top while the list scrolls under it (tablets). */
+    pinnedSearch: Boolean = false,
+    /** Where on the screen (pixels of the window) the letter header just touched is, told before [onHeaderClick]. */
+    onHeaderAt: (Offset) -> Unit = {},
 ) {
     // The camera hole counts at the top too: with the status bar turned off the bar leaves no room, the hole is still there.
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Top)).asPaddingValues()
+    val buttons = com.metrowin.launcher.ui.components.navigationButtonsRoom()
+    val bottomInset = (insets.calculateBottomPadding() - buttons).coerceAtLeast(0.dp)
     // In landscape the camera cutout sits on a side.
     val sides = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal).asPaddingValues()
     val direction = LocalLayoutDirection.current
@@ -505,8 +543,31 @@ fun AppListScreen(
             is ListRow.MapsRow -> onLaunch(AppItem("search:maps", row.match.text, Launch.Link(MiniLink.maps(row.match.text))))
             is ListRow.Event -> onLaunch(AppItem("search:event", row.match.title, Launch.Link(CalendarSearch.uri(row.match.eventId))))
             is ListRow.HiddenToggle -> onToggleHidden()
-            ListRow.Search, ListRow.Today, ListRow.Categories, is ListRow.Header, is ListRow.Section -> Unit
+            ListRow.Search, ListRow.Today, ListRow.Categories, is ListRow.Header, is ListRow.Section, is ListRow.Apps -> Unit
         }
+    }
+    // A list that changes its columns (the screen turned, the window resized) stays on the same app: the line numbers are not the same any more.
+    val firstShown = remember { arrayOfNulls<String>(1) }
+    LaunchedEffect(model.columns) {
+        val index = firstShown[0]?.let(model::indexOfApp) ?: return@LaunchedEffect
+        listState.scrollToItem(index)
+    }
+    LaunchedEffect(rows) {
+        snapshotFlow { listState.firstVisibleItemIndex }.collect { i ->
+            firstShown[0] = when (val row = rows.getOrNull(i)) {
+                is ListRow.App -> row.item.id.takeIf { row.group.isEmpty() }
+                is ListRow.Apps -> row.items[0].id.takeIf { row.group.isEmpty() }
+                else -> null
+            }
+        }
+    }
+    val searchRow: @Composable () -> Unit = {
+        SearchRow(query, onQueryChange, searchFocus, onSearchFocusDone, onVoice, onSelect, onFocusChange = { searchFocused = it }, onSubmit = { typed ->
+            onSearchSubmit(typed)
+            // The confirm of the keyboard opens the first row, as a touch on it would (in a pick of apps, it
+            // picks that one). With nothing typed there is no result, and the plain list is not one.
+            if (query.isNotBlank()) rows.firstOrNull { it.isActionable() }?.let(activate)
+        })
     }
     val glide = LocalStyle.current.isClassic && !LocalReduceMotion.current
     // Rows composed within this window after the page opens animate in; rows that scroll into view later do not.
@@ -515,33 +576,36 @@ fun AppListScreen(
     // The word searched for is in the accent colour in the results of every style; only the classic look has them come in one after the other.
     CompositionLocalProvider(LocalCompactList provides compact, LocalSearchQuery provides query, LocalSearchFeather provides (LocalStyle.current.isClassic && query.isNotBlank())) {
     val currentDoubleTap by rememberUpdatedState(onDoubleTap)
-    Box(modifier.fillMaxSize().then(if (onDoubleTap != null) Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { currentDoubleTap?.invoke() }) } else Modifier)) {
+    Box(modifier.fillMaxSize().padding(bottom = buttons).then(if (onDoubleTap != null) Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { currentDoubleTap?.invoke() }) } else Modifier)) {
+    Column(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding())) {
+    if (pinnedSearch) {
+        Box(Modifier.padding(start = sides.calculateStartPadding(direction), end = sides.calculateEndPadding(direction), top = 12.dp)) { searchRow() }
+    }
     LazyColumn(
         state = listState,
         // The top inset shrinks the list itself, not its content padding: a sticky heading sticks to the top of the list and
         // ignores the content padding, so it would sit under the status bar and cover the first row.
-        modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()).scrollIndicator(listState),
+        modifier = Modifier.weight(1f).fillMaxWidth().scrollIndicator(listState),
         contentPadding = PaddingValues(
             start = sides.calculateStartPadding(direction),
             end = sides.calculateEndPadding(direction),
             top = 12.dp,
-            bottom = insets.calculateBottomPadding() + 12.dp,
+            bottom = bottomInset + 12.dp,
         ),
     ) {
         rows.forEachIndexed { index, row ->
             if (row is ListRow.Header) {
-                sectionHeader(row.key, onClick = onHeaderClick, animated = glide) { HeaderRow(row.letter, index, listState, openedAt, exiting, onHeaderClick) }
+                sectionHeader(row.key, onClick = onHeaderClick, animated = glide) {
+                    var at by remember { mutableStateOf(Offset.Zero) }
+                    val touch = { onHeaderAt(at); onHeaderClick() }
+                    Box(Modifier.onGloballyPositioned { at = it.positionInWindow() }) { HeaderRow(row.letter, index, listState, openedAt, exiting, touch) }
+                }
                 return@forEachIndexed
             }
             val content: @Composable () -> Unit = {
             when (row) {
                 ListRow.Today -> if (today != null) TodayCard(today, index, listState, openedAt, exiting, onToday)
-                ListRow.Search -> SearchRow(query, onQueryChange, searchFocus, onSearchFocusDone, onVoice, onSelect, onFocusChange = { searchFocused = it }, onSubmit = { typed ->
-                    onSearchSubmit(typed)
-                    // The confirm of the keyboard opens the first row, as a touch on it would (in a pick of apps, it
-                    // picks that one). With nothing typed there is no result, and the plain list is not one.
-                    if (query.isNotBlank()) rows.firstOrNull { it.isActionable() }?.let(activate)
-                })
+                ListRow.Search -> if (!pinnedSearch) searchRow()
                 is ListRow.Answer -> AnswerRow(row.answer, index, listState, openedAt, exiting) { activate(row) }
                 is ListRow.Recent -> ResultRow(
                     Glyph.Search, row.query, null, index, listState, openedAt, exiting, tag = "recent:${row.query}",
@@ -557,6 +621,18 @@ fun AppListScreen(
                     highlight?.takeIf { it.appId == row.item.id && row.group.isEmpty() }, row.group,
                     picked = picked != null && row.item.id in picked,
                 )
+                is ListRow.Apps -> Row(Modifier.fillMaxWidth()) {
+                    row.items.forEach { item ->
+                        Box(Modifier.weight(1f)) {
+                            AppRow(
+                                item, index, listState, openedAt, exiting, onLaunch, onLongPress,
+                                highlight?.takeIf { it.appId == item.id && row.group.isEmpty() }, row.group,
+                                picked = picked != null && item.id in picked,
+                            )
+                        }
+                    }
+                    repeat(model.columns - row.items.size) { Spacer(Modifier.weight(1f)) }
+                }
                 is ListRow.Section -> SectionRow(row.title, if (row.title == R.string.search_section_recent) onClearRecents else null)
                 is ListRow.Contact -> ResultRow(
                     if (row.match.number != null) Glyph.Phone else Glyph.People, row.match.name,
@@ -645,12 +721,13 @@ fun AppListScreen(
             }
         }
     }
+    }
     // Where the list is, as a letter at the edge that can be dragged; only for the plain list, whose rows are the model's.
     if (query.isBlank() && !(searchFocused && recentSearches.isNotEmpty())) {
         val headers = remember(model) { model.headerIndex.entries.map { it.value to it.key }.sortedBy { it.first } }
         AlphaScroller(
             listState, headers, rows.size,
-            top = insets.calculateTopPadding() + 12.dp, bottom = insets.calculateBottomPadding() + 12.dp,
+            top = insets.calculateTopPadding() + 12.dp, bottom = bottomInset + 12.dp,
             modifier = Modifier.padding(end = sides.calculateEndPadding(direction)),
         )
     }
@@ -665,7 +742,7 @@ fun AppListScreen(
 private fun ListRow.isActionable(): Boolean = when (this) {
     is ListRow.App, is ListRow.Answer, is ListRow.Contact, is ListRow.Setting, is ListRow.Web,
     is ListRow.LauncherSetting, is ListRow.Tile, is ListRow.Notification, is ListRow.File, is ListRow.Event, is ListRow.NoteResult, is ListRow.TodoResult, is ListRow.Message, is ListRow.FdroidApp, is ListRow.FdroidSearch, is ListRow.MapsRow -> true
-    ListRow.Search, ListRow.Today, ListRow.Categories, is ListRow.Header, is ListRow.Section, is ListRow.Recent, is ListRow.HiddenToggle -> false
+    ListRow.Search, ListRow.Today, ListRow.Categories, is ListRow.Header, is ListRow.Section, is ListRow.Recent, is ListRow.HiddenToggle, is ListRow.Apps -> false
 }
 
 /** "Thu 12 November, 15:30" (or without the time for an event of the whole day), in the language and clock of the phone. */
@@ -695,12 +772,13 @@ private const val ENTRY_WINDOW_NANOS = 700_000_000L
 
 /** 1 = turned away, 0 = facing the screen. Handles both the entrance and the exit of a row. */
 @Composable
-internal fun rememberRowAway(index: Int, listState: LazyListState, openedAt: Long, exiting: Boolean): Animatable<Float, *> {
+internal fun rememberRowAway(index: Int, listState: LazyListState, openedAt: Long, exiting: Boolean, tapped: Boolean = false): Animatable<Float, *> {
     // A replay (openedAt changes) builds a new Animatable that starts turned away, so no frame shows the row in place.
     val away = remember(openedAt) { Animatable(if (isEntering(openedAt)) 1f else 0f) }
     LaunchedEffect(away) {
         if (away.value < 1f) return@LaunchedEffect
-        delay((index - listState.firstVisibleItemIndex).coerceIn(0, 14) * 26L)
+        val row = (index - listState.firstVisibleItemIndex).coerceIn(0, 14)
+        delay(if (MotionStyle.original) LaunchPlans.inDelay(row) else row * 26L)
         if (MotionStyle.original) {
             away.animateTo(0f, metroTween(durationMillis = LaunchPlans.ORIGINAL_IN_MS, easing = Motion.ExpoOut))
         } else {
@@ -709,7 +787,9 @@ internal fun rememberRowAway(index: Int, listState: LazyListState, openedAt: Lon
     }
     LaunchedEffect(exiting, away) {
         if (!exiting) return@LaunchedEffect
-        delay((index - listState.firstVisibleItemIndex).coerceIn(0, 14) * 14L)
+        val row = (index - listState.firstVisibleItemIndex).coerceIn(0, 14)
+        // The row that was touched leaves after all the others.
+        delay(if (MotionStyle.original) LaunchPlans.outDelay(row, tapped) else (if (tapped) 15 else row) * 14L)
         if (MotionStyle.original) {
             away.animateTo(1f, metroTween(durationMillis = LaunchPlans.ORIGINAL_OUT_MS, easing = Motion.ExpoIn))
         } else {
@@ -765,9 +845,12 @@ private fun SearchRow(
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) MetroText(stringResource(R.string.search_apps), size = 20.sp, color = colors.subtle)
+            // A query set from outside (typed on Start) leaves the cursor after it.
+            var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))) }
+            if (field.text != query) field = androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                value = field,
+                onValueChange = { field = it; onQueryChange(it.text) },
                 singleLine = true,
                 textStyle = fieldTextStyle(colors.foreground, 20.sp),
                 cursorBrush = SolidColor(LocalAccent.current),
@@ -835,13 +918,16 @@ private fun HeaderRow(
         Modifier
             .fillMaxWidth()
             .height(RowHeight)
-            .graphicsLayer { turnstile(away.value, reduced) }
+            .screenTurnstile(reduced) { away.value }
             .metroPress(onClick = onClick, enabled = !exiting)
             .padding(horizontal = pageSide(12.dp)),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.size(SquareSize).litFill(true), contentAlignment = Alignment.Center) {
-            MetroText(letter.lowercase(), size = if (LocalCompactList.current) 26.sp else 32.sp, color = onAccent(), modifier = Modifier.semantics { heading() })
+        // Windows Phone 8.1 draws the letter in a hollow square edged with the accent; the other styles keep it filled.
+        val outlined = LocalStyle.current.isClassic
+        val square = if (outlined) Modifier.border(2.dp, LocalAccent.current) else Modifier.litFill(true)
+        Box(Modifier.size(SquareSize).then(square), contentAlignment = Alignment.Center) {
+            MetroText(letter.lowercase(), size = if (LocalCompactList.current) 26.sp else 32.sp, color = if (outlined) LocalMetroColors.current.foreground else onAccent(), modifier = Modifier.semantics { heading() })
         }
     }
 }
@@ -860,7 +946,8 @@ private fun AppRow(
     picked: Boolean = false,
 ) {
     val reduced = LocalReduceMotion.current
-    val away = rememberRowAway(index, listState, openedAt, exiting)
+    var tapped by remember(openedAt) { mutableStateOf(false) }
+    val away = rememberRowAway(index, listState, openedAt, exiting, tapped)
     // The glow starts bright and fades; it is drawn behind the row, only while it lasts.
     val glow = remember { Animatable(0f) }
     LaunchedEffect(highlight) {
@@ -876,10 +963,11 @@ private fun AppRow(
             .testTag(if (group.isEmpty()) "app:${item.id}" else "app:$group:${item.id}")
             .then(if (LocalSearchFeather.current) Modifier.featherIn(index) else Modifier)
             .onGloballyPositioned { coordinates = it }
-            .graphicsLayer { turnstile(away.value, reduced) }
+            .screenTurnstile(reduced) { away.value }
             .drawBehind { if (picked) drawRect(accent.copy(alpha = PICKED_ALPHA)) else if (glow.value > 0f) drawRect(accent.copy(alpha = glow.value)) }
+            .dragOut { com.metrowin.launcher.ui.tablet.Dragged.text(item.label, com.metrowin.launcher.ui.tablet.Dragged.Companion.App(item.id)) }
             .metroPress(
-                onClick = { onLaunch(item) },
+                onClick = { tapped = true; onLaunch(item) },
                 onLongClick = {
                     coordinates?.takeIf { it.isAttached }?.boundsInRoot()?.let { onLongPress(item, it.top, it.height) }
                 },
@@ -892,10 +980,21 @@ private fun AppRow(
 /** The lists as chips in a row that scrolls sideways: "all", the lists (a long press renames or deletes one) and "+" for a new one. */
 @Composable
 private fun ListChips(lists: List<AppList>, selected: String?, onSelect: (String?) -> Unit, onNew: () -> Unit, onLongPress: (AppList) -> Unit) {
+    val state = rememberLazyListState()
     LazyRow(
+        state = state,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().testTag("categories"),
+        // A chip cut by the edge fades out: there is more to scroll to.
+        modifier = Modifier.fillMaxWidth().testTag("categories")
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                if (state.canScrollForward) drawRect(
+                    Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - 32.dp.toPx(), endX = size.width),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
     ) {
         item(key = "all") { Chip(stringResource(R.string.cat_all), selected == null, "cat:all") { onSelect(null) } }
         items(lists, key = { it.id }) { list ->
@@ -1042,7 +1141,7 @@ private fun ResultRow(
             .heightIn(min = RowHeight)
             .testTag(tag)
             .then(if (LocalSearchFeather.current) Modifier.featherIn(index) else Modifier)
-            .graphicsLayer { turnstile(away.value, reduced) }
+            .screenTurnstile(reduced) { away.value }
             .metroPress(onClick = onClick, enabled = !exiting)
             .padding(horizontal = pageSide(12.dp), vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1064,6 +1163,7 @@ private fun ResultRow(
 
 /** The room of the on/off switch at the end of a setting found by the search. */
 private val TOGGLE_ROOM = 112.dp
+private const val NEW_APP_MS = 24 * 60 * 60 * 1000L
 
 /** One app: its square, then its name. Also drawn over the dimmed list by the context menu. */
 @Composable
@@ -1075,7 +1175,13 @@ fun AppRowContent(item: AppItem, modifier: Modifier = Modifier, compact: Boolean
         ) {
             AppSquare(item, SquareSize)
             Spacer(Modifier.width(14.dp))
-            MetroText(item.label, size = if (compact) 19.sp else 22.sp, modifier = Modifier.weight(1f), highlight = LocalSearchQuery.current)
+            Column(Modifier.weight(1f)) {
+                // The names of the list of Windows Phone are SemiLight.
+                MetroText(item.label, size = if (compact) 19.sp else 22.sp, weight = if (LocalStyle.current.isClassic) FontWeight(350) else FontWeight.Light, highlight = LocalSearchQuery.current)
+                // Windows Phone says "new" under an app installed in the last day.
+                val fresh = LocalStyle.current.isClassic && remember(item.installedAt) { item.installedAt > 0L && System.currentTimeMillis() - item.installedAt in 0..NEW_APP_MS }
+                if (fresh) MetroText(stringResource(R.string.list_new_app), size = 13.sp, color = LocalAccent.current)
+            }
         }
     }
 }

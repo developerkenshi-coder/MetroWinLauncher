@@ -16,13 +16,18 @@ class MessagesActivity : MiniActivity() {
     private var address by mutableStateOf<String?>(null)
     private var body by mutableStateOf("")
 
+    /** Open on the box to write to a new number (the shortcut of the icon): until a conversation is opened. */
+    private var compose by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) read(intent) else address = savedInstanceState.getString(EXTRA_ADDRESS)
         super.onCreate(savedInstanceState)
     }
 
+    override fun lockWanted() = MessagesOptions(this).on(MessagesOptions.Key.AppLock)
+
     @Composable
-    override fun Content() = MessagesScreen(address, body, onAddress = { address = it }, onBody = { body = it })
+    override fun Content() = MessagesScreen(address, body, onAddress = { address = it; compose = false }, onBody = { body = it }, compose = compose)
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -38,9 +43,13 @@ class MessagesActivity : MiniActivity() {
         val target = intent.getStringExtra(EXTRA_ADDRESS) ?: intent.data?.schemeSpecificPart?.substringBefore('?')?.trim()
         if (!target.isNullOrEmpty()) address = target
         intent.getStringExtra("sms_body")?.let { body = it }
+        compose = intent.getBooleanExtra(EXTRA_COMPOSE, false)
     }
 
     companion object {
         const val EXTRA_ADDRESS = "address"
+
+        /** True in the intent that opens on the box to write to a new number. */
+        const val EXTRA_COMPOSE = "compose"
     }
 }

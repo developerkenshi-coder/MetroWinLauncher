@@ -1,5 +1,8 @@
 package com.metrowin.launcher.people
 
+import com.metrowin.launcher.ui.anim.metroTween
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import android.graphics.Bitmap
 import android.util.LruCache
 import androidx.compose.animation.core.RepeatMode
@@ -27,7 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,12 +56,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.metrowin.launcher.data.ThemeStyle
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.theme.LocalAccent
@@ -105,7 +107,7 @@ fun PhotoTile(name: String, photo: ImageBitmap?, modifier: Modifier = Modifier, 
     Box(modifier.aspectRatio(1f).clip(shape).background(LocalAccent.current)) {
         MetroText(PeopleBook.avatar(name), size = letterSize.sp, color = onAccent(), modifier = Modifier.align(Alignment.Center))
         // The photo fades in over the letter, instead of jumping in.
-        val alpha by androidx.compose.animation.core.animateFloatAsState(if (photo != null) 1f else 0f, tween(if (LocalReduceMotion.current) 0 else 220), label = "photo")
+        val alpha by androidx.compose.animation.core.animateFloatAsState(if (photo != null) 1f else 0f, metroTween(if (LocalReduceMotion.current) 0 else 220), label = "photo")
         if (photo != null) Image(photo, null, Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }, contentScale = ContentScale.Crop)
         // The scrim stays dark whatever the theme: the white name has to be read over any photo.
         if (label) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))).padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 6.dp)) {
@@ -138,7 +140,7 @@ fun EmptyState(glyph: PeopleGlyph, text: String, modifier: Modifier = Modifier, 
     val colors = LocalMetroColors.current
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp).let { if (tag.isEmpty()) it else it.testTag(tag) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PeopleIcon(glyph, 72.dp, color = colors.subtle.copy(alpha = 0.5f))
-        MetroText(text, size = 18.sp, color = colors.subtle, maxLines = Int.MAX_VALUE, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        MetroText(text, size = 18.sp, color = colors.subtle, maxLines = Int.MAX_VALUE, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 
@@ -224,4 +226,8 @@ fun Modifier.divider(on: Boolean, color: Color): Modifier = if (!on) this else d
 }
 
 /** The row of the right height for a thumb, with its text for TalkBack read as one thing. */
-fun Modifier.listRow(description: String): Modifier = heightIn(min = 56.dp).fillMaxWidth().semantics(mergeDescendants = true) { role = Role.Button; contentDescription = description }
+fun Modifier.listRow(description: String, actions: List<androidx.compose.ui.semantics.CustomAccessibilityAction> = emptyList()): Modifier =
+    heightIn(min = 56.dp).fillMaxWidth().semantics(mergeDescendants = true) {
+        role = Role.Button; contentDescription = description
+        if (actions.isNotEmpty()) customActions = actions
+    }

@@ -1,5 +1,6 @@
 package com.metrowin.launcher.maps
 
+import com.metrowin.launcher.ui.anim.turnToPage
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -57,7 +58,6 @@ import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
-import com.metrowin.launcher.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -120,7 +120,7 @@ internal fun GuideDialog(onClose: () -> Unit) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetroButton(stringResource(if (step < texts.lastIndex) R.string.mp2_next else R.string.mp2_done), Modifier.weight(1f).testTag("maps:guide:next"), ButtonRole.Primary) {
-                    if (step < texts.lastIndex) scope.launch { if (reduced) pager.scrollToPage(step + 1) else pager.animateScrollToPage(step + 1) } else onClose()
+                    if (step < texts.lastIndex) scope.launch { if (reduced) pager.scrollToPage(step + 1) else pager.turnToPage(step + 1) } else onClose()
                 }
                 if (step < texts.lastIndex) MetroButton(stringResource(R.string.mp2_skip), Modifier.weight(1f).testTag("maps:guide:skip")) { onClose() }
             }

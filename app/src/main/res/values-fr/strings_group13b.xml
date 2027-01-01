@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Group 13b: print a photo, PDF viewer and guarded folder of Files, one-touch saved commands of the Terminal. -->
+    <string name="pv_print">Imprimer</string>
+    <string name="pdfv_locked">Ce PDF a un mot de passe ou ne peut pas être lu ici : il s\'ouvre dans une autre application.</string>
+    <string name="pdfv_zoom_in">Zoom avant</string>
+    <string name="pdfv_zoom_out">Zoom arrière</string>
+    <string name="pdfv_opt">Ouvrir les PDF dans le gestionnaire de fichiers</string>
+    <string name="fl_protect">Protéger ce dossier par empreinte ou code PIN</string>
+    <string name="fl_unprotect">Retirer la protection de %1$s</string>
+    <string name="fl_note">Le dossier ouvert demande l\'empreinte ou le code PIN avant de s\'ouvrir dans cette application. Les fichiers ne sont pas chiffrés : d\'autres applications peuvent toujours les lire.</string>
+    <string name="tm_o_taprun">Lancer une commande enregistrée d\'un seul toucher</string>
+    <string name="tm_o_taprun_h">Un toucher sur une commande enregistrée la lance aussitôt, après les vérifications habituelles. Désactivé : elle remplit seulement la ligne.</string>
+</resources>

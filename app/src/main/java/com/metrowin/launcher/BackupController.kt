@@ -48,7 +48,7 @@ internal class BackupController(
     private val change: ((LauncherSettings) -> LauncherSettings) -> Unit,
     private val snapshot: (withWallet: Boolean) -> LayoutBackup,
     private val restore: (LayoutBackup) -> Unit,
-    private val restoreParts: (LayoutBackup, Set<RestorePart>) -> Unit,
+    private val restoreParts: (LayoutBackup, Set<RestorePart>, Boolean) -> Unit,
     private val tell: (Int) -> Unit,
 ) {
     /** The name of the backup folder, for the settings; null while none is chosen or it cannot be read. */
@@ -202,13 +202,13 @@ internal class BackupController(
         _pendingRestore.value = null
     }
 
-    fun applyRestore(parts: Set<RestorePart>) {
+    fun applyRestore(parts: Set<RestorePart>, adapt: Boolean = true) {
         val backup = _pendingRestore.value ?: return
         _pendingRestore.value = null
         val before = snapshot(false)
-        restoreParts(backup, parts)
+        restoreParts(backup, parts, adapt)
         // The restore can be taken back from the banner: the same parts are put back from what the phone had a moment ago.
-        MetroToast.show(app, app.getString(R.string.backup_imported), app.getString(R.string.restore_undo)) { restoreParts(before, parts) }
+        MetroToast.show(app, app.getString(R.string.backup_imported), app.getString(R.string.restore_undo)) { restoreParts(before, parts, true) }
     }
 
     /** Sends the layout (see [LayoutBackupCodec]) to another app or person as a file, through the share sheet. */
@@ -240,8 +240,14 @@ internal class BackupController(
     /** Called when the launcher goes to the background: makes the automatic backup if it is time. */
     fun backupIfDue() {
         val s = settings.value
-        if (BackupSchedule.isDue(s.backupEveryDays, s.backupFolder, s.lastBackupAt, System.currentTimeMillis())) backupNow(announce = false)
+        if (BackupSchedule.isDue(s.backupEveryDays, s.backupFolder, s.lastBackupAt, System.currentTimeMillis()) && batteryOk()) backupNow(announce = false)
         syncIfDue(SYNC_MIN_GAP_ON_LEAVE_MS)
+    }
+
+    private fun batteryOk(): Boolean {
+        val b = app.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return true
+        val level = b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) * 100 / b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+        return BackupSchedule.batteryOk(level, b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0)
     }
 
     /** An automatic sync, unless one ran a moment ago. */

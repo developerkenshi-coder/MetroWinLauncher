@@ -211,6 +211,31 @@ object Tutorial {
         ),
     )
 
+    /** The pages only a tablet gets (see [TabletOptions.active]), after the one about the layouts of Start. */
+    val tabletSteps: List<TutorialStep> = listOf(
+        TutorialStep(
+            "panels", Glyph.Recents, R.string.tut_panels_label, R.string.tut_panels_title, R.string.tut_panels_intro,
+            listOf(R.string.tut_panels_tip1, R.string.tut_panels_tip2), link = TutorialLink("Start", "start.panels"),
+        ),
+        TutorialStep(
+            "keyboard", Glyph.Office, R.string.tut_keys_label, R.string.tut_keys_title, R.string.tut_keys_intro,
+            listOf(R.string.tut_keys_tip1, R.string.tut_keys_tip2),
+        ),
+        TutorialStep(
+            "pen", Glyph.Gesture, R.string.tut_pen_label, R.string.tut_pen_title, R.string.tut_pen_intro,
+            listOf(R.string.tut_pen_tip1, R.string.tut_pen_tip2),
+        ),
+    )
+
+    /** The tour of this device. A tablet with no phone line has no page about the phone. */
+    fun stepsFor(tablet: Boolean, noPhone: Boolean = false): List<TutorialStep> {
+        if (!tablet && !noPhone) return steps
+        val all = if (noPhone) steps.filter { it.id != "phone" } else steps
+        if (!tablet) return all
+        val at = all.indexOfFirst { it.id == "layouts" } + 1
+        return all.take(at) + tabletSteps + all.drop(at)
+    }
+
     /** Every need the tutorial asks for, in the order it asks. */
     val needs: List<Need> get() = steps.flatMap { it.needs }
 }

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- More of the Music hub: sorting, genres, counters, playlists, files of folders, M3U8, card of a song, fades, equalizer by bands. -->
+<resources>
+    <string name="music_genres">genres</string>
+    <string name="music_most_played">plus écoutés</string>
+    <string name="music_never_played">jamais écoutés</string>
+    <string name="music_duplicates">doublons</string>
+    <string name="music_counter_empty">Rien de compté. Un titre compte quand tu en écoutes la moitié, et seulement avec l’historique activé.</string>
+    <string name="music_dupes_hint">Même titre, artiste et durée. Le launcher ne supprime rien : ouvre Fichiers pour retirer une copie.</string>
+    <string name="music_open_files">Ouvrir Fichiers</string>
+    <string name="music_dupes_empty">Aucun doublon.</string>
+    <string name="music_favorites">Favoris</string>
+    <string name="music_favorite">Ajouter aux favoris</string>
+    <string name="music_unfavorite">Retirer des favoris</string>
+    <string name="music_rename_list">Renommer</string>
+    <string name="music_duplicate_list">Dupliquer</string>
+    <string name="music_reorder">Réorganiser</string>
+    <string name="music_reorder_done">Terminé</string>
+    <string name="music_move_up">Monter</string>
+    <string name="music_move_down">Descendre</string>
+    <string name="music_copy_of">%1$s copie</string>
+    <string name="music_export_list">Exporter en M3U8</string>
+    <string name="music_import_list">Importer un fichier M3U8</string>
+    <string name="music_imported">%1$d titres trouvés sur %2$d.</string>
+    <string name="music_import_failed">Ce fichier n’a pas pu être lu ou écrit.</string>
+    <string name="music_exported">Playlist enregistrée.</string>
+    <string name="music_sort">Ordre : %1$s</string>
+    <string name="music_sort_name">nom</string>
+    <string name="music_sort_added">ajout</string>
+    <string name="music_sort_year">année</string>
+    <string name="music_sort_length">durée</string>
+    <string name="music_options">Options musique</string>
+    <string name="music_opt_note">Le fondu et le sans-coupure usent un peu plus de batterie. Ils sont éteints tant que tu ne les actives pas.</string>
+    <string name="music_opt_gapless">Sans pause entre les titres (pas sur tous les téléphones)</string>
+    <string name="music_opt_crossfade">Fondu enchaîné : %1$s</string>
+    <string name="music_seconds">%1$d s</string>
+    <string name="music_opt_replay">Volume uniforme d’après les tags (ReplayGain)</string>
+    <string name="music_opt_history">Mémoriser ce que j’écoute (historique, compteurs, file enregistrée)</string>
+    <string name="music_resume_queue">Reprendre : %1$s</string>
+    <string name="music_minutes_today">%1$d min aujourd’hui</string>
+    <string name="music_card">Fiche du titre</string>
+    <string name="music_share_file">Partager le fichier</string>
+    <string name="music_ringtone">Définir comme sonnerie</string>
+    <string name="music_alarm_sound">Définir comme son de réveil</string>
+    <string name="music_ringtone_done">Sonnerie définie.</string>
+    <string name="music_alarm_done">Son de réveil défini.</string>
+    <string name="music_sound_need">Autorise le launcher à modifier les réglages système dans la page qui s’ouvre, puis réessaie.</string>
+    <string name="music_sound_fail">Ce son n’a pas pu être défini.</string>
+    <string name="music_card_format">Format</string>
+    <string name="music_card_bitrate">Débit</string>
+    <string name="music_card_rate">Fréquence</string>
+    <string name="music_card_year">Année</string>
+    <string name="music_card_genre">Genre</string>
+    <string name="music_card_length">Durée</string>
+    <string name="music_card_size">Taille</string>
+    <string name="music_card_path">Chemin</string>
+    <string name="np_sleep_end_song">Minuterie : fin du titre</string>
+    <string name="np_sleep_end_album">Minuterie : fin de l’album</string>
+    <string name="np_eq">EQ</string>
+    <string name="np_eq_custom">Utiliser ma courbe</string>
+    <string name="np_eq_bass">Renfort des basses : %1$d%%</string>
+    <string name="np_eq_reset">Réinitialiser</string>
+    <plurals name="music_genres_count">
+        <item quantity="one">%d genre</item>
+        <item quantity="other">%d genres</item>
+    </plurals>
+    <plurals name="music_dupes_count">
+        <item quantity="one">%d groupe</item>
+        <item quantity="other">%d groupes</item>
+    </plurals>
+</resources>

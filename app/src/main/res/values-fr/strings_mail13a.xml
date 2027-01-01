@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail: add to calendar, rules for new mail, hide in Recents. -->
+    <string name="mail_to_calendar">Ajouter à l\'agenda</string>
+    <string name="mail_opt_secure">Masquer Mail dans les récents et les captures</string>
+    <string name="mail_opt_secure_hint">Les captures d\'écran de Mail sont bloquées et la carte de Mail dans les apps récentes n\'affiche rien.</string>
+    <string name="mail_rules_title">Règles pour le nouveau courrier</string>
+    <string name="mail_rules_hint">Une règle agit sur chaque nouveau message quand Mail consulte la boîte de réception (toutes les demi-heures, ou aussitôt avec le courrier en temps réel). La première règle qui correspond s\'applique. Corbeille est la corbeille du compte, jamais une suppression définitive. Sans règle, rien ne se passe.</string>
+    <string name="mail_rule_sender">Si l\'expéditeur contient</string>
+    <string name="mail_rule_subject">Si l\'objet contient</string>
+    <string name="mail_rule_read">Marquer comme lu</string>
+    <string name="mail_rule_archive">Déplacer vers Archives</string>
+    <string name="mail_rule_junk">Déplacer vers Spam</string>
+    <string name="mail_rule_trash">Déplacer vers la corbeille</string>
+    <string name="mail_rule_text">Texte à chercher</string>
+    <string name="mail_rule_add">Ajouter la règle</string>
+    <string name="mail_rule_line">%1$s « %2$s » : %3$s</string>
+    <string name="mail_rule_delete">Supprimer la règle : %s</string>
+</resources>

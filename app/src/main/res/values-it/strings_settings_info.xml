@@ -228,7 +228,6 @@
     <string name="settings_info_close">chiudi</string>
     <string name="settings_info_for">che cos\'è “%1$s”?</string>
     <string name="settings_where">%1$s › %2$s</string>
-    <string name="settings_link_to">vai a %1$s</string>
     <string name="cat_look">aspetto e temi</string>
     <string name="cat_look_desc">Tema, colori, la foto dietro Start, rotazione dello schermo e lingua</string>
     <string name="cat_look_kw">aspetto, tema, colori, scuro, chiaro, sfondo, lingua, rotazione</string>
@@ -503,4 +502,10 @@
     <!-- s_bars_info:end -->
     <string name="infom_maps_transit_stops">Disegna sulla mappa le fermate dei mezzi pubblici da uno zoom ravvicinato, con il nome; toccandone una si apre il suo tabellone. Richiede i mezzi pubblici accesi. Finché è attiva, la zona visibile della mappa va a Transitous quando la mappa si ferma. Il pulsante accanto allo stile della mappa mostra o nasconde le fermate subito.</string>
     <string name="infom_maps_transit_sheet">Mostra sotto la mappa di Esplora la scheda "Fermata qui" quando i mezzi pubblici sono accesi (trova la fermata più vicina a te). Trascina la scheda in basso per toglierla; la lente accanto allo stile della mappa cerca le fermate vicine in qualsiasi momento. Si riaccende qui o negli strati della mappa.</string>
+    <string name="info_screen_tabletmode">Decide se MetroWin si comporta come su un tablet: pannelli affiancati e pagine da tablet. Con mai resta come su un telefono, con sempre vale anche su schermi piccoli.</string>
+    <string name="info_screen_splitlayouts">Dà a Start una disposizione per il tablet in verticale e un\'altra per quello in orizzontale. La prima volta che lo giri, quella orizzontale è una copia.</string>
+    <string name="info_screen_wall">Per un tablet appeso: lo schermo resta acceso e Start si guarda soltanto, il tocco non fa nulla. Tieni premuto per uscire. Finisce anche chiudendo il launcher.</string>
+    <string name="info_screen_groupcolumns">Su tablet i gruppi di riquadri con un titolo stanno affiancati e Start scorre anche di lato. Pizzica o tocca un titolo per vedere tutti i gruppi; tieni premuto un titolo per trascinare il gruppo.</string>
+    <string name="info_start_folderopen">Dove compaiono le app di una cartella aperta: subito sotto, oppure negli spazi liberi dopo di essa.</string>
+    <string name="info_start_folderanim">Come compaiono e spariscono le app di una cartella.</string>
 </resources>

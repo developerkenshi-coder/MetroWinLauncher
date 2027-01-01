@@ -29,7 +29,6 @@
     <string name="infom_ds_hide_launcher">Rechnet die Zeit, in der der Launcher selbst auf dem Bildschirm ist, nicht in die Bildschirmzeit.</string>
     <string name="infom_ds_live">Liest Akku und Netz alle paar Sekunden neu, solange die Seite offen ist. Verbraucht etwas Akku.</string>
     <string name="infom_ds_history">Führt einen eigenen Verlauf von Nutzung, Speicher und Akku, nur auf diesem Telefon, über das hinaus, was Android speichert.</string>
-    <string name="infom_ds_big_files">Sucht die größten Dateien und Duplikate und liest dazu Fotos, Videos und Musik, die du schon erlaubt hast.</string>
     <string name="infom_ds_plan_cost">Lässt dich den Preis deines Tarifs eintragen und zeigt, was du über das Limit hinaus zahlst.</string>
     <string name="infom_ds_extra_charts">Fügt Diagramme nach Kalender, nach Stunde und den Fluss von App zu Netz hinzu.</string>
     <string name="infom_ds_overview">Fügt eine erste Seite mit Kacheln hinzu, die Daten, Akku und Speicher zusammenfassen.</string>
@@ -69,4 +68,21 @@
     <string name="infom_rec_start_on_open">Beim Öffnen des Rekorders (auch über seine Kachel) startet sofort eine Aufnahme, mit einer Berührung. Die Benachrichtigung der Aufnahme erscheint wie immer. Standardmäßig aus.</string>
     <string name="infom_rec_volume_mark">Während einer Aufnahme setzen die Lautstärketasten eine Markierung an dieser Stelle und ändern die Lautstärke nicht (Markierungen müssen an sein). Standardmäßig aus.</string>
     <string name="infom_news_read_mode">Ein Tippen auf eine Schlagzeile öffnet den Artikel in einer Leseseite der App: nur Text und Hauptbilder, ohne Werbung, in der gewählten Textgröße. Die Seite wird erst beim Öffnen der Schlagzeile geladen. Bilder folgen der Bilder-Option der App. Aus: Die Schlagzeile öffnet sich im Browser.</string>
+    <string name="infom_cal_todo_due">Zeigt Aufgaben mit Datum in der Agenda- und Tagesansicht, nur lesend. Nichts wird in den Kalender des Telefons kopiert.</string>
+    <string name="infom_cal_overlap_warning">Beim Speichern eines Termins, der einen anderen überdeckt, zeigt die App deren Titel und fragt, ob trotzdem gespeichert werden soll. Standardmäßig an.</string>
+    <string name="infom_cal_holidays">Zeigt die Feiertage der gewählten Länder, auf dem Telefon berechnet: kein Netz, nichts gesendet, nur lesend. Standardmäßig aus.</string>
+    <string name="infom_ds_adaptive">Die stündliche Prüfung des Limits erfolgt alle 6 Stunden, solange der Verbrauch unter der Hälfte liegt, danach stündlich. Weniger Aufwachen; eine Warnung kann bis zu 6 Stunden später kommen.</string>
+    <string name="infom_ds_renew">Sendet einige Tage vor der Verlängerung des Tarifs eine Mitteilung mit dem Rest des Limits. Braucht ein Limit und die Erlaubnis für Mitteilungen. Aus: keine Erinnerung.</string>
+    <string name="infom_ds_app_limits">Erlaubt eine tägliche Schwelle für mobile Daten einer App (Zeile auf der Datenseite öffnen). Eine Mitteilung warnt einmal am Tag bei Überschreitung. Aus: keine Schwellen.</string>
+    <string name="infom_ds_time_goals">Erlaubt ein tägliches Zeitziel für eine App (Zeile auf der Zeitseite antippen) und warnt einmal am Tag bei Überschreitung. Die Zeit ist ungefähr, wie Android sie zählt. Aus: keine Ziele.</string>
+    <string name="infom_ds_time_pause">Bei eingeschalteten Zeitzielen zeigt das Öffnen einer App über den Launcher, deren Ziel für heute aufgebraucht ist, zuerst einen Pausenbildschirm: Du schließt ihn oder öffnest die App trotzdem (dann öffnet sie sich bis morgen frei). Nur der Launcher fragt; von anderswo öffnet sich die App wie gewohnt. Braucht den Nutzungszugriff. Aus: keine Pause.</string>
+    <string name="infom_ds_roaming">Sendet eine Mitteilung, wenn das Telefon ins Roaming geht, einmal je Auslandsaufenthalt. Geprüft wird stündlich, sie kann also verspätet kommen. Aus: keine Warnung.</string>
+    <string name="infom_ds_unused">Listet auf der Speicherseite große Apps, die seit 90 Tagen nicht geöffnet wurden, soweit Android es weiß. Antippen öffnet die Deinstallation, die vor dem Entfernen fragt. Aus: keine Liste.</string>
+    <string name="infom_ds_hot">Sendet eine Mitteilung, wenn der Akku über 42 °C kommt, einmal je Überhitzung. Liest den Akku stündlich, kann also verspätet kommen. Aus: keine Warnung.</string>
+    <string name="infom_ds_charge80">Sendet eine Mitteilung, wenn die Ladung am Kabel 80 %&#160;erreicht, einmal je Ladevorgang. Liest den Akku stündlich, kann also verspätet kommen. Aus: keine Warnung.</string>
+    <string name="infom_ds_table">Fügt unter dem Diagramm der Datenseite eine Tabelle mit einer Zeile je Balken hinzu, WLAN und mobil, die ein Screenreader lesen kann. Aus: nur das Diagramm mit Zusammenfassung.</string>
+    <string name="infom_msg_undo_send">Nach Senden wartet der Text 5 Sekunden in einer Leiste mit der Schaltfläche Rückgängig. Hilft gegen falsche oder kostenpflichtige Sendungen; die Nachricht geht 5 Sekunden später raus.</string>
+    <string name="infom_msg_hide_codes">In der Liste erscheinen Einmalcodes mit 4 bis 8 Ziffern als Punkte, bis du die Unterhaltung öffnest. So sehen Mitleser sie nicht.</string>
+    <string name="infom_msg_secure_screen">Die Nachrichten lassen sich nicht per Screenshot oder Bildschirmaufnahme erfassen, und die Liste der letzten Apps zeigt kein Bild davon.</string>
+    <string name="infom_msg_purge_codes">Auf der Codeseite werden Nachrichten, die älter als 24 Stunden sind, endgültig gelöscht. Das geht nur, wenn MetroWin die Nachrichten-App des Telefons ist.</string>
 </resources>

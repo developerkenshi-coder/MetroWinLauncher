@@ -21,6 +21,10 @@
     <string name="infom_live_phone">The Phone tile on Start says how many calls you missed and who called last. Needs the permission to read the call log.</string>
     <string name="infom_live_notes">The Notes tile on Start shows the title and first line of the note you changed last. A locked note shows only that it is locked; notes in the bin are left out.</string>
     <string name="infom_live_voicerecorder">The Recorder tile on Start shows the date and name of the last recording. Nothing of the sound is read.</string>
-    <string name="infom_live_wallet">The Wallet tile on Start shows the name of the card you use most (or the first favourite). Never the code, the number or the notes. With the lock of the wallet on, the tile says nothing.</string>
+    <string name="infom_live_wallet">The Wallet tile on Start shows the name of the card you use most (or the first favourite). Never the code, the number or the notes. With the lock of the wallet on, the tile says nothing. A second face says only how many cards end within 30 days, never which.</string>
     <string name="infom_live_nowplaying">The Now playing tile on Start shows the song that plays in any app, with its artist. It uses the notifications the launcher already reads, and only if live content is on.</string>
+    <plurals name="minilive_cards_expiring">
+        <item quantity="one">%d card ending soon</item>
+        <item quantity="other">%d cards ending soon</item>
+    </plurals>
 </resources>

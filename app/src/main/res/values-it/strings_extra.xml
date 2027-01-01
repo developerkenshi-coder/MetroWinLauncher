@@ -5,7 +5,7 @@
     <string name="splash_time">Schermata di avvio delle app</string>
     <string name="splash_time_off">come sempre</string>
     <string name="splash_time_seconds">%1$s s</string>
-    <string name="splash_time_hint">Quanto resta a schermo l\'icona dell\'app prima che si apra.</string>
+    <string name="splash_time_hint">Quanto resta a schermo l\'icona mentre l\'app si apre dietro.</string>
     <string name="info_start_free_sizes">In modalità modifica, trascina la freccia in basso a destra di un riquadro: prende qualsiasi numero di colonne e righe. Un tocco sulla freccia torna alle misure solite.</string>
     <string name="info_splash_time">Tiene a schermo, sul colore tema, l\'icona dell\'app per il tempo scelto, poi apre l\'app. Di serie 0,5 s; «spento» non aggiunge attese.</string>
     <string name="a11y_wider">Più larga</string>

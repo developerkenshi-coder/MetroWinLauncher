@@ -1,6 +1,8 @@
 package com.metrowin.launcher.fdroid
 
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.metrowin.launcher.ui.components.describe
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -27,7 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.graphicsLayer
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
@@ -51,10 +52,8 @@ import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.ButtonRole
 import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.MetroButton
-import com.metrowin.launcher.ui.components.MetroProgressBar
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
-import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
@@ -69,7 +68,7 @@ private fun whenText(ms: Long): String = if (ms <= 0) "–" else DateFormat.getD
 private fun <T> Choice(title: Int, options: List<Pair<String, T>>, selected: T, tag: String, onPick: (T) -> Unit) {
     MetroText(stringResource(title), size = 15.sp, color = LocalAccent.current, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.forEachIndexed { i, (label, value) -> PageChip(label, value == selected, "$tag:$i") { onPick(value) } }
+        options.forEachIndexed { i, (label, value) -> FdChip(label, value == selected, "$tag:$i") { onPick(value) } }
     }
 }
 
@@ -80,7 +79,7 @@ private fun Many(title: Int, options: List<Pair<String, String>>, selected: Set<
     if (options.isEmpty()) return
     MetroText(stringResource(title), size = 15.sp, color = LocalAccent.current, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.forEachIndexed { i, (label, key) -> PageChip(label, key in selected, "$tag:$i") { onChange(if (key in selected) selected - key else selected + key) } }
+        options.forEachIndexed { i, (label, key) -> FdChip(label, key in selected, "$tag:$i") { onChange(if (key in selected) selected - key else selected + key) } }
     }
 }
 
@@ -101,7 +100,7 @@ fun FdFilterPanel(
             saved.forEach { (n, f) ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     MetroText(n, size = 17.sp, maxLines = 1, modifier = Modifier.weight(1f).metroPress(onClick = { onApply(f) }).padding(vertical = 8.dp))
-                    MetroText("✕", size = 17.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.metroPress(onClick = { onDeleteSaved(n) }).padding(12.dp))
+                    MetroText("✕", size = 17.sp, color = LocalMetroColors.current.subtle, modifier = Modifier.describe(stringResource(R.string.a11y_delete_saved_search)).metroPress(onClick = { onDeleteSaved(n) }).padding(12.dp))
                 }
             }
         }
@@ -168,9 +167,9 @@ fun FdSortSheet(sort: FdSort, reverse: Boolean, searching: Boolean, onSort: (FdS
                 if (searching) R.string.fd_s_relevance to FdSort.Relevance else null, R.string.fd_s_name to FdSort.Name, R.string.fd_s_updated to FdSort.Updated,
                 R.string.fd_s_added to FdSort.Added, R.string.fd_s_size to FdSort.Size,
             )
-            options.forEach { (label, value) -> PageChip(stringResource(label), sort == value, "fd:sort:${value.name}", Modifier.fillMaxWidth()) { onSort(value); onClose() } }
+            options.forEach { (label, value) -> FdChip(stringResource(label), sort == value, "fd:sort:${value.name}", Modifier.fillMaxWidth()) { onSort(value); onClose() } }
             // The arrow of the order turns over when the order does (FG34).
-            val turn by animateFloatAsState(if (reverse) 180f else 0f, if (LocalReduceMotion.current) snap() else tween(200), label = "order")
+            val turn by animateFloatAsState(if (reverse) 180f else 0f, if (LocalReduceMotion.current) snap() else metroTween(200), label = "order")
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).metroPress(onClick = onReverse).testTag("fd:sort:reverse"), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 MetroText("↑", size = 24.sp, color = accentText(), maxLines = 1, modifier = Modifier.graphicsLayer { rotationZ = turn })
                 MetroText(stringResource(R.string.fd_s_reverse), size = 17.sp, weight = FontWeight.Normal, maxLines = 2, modifier = Modifier.weight(1f))
@@ -218,8 +217,8 @@ fun FdProxySheet(store: FdStore, onClose: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroTextField(address, { address = it.take(80) }, stringResource(R.string.fd_proxy_addr), Modifier.testTag("fd:proxy"))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PageChip("HTTP", kind == "http", "fd:proxy:http") { kind = "http" }
-                PageChip("SOCKS", kind == "socks", "fd:proxy:socks") { kind = "socks" }
+                FdChip("HTTP", kind == "http", "fd:proxy:http") { kind = "http" }
+                FdChip("SOCKS", kind == "socks", "fd:proxy:socks") { kind = "socks" }
             }
             PageNote(stringResource(R.string.fd_proxy_note))
             MetroButton(stringResource(R.string.fd_save), Modifier.fillMaxWidth(), ButtonRole.Primary) { store.proxy = address; store.proxyKind = kind; onClose() }
@@ -259,7 +258,7 @@ fun FdDownloadsPage(store: FdStore, ui: FdUi, onApp: (String) -> Unit, version: 
             FdBatchCard()
             FdFileTools(guide, onApp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(R.string.fd_any, R.string.fd_log_installs, R.string.fd_log_updates).forEachIndexed { i, l -> PageChip(stringResource(l), only == i, "fd:log:$i") { only = i } }
+                listOf(R.string.fd_any, R.string.fd_log_installs, R.string.fd_log_updates).forEachIndexed { i, l -> FdChip(stringResource(l), only == i, "fd:log:$i") { only = i } }
             }
         }
         if (jobs.isEmpty() && shown.isEmpty()) item { PageNote(stringResource(R.string.fd_no_downloads), Modifier.padding(top = 8.dp)) }
@@ -268,8 +267,8 @@ fun FdDownloadsPage(store: FdStore, ui: FdUi, onApp: (String) -> Unit, version: 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     MetroText(job.app.name, size = 18.sp, maxLines = 1, modifier = Modifier.weight(1f).metroPress(onClick = { onApp(job.app.id) }))
                     if (job.phase == FdPhase.Queued || job.phase == FdPhase.Paused) {
-                        PageChip("▲", false, "fd:q:up:${job.app.id}", Modifier.semantics { contentDescription = upWord }) { FdTransfers.move(job.app.id, true) }
-                        PageChip("▼", false, "fd:q:down:${job.app.id}", Modifier.semantics { contentDescription = downWord }) { FdTransfers.move(job.app.id, false) }
+                        FdChip("▲", false, "fd:q:up:${job.app.id}", Modifier.semantics { contentDescription = upWord }) { FdTransfers.move(job.app.id, true) }
+                        FdChip("▼", false, "fd:q:down:${job.app.id}", Modifier.semantics { contentDescription = downWord }) { FdTransfers.move(job.app.id, false) }
                     }
                 }
                 FdJobBlock(job)
@@ -347,7 +346,7 @@ fun FdOptionsSheet(store: FdStore, onChanged: () -> Unit, onTour: () -> Unit, on
                         @OptIn(ExperimentalLayoutApi::class)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             FdNames.antiIds.forEachIndexed { i, id ->
-                                PageChip(stringResource(FdNames.antiName(id) ?: R.string.fd_any), id in hidden, "fd:o:anti:$i") { hidden = if (id in hidden) hidden - id else hidden + id; store.hiddenAnti = hidden; onChanged() }
+                                FdChip(stringResource(FdNames.antiName(id) ?: R.string.fd_any), id in hidden, "fd:o:anti:$i") { hidden = if (id in hidden) hidden - id else hidden + id; store.hiddenAnti = hidden; onChanged() }
                             }
                         }
                     }
@@ -415,7 +414,7 @@ private fun FdWelcomeTiles() {
     val colors = remember { listOf(com.metrowin.launcher.maps.MapsStyle.Cobalt, com.metrowin.launcher.maps.MapsStyle.Teal, com.metrowin.launcher.maps.MapsStyle.Orange, com.metrowin.launcher.maps.MapsStyle.Lime) }
     val marks = listOf("↓", "⌕", "✓", "★")
     val t = remember { List(4) { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0f) } }
-    androidx.compose.runtime.LaunchedEffect(Unit) { t.forEachIndexed { i, a -> if (a.value < 1f) { kotlinx.coroutines.delay(i * 140L); a.animateTo(1f, tween(320)) } } }
+    androidx.compose.runtime.LaunchedEffect(Unit) { t.forEachIndexed { i, a -> if (a.value < 1f) { kotlinx.coroutines.delay(i * 140L); a.animateTo(1f, metroTween(320)) } } }
     Column(Modifier.fillMaxWidth().testTag("fd:welcome"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         repeat(2) { r ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -461,7 +460,7 @@ private fun FdTourArt(index: Int) {
 /** The repositories: which are on, in what order they win, the key of each, the way to add one of your own (F12 to F16). Each has a square with its state: green when it works, red when the last fetch failed, grey when it is off (FG76). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun FdReposPage(repos: List<FdRepo>, onToggle: (FdRepo) -> Unit, onMove: (FdRepo, Boolean) -> Unit, onRemove: (FdRepo) -> Unit, onAdd: () -> Unit) {
+fun FdReposPage(repos: List<FdRepo>, onToggle: (FdRepo) -> Unit, onMove: (FdRepo, Boolean) -> Unit, onRemove: (FdRepo) -> Unit, onAdd: () -> Unit, onAddFolder: () -> Unit = {}) {
     LazyColumn(Modifier.fillMaxWidth()) {
         item { PageNote(stringResource(R.string.fd_repo_note), Modifier.padding(bottom = 6.dp)) }
         items(repos, key = { it.id }) { r ->
@@ -479,14 +478,30 @@ fun FdReposPage(repos: List<FdRepo>, onToggle: (FdRepo) -> Unit, onMove: (FdRepo
                     if (r.error.isNotEmpty()) PageNote(stringResource(errorRes(parseError(r.error).first)))
                     @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PageChip(stringResource(R.string.fd_repo_up), false, "fd:repo:up:${r.id}") { onMove(r, true) }
-                        PageChip(stringResource(R.string.fd_repo_down), false, "fd:repo:down:${r.id}") { onMove(r, false) }
-                        if (!r.builtin) PageChip(stringResource(R.string.fd_repo_remove), false, "fd:repo:rm:${r.id}") { onRemove(r) }
+                        FdChip(stringResource(R.string.fd_repo_up), false, "fd:repo:up:${r.id}") { onMove(r, true) }
+                        FdChip(stringResource(R.string.fd_repo_down), false, "fd:repo:down:${r.id}") { onMove(r, false) }
+                        if (!r.builtin) FdChip(stringResource(R.string.fd_repo_remove), false, "fd:repo:rm:${r.id}") { onRemove(r) }
                     }
                 }
             }
         }
         item { MetroButton(stringResource(R.string.fd_repo_add), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("fd:repo:add")) { onAdd() } }
+        item { MetroButton(stringResource(R.string.fd_folder_add), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("fd:repo:folder")) { onAddFolder() } }
+    }
+}
+
+/** A repository in a folder of the phone (FD15): the key that signed its index is shown, and the folder is added only when the user says it is the one they know. */
+@Composable
+fun FdFolderSheet(name: String, fingerprint: String, onAdd: () -> Unit, onClose: () -> Unit) {
+    DialogFrame(onCancel = onClose, title = stringResource(R.string.fd_folder_title)) {
+        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroText(name, size = 20.sp, maxLines = 2)
+            MetroText("⚠ " + stringResource(R.string.fd_folder_warn), size = 14.sp, weight = FontWeight.Normal, color = FdColors.warn, maxLines = Int.MAX_VALUE)
+            MetroText(stringResource(R.string.fd_key_shown), size = 14.sp, color = LocalAccent.current, maxLines = 1)
+            PageNote(fingerprint.uppercase().chunked(8).joinToString(" "), Modifier.testTag("fd:folder:key"))
+            MetroButton(stringResource(R.string.fd_folder_trust), Modifier.fillMaxWidth().testTag("fd:folder:ok"), ButtonRole.Primary) { onAdd(); onClose() }
+            MetroButton(stringResource(R.string.fd_cancel), Modifier.fillMaxWidth()) { onClose() }
+        }
     }
 }
 

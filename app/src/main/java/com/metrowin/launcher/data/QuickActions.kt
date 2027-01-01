@@ -70,14 +70,27 @@ enum class QuickAction(val id: String, @param:StringRes val label: Int, val glyp
     /** The voice recorder, the notes and the calculator of the launcher, opened with the page turn (see [miniApp]). */
     Recorder("recorder", R.string.qa_recorder, Glyph.Mic),
     Notes("notes", R.string.qa_notes, Glyph.Notes),
-    Calculator("calculator", R.string.qa_calculator, Glyph.Calculator);
+    Calculator("calculator", R.string.qa_calculator, Glyph.Calculator),
+
+    BatterySaver("batterysaver", R.string.qa_battery_saver, Glyph.Battery),
+    Nfc("nfc", R.string.qa_nfc, Glyph.Wallet),
+
+    /** The dark theme of Android, not the one of the launcher. */
+    DarkTheme("darktheme", R.string.qa_dark_theme, Glyph.Theme),
+    NightLight("nightlight", R.string.qa_night_light, Glyph.Moon),
+
+    /** The scanner of codes of the launcher. */
+    Scan("scan", R.string.qa_scan, Glyph.Search),
+
+    /** An app of the user's choice, picked in the options of the panel. */
+    AppChosen("app", R.string.qa_app, Glyph.Widget);
 
     companion object {
         /** The four buttons on top until the user chooses others. */
         val defaults = listOf(Wifi, Bluetooth, Flashlight, LauncherSettings)
 
         /** The buttons that can be kept on Start as a switch: the ones that have a state to show. */
-        val toggles = listOf(Wifi, Bluetooth, Airplane, MobileData, Flashlight, QuietHours, QuietTimed, Rotation, Location, AutoBrightness)
+        val toggles = listOf(Wifi, Bluetooth, Airplane, MobileData, Flashlight, QuietHours, QuietTimed, Rotation, Location, AutoBrightness, BatterySaver, Nfc, DarkTheme, NightLight)
 
         /** What the four buttons were before the launcher's settings joined them: nobody chose that, so it is replaced. */
         private val previousDefaults = listOf("wifi", "bluetooth", "airplane", "flashlight")
@@ -119,6 +132,11 @@ enum class QuickAction(val id: String, @param:StringRes val label: Int, val glyp
             NavBar -> Settings.ACTION_ACCESSIBILITY_SETTINGS
             Screenshot -> Settings.ACTION_ACCESSIBILITY_SETTINGS
             DeviceSettings -> Settings.ACTION_DEVICE_INFO_SETTINGS
+            BatterySaver -> Settings.ACTION_BATTERY_SAVER_SETTINGS
+            Nfc -> Settings.ACTION_NFC_SETTINGS
+            DarkTheme, NightLight -> Settings.ACTION_DISPLAY_SETTINGS
+            Scan -> MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA
+            AppChosen -> Settings.ACTION_APPLICATION_SETTINGS
         }
 
         /**
@@ -245,6 +263,11 @@ class QuickActionsController(private val context: Context) {
             QuickAction.AutoBrightness ->
                 asked(action) ?: (Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) ==
                     Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
+            QuickAction.BatterySaver -> asked(action) ?: context.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
+            QuickAction.Nfc -> android.nfc.NfcAdapter.getDefaultAdapter(context)?.let { asked(action) ?: it.isEnabled }
+            // The theme of Android, not the one the launcher may be drawn with.
+            QuickAction.DarkTheme -> asked(action) ?: (android.content.res.Resources.getSystem().configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+            QuickAction.NightLight -> asked(action) ?: (Settings.Secure.getInt(context.contentResolver, "night_display_activated", 0) == 1)
             else -> null
         }
     }.getOrNull()
@@ -290,9 +313,22 @@ class QuickActionsController(private val context: Context) {
             val plan = ShizukuButtons.plan(action, isOn(action), screenTimeout(), brightness())
             if (plan != null) {
                 plan.becomes?.let { pending[action] = it to System.currentTimeMillis() }
+                if (action == QuickAction.Rotation) sayRotation(plan.becomes == true)
                 ShizukuShell.async(plan.commands) { ok -> if (!ok) pending.remove(action) }
                 return true
             }
+        }
+        // The hotspot has no command of its own and needs no choice in the Terminal: with Shizuku it switches, without (or refused) Android's page opens.
+        if (action == QuickAction.Hotspot && ShizukuRadio.running() && ShizukuRadio.granted()) {
+            val want = isOn(action) != true
+            pending[action] = want to System.currentTimeMillis()
+            ShizukuShell.async(listOf(com.metrowin.launcher.shizukuservice.TetherMain.command(context, want))) { ok ->
+                if (!ok) {
+                    pending.remove(action)
+                    start("android.settings.TETHER_SETTINGS")
+                }
+            }
+            return true
         }
         if (action == QuickAction.NavBar) {
             // Put away or back; with the buttons not wanted or the service off, the screen that turns them on.
@@ -303,11 +339,19 @@ class QuickActionsController(private val context: Context) {
             start(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             return false
         }
-        QuickAction.miniApp(action)?.let { id ->
+        // The scanner is a mini app too, without a tile of its own in [MiniApps].
+        (if (action == QuickAction.Scan) com.metrowin.launcher.scan.ScanActivity::class.java else QuickAction.miniApp(action)?.let { MiniApps.activities[it] })?.let { activity ->
             // A mini app of the launcher: it opens with the page turn, as from a tile.
-            val activity = MiniApps.activities[id] ?: return false
             runCatching {
                 context.startActivity(Intent(context, activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(com.metrowin.launcher.ui.mini.PageTurn.EXTRA, true))
+            }
+            return false
+        }
+        if (action == QuickAction.AppChosen) {
+            val pkg = com.metrowin.launcher.ui.actioncenter.AcOptions.prefs(context).getString("app_button", "").orEmpty()
+            if (pkg.isEmpty() || !openApp(pkg)) {
+                com.metrowin.launcher.ui.actioncenter.MetroToast.show(context, com.metrowin.launcher.R.string.ac_app_choose)
+                return true
             }
             return false
         }
@@ -368,7 +412,13 @@ class QuickActionsController(private val context: Context) {
             runCatching {
                 val resolver = context.contentResolver
                 if (action == QuickAction.Rotation) {
-                    Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, if (isOn(QuickAction.Rotation) == true) 1 else 0)
+                    val lock = isOn(QuickAction.Rotation) != true
+                    Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, if (lock) 0 else 1)
+                    // Some phones keep the lock in the window manager and put the setting back: look again, and say what can do it.
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        if (isOn(QuickAction.Rotation) == lock) sayRotation(lock)
+                        else com.metrowin.launcher.ui.actioncenter.MetroToast.show(context, com.metrowin.launcher.R.string.qa_rotation_needs_shizuku)
+                    }, ROTATION_CHECK_MS)
                 } else if (action == QuickAction.AutoBrightness) {
                     val auto = isOn(QuickAction.AutoBrightness) == true
                     Settings.System.putInt(
@@ -404,7 +454,12 @@ class QuickActionsController(private val context: Context) {
             QuickAction.LauncherSettings, QuickAction.Recents, QuickAction.Screenshot, QuickAction.NavBar -> return false
             QuickAction.DeviceSettings -> Settings.ACTION_SETTINGS
             QuickAction.ScreenTimeout, QuickAction.AutoBrightness, QuickAction.Rotation -> return false
-            QuickAction.Recorder, QuickAction.Notes, QuickAction.Calculator -> return false
+            QuickAction.Recorder, QuickAction.Notes, QuickAction.Calculator, QuickAction.Scan, QuickAction.AppChosen -> return false
+            QuickAction.BatterySaver -> Settings.ACTION_BATTERY_SAVER_SETTINGS
+            QuickAction.Nfc -> Settings.ACTION_NFC_SETTINGS
+            QuickAction.DarkTheme -> Settings.ACTION_DISPLAY_SETTINGS
+            // Android 8 has no screen of its own for it.
+            QuickAction.NightLight -> "android.settings.NIGHT_DISPLAY_SETTINGS"
         }
         if (!start(intentAction)) start(Settings.ACTION_SETTINGS)
         return false
@@ -431,7 +486,13 @@ class QuickActionsController(private val context: Context) {
         }
     }
 
+    /** The start screen stays upright, so the switch would otherwise show nothing. */
+    private fun sayRotation(locked: Boolean) = com.metrowin.launcher.ui.actioncenter.MetroToast.show(
+        context, if (locked) com.metrowin.launcher.R.string.qa_rotation_locked else com.metrowin.launcher.R.string.qa_rotation_free,
+    )
+
     private companion object {
+        const val ROTATION_CHECK_MS = 700L
         /** The panel of Android with the Wi-Fi switch and the networks (Android 11 and later), and the one with Wi-Fi, mobile data and flight mode (Android 10 and later). */
         const val PANEL_WIFI = "android.settings.panel.action.WIFI"
         const val PANEL_INTERNET = "android.settings.panel.action.INTERNET_CONNECTIVITY"

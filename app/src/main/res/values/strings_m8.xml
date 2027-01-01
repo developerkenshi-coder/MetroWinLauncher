@@ -16,7 +16,7 @@
     <string name="first_look_later">The tour of the launcher comes next.</string>
     <string name="first_look_keep">Keep as it is</string>
     <string name="whatsnew_title">What\'s new in %1$s</string>
-    <string name="whatsnew_body">• New: your own picture for an app (long press it in the list).\n• New: an app start screen, on at 0.5 s (Settings, how it feels: change or turn off).\n• New: free tile sizes (Settings, Start).\n• New: the weather tile says the weather in words, with today’s high and low.\n• Calendar: deleting an event now asks and deletes it.\n• Messages: Send stays above the keyboard.\n• Messages: a Call button next to the name of the conversation.\n• Photos: a zoomed picture no longer turns black.\n• Mail: the Microsoft sign-in (Outlook, Hotmail) now finishes.</string>
+    <string name="whatsnew_body">• 27.1S: the look and movement of Windows Phone 8.1 all over the launcher: pages, lists, pivots, switches, menus, and apps that open behind their own icon.\n• Photo hub: albums, a private vault, a trash, scan to PDF, collage and cleanup. With a photo studio and a video editor.\n• A player for video and music, and a Music hub with playlists and audiobooks.\n• Alarms, a new app: alarms, timers, stopwatch and world clock.\n• Storage Sense, rebuilt: a step-by-step cleanup, old files, chat media and apps. What you delete goes to the trash.\n• Files: archives with a password, a protected folder, searches you can save.\n• Action Center: a cleaner panel, buttons to copy a code or call a number, new quick buttons, the hotspot with Shizuku.\n• You choose whether notifications reach your smartwatch (notification settings).\n• Phone, People, Messages, Mail, Calendar, Notes, To do, Wallet, Weather and the other apps: many new functions. Most start off: look in the options of each app.\n• Tablets: groups side by side, side panel, dock, windows, keyboard, mouse and pen.\n• MetroGram, our Telegram client, has its tile.\n• Fixes: crashes on Android 8, contact cards on Android 12 and older, updates of F-Droid apps on Android 14.</string>
     <string name="whatsnew_close">Close</string>
     <string name="whatsnew_open">What\'s new in this version</string>
     <string name="whatsnew_open_hint">The changes of this version, in your language.</string>
@@ -37,4 +37,10 @@
     <string name="infoe_use_code">Use a code that was copied</string>
     <string name="infoe_code_used">Tile set from the code</string>
     <string name="infoe_code_bad">The copied text is not a tile code</string>
+    <string name="statusbar_icon_time">icons stay for</string>
+    <string name="statusbar_icon_time_always">always</string>
+    <string name="statusbar_icon_time_seconds">%1$d seconds</string>
+    <string name="lock_stacked_clock">hours over minutes</string>
+    <string name="info_statusbar_icontime">How long the icons of the launcher status bar stay before they leave. A touch on the bar brings them back. With TalkBack they always stay.</string>
+    <string name="info_lock_stacked">The lock screen clock shows the hours on one line and the minutes under them.</string>
 </resources>

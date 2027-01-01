@@ -58,12 +58,12 @@ fun <T : Any> PageSwitch(
     val scope = rememberCoroutineScope()
     LaunchedEffect(page != null) {
         if (page != null) {
-            listAway.animateTo(1f, metroTween(durationMillis = timing.outMs, easing = Motion.TurnstileOut))
+            listAway.animateTo(1f, metroTween(durationMillis = timing.outMs, easing = Motion.pageOut))
             detailOn = true
         } else {
             detailOn = false
             snapshotFlow { away.value }.first { it >= 1f }
-            listAway.animateTo(0f, metroTween(durationMillis = timing.inMs, easing = Motion.TurnstileIn))
+            listAway.animateTo(0f, metroTween(durationMillis = timing.inMs, easing = Motion.pageIn))
         }
     }
     Box(modifier) {

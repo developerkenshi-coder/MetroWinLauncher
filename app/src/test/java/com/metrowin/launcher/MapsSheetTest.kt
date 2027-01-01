@@ -3,14 +3,12 @@ package com.metrowin.launcher
 import androidx.test.core.app.ApplicationProvider
 import com.metrowin.launcher.maps.MapsOption
 import com.metrowin.launcher.maps.MapsStore
-import com.metrowin.launcher.maps.kindSymbol
 import com.metrowin.launcher.maps.sheetLevelFor
 import com.metrowin.launcher.maps.sheetTargets
 import com.metrowin.launcher.maps.snapNorth
 import com.metrowin.launcher.maps.padded
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,13 +58,6 @@ class MapsSheetTest {
         assertEquals(11.0 + whole * 0.1, north, 1e-9)
         assertEquals(10.0 - whole / 3, south, 1e-9)
         assertEquals(11.0 to 10.0, padded(11.0, 10.0, 0.0, 0.0))
-    }
-
-    @Test
-    fun placesFoundNearMeHaveASignOfTheirKind() {
-        assertEquals("+", kindSymbol("pharmacy"))
-        assertEquals("ATM", kindSymbol("atm"))
-        assertNull(kindSymbol("amenity"))
     }
 
     @Test

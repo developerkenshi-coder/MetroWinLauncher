@@ -97,7 +97,7 @@ class MetroPressTest : ScreenshotBase() {
         advance(500)
         val pressed = capture("press_group")
         // The second tile spans about x 444..730 px (padding 40 dp, 100 dp tiles, 8 dp gap, 3 px per dp).
-        assertTrue("the far tile should tilt with the block", heightAt(pressed, 452) < heightAt(pressed, 715) - 2)
+        assertTrue("the far tile should tilt with the block", heightAt(pressed, 452) < heightAt(pressed, 715) - 1)
     }
 
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)

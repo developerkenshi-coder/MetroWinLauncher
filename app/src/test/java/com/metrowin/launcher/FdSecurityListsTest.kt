@@ -1,7 +1,6 @@
 package com.metrowin.launcher
 
 import android.content.Context
-import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import com.metrowin.launcher.data.BackupExtrasStore
 import com.metrowin.launcher.data.LauncherSettings
@@ -23,10 +22,8 @@ import com.metrowin.launcher.fdroid.FdroidIndex
 import com.metrowin.launcher.fdroid.FdEnv
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -174,7 +171,6 @@ class FdSecurityListsTest {
         assertEquals(listOf("a.b", "c.d"), lists.single().ids)
         // the same app can be in two lists
         lists = FdLists.toggle(FdLists.create(lists, "Games"), "Games", "a.b")
-        assertEquals(listOf("Tools", "Games"), FdLists.inLists(lists, "a.b"))
         assertEquals(listOf("c.d", "a.b"), FdLists.move(listOf("a.b", "c.d"), "a.b", false))
         assertEquals(listOf("a.b", "c.d"), FdLists.move(listOf("a.b", "c.d"), "a.b", true))
         lists = FdLists.rename(lists, "Games", "Play")

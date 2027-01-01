@@ -16,7 +16,7 @@
     <string name="first_look_later">La visite du lanceur vient ensuite.</string>
     <string name="first_look_keep">Laisser tel quel</string>
     <string name="whatsnew_title">Nouveautés de la version %1$s</string>
-    <string name="whatsnew_body">• Nouveau : votre image pour une appli (appui long dans la liste).\n• Nouveau : écran de démarrage des applis, activé à 0,5 s (à changer ou couper dans Paramètres).\n• Nouveau : tailles libres des vignettes (Paramètres, Start).\n• Nouveau : la vignette météo dit le temps en mots, avec max et min.\n• Agenda : supprimer un événement demande puis le supprime.\n• Messages : Envoyer reste au-dessus du clavier.\n• Messages : un bouton Appeler à côté du nom de la conversation.\n• Photos : une image agrandie ne devient plus noire.\n• Mail : la connexion Microsoft (Outlook, Hotmail) aboutit maintenant.</string>
+    <string name="whatsnew_body">• 27.1S : l’aspect et le mouvement de Windows Phone 8.1 dans tout le launcher : pages, listes, pivots, interrupteurs, menus, et applis qui s’ouvrent derrière leur icône.\n• Hub photo : albums, un coffre privé, une corbeille, numérisation en PDF, collage et nettoyage. Avec un studio photo et un éditeur vidéo.\n• Un lecteur vidéo et musique, et un hub Musique avec listes de lecture et livres audio.\n• Alarmes, une nouvelle appli : alarmes, minuteurs, chronomètre et horloge mondiale.\n• Storage Sense, refait : nettoyage pas à pas, vieux fichiers, médias des discussions et applis. Ce que vous supprimez va à la corbeille.\n• Fichiers : archives avec mot de passe, un dossier protégé, recherches à enregistrer.\n• Action Center : un panneau plus net, des boutons pour copier un code ou appeler un numéro, de nouveaux boutons rapides, le point d’accès avec Shizuku.\n• Vous choisissez si les notifications arrivent sur la montre (réglages des notifications).\n• Téléphone, Contacts, Messagerie, Courrier, Calendrier, Notes, À faire, Wallet, Météo et les autres applis : beaucoup de nouvelles fonctions. La plupart sont éteintes au départ : voyez les options de chaque appli.\n• Tablettes : groupes côte à côte, panneau latéral, dock, fenêtres, clavier, souris et stylet.\n• MetroGram, notre client Telegram, a sa vignette.\n• Corrections : arrêts sous Android 8, fiches de contact sous Android 12 et antérieurs, mises à jour des applis F-Droid sous Android 14.</string>
     <string name="whatsnew_close">Fermer</string>
     <string name="whatsnew_open">Nouveautés de cette version</string>
     <string name="whatsnew_open_hint">Les changements de cette version, dans votre langue.</string>
@@ -37,4 +37,10 @@
     <string name="infoe_use_code">Utiliser un code copié</string>
     <string name="infoe_code_used">Tuile réglée d\'après le code</string>
     <string name="infoe_code_bad">Le texte copié n\'est pas un code de tuile</string>
+    <string name="statusbar_icon_time">les icônes restent</string>
+    <string name="statusbar_icon_time_always">toujours</string>
+    <string name="statusbar_icon_time_seconds">%1$d secondes</string>
+    <string name="lock_stacked_clock">heures au-dessus des minutes</string>
+    <string name="info_statusbar_icontime">Combien de temps les icônes restent dans la barre d\'état du lanceur. Un toucher sur la barre les ramène. Avec TalkBack elles restent toujours.</string>
+    <string name="info_lock_stacked">L\'horloge de l\'écran verrouillé affiche les heures sur une ligne et les minutes en dessous.</string>
 </resources>

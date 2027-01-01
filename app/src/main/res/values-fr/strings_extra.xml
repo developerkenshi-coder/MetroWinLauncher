@@ -5,7 +5,7 @@
     <string name="splash_time">Écran de démarrage des applis</string>
     <string name="splash_time_off">comme d\'habitude</string>
     <string name="splash_time_seconds">%1$s s</string>
-    <string name="splash_time_hint">Durée d\'affichage de l\'icône avant l\'ouverture de l\'appli.</string>
+    <string name="splash_time_hint">Combien de temps l’icône reste à l’écran pendant que l’application s’ouvre derrière.</string>
     <string name="info_start_free_sizes">En mode modification, faites glisser la flèche en bas à droite : la vignette prend autant de colonnes et de lignes que voulu. Un appui revient aux tailles habituelles.</string>
     <string name="info_splash_time">Garde l\'icône de l\'appli sur la couleur d\'accentuation pendant la durée choisie, puis l\'ouvre. 0,5 s par défaut ; « désactivé » sans attente.</string>
     <string name="a11y_wider">Plus large</string>

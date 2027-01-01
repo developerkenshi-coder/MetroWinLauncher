@@ -101,12 +101,17 @@ internal object News {
 
     private fun periods(a: JSONArray?): List<Pair<Long, Long>> = List(a?.length() ?: 0) { i -> a!!.getJSONObject(i).let { Transit.ms(it.optString("start")) to Transit.ms(it.optString("end")) } }
 
+    private val BREAKS = Regex("(?i)<br\\s*/?>|</p>|</li>|</div>|</h\\d>")
+    private val TAGS = Regex("<[^>]*>")
+    private val NUMERIC = Regex("&#(\\d{1,5});")
+    private val SPACES = Regex("[ \\t\\u00A0\\u2000-\\u200B\\u202F]+")
+
     /** The text of an alert without its HTML (the companies send paragraphs and line breaks), in lines. */
     fun plain(html: String): String {
-        var t = html.replace(Regex("(?i)<br\\s*/?>|</p>|</li>|</div>|</h\\d>"), "\n").replace(Regex("<[^>]*>"), "")
+        var t = html.replace(BREAKS, "\n").replace(TAGS, "")
         t = t.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&")
-        t = Regex("&#(\\d{1,5});").replace(t) { m -> m.groupValues[1].toIntOrNull()?.let { String(Character.toChars(it)) } ?: "" }
-        return t.lines().map { it.replace(Regex("[ \\t\\u00A0\\u2000-\\u200B\\u202F]+"), " ").trim() }.filter { it.isNotEmpty() }.joinToString("\n").take(700)
+        t = NUMERIC.replace(t) { m -> m.groupValues[1].toIntOrNull()?.let { String(Character.toChars(it)) } ?: "" }
+        return t.lines().map { it.replace(SPACES, " ").trim() }.filter { it.isNotEmpty() }.joinToString("\n").take(700)
     }
 
     private fun alert(o: JSONObject) = NAlert(

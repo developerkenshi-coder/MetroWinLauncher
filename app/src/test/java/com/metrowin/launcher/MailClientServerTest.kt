@@ -13,7 +13,6 @@ import javax.mail.Folder
 import javax.mail.Message
 import javax.mail.Session
 import javax.mail.Store
-import javax.mail.UIDFolder
 import javax.mail.internet.InternetAddress
 import javax.mail.internet.MimeMessage
 import org.junit.After

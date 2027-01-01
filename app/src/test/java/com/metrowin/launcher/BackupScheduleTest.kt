@@ -40,6 +40,14 @@ class BackupScheduleTest {
     }
 
     @Test
+    fun anAutomaticBackupWaitsForACharger() {
+        assertTrue(BackupSchedule.batteryOk(19, true))
+        assertTrue(BackupSchedule.batteryOk(20, false))
+        assertFalse(BackupSchedule.batteryOk(19, false))
+        assertTrue(BackupSchedule.batteryOk(-1, false))
+    }
+
+    @Test
     fun theChoicesAreNeverDayWeekMonth() {
         assertEquals(listOf(0, 1, 7, 30), BackupSchedule.intervals)
     }

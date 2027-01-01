@@ -1,5 +1,6 @@
 package com.metrowin.launcher.ui.components
 
+import com.metrowin.launcher.ui.tablet.tabletWide
 import com.metrowin.launcher.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,12 +75,17 @@ import java.util.Locale
  * or a form. With [atBottom] the panel sits at the bottom edge and the panel does not cover what is above it, so what it explains stays in view (the "i" of the settings). (The only windows of their own are those that need a window: the camera scanner and the card in the Wallet.)
  */
 @Composable
-fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: String? = null, atBottom: Boolean = false, content: @Composable () -> Unit) {
+fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: String? = null, atBottom: Boolean = false,
+    /** A picker: in the classic look it is a page of its own, as in Windows Phone, not a box over the one behind. */
+    fullPage: Boolean = false, content: @Composable () -> Unit) {
+    // On a tablet nothing hangs from the bottom edge: the panel comes to the middle.
+    val low = atBottom && !tabletWide(600)
     val colors = LocalMetroColors.current
     val currentCancel by rememberUpdatedState(onCancel)
     val scope = rememberCoroutineScope()
     val classic = LocalStyle.current.isClassic
     val animated = !LocalReduceMotion.current
+    val page = fullPage && classic
     val timing = MotionTable.timing(Surface.Dialog, LocalStyle.current.kind, !animated)
     // 1 while the panel is turned away, 0 when it faces the screen.
     val away = remember { Animatable(if (animated) 1f else 0f) }
@@ -106,23 +113,24 @@ fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: Stri
     Box(
         modifier
             .fillMaxSize()
-            .drawBehind { drawRect(colors.background.copy(alpha = if (atBottom) 0.8f else 0.85f), alpha = 1f - away.value) }
+            .drawBehind { drawRect(colors.background.copy(alpha = if (page) 1f else if (low) 0.8f else 0.85f), alpha = 1f - away.value) }
             .pointerInput(Unit) { detectTapGestures { cancel() } }
             .imePadding()
             // Classic: the MessageBox of Windows Phone hangs from the top of the screen, below the system bar, the width of the screen.
-            .then(if (classic && !atBottom) Modifier.topBarsPadding() else Modifier),
-        contentAlignment = if (atBottom) Alignment.BottomCenter else if (classic) Alignment.TopCenter else Alignment.Center,
+            .then(if (classic && !low) Modifier.topBarsPadding() else Modifier),
+        contentAlignment = if (low) Alignment.BottomCenter else if (classic) Alignment.TopCenter else Alignment.Center,
     ) {
         Column(
             Modifier
                 // On a tablet or in landscape the panel does not stretch over the screen: it keeps the width of a phone, in the middle.
                 .widthIn(max = if (classic) MAX_WIDTH else MAX_WIDTH + Spacing.Page * 2)
                 .fillMaxWidth()
+                .then(if (page) Modifier.fillMaxHeight() else Modifier)
                 .padding(horizontal = if (classic) 0.dp else Spacing.Page)
                 .graphicsLayer {
                     if (classic) {
-                        transformOrigin = TransformOrigin(0.5f, if (atBottom) 1f else 0f)
-                        rotationX = (if (atBottom) SWIVEL_DEGREES else -SWIVEL_DEGREES) * away.value
+                        transformOrigin = TransformOrigin(0.5f, if (low) 1f else 0f)
+                        rotationX = (if (low) SWIVEL_DEGREES else -SWIVEL_DEGREES) * away.value
                         cameraDistance = Motion.CAMERA * density
                         alpha = 1f - away.value * away.value
                     } else {
@@ -134,8 +142,8 @@ fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: Stri
                     }
                 }
                 // At the bottom the page behind shows through the panel (it is over its own controls): a solid ground keeps the text readable.
-                .then(if (atBottom) Modifier.background(colors.background, LocalStyle.current.cardShape) else Modifier)
-                .panel()
+                .then(if (low) Modifier.background(colors.background, LocalStyle.current.cardShape) else Modifier)
+                .then(if (page) Modifier.background(colors.background) else Modifier.panel())
                 .pointerInput(Unit) { detectTapGestures { } }
                 // TalkBack announces the pane by its title and can dismiss it; Escape does the same on a keyboard.
                 .semantics { if (title != null) paneTitle = title; dismiss { cancel(); true } }
@@ -185,7 +193,7 @@ fun ConfirmDialog(text: String, yes: String, onYes: () -> Unit, onCancel: () -> 
         Column(Modifier.padding(20.dp)) {
             MetroText(text, size = 18.sp)
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetroButton(yes, Modifier.weight(1f).testTag("confirm:yes"), onClick = onYes)
+                MetroButton(yes, Modifier.weight(1f).testTag("confirm:yes"), role = ButtonRole.Danger, onClick = onYes)
                 MetroButton(stringResource(R.string.bar_cancel), Modifier.weight(1f), onClick = onCancel)
             }
         }

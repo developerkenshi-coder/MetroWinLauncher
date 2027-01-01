@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail: add to calendar, rules for new mail, hide in Recents. -->
+    <string name="mail_to_calendar">Zum Kalender hinzufügen</string>
+    <string name="mail_opt_secure">Mail in Übersicht und Screenshots verbergen</string>
+    <string name="mail_opt_secure_hint">Screenshots von Mail sind gesperrt, und die Karte von Mail in den letzten Apps zeigt nichts.</string>
+    <string name="mail_rules_title">Regeln für neue Mails</string>
+    <string name="mail_rules_hint">Eine Regel wird auf jede neue Nachricht angewandt, wenn Mail den Posteingang prüft (alle 30 Minuten oder sofort mit Echtzeit-Mail). Es gilt die erste passende Regel. Papierkorb ist der Papierkorb des Kontos, nie ein endgültiges Löschen. Ohne Regel passiert nichts.</string>
+    <string name="mail_rule_sender">Wenn der Absender enthält</string>
+    <string name="mail_rule_subject">Wenn der Betreff enthält</string>
+    <string name="mail_rule_read">Als gelesen markieren</string>
+    <string name="mail_rule_archive">In Archiv verschieben</string>
+    <string name="mail_rule_junk">In Spam verschieben</string>
+    <string name="mail_rule_trash">In den Papierkorb verschieben</string>
+    <string name="mail_rule_text">Gesuchter Text</string>
+    <string name="mail_rule_add">Regel hinzufügen</string>
+    <string name="mail_rule_line">%1$s „%2$s“: %3$s</string>
+    <string name="mail_rule_delete">Regel löschen: %s</string>
+</resources>

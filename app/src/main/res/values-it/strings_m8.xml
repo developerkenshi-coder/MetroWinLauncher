@@ -16,7 +16,7 @@
     <string name="first_look_later">Dopo c\'è il tour del launcher.</string>
     <string name="first_look_keep">Lascia così</string>
     <string name="whatsnew_title">Novità della versione %1$s</string>
-    <string name="whatsnew_body">• Novità: un’immagine tua per le app (pressione lunga nell’elenco).\n• Novità: schermata di avvio delle app, attiva a 0,5 s (Impostazioni per cambiare o spegnere).\n• Novità: misure libere dei riquadri (Impostazioni, Start).\n• Novità: il riquadro meteo dice il tempo a parole, con massima e minima.\n• Calendario: eliminare un evento ora chiede e lo elimina.\n• Messaggi: Invia resta sopra la tastiera.\n• Messaggi: un pulsante Chiama accanto al nome della conversazione.\n• Foto: una foto ingrandita non diventa più nera.\n• Mail: l’accesso Microsoft (Outlook, Hotmail) ora si completa.</string>
+    <string name="whatsnew_body">• 27.1S: aspetto e movimento di Windows Phone 8.1 in tutto il launcher: pagine, liste, pivot, interruttori, menu, e app che si aprono dietro la loro icona.\n• Hub foto: album, una cassaforte privata, un cestino, scansione in PDF, collage e pulizia. Con uno studio foto e un editor video.\n• Un player per video e musica, e un hub Musica con playlist e audiolibri.\n• Sveglie, app nuova: sveglie, timer, cronometro e orologio mondiale.\n• Storage Sense, rifatto: pulizia passo per passo, file vecchi, media delle chat e app. Quello che elimini va nel cestino.\n• File: archivi con password, una cartella protetta, ricerche da salvare.\n• Action Center: un pannello più pulito, pulsanti per copiare un codice o chiamare un numero, nuovi pulsanti rapidi, l’hotspot con Shizuku.\n• Scegli tu se le notifiche arrivano allo smartwatch (impostazioni delle notifiche).\n• Telefono, Persone, Messaggi, Mail, Calendario, Note, To do, Wallet, Meteo e le altre app: molte funzioni nuove. Quasi tutte partono spente: guarda nelle opzioni di ogni app.\n• Tablet: gruppi affiancati, pannello laterale, dock, finestre, tastiera, mouse e penna.\n• MetroGram, il nostro client Telegram, ha il suo riquadro.\n• Correzioni: arresti su Android 8, schede di contatto su Android 12 e precedenti, aggiornamenti delle app di F-Droid su Android 14.</string>
     <string name="whatsnew_close">Chiudi</string>
     <string name="whatsnew_open">Novità di questa versione</string>
     <string name="whatsnew_open_hint">Le novità di questa versione, nella tua lingua.</string>
@@ -37,4 +37,10 @@
     <string name="infoe_use_code">Usa un codice copiato</string>
     <string name="infoe_code_used">Riquadro impostato dal codice</string>
     <string name="infoe_code_bad">Il testo copiato non è un codice di riquadro</string>
+    <string name="statusbar_icon_time">le icone restano per</string>
+    <string name="statusbar_icon_time_always">sempre</string>
+    <string name="statusbar_icon_time_seconds">%1$d secondi</string>
+    <string name="lock_stacked_clock">ore sopra i minuti</string>
+    <string name="info_statusbar_icontime">Per quanto restano le icone nella barra di stato del launcher prima di sparire. Un tocco sulla barra le riporta. Con TalkBack restano sempre.</string>
+    <string name="info_lock_stacked">L\'orologio del blocco schermo mostra le ore su una riga e i minuti sotto.</string>
 </resources>

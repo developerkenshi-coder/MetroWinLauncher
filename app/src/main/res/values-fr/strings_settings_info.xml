@@ -228,7 +228,6 @@
     <string name="settings_info_close">fermer</string>
     <string name="settings_info_for">qu\'est-ce que « %1$s » ?</string>
     <string name="settings_where">%1$s › %2$s</string>
-    <string name="settings_link_to">aller à %1$s</string>
     <string name="cat_look">apparence et thèmes</string>
     <string name="cat_look_desc">Thème, couleurs, la photo derrière Start, rotation de l\'écran et langue</string>
     <string name="cat_look_kw">apparence, thème, couleurs, sombre, clair, fond, langue, rotation</string>
@@ -503,4 +502,10 @@
     <!-- s_bars_info:end -->
     <string name="infom_maps_transit_stops">Dessine sur la carte les arrêts des transports en commun à partir d\'un zoom proche, avec leur nom ; un toucher ouvre le tableau des départs. Nécessite les transports en commun activés. Tant qu\'elle est active, la zone visible de la carte est envoyée à Transitous quand la carte s\'arrête. Le bouton à côté du style de la carte montre ou masque les arrêts aussitôt.</string>
     <string name="infom_maps_transit_sheet">Affiche sous la carte d\'Explorer la carte "Arrêt ici" quand les transports en commun sont activés (elle trouve l\'arrêt le plus proche). Faites-la glisser vers le bas pour l\'enlever ; la loupe à côté du style de la carte cherche les arrêts proches à tout moment. Réactivez-la ici ou dans les couches de la carte.</string>
+    <string name="info_screen_tabletmode">Décide si MetroWin se comporte comme sur une tablette : volets côte à côte et pages pour tablette. Avec jamais il reste comme sur un téléphone, avec toujours il vaut aussi sur petit écran.</string>
+    <string name="info_screen_splitlayouts">Donne à Démarrer une disposition en portrait et une autre en paysage. La première fois que vous la tournez, celle en paysage est une copie.</string>
+    <string name="info_screen_wall">Pour une tablette au mur : l’écran reste allumé et Accueil se regarde seulement, le toucher ne fait rien. Maintenez pour quitter. Se termine aussi à la fermeture du lanceur.</string>
+    <string name="info_screen_groupcolumns">Sur tablette, les groupes de vignettes titrés sont côte à côte et Démarrer défile aussi latéralement. Pincez ou touchez un titre pour voir tous les groupes ; maintenez un titre pour déplacer le groupe.</string>
+    <string name="info_start_folderopen">Où apparaissent les applis d’un dossier ouvert : juste en dessous, ou dans les places libres après lui.</string>
+    <string name="info_start_folderanim">Comment les applis d’un dossier apparaissent et disparaissent.</string>
 </resources>

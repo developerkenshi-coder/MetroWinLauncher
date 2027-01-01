@@ -86,7 +86,7 @@ internal fun CountdownFace(item: AppItem, size: TileSize, width: Dp, height: Dp)
             if (days == 0L) {
                 MetroText(stringResource(R.string.cd_today), size = if (size == TileSize.Small) 16.sp else 36.sp, modifier = Modifier.testTag("countdown:days"))
             } else {
-                MetroText(number.toString(), size = if (size == TileSize.Small) 26.sp else 56.sp, modifier = Modifier.testTag("countdown:days"))
+                MetroText(number.toString(), size = if (size == TileSize.Small) 26.sp else 56.sp, tabular = true, modifier = Modifier.testTag("countdown:days"))
                 if (size != TileSize.Small) {
                     MetroText(
                         pluralStringResource(if (days > 0) R.plurals.cd_to else R.plurals.cd_since, number, number, item.label),
@@ -124,7 +124,7 @@ internal fun WorldClockFace(item: AppItem, size: TileSize, width: Dp, height: Dp
         val meridiem = ClockFormat.meridiem(there.time, is24, locale)
         val timeRow: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.Bottom) {
-                MetroText(ClockFormat.time(there.time, is24, locale), size = digits, maxLines = 1, modifier = Modifier.weight(1f, fill = false).testTag("worldclock:time"))
+                MetroText(ClockFormat.time(there.time, is24, locale), size = digits, maxLines = 1, tabular = true, modifier = Modifier.weight(1f, fill = false).testTag("worldclock:time"))
                 // "AM" and "PM" are small, next to the digits: the time never wraps or gets cut on a narrow tile.
                 if (meridiem.isNotEmpty()) MetroText(meridiem, size = 14.sp, weight = FontWeight.Normal, modifier = Modifier.padding(start = 3.dp, bottom = 6.dp))
             }

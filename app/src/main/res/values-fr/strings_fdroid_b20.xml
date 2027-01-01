@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_opt_when_idle">Mettre à jour une app seulement quand elle n\'est pas utilisée</string>
+    <string name="infom_fd_when_idle">À partir d\'Android 14 une mise à jour attend que l\'app ne soit pas à l\'écran : le système en décide et la lance. Si l\'app reste utilisée environ neuf minutes, la mise à jour se termine en échec et peut être réessayée. Les versions plus anciennes d\'Android l\'ignorent. Désactivé au départ.</string>
+    <string name="fd_opt_lang_refresh">Relire le catalogue quand la langue du téléphone change</string>
+    <string name="infom_fd_lang_refresh">Quand la langue du téléphone a changé, les descriptions du catalogue sont relues à la première utilisation, seulement sur un réseau gratuit. Désactivé, elles ne changent qu\'avec le bouton d\'actualisation. Désactivé au départ.</string>
+    <string name="fd_opt_resume_notice">Après un redémarrage, dire combien de téléchargements attendent</string>
+    <string name="infom_fd_resume_notice">Après le démarrage du téléphone, une notification dit combien de téléchargements F-Droid sont restés inachevés ; un toucher ouvre la page des téléchargements. Rien ne démarre, ne se télécharge ni ne s\'installe seul. Activé au départ.</string>
+    <string name="fd_fail_timeout">L\'app est restée utilisée et la mise à jour n\'a pas démarré. Réessayez quand vous ne l\'utilisez pas.</string>
+    <string name="fd_notif_resume_text">Touchez pour ouvrir les téléchargements. Rien ne démarre seul.</string>
+    <string name="fd_sc_favorites">Favoris</string>
+    <string name="fd_perm_differ">l\'APK demande aussi : %1$s (absent du catalogue)</string>
+    <string name="fd_target_old">Conçue pour d\'anciennes versions d\'Android (niveau %1$d) : cet Android (%2$s) refuse des apps aussi anciennes, l\'installation échouera.</string>
+    <string name="fd_adopt_also">Aussi sur F-Droid</string>
+    <string name="fd_adopt_reinstall">Autre clé : impossible de mettre à jour par-dessus. Pour la passer ici il faut la retirer puis la réinstaller, et les données sont perdues si vous ne les sauvegardez pas avant.</string>
+    <string name="fd_folder_add">Ajouter un dépôt depuis un dossier du téléphone</string>
+    <string name="fd_folder_title">Dépôt dans un dossier</string>
+    <string name="fd_folder_warn">Ne faites confiance à ce dossier que si vous connaissez la clé ci-dessous : c\'est celle qui a signé son index. Chaque fichier est vérifié avec cet index signé, mais rien d\'autre ne garantit la clé.</string>
+    <string name="fd_folder_trust">Je connais cette clé : ajouter le dossier</string>
+    <string name="fd_folder_bad">Ce dossier n\'a pas d\'index signé (entry.jar ou index-v1.jar) lisible.</string>
+    <plurals name="fd_notif_resume">
+        <item quantity="one">%d téléchargement à reprendre</item>
+        <item quantity="other">%d téléchargements à reprendre</item>
+    </plurals>
+</resources>

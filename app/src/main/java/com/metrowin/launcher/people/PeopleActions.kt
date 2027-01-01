@@ -23,6 +23,9 @@ object PeopleActions {
             .also { it.clipData = ClipData.newRawUri("", uri) }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
+    /** The name and the numbers of a person as plain text to send, for a chat that has no use for a card file. */
+    fun shareText(name: String, numbers: List<String>): Intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, PeopleTools.plainText(name, numbers))
+
     fun mail(address: String): Intent = Intent(Intent.ACTION_SENDTO, "mailto:${Uri.encode(address)}".toUri())
 
     fun map(address: String): Intent = Intent(Intent.ACTION_VIEW, "geo:0,0?q=${Uri.encode(address)}".toUri())

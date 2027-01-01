@@ -7,5 +7,7 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowShowWallpaper">false</item>
+        <!-- No Android highlight on the few plain Views: Windows Phone tilts, it does not light up. -->
+        <item name="android:colorControlHighlight">@android:color/transparent</item>
     </style>
 </resources>

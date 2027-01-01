@@ -205,6 +205,36 @@ enum class TileTransition(val code: String, @param:StringRes val label: Int) {
     }
 }
 
+/** Where the apps of an open folder are laid out: on rows of their own under it, or among the tiles that follow it. */
+enum class FolderOpening(val code: String, @param:StringRes val label: Int) {
+    Below("below", R.string.folder_open_below),
+    Flow("flow", R.string.folder_open_flow);
+
+    companion object {
+        fun fromCode(code: String?) = entries.firstOrNull { it.code == code } ?: Below
+    }
+}
+
+/** How the apps of a folder come out of it and go back. */
+enum class FolderAnimation(val code: String, @param:StringRes val label: Int) {
+    Bloom("bloom", R.string.folder_anim_bloom),
+    Slide("slide", R.string.folder_anim_slide),
+    Fade("fade", R.string.folder_anim_fade),
+    Instant("instant", R.string.folder_anim_instant);
+
+    companion object {
+        fun fromCode(code: String?) = entries.firstOrNull { it.code == code } ?: Bloom
+    }
+}
+
+data class FolderStyle(val opening: FolderOpening = FolderOpening.Below, val animation: FolderAnimation = FolderAnimation.Bloom) {
+    val code: String get() = "${opening.code},${animation.code}"
+
+    companion object {
+        fun fromCode(code: String?) = FolderStyle(FolderOpening.fromCode(code?.substringBefore(',')), FolderAnimation.fromCode(code?.substringAfter(',')))
+    }
+}
+
 /** Where the pictures of the Photos tile come from: the latest of the phone, the albums ticked, or photos picked one by one. */
 enum class GallerySource(val code: String) {
     Recent("recent"),
@@ -579,6 +609,8 @@ data class LauncherSettings(
     val thirdPartyTiles: Boolean = true,
     /** How the faces of a live tile follow one another. */
     val tileTransition: TileTransition = TileTransition.Flip,
+    /** One field for both choices: the class is near the limit of arguments of the JVM. */
+    val folderStyle: FolderStyle = FolderStyle(),
     /** Where the News tile reads from: the top stories of Google News, one of its sections, or a feed of your own (see [NewsSources]). */
     val newsSource: String = NewsSources.GOOGLE_TOP,
     /** The address of the feed, for [NewsSources.CUSTOM]. */
@@ -684,8 +716,6 @@ data class LauncherSettings(
     val todayNear: Boolean = true,
     val todayDate: Boolean = true,
     val todayAlarm: Boolean = true,
-    /** The gallery app the Photos tile opens ("" leaves the choice to the phone). */
-    val galleryApp: String = "",
     /** The albums (ids of the folders of the phone) the Photos tile takes its pictures from; none chosen: every album. */
     val galleryAlbums: Set<String> = emptySet(),
     /** Where the Photos tile takes its pictures from (see [GallerySource]); [galleryAlbums] counts only for Albums. */
@@ -773,7 +803,7 @@ class SettingsStore(context: Context) {
         return settings
     }
 
-    private fun isTablet() = owner.resources.configuration.smallestScreenWidthDp >= 600
+    private fun isTablet() = TabletOptions.active(owner)
 
     /**
      * A tablet held in landscape showed the launcher as a portrait window, scaled (the lock to portrait is the default): from 26.11.6S a tablet starts

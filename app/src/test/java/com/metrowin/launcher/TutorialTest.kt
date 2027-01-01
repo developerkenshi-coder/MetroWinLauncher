@@ -2,7 +2,6 @@ package com.metrowin.launcher
 
 import android.Manifest
 import android.app.role.RoleManager
-import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider

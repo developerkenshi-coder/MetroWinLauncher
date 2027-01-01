@@ -64,8 +64,6 @@ object FdLists {
         return ids.toMutableList().also { it[i] = ids[j]; it[j] = ids[i] }
     }
 
-    fun inLists(lists: List<FdList>, id: String): List<String> = lists.filter { id in it.ids }.map { it.name }
-
     // ---- labels (F344 to F346) ----
 
     fun cleanLabel(text: String): String? = text.trim().replace('\n', ' ').take(MAX_LABEL).takeIf { it.isNotEmpty() }

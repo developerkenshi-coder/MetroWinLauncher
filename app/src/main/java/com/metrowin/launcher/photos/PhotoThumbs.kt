@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
@@ -24,9 +25,13 @@ import kotlinx.coroutines.withContext
 object PhotoThumbs {
     private const val SIDE = 256
 
-    private data class Key(val id: Long, val modified: Long)
+    private data class Key(val id: Long, val modified: Long, val video: Boolean = false)
 
-    internal fun budget(maxMemory: Long): Int = minOf(24L * 1024 * 1024, maxMemory / 8).toInt()
+    /** A sixth of the memory of the app, at least 16 MB and at most 64 MB: a phone that gives more room keeps more small pictures, so a fast scroll back finds them. */
+    internal fun budget(maxMemory: Long): Int = (maxMemory / 6).coerceIn(16L * 1024 * 1024, 64L * 1024 * 1024).toInt()
+
+    /** Only a few thumbnails are made at a time: a fling that goes past a thousand of them must not start a thousand reads. */
+    private val decoders = kotlinx.coroutines.sync.Semaphore(4)
 
     private val cache = object : LruCache<Key, ImageBitmap>(budget(Runtime.getRuntime().maxMemory())) {
         override fun sizeOf(key: Key, value: ImageBitmap): Int = value.width * value.height * 4
@@ -39,21 +44,22 @@ object PhotoThumbs {
     }
 
     @Suppress("DEPRECATION")
-    private fun decode(context: Context, id: Long): ImageBitmap? = runCatching {
+    private fun decode(context: Context, key: Key): ImageBitmap? = runCatching {
         val bitmap: Bitmap? =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) context.contentResolver.loadThumbnail(PhotoReader.uriOf(id), Size(SIDE, SIDE), null)
-            else MediaStore.Images.Thumbnails.getThumbnail(context.contentResolver, id, MediaStore.Images.Thumbnails.MINI_KIND, null)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) context.contentResolver.loadThumbnail(PhotoReader.uriOf(Photo(key.id, "", 0, false, video = key.video)), Size(SIDE, SIDE), null)
+            else if (key.video) MediaStore.Video.Thumbnails.getThumbnail(context.contentResolver, key.id, MediaStore.Video.Thumbnails.MINI_KIND, null)
+            else MediaStore.Images.Thumbnails.getThumbnail(context.contentResolver, key.id, MediaStore.Images.Thumbnails.MINI_KIND, null)
         bitmap?.asImageBitmap()
     }.getOrNull()
 
-    fun cached(photo: Photo): ImageBitmap? = cache.get(Key(photo.id, photo.modified))
+    fun cached(photo: Photo): ImageBitmap? = cache.get(Key(photo.id, photo.modified, photo.video))
 
     @Composable
     fun load(photo: Photo): ImageBitmap? {
         val context = LocalContext.current.applicationContext
-        val key = Key(photo.id, photo.modified)
+        val key = Key(photo.id, photo.modified, photo.video)
         val bitmap by produceState(cache.get(key), key) {
-            if (value == null) value = withContext(Dispatchers.IO) { decode(context, key.id) }?.also { cache.put(key, it) }
+            if (value == null) value = decoders.withPermit { withContext(Dispatchers.IO) { decode(context, key) } }?.also { cache.put(key, it) }
         }
         return bitmap
     }

@@ -3,7 +3,6 @@ package com.metrowin.launcher.data
 import androidx.compose.runtime.Immutable
 import org.json.JSONObject
 import java.io.File
-import java.net.URL
 import java.security.MessageDigest
 
 /** The newest release published on GitHub: its version, and where the APK and its checksums are. */
@@ -135,7 +134,7 @@ object AppUpdate {
             if (reply !is HttpReply.Body) return@runCatching false
             if (release.apkSize > 0 && target.length() != release.apkSize) return@runCatching false
             sha256(target) == expected
-        }.getOrDefault(false)
+        }.logged("update.download", withMessage = false).getOrDefault(false)
         if (!ok) target.delete()
         return ok
     }

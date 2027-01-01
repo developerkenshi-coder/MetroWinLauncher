@@ -228,7 +228,6 @@
     <string name="settings_info_close">close</string>
     <string name="settings_info_for">what is “%1$s”?</string>
     <string name="settings_where">%1$s › %2$s</string>
-    <string name="settings_link_to">go to %1$s</string>
     <string name="cat_look">look and themes</string>
     <string name="cat_look_desc">Theme, colors, the photo behind Start, screen rotation and language</string>
     <string name="cat_look_kw">look, appearance, theme, colors, dark, light, background, wallpaper, language, rotation</string>
@@ -503,4 +502,10 @@
     <!-- s_bars_info:end -->
     <string name="infom_maps_transit_stops">Draws the stops of public transport on the map from a close zoom, with their names; a touch on one opens its table of departures. Needs public transport on. While it is on, the box of the map goes to Transitous when the map stops moving. The button beside the map style shows or hides the stops at once.</string>
     <string name="infom_maps_transit_sheet">Shows the card "Stop here" under the map of Explore while public transport is on (it finds the stop nearest to you). Swipe the card down to take it away; the lens beside the map style looks for the stops near you at any time. Switch it on again here or in the layers of the map.</string>
+    <string name="info_screen_tabletmode">Decides whether MetroWin behaves as on a tablet: panels side by side and tablet pages. Choose never to keep it like on a phone, always to have it on a smaller screen too.</string>
+    <string name="info_screen_splitlayouts">Gives the Start screen one arrangement for the upright tablet and another for the tablet on its side. The first time you turn it, the landscape one is a copy.</string>
+    <string name="info_screen_wall">For a tablet on a wall: the screen stays on and Start only shows, nothing answers a touch. Hold anywhere to leave. It also ends when the launcher is closed.</string>
+    <string name="info_screen_groupcolumns">On a tablet the named groups of tiles sit side by side and Start scrolls sideways too. Pinch or touch a title to see all the groups; hold a title to drag the group.</string>
+    <string name="info_start_folderopen">Where the apps of an open folder appear: right under it, or in the free places after it.</string>
+    <string name="info_start_folderanim">How the apps of a folder appear and go away.</string>
 </resources>

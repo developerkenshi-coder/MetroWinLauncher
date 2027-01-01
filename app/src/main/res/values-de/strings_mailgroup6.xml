@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail and Messages: unsubscribe, images, mark all read, out of office, lock. -->
+    <string name="mini_lock_title">Gesperrt</string>
+    <string name="mini_lock_hint">Bestätige mit Fingerabdruck oder der PIN des Telefons, dass du es bist.</string>
+    <string name="mini_lock_open">Entsperren</string>
+    <string name="mini_lock_none">Richte zuerst eine Bildschirmsperre in Android ein: Diese Option braucht sie.</string>
+    <string name="mail_unsubscribe">Abmelden</string>
+    <string name="mail_unsubscribe_failed">Dieser Link lässt sich nicht öffnen.</string>
+    <string name="mail_images_always">Immer von diesem Absender laden</string>
+    <string name="mail_images_forget">Bilder von %s nicht mehr laden</string>
+    <string name="mail_opt_image_senders">Absender, deren Bilder geladen werden</string>
+    <string name="mail_opt_remote">Bilder von anderen Servern immer laden</string>
+    <string name="mail_opt_remote_hint">Aus: Bilder auf anderen Servern (und darin Tracking-Pixel) warten auf eine Berührung, denn sie verraten dem Absender, dass die Nachricht gelesen wurde.</string>
+    <string name="mail_opt_autoreply">Abwesenheitsantwort</string>
+    <string name="mail_opt_autoreply_hint">Antwortet jedem Absender einmal mit dem Text unten, nur an den Tagen unten (leer: ohne Grenze), nie an Listen, Massenmails, No-Reply-Adressen oder automatische Nachrichten. Sie funktioniert nur, solange die App die Post abruft (alle 30 Minuten oder sofort mit Echtzeit-Mail): Ein ausgeschaltetes oder schlafendes Telefon antwortet nicht. Ein Tag wird jjjj-mm-tt geschrieben; ein falscher Tag schaltet die Antwort aus.</string>
+    <string name="mail_auto_from">Erster Tag (jjjj-mm-tt)</string>
+    <string name="mail_auto_to">Letzter Tag (jjjj-mm-tt)</string>
+    <string name="mail_auto_text">Text der Antwort</string>
+    <string name="mail_opt_lock">Mail sperren</string>
+    <string name="mail_opt_lock_hint">Mail öffnet nur nach Fingerabdruck oder PIN des Telefons, und wieder bei jedem Verlassen. Braucht eine Bildschirmsperre am Telefon.</string>
+    <string name="messages_opt_applock">Nachrichten mit Fingerabdruck oder PIN sperren</string>
+    <string name="mail_mark_all_folder">Ordner als gelesen markieren</string>
+    <string name="mail_mark_all_account">Konto als gelesen markieren</string>
+    <string name="mail_mark_all_ask_folder">Alle Nachrichten in %s als gelesen markieren?</string>
+    <string name="mail_mark_all_ask_account">Alle Nachrichten von %s in allen Ordnern als gelesen markieren?</string>
+    <string name="mail_mark_all_do">Als gelesen markieren</string>
+</resources>

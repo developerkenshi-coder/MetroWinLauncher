@@ -1,10 +1,15 @@
 package com.metrowin.launcher.ui.settings
 
+import com.metrowin.launcher.ui.components.ChoiceRow
+import com.metrowin.launcher.notifications.WatchMode
+import com.metrowin.launcher.notifications.NotificationHub
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.alpha
+import com.metrowin.launcher.notifications.NotifAlertOptions
 import com.metrowin.launcher.ui.components.MetroType
 import kotlin.math.roundToInt
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.onSizeChanged
@@ -13,7 +18,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -234,9 +238,31 @@ fun NotificationsPage(env: SettingsEnv) {
                 enabled = env.notificationAccess && env.settings.actionCenterEnabled && env.settings.toastBanner,
                 tag = "notifications:hidesystem", id = "ac.hide",
             )
+            WatchSetting(env)
             NotificationExtrasSettings(env)
         }
         NotificationAppsSetting(env)
+    }
+}
+
+/** Phone, watch or both. Nothing is picked until the user does: notifications behave as before. */
+@Composable
+private fun WatchSetting(env: SettingsEnv) {
+    val context = LocalContext.current
+    var mode by remember { mutableStateOf(NotifAlertOptions.watchMode(context)) }
+    val labels = listOf(R.string.ac_watch_both, R.string.ac_watch_off, R.string.ac_watch_always, R.string.ac_watch_never)
+    Column(Modifier.settingAnchor("ac.watch").testTag("notifications:watch"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MetroText(stringResource(R.string.ac_watch), size = 20.sp)
+        MetroText(stringResource(R.string.ac_watch_hint), size = 14.sp, color = LocalMetroColors.current.subtle)
+        WatchMode.entries.forEachIndexed { index, entry ->
+            // "Never" takes the notification away from Android: only with that already allowed.
+            val enabled = entry != WatchMode.NEVER || env.settings.hideSystemNotifications
+            ChoiceRow(
+                listOf(stringResource(labels[index])), if (mode == entry) 0 else -1,
+                { if (enabled) { mode = entry; NotifAlertOptions.setWatchMode(context, entry); NotificationHub.sweep() } },
+                Modifier.testTag("notifications:watch:${entry.name}").alpha(if (enabled) 1f else 0.4f),
+            )
+        }
     }
 }
 

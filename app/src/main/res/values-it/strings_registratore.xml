@@ -51,7 +51,7 @@
     <string name="rec_no_match">Nessun risultato.</string>
     <string name="rec_no_space">Non c\'è abbastanza spazio nel telefono per registrare. Libera spazio e riprova.</string>
     <string name="rec_note_updated">La nota è stata aggiornata</string>
-    <string name="rec_open_settings">Apri le impostazioni</string>
+    <string name="rec_open_settings">apri le impostazioni</string>
     <string name="rec_opt_backup">Copia le registrazioni in una cartella</string>
     <string name="rec_opt_contrast">Immagine ad alto contrasto</string>
     <string name="rec_opt_cut_any">Taglia altri formati (li riscrive in AAC)</string>

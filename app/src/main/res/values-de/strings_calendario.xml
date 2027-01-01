@@ -96,5 +96,6 @@
         <item quantity="one">%d Termin</item>
         <item quantity="other">%d Termine</item>
     </plurals>
+    <string name="cal_opt_todo">Aufgaben mit Datum anzeigen (nur lesen)</string>
     <string name="cal_delete_question">Diesen Termin löschen?</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.metrowin.launcher.calendar
 
+import com.metrowin.launcher.ui.anim.continuumTo
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -142,12 +143,14 @@ fun DayPage(
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 MetroText(
                     day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)), size = 18.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center, maxLines = 2,
-                    color = if (day == today) accent else colors.foreground, modifier = Modifier.testTag("cal:day:title"),
+                    color = if (day == today) accent else colors.foreground, modifier = Modifier.continuumTo().testTag("cal:day:title"),
                 )
                 if (options[Option.WeekNumbers]) MetroText(stringResource(R.string.cal_week_n, CalendarLogic.weekNumber(day)), size = 13.sp, weight = FontWeight.Normal, color = colors.subtle)
             }
             NavArrow("›", stringResource(R.string.cal_next_day), "cal:day:next") { onShift(1) }
         }
+        val dayTodos = com.metrowin.launcher.todo.rememberTodoDue(options[Option.TodoDue])[day].orEmpty()
+        if (dayTodos.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) { dayTodos.take(4).forEach { com.metrowin.launcher.todo.TodoDueLine(it) } }
         if (allDay.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
             MetroText(stringResource(R.string.cal_all_day), size = 12.sp, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.width(gutter).padding(top = 4.dp))
             Column(Modifier.weight(1f)) {

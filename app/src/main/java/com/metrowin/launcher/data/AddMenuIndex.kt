@@ -56,6 +56,7 @@ object AddMenuIndex {
         AddKind("batterygraph", R.string.add_batterygraph, AddCategory.System, listOf("battery", "charge", "power", "batteria", "carica", "durata", "autonomia")),
         AddKind("datause", R.string.add_datause, AddCategory.System, listOf("data", "internet", "mobile", "wifi", "traffic", "dati", "consumo", "traffico")),
         AddKind("memoryuse", R.string.add_memoryuse, AddCategory.System, listOf("storage", "memory", "space", "free", "memoria", "spazio", "archiviazione", "libero")),
+        AddKind("hublink", R.string.add_hublink, AddCategory.System, listOf("list", "card", "account", "scene", "limit", "recents", "hub", "lista", "carta", "conto", "scena", "limite", "recenti", "da fare", "wallet", "mail")),
         AddKind("setting", R.string.add_setting, AddCategory.System, listOf("settings", "wifi", "bluetooth", "battery", "impostazioni", "batteria")),
         AddKind("widget", R.string.add_widget, AddCategory.System, listOf("widget", "app", "gadget")),
     )

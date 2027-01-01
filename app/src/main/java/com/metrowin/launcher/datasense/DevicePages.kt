@@ -3,8 +3,6 @@ package com.metrowin.launcher.datasense
 import android.net.ConnectivityManager
 import android.net.TrafficStats
 import android.os.BatteryManager
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,11 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +79,9 @@ internal fun BatteryPage(reader: UsageReader, refresh: Int) {
         b.technology.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.ds_technology) to it },
         b.microAmps?.let { stringResource(R.string.ds_current) to stringResource(R.string.dsx_ma, (kotlin.math.abs(it) / 1000).toInt()) },
         b.microAmpHours?.let { stringResource(R.string.ds_charge) to stringResource(R.string.dsx_mah, (it / 1000).toInt()) },
+        // Shown only where the phone gives the numbers: a cycle count from Android 14, and a capacity worked out from the charge and the percent.
+        b.cycles?.let { stringResource(R.string.dsx_cycles) to it.toString() },
+        DataPlan.capacityMah(b.microAmpHours, b.percent)?.let { stringResource(R.string.dsx_capacity) to stringResource(R.string.dsx_mah, it) },
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         if (options[Opt.Chart]) {
@@ -95,24 +93,21 @@ internal fun BatteryPage(reader: UsageReader, refresh: Int) {
             MetroText("${b.percent}%", size = 64.sp, maxLines = 1, minScale = 0.5f, modifier = Modifier.testTag("ds:battery"))
             Bar(b.percent / 100f, level, colors.surface, Modifier.padding(bottom = 12.dp), height = 14.dp)
         }
-        (if (b.charging) b.minutesToFull?.let { stringResource(R.string.dsx_to_full, com.metrowin.launcher.data.BatteryInfo.duration(it)) } else b.minutesLeft?.let { stringResource(R.string.dsx_left, com.metrowin.launcher.data.BatteryInfo.duration(it)) })
+        (if (b.charging) b.minutesToFull?.let { stringResource(R.string.dsx_to_full, com.metrowin.launcher.data.BatteryInfo.duration(it)) } else (b.minutesLeft ?: com.metrowin.launcher.data.BatteryInsights.minutesLeft(b.percent, com.metrowin.launcher.data.BatteryOptions.drain(context)))?.let { stringResource(R.string.dsx_left, com.metrowin.launcher.data.BatteryInfo.duration(it)) })
             ?.let { MetroText(it, size = 16.sp, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.padding(bottom = 6.dp)) }
         rows.forEach { (k, v) -> InfoRow(k, v) }
         if (options[Opt.History]) {
-            MetroText(stringResource(R.string.dsx_battery_chart), size = 16.sp, weight = FontWeight.SemiBold, color = colors.subtle, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
             if (history.size < 2) PageNote(stringResource(R.string.dsx_battery_wait))
-            else Canvas(Modifier.fillMaxWidth().height(90.dp).background(colors.surface)) {
-                val start = history.first().time.toFloat()
-                val span = (history.last().time - history.first().time).coerceAtLeast(1L).toFloat()
-                var previous: androidx.compose.ui.geometry.Offset? = null
-                var previousTime = 0L
-                history.forEach { s ->
-                    val at = Offset(size.width * (s.time - start) / span, size.height * (1f - s.level / 100f))
-                    // A gap between readings (phone off, history off) is not drawn as a slope.
-                    if (previous != null && s.time - previousTime <= BatteryHistory.GAP) drawLine(if (s.charging) p.parts[1] else p.wifi, previous!!, at, 2.dp.toPx())
-                    previous = at
-                    previousTime = s.time
+            else {
+                // The same chart as the one of the doctor: a touch says the time and the value, and TalkBack gets a sentence about the day.
+                val now = System.currentTimeMillis()
+                val said = com.metrowin.launcher.data.BatteryInsights.overview(history)?.let {
+                    stringResource(R.string.bx_chart_said, stringResource(R.string.tm_24h), it.from, it.to, it.charges, "%.1f".format(it.tempMax))
                 }
+                com.metrowin.launcher.shizukuterminal.Chart(
+                    stringResource(R.string.dsx_battery_chart), history.map { com.metrowin.launcher.shizukuterminal.Point(it.time, it.level.toFloat(), it.charging) },
+                    now - 24 * 3_600_000L, now, 0f, 100f, "%", BatteryHistory.GAP, Modifier.testTag("ds:battery:chart"), description = said,
+                )
             }
         }
     }
@@ -157,6 +152,7 @@ internal fun NetworkPage(reader: UsageReader, refresh: Int, liveTick: Int) {
             speed?.let { stringResource(R.string.dsx_measured) to "↓ %.1f · ↑ %.1f Mbit/s".format(it.first, it.second) },
             stringResource(R.string.ds_metered) to if (n.metered) yes else no,
             stringResource(R.string.ds_roaming) to if (n.roaming) yes else no,
+            n.signalDbm?.let { stringResource(R.string.dsx_signal) to stringResource(R.string.dsx_dbm, it) },
             stringResource(R.string.ds_vpn) to if (n.vpn) yes else no,
             stringResource(R.string.ds_internet) to if (n.validated) yes else no,
             stringResource(R.string.dsx_saver) to stringResource(
@@ -167,6 +163,10 @@ internal fun NetworkPage(reader: UsageReader, refresh: Int, liveTick: Int) {
                 },
             ),
         ).forEach { (k, v) -> InfoRow(k, v) }
+        // One line for each address: they are long, so smaller and allowed two lines.
+        listOf(R.string.dsx_addresses to n.addresses, R.string.dsx_dns to n.dns).forEach { (title, list) ->
+            list.forEachIndexed { i, a -> InfoRow(if (i == 0) stringResource(title) else "", a, small = true) }
+        }
         MetroButton(stringResource(R.string.dsx_saver), Modifier.padding(top = 10.dp).testTag("ds:saver")) { openDataSaver(context) }
     }
 }

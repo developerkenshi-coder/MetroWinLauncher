@@ -29,4 +29,20 @@ class MotionTableTest {
         assertEquals(0, MotionTable.timing(Surface.Dialog, style, true).inMs)
         assertEquals(0, MotionTable.timing(Surface.Menu, style, true).outMs)
     }
+
+    @Test
+    fun theOriginalTurnstileHasTheTimesAndCurvesOfTheToolkit() {
+        com.metrowin.launcher.ui.anim.MotionStyle.original = true
+        try {
+            val page = MotionTable.timing(Surface.Page, ThemeStyle.Classic, reduced = false)
+            assertEquals(350, page.inMs)
+            assertEquals(250, page.outMs)
+            assertTrue(Motion.pageIn === Motion.ExpoOut && Motion.pageOut === Motion.ExpoIn)
+            // Exponential, exponent 6: most of the way is done in the first third coming in, and hardly begun going out.
+            assertTrue(Motion.ExpoOut.transform(0.33f) > 0.85f)
+            assertTrue(Motion.ExpoIn.transform(0.33f) < 0.02f)
+        } finally {
+            com.metrowin.launcher.ui.anim.MotionStyle.original = false
+        }
+    }
 }

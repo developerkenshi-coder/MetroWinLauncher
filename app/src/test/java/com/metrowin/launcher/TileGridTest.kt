@@ -1,5 +1,6 @@
 package com.metrowin.launcher
 
+import com.metrowin.launcher.model.TileSize
 import com.metrowin.launcher.data.DropTarget
 import com.metrowin.launcher.data.Placement
 import com.metrowin.launcher.data.StartEntries
@@ -292,5 +293,27 @@ class TileGridTest {
         val targets = TileGrid.dropTargets(sizes, 4, dragged = 5, leader = leader)
         // Whatever is offered comes after a tile that leads, never after one of the folder's apps.
         assertTrue(targets.all { leader[it.after] })
+    }
+
+    @Test
+    fun openFolderGoesOnItsOwnRowsAndPushesTheRestDown() {
+        // Folder, two apps of it, then a medium that sat beside it and a large tile that runs across the folder's bottom.
+        val sizes = listOf(TileSize.Medium, TileSize.Medium, TileSize.Medium, TileSize.Medium, TileSize.Large)
+        val band = TileGrid.placeWithBand(sizes, 8, folder = 0, count = 2)
+        val at = band.layout.placements
+        assertEquals(0 to 0, at[3].let { it.col - 2 to it.row })
+        assertEquals(4, band.cut)
+        assertEquals(listOf(0 to 4, 2 to 4), listOf(at[1], at[2]).map { it.col to it.row })
+        assertEquals(2, band.height)
+        assertEquals(0, at[4].row)
+    }
+
+    @Test
+    fun bandKeepsFreePlacesWithoutItsRows() {
+        val sizes = listOf(TileSize.Medium, TileSize.Medium, TileSize.Medium)
+        val band = TileGrid.placeWithBand(sizes, 4, folder = 0, count = 1, fixed = listOf(0 to 0, null, 0 to 2))
+        assertEquals(4, band.layout.placements[2].row)
+        assertEquals(2, band.baseRow(4))
+        assertEquals(2, band.cut)
     }
 }

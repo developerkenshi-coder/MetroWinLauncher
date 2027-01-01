@@ -1,4 +1,4 @@
-MetroWin Launcher lleva la pantalla Start de Windows Phone (Metro, 8 y 8.1) a Android: mosaicos planos que giran para mostrar contenido en vivo, una lista de aplicaciones alfabética, animaciones de torniquete e inclinación, y las funciones del sistema que un launcher puede ofrecer de verdad. No hace nada mientras no está en pantalla.
+MetroWin Launcher lleva la pantalla Start de Windows Phone (Metro, 8 y 8.1) a Android: mosaicos planos que giran para mostrar contenido en vivo, una lista de aplicaciones alfabética, animaciones de torniquete e inclinación, y las funciones del sistema que un launcher puede ofrecer de verdad. Mientras no está en pantalla solo hace lo que has iniciado o activado (música, alarmas, descargas).
 
 <b>Start</b>
 - Mosaicos dinámicos para fotos, calendario, contactos, teléfono, tiempo, noticias, finanzas, pasos y más, todos opcionales.
@@ -10,9 +10,14 @@ MetroWin Launcher lleva la pantalla Start de Windows Phone (Metro, 8 y 8.1) a An
 - Controles de volumen, tono de llamada y brillo, intensidad de la linterna y horas de silencio.
 - Notificaciones que descartas deslizando, a las que respondes, que agrupas por aplicación, pospones o silencias. Al abrir una aplicación se borran sus notificaciones y el número de su mosaico.
 
+<b>Las apps integradas</b>
+- Fotos con un estudio y un editor de vídeo, un reproductor y un Centro de música, Alarmas, Archivos, Storage Sense, Teléfono, Mensajes, Correo, Calendario, Notas, Mapas, Tiempo y un cliente de F-Droid, todas con el mismo aspecto.
+- Una interfaz para tabletas: grupos en paralelo, panel lateral, ventanas, teclado, ratón y lápiz.
+- El mosaico MetroGram ofrece un cliente de Telegram aparte, del mismo autor: solo si pulsas Descargar, el launcher toma su APK de GitHub, comprueba la suma y la clave de firma, y lo entrega al instalador de Android.
+
 <b>Y más</b>
 - Búsqueda en aplicaciones, contactos, archivos, calendario y ajustes, con respuestas rápidas y un asistente.
 - Comandos de voz, una pantalla de bloqueo Metro, el Rincón infantil y opciones de accesibilidad.
 - Sincronización cifrada de tu diseño y copias de seguridad.
 
-Todos los permisos son opcionales y solo activan un mosaico dinámico o una función. El acceso a la red se usa para el tiempo (Open-Meteo), y para los mosaicos de noticias y finanzas solo si los añades. No hace falta ningún servicio de Google: el mosaico de noticias lee Google Noticias por defecto o cualquier fuente RSS que elijas, la búsqueda web usa el motor que elijas (DuckDuckGo por defecto), y los enlaces a mapas, notas o calendario abren la aplicación que tengas para ello.
+Cada permiso es opcional y sirve a un solo mosaico o a una sola función. La red se usa para el tiempo (Open-Meteo) y, por lo demás, solo para las funciones que uses: noticias, finanzas, correo, mapas, F-Droid, calendarios suscritos, el radar de lluvia, y letras o ListenBrainz si los activas. Sin estadísticas ni publicidad. No hace falta ningún servicio de Google: el mosaico de noticias lee Google Noticias por defecto o cualquier fuente RSS que elijas, la búsqueda web usa el motor que elijas (DuckDuckGo por defecto), y los enlaces a mapas, notas o calendario abren la aplicación que tengas para ello.

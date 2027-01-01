@@ -228,7 +228,6 @@
     <string name="settings_info_close">schließen</string>
     <string name="settings_info_for">Was ist „%1$s“?</string>
     <string name="settings_where">%1$s › %2$s</string>
-    <string name="settings_link_to">zu %1$s</string>
     <string name="cat_look">Aussehen und Designs</string>
     <string name="cat_look_desc">Design, Farben, das Foto hinter Start, Bildschirmdrehung und Sprache</string>
     <string name="cat_look_kw">Aussehen, Design, Farben, dunkel, hell, Hintergrund, Sprache, Drehung</string>
@@ -503,4 +502,10 @@
     <!-- s_bars_info:end -->
     <string name="infom_maps_transit_stops">Zeichnet die Haltestellen des Nahverkehrs ab einer nahen Zoomstufe mit Namen auf die Karte; ein Tipp öffnet die Abfahrtstafel. Braucht den eingeschalteten Nahverkehr. Solange sie an ist, geht der sichtbare Kartenausschnitt an Transitous, wenn die Karte stillsteht. Die Taste neben dem Kartenstil zeigt oder verbirgt die Haltestellen sofort.</string>
     <string name="infom_maps_transit_sheet">Zeigt unter der Karte von Erkunden die Karte "Haltestelle hier", solange der Nahverkehr an ist (sie findet die nächste Haltestelle). Zieh die Karte nach unten, um sie zu entfernen; die Lupe neben dem Kartenstil sucht jederzeit Haltestellen in der Nähe. Hier oder in den Kartenebenen wieder einschalten.</string>
+    <string name="info_screen_tabletmode">Legt fest, ob sich MetroWin wie auf einem Tablet verhält: Bereiche nebeneinander und Tablet-Seiten. Mit nie bleibt es wie am Telefon, mit immer gilt es auch auf kleineren Bildschirmen.</string>
+    <string name="info_screen_splitlayouts">Gibt Start eine Anordnung für das Hochformat und eine andere für das Querformat. Beim ersten Drehen ist die quere eine Kopie.</string>
+    <string name="info_screen_wall">Für ein Tablet an der Wand: Der Bildschirm bleibt an, Start wird nur angezeigt und reagiert nicht auf Tippen. Zum Beenden gedrückt halten. Endet auch beim Schließen des Launchers.</string>
+    <string name="info_screen_groupcolumns">Auf dem Tablet stehen benannte Kachelgruppen nebeneinander, und Start scrollt auch seitlich. Zusammenziehen oder einen Titel antippen zeigt alle Gruppen; Titel halten und die Gruppe ziehen.</string>
+    <string name="info_start_folderopen">Wo die Apps eines geöffneten Ordners erscheinen: direkt darunter oder in den freien Plätzen danach.</string>
+    <string name="info_start_folderanim">Wie die Apps eines Ordners erscheinen und verschwinden.</string>
 </resources>

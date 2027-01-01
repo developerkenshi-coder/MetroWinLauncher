@@ -47,9 +47,6 @@ class FileKindsTest {
         var read = false
         FileKinds.kindOf("a.pdf") { read = true; null }
         assertFalse("a known extension does not open the file", read)
-        assertTrue(FileKinds.needsHeader("noext"))
-        assertTrue(FileKinds.needsHeader("a.weird"))
-        assertFalse(FileKinds.needsHeader("a.pdf"))
     }
 
     @Test

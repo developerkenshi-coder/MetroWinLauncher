@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Group 13b: print a photo, PDF viewer and guarded folder of Files, one-touch saved commands of the Terminal. -->
+    <string name="pv_print">Drucken</string>
+    <string name="pdfv_locked">Dieses PDF hat ein Passwort oder lässt sich hier nicht lesen: Es wird in einer anderen App geöffnet.</string>
+    <string name="pdfv_zoom_in">Vergrößern</string>
+    <string name="pdfv_zoom_out">Verkleinern</string>
+    <string name="pdfv_opt">PDFs im Dateimanager öffnen</string>
+    <string name="fl_protect">Diesen Ordner mit Fingerabdruck oder PIN schützen</string>
+    <string name="fl_unprotect">Schutz von %1$s entfernen</string>
+    <string name="fl_note">Der geöffnete Ordner verlangt Fingerabdruck oder PIN, bevor er in dieser App aufgeht. Die Dateien sind nicht verschlüsselt: Andere Apps können sie weiterhin lesen.</string>
+    <string name="tm_o_taprun">Gespeicherten Befehl mit einem Tipp ausführen</string>
+    <string name="tm_o_taprun_h">Ein Tipp auf einen gespeicherten Befehl führt ihn sofort aus, nach den üblichen Prüfungen. Aus: Er füllt nur die Zeile.</string>
+</resources>

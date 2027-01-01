@@ -130,10 +130,11 @@ internal fun KeepSecure(on: Boolean) {
 
 /** For a full-screen dialog: the window reaches into the cutout, and is kept out of screenshots when [secure]. */
 @Composable
-internal fun DialogWindowSetup(secure: Boolean) {
+internal fun DialogWindowSetup(secure: Boolean, keepOn: Boolean = false) {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-    DisposableEffect(window, secure) {
+    DisposableEffect(window, secure, keepOn) {
         if (window != null) {
+            if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
             }

@@ -180,7 +180,7 @@ object ReadableText {
     // --- what is kept in the file of a feed: one block a line, "H", "P" or "I", a tab, then the text or the address
 
     /** The blocks in a line each, or "" when they would be more than the file of a feed should hold (the page is then read when the user opens it). */
-    fun encode(blocks: List<ReadBlock>): String {
+    fun encode(blocks: List<ReadBlock>, limit: Int = MAX_STORED): String {
         val text = blocks.joinToString("\n") {
             when (it) {
                 is ReadBlock.Head -> "H\t${it.text}"
@@ -188,7 +188,7 @@ object ReadableText {
                 is ReadBlock.Pic -> "I\t${it.url}"
             }
         }
-        return if (text.length > MAX_STORED) "" else text
+        return if (text.length > limit) "" else text
     }
 
     fun decodeStored(text: String): List<ReadBlock> = text.lineSequence().mapNotNull { line ->

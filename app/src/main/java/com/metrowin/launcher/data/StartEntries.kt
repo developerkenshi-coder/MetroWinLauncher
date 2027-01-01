@@ -41,13 +41,14 @@ object StartEntries {
         }
 
     /** [onlyMediumOrWide]: the cycle skips the small and the large size (the full weather tile has no face for them). */
-    fun resize(entries: List<StartEntry>, id: String, allowLarge: Boolean = true, onlyMediumOrWide: Boolean = false, columns: Int = 0): List<StartEntry> =
+    fun resize(entries: List<StartEntry>, id: String, allowLarge: Boolean = true, onlyMediumOrWide: Boolean = false, columns: Int = 0, giants: Boolean = false): List<StartEntry> =
         pushedOut(entries.map { entry ->
-            fun next(size: TileSize) = size.next(allowLarge, onlyMediumOrWide)
+            fun giant() = if (giants && !onlyMediumOrWide) TabletTiles.nextGiant(entry.size, entry.span, columns) else null
+            fun next(size: TileSize) = if (giant() != null) TileSize.Large else size.next(allowLarge, onlyMediumOrWide)
             when {
                 entry.id != id -> entry
-                entry is Tile -> entry.copy(size = next(entry.size), span = null)
-                entry is Folder -> entry.copy(size = next(entry.size), span = null)
+                entry is Tile -> entry.copy(size = next(entry.size), span = giant())
+                entry is Folder -> entry.copy(size = next(entry.size), span = giant())
                 else -> entry
             }
         }, id, columns)

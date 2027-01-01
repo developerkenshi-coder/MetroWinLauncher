@@ -1,5 +1,6 @@
 package com.metrowin.launcher.recorder
 
+import com.metrowin.launcher.ui.anim.metroTween
 import com.metrowin.launcher.ui.theme.Danger
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -18,7 +19,6 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -104,7 +104,7 @@ fun RecordingDot(modifier: Modifier = Modifier, steady: Boolean = false) {
 fun RecordButton(recording: Boolean, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = LocalMetroColors.current
     val reduced = LocalReduceMotion.current
-    val shape by animateFloatAsState(if (recording) 1f else 0f, if (reduced) tween(0) else tween(220), label = "recShape")
+    val shape by animateFloatAsState(if (recording) 1f else 0f, if (reduced) metroTween(0) else metroTween(220), label = "recShape")
     Canvas(
         modifier.size(104.dp).metroPress(onClick = onClick).semantics { role = Role.Button; contentDescription = description },
     ) {
@@ -351,7 +351,7 @@ fun Modifier.scrollBar(state: androidx.compose.foundation.ScrollState): Modifier
     val color = LocalMetroColors.current.foreground
     val reduced = LocalReduceMotion.current
     val scrolling = state.isScrollInProgress
-    val alpha by animateFloatAsState(if (scrolling) 0.6f else 0f, if (reduced) tween(0) else if (scrolling) tween(80) else tween(450, delayMillis = 700), label = "scrollBar")
+    val alpha by animateFloatAsState(if (scrolling) 0.6f else 0f, if (reduced) metroTween(0) else if (scrolling) metroTween(80) else metroTween(450, delayMillis = 700), label = "scrollBar")
     return drawWithContent {
         drawContent()
         if (alpha <= 0f || state.maxValue <= 0) return@drawWithContent

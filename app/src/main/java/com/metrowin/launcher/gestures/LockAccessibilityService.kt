@@ -37,6 +37,7 @@ class LockAccessibilityService : AccessibilityService() {
     private val navBar by lazy { NavBarOverlay(this) }
     private val lockScreen by lazy { LockOverlay(this) }
     private val statusBar by lazy { StatusBarOverlay(this) }
+    private val dock by lazy { DockOverlay(this) }
     private val gameBars by lazy { GameBars(this, navBar, statusBar) }
 
     // A swipe on the fingerprint sensor (the side sensor of some phones): down opens the Action Center of the launcher, up what the user chose.
@@ -70,6 +71,7 @@ class LockAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         instance = this
+        dock.sync()
         NotificationHub.edgeChanged()
         contentResolver.registerContentObserver(Settings.Secure.getUriFor("navigation_mode"), false, navigationMode)
         safeSettings = SettingsStore.of(this).load()
@@ -130,6 +132,7 @@ class LockAccessibilityService : AccessibilityService() {
         gameBars.set(false)
         navBar.hide()
         statusBar.hide()
+        dock.hide()
         if (instance === this) instance = null
         safe = false
         NotificationHub.edgeChanged()
@@ -189,7 +192,9 @@ class LockAccessibilityService : AccessibilityService() {
      * True when the window was taken over, so the event is not read as an app coming to the front.
      */
     private fun replaceSystemRecents(pkg: String, className: String?): Boolean {
-        if (pkg == packageName || !RecentsOptions.isSystemRecents(className) || safe || System.currentTimeMillis() < systemRecentsUntil) return false
+        // Kept in memory only, for the diagnosis of the recent apps (what window an unknown phone calls its overview).
+        if (pkg != packageName && !SafeMode.isSensitive(pkg, safeSettings)) RecentsOptions.lastWindow = "$pkg/${className.orEmpty()}"
+        if (pkg == packageName || !RecentsOptions.isSystemRecents(className, RecentsOptions.extraNames(this)) || safe || System.currentTimeMillis() < systemRecentsUntil) return false
         if (!RecentsOptions.replaceSystem(this)) return false
         val system = runCatching { packageManager.getApplicationInfo(pkg, 0).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0 }.getOrDefault(false)
         return system && RecentTasks.open(this)
@@ -246,6 +251,10 @@ class LockAccessibilityService : AccessibilityService() {
         /** Everything the bar is made from, read from the settings. The corner of the children has back and the logo only (if the user did not ask otherwise). */
         private fun navConfig(service: Context, store: SettingsStore, opts: NavBarOpts): NavConfig {
             val s = store.load()
+            // On a tablet, unless the user chose a side, the buttons stand at the two ends.
+            val tablet = com.metrowin.launcher.data.TabletOptions.active(service)
+            @Suppress("NAME_SHADOWING")
+            val opts = if (tablet && opts.align == 0) opts.copy(align = NavButtons.ALIGN_EDGES) else opts
             val order = store.navOrder().let { if (s.kidsMode && opts.kidsTwo) NavButtons.withoutSearch(it) else it }
             val accent = if (s.customAccent != 0) s.customAccent else com.metrowin.launcher.ui.theme.MetroAccents[s.accentIndex.coerceIn(com.metrowin.launcher.ui.theme.MetroAccents.indices)].toArgb()
             return NavConfig(store.navHoldMs(), store.navSpacing(), store.navBarStyle(), store.navBarTintOn(), order, opts, s.tapHaptics, s.vibrationStrength, s.tapSound, 100, accent, peek = !NavBarOverlay.threeButtons(service) && (opts.gestureStrip || opts.hidden), hidden = opts.hidden && !NavBarOverlay.threeButtons(service))
@@ -302,6 +311,11 @@ class LockAccessibilityService : AccessibilityService() {
             launcherInFront = front
             instance?.navBar?.restyle()
             instance?.statusBar?.launcher(front)
+        }
+
+        /** The floating dock of a tablet changed: shown, redrawn or taken away. */
+        fun syncDock() {
+            instance?.dock?.sync()
         }
 
         fun syncStatusBar() {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_watch">Notifications sur la montre connectée</string>
+    <string name="ac_watch_hint">Où arrivent les notifications. Les appels sonnent toujours sur le téléphone. Tant que rien n\'est choisi, rien ne change.</string>
+    <string name="ac_watch_both">Les deux appareils, toujours</string>
+    <string name="ac_watch_off">La montre seule quand l\'écran est éteint</string>
+    <string name="ac_watch_always">La montre seule, toujours (les appels sonnent aussi sur le téléphone)</string>
+    <string name="ac_watch_never">Jamais sur la montre</string>
+    <string name="info_ac_watch">La montre copie ce qu\'Android affiche. Les deux : les notifications ne sont jamais retirées d\'Android. Montre seule : le téléphone ne sonne ni ne vibre (les appels oui), la montre les reçoit comme d\'habitude. Jamais : le launcher retire chacune d\'Android aussitôt ; la montre peut l\'afficher un instant, désactivez-les aussi dans l\'application de la montre. Nécessite « masquer les notifications d\'Android ».</string>
+</resources>

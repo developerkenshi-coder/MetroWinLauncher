@@ -24,6 +24,7 @@ internal object Prefs {
     const val DIALER_NUMBERS = "metrowin_dialer_numbers"
     const val TILES = "metrowin_tiles"
     const val UPDATES = "updates"
+    const val CLOCK = "metrowin_clock"
 
     fun main(context: Context): SharedPreferences = open(context, MAIN)
 

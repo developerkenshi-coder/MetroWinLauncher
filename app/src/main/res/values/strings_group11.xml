@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Weather alerts and radar, clear call log, lock screen torch and emergency card. -->
+<resources>
+    <string name="wxa_storm">Thunderstorms possible today or tomorrow.</string>
+    <string name="wxa_heat">Heat: up to %1$d° today or tomorrow.</string>
+    <string name="wxa_snow">Snow possible today or tomorrow.</string>
+    <string name="wxa_unofficial">Local alert worked out from the forecast on the phone, not an official warning.</string>
+    <string name="wxa_channel">Local weather alerts</string>
+    <string name="wxa_title">Weather alert</string>
+    <string name="wxa_heading">Weather alerts</string>
+    <string name="wxa_show">Show local alerts</string>
+    <string name="wxa_notify">Notify me of a new alert</string>
+    <string name="wxa_hint">Worked out here from the forecast already downloaded: not official warnings. Notified only while the launcher is open.</string>
+    <string name="wxr_tab">radar</string>
+    <string name="wxr_note">The radar loads only when you touch the button: the map comes from OpenStreetMap and the rain from RainViewer, and both servers see your approximate position.</string>
+    <string name="wxr_show">show the radar</string>
+    <string name="wxr_refresh">update the radar</string>
+    <string name="wxr_loading">Loading the radar…</string>
+    <string name="wxr_failed">The radar could not be loaded. Check the connection and try again.</string>
+    <string name="wxr_time">Radar picture of %1$s</string>
+    <string name="wxr_credit">Map © OpenStreetMap contributors · radar RainViewer</string>
+    <string name="dialer_clear_log">Clear call log</string>
+    <string name="dialer_clear_title">Clear call log?</string>
+    <string name="dialer_clear_ask">Every call will be deleted from the phone for good: made, received and missed. This cannot be undone. Android asks for the permission to change the call log the first time.</string>
+    <string name="dialer_clear_yes">delete all</string>
+    <string name="dialer_clear_done">%1$d calls deleted</string>
+    <string name="wxe_torch_on">Flashlight on</string>
+    <string name="wxe_torch_off">Flashlight off</string>
+    <string name="wxe_line">Emergency information</string>
+    <string name="wxe_title">Emergency information</string>
+    <string name="wxe_name">Name</string>
+    <string name="wxe_blood">Blood group</string>
+    <string name="wxe_allergies">Allergies and conditions</string>
+    <string name="wxe_contacts">Contacts to call</string>
+    <string name="wxe_contacts_hint">Contacts, one per line (name and number)</string>
+    <string name="wxe_empty">The owner has not written anything here yet.</string>
+    <string name="wxe_heading">Lock screen extras</string>
+    <string name="wxe_torch_opt">Flashlight button</string>
+    <string name="wxe_torch_hint">Adds a line to the Metro lock screen that turns the flashlight on and off. No permission needed.</string>
+    <string name="wxe_emergency_opt">Emergency information on the lock screen</string>
+    <string name="wxe_warning">Warning: this card is shown WITHOUT unlocking the phone, so anyone who holds it can read what you write here. Write only what you accept to show. It is kept encrypted on the phone.</string>
+</resources>

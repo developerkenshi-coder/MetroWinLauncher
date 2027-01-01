@@ -24,6 +24,11 @@
     <string name="infom_live_phone">El mosaico de Teléfono en Inicio dice cuántas llamadas has perdido y quién llamó la última vez. Necesita el permiso para leer el registro de llamadas.</string>
     <string name="infom_live_notes">El mosaico de Notas en Inicio muestra el título y la primera línea de la última nota que cambiaste. Una nota bloqueada solo muestra que está bloqueada; las de la papelera no cuentan.</string>
     <string name="infom_live_voicerecorder">El mosaico de la Grabadora en Inicio muestra la fecha y el nombre de la última grabación. Del sonido no se lee nada.</string>
-    <string name="infom_live_wallet">El mosaico de Cartera en Inicio muestra el nombre de la tarjeta que más usas (o el primer favorito). Nunca el código, el número ni las notas. Con el bloqueo de la cartera activado, el mosaico no dice nada.</string>
+    <string name="infom_live_wallet">El mosaico de Cartera en Inicio muestra el nombre de la tarjeta que más usas (o el primer favorito). Nunca el código, el número ni las notas. Con el bloqueo de la cartera activado, el mosaico no dice nada. Una segunda cara dice solo cuántas tarjetas caducan en 30 días, nunca cuáles.</string>
     <string name="infom_live_nowplaying">El mosaico En reproducción en Inicio muestra la canción que suena en cualquier app, con su artista. Usa las notificaciones que el launcher ya lee, y solo si el contenido dinámico está activado.</string>
+    <plurals name="minilive_cards_expiring">
+        <item quantity="one">%d tarjeta a punto de caducar</item>
+        <item quantity="many">%d tarjetas a punto de caducar</item>
+        <item quantity="other">%d tarjetas a punto de caducar</item>
+    </plurals>
 </resources>

@@ -1,5 +1,35 @@
 package com.metrowin.launcher.ui.actioncenter
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.net.wifi.WifiNetworkSuggestion
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.metrowin.launcher.data.ShizukuShell
+import com.metrowin.launcher.ui.components.MetroTextField
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +67,11 @@ import com.metrowin.launcher.ui.theme.LocalMetroColors
 
 private const val MAX_ROWS = 8
 
-/** The networks around you, or the Bluetooth devices connected and paired. A line opens the settings of Android; the heading closes the list. */
+/**
+ * The networks around you, or the Bluetooth devices connected and paired, usable where they are: a network takes its password on its
+ * line, a new device is searched and paired from the list. Nothing here switches the radio. [onOpenSettings] is for what Android
+ * keeps to itself (joining a device already paired), [onLeave] puts the panel away when a window of Android has to show.
+ */
 @Composable
 fun ConnectionList(
     action: QuickAction,
@@ -47,6 +81,7 @@ fun ConnectionList(
     onOpenSettings: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onLeave: () -> Unit = {},
 ) {
     val colors = LocalMetroColors.current
     val wifi = action == QuickAction.Wifi
@@ -78,13 +113,100 @@ fun ConnectionList(
             }
             wifi -> {
                 if (panel.networks.isEmpty()) Note(stringResource(R.string.ac_wifi_none))
-                panel.networks.take(MAX_ROWS).forEach { NetworkRow(it, onOpenSettings) }
+                var asked by remember { mutableStateOf<String?>(null) }
+                panel.networks.take(MAX_ROWS).forEach { network ->
+                    NetworkRow(network) { if (network.connected) onOpenSettings() else asked = network.name.takeIf { it != asked } }
+                    if (asked == network.name && !network.connected) Join(network, onLeave) { asked = null }
+                }
             }
             else -> {
                 if (on == false) Note(stringResource(R.string.ac_bluetooth_off))
                 else if (panel.devices.isEmpty()) Note(stringResource(R.string.ac_bluetooth_none))
-                panel.devices.take(MAX_ROWS).forEach { DeviceRow(it, onOpenSettings) }
+                panel.devices.take(MAX_ROWS).forEach { DeviceRow(it, onClick = onOpenSettings) }
+                if (on != false) Nearby(panel.devices.map { it.address }.toSet(), onOpenSettings)
             }
+        }
+    }
+}
+
+/**
+ * The password of [network] and the button that joins it: through Shizuku at once, else Android asks to save it (it needs a screen
+ * of the launcher to answer to; over other apps the Wi-Fi panel of Android is opened).
+ */
+@Composable
+private fun Join(network: WifiNetwork, onLeave: () -> Unit, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var password by remember(network.name) { mutableStateOf("") }
+    var failed by remember(network.name) { mutableStateOf(false) }
+    val asker = if (LocalActivityResultRegistryOwner.current != null) rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onDone() } else null
+    fun join() {
+        // WPA asks for 8 characters at least: Android refuses less without saying why.
+        if (network.secured && password.length < 8) { failed = true; return }
+        if (ShizukuShell.ready()) {
+            val secret = if (network.secured) arrayOf("wpa2", password) else arrayOf("open")
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { ShizukuShell.run(arrayOf("cmd", "wifi", "connect-network", network.name, *secret)).code == 0 }
+                if (ok) onDone() else failed = true
+            }
+        } else if (Build.VERSION.SDK_INT >= 30 && asker != null) {
+            val suggestion = WifiNetworkSuggestion.Builder().setSsid(network.name).apply { if (network.secured) setWpa2Passphrase(password) }.build()
+            runCatching { asker.launch(Intent(Settings.ACTION_WIFI_ADD_NETWORKS).putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(suggestion))) }
+                .onFailure { failed = true }
+        } else {
+            onLeave()
+            runCatching { context.startActivity(Intent("android.settings.panel.action.WIFI").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+    }
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (network.secured) MetroTextField(password, { password = it; failed = false }, stringResource(R.string.ac_wifi_password), password = true, onSearch = ::join)
+        if (failed) Note(stringResource(R.string.ac_wifi_failed))
+        MetroButton(stringResource(R.string.ac_wifi_connect), modifier = Modifier.testTag("connections:join"), onClick = ::join)
+    }
+}
+
+/** The devices around that are not paired yet: a touch pairs one, and Android shows its pairing question over the panel. */
+@SuppressLint("MissingPermission")
+@Composable
+private fun Nearby(known: Set<String>, onOpenSettings: () -> Unit) {
+    val context = LocalContext.current
+    val adapter = remember { context.getSystemService(BluetoothManager::class.java)?.adapter } ?: return
+    var searching by remember { mutableStateOf(false) }
+    val found = remember { mutableStateMapOf<String, BluetoothDevice>() }
+    val needed = if (Build.VERSION.SDK_INT >= 31) Manifest.permission.BLUETOOTH_SCAN else Manifest.permission.ACCESS_FINE_LOCATION
+    fun start() {
+        found.clear()
+        searching = runCatching { adapter.startDiscovery() }.getOrDefault(false)
+    }
+    val asker = if (LocalActivityResultRegistryOwner.current != null) rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) start() } else null
+    DisposableEffect(Unit) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                if (intent.action == BluetoothAdapter.ACTION_DISCOVERY_FINISHED) searching = false
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)?.let { found[it.address] = it }
+            }
+        }
+        val filter = IntentFilter(BluetoothDevice.ACTION_FOUND).apply { addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED) }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        onDispose {
+            runCatching { context.unregisterReceiver(receiver) }
+            runCatching { adapter.cancelDiscovery() }
+        }
+    }
+    MetroButton(
+        stringResource(if (searching) R.string.ac_bluetooth_searching else R.string.ac_bluetooth_search),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag("connections:search"),
+    ) {
+        when {
+            ContextCompat.checkSelfPermission(context, needed) == PackageManager.PERMISSION_GRANTED -> start()
+            asker != null -> asker.launch(needed)
+            else -> onOpenSettings()
+        }
+    }
+    found.values.filter { it.address !in known && !it.name.isNullOrBlank() }.sortedBy { it.name.lowercase() }.take(MAX_ROWS).forEach { device ->
+        DeviceRow(BluetoothPeer(device.name, device.address, connected = false), paired = false) {
+            runCatching { adapter.cancelDiscovery(); device.createBond() }
         }
     }
 }
@@ -131,7 +253,7 @@ private fun NetworkRow(network: WifiNetwork, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DeviceRow(device: BluetoothPeer, onClick: () -> Unit) {
+private fun DeviceRow(device: BluetoothPeer, paired: Boolean = true, onClick: () -> Unit) {
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
     Row(
@@ -143,7 +265,7 @@ private fun DeviceRow(device: BluetoothPeer, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             MetroText(device.name, size = 17.sp, weight = FontWeight.Normal, color = if (device.connected) accent else colors.foreground, maxLines = 1)
             MetroText(
-                stringResource(if (device.connected) R.string.ac_conn_connected else R.string.ac_bluetooth_paired),
+                stringResource(if (device.connected) R.string.ac_conn_connected else if (paired) R.string.ac_bluetooth_paired else R.string.ac_bluetooth_new),
                 size = 13.sp, weight = FontWeight.Normal, color = colors.subtle,
             )
         }

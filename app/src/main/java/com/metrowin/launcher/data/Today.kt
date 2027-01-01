@@ -30,8 +30,6 @@ data class TodayInfo(
     /** The note changed last, a line that opens it. */
     val note: NoteMatch? = null,
 ) {
-    /** Nothing but the date: no event, no alarm, no weather and no reminder. */
-    val isQuiet: Boolean get() = event == null && alarmMillis == null && weather == null && reminders.isEmpty() && missed == 0 && note == null
 }
 
 /** What a touch on the Today card does. The caller opens the page, the app or the map. */
@@ -52,7 +50,7 @@ sealed interface TodayAction {
 }
 
 /** The parts of the Today card the user can switch off. */
-enum class TodayPart { Weather, Near, Date, Alarm }
+enum class TodayPart { Weather, Near, Date, Alarm, Tip }
 
 /** The places the chips of the Today card look for, around where the user is. */
 enum class NearPlace(@param:StringRes val label: Int) {

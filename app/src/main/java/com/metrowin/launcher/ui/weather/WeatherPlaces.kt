@@ -1,5 +1,12 @@
 package com.metrowin.launcher.ui.weather
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.metrowin.launcher.R
@@ -107,15 +113,15 @@ internal fun PlacesPage(
         }
     }
 
-    Heading(stringResource(R.string.weather_search))
     MetroTextField(
         value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.weather_search_hint),
-        modifier = Modifier.padding(top = Spacing.Small).testTag("weather:query"), onSearch = ::search,
+        modifier = Modifier.padding(top = Spacing.Large).testTag("weather:query"), onSearch = ::search,
     )
-    Row(Modifier.padding(top = Spacing.Large), horizontalArrangement = Arrangement.spacedBy(Spacing.Large)) {
-        MetroButton(stringResource(R.string.weather_search), Modifier.weight(1f).testTag("weather:search"), onClick = ::search)
+    // Two buttons as tall as the taller one, also when a label takes two lines.
+    Row(Modifier.padding(top = Spacing.Large).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.Large)) {
+        MetroButton(stringResource(R.string.weather_search), Modifier.weight(1f).fillMaxHeight().testTag("weather:search"), onClick = ::search)
         MetroButton(
-            stringResource(R.string.weather_use_location), Modifier.weight(1f).testTag("weather:location"),
+            stringResource(R.string.weather_use_location), Modifier.weight(1f).fillMaxHeight().testTag("weather:location"),
             onClick = {
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 if (granted) actions.onUseLocation() else locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -123,8 +129,8 @@ internal fun PlacesPage(
         )
     }
     when {
-        searching -> MetroText(stringResource(R.string.weather_searching), size = MetroType.Body, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.padding(top = Spacing.Large))
-        failed -> MetroText(stringResource(R.string.weather_search_failed), size = MetroType.Body, weight = FontWeight.Normal, color = colors.subtle, maxLines = 3, modifier = Modifier.padding(top = Spacing.Large).testTag("weather:failed"))
+        searching -> MetroText(stringResource(R.string.weather_searching), size = MetroType.Body, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(top = Spacing.Large))
+        failed -> MetroText(stringResource(R.string.weather_search_failed), size = MetroType.Body, weight = FontWeight.Normal, color = colors.subtle, maxLines = 3, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(top = Spacing.Large).testTag("weather:failed"))
         results?.isEmpty() == true -> MetroText(stringResource(R.string.weather_no_results), size = MetroType.Body, weight = FontWeight.Normal, color = colors.subtle, maxLines = 3, modifier = Modifier.padding(top = Spacing.Large).testTag("weather:none"))
     }
     results?.forEachIndexed { index, found ->
@@ -170,6 +176,8 @@ internal fun PlacesPage(
         }
     }
 
+    AlertsSettings()
+
     MetroText(
         stringResource(R.string.weather_settings_link), size = MetroType.Lead, weight = FontWeight.Normal, color = LocalAccent.current,
         modifier = Modifier.padding(top = Spacing.Page, bottom = Spacing.Large).testTag("weather:settings").metroPress(onClick = actions.onOpenSettings).padding(vertical = Spacing.Medium),
@@ -178,5 +186,5 @@ internal fun PlacesPage(
 
 @Composable
 private fun Heading(text: String) {
-    MetroText(text, size = MetroType.Lead, color = LocalAccent.current, modifier = Modifier.padding(top = Spacing.Page))
+    MetroText(text, size = MetroType.Lead, color = LocalAccent.current, modifier = Modifier.padding(top = Spacing.Page).semantics { heading() })
 }

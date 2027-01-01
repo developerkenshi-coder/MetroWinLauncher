@@ -50,6 +50,8 @@ class FdJob(val app: FdApp, val version: FdVersion?, val allowDowngrade: Boolean
     var viaShizuku by mutableStateOf(false)
     /** A string resource that adds a word to the state, for instance why Shizuku was not used, or 0. */
     var note by mutableIntStateOf(0)
+    /** The permissions of the downloaded APK that the catalog did not list, or "" (FD19). */
+    var permWarn by mutableStateOf("")
     /** The waiting for Wi-Fi is because of the monthly limit on a network that costs, not of the size (F262). */
     var limited = false
     @Volatile var stop = 0 // 0 go on, 1 pause, 2 cancel
@@ -327,10 +329,13 @@ object FdTransfers {
             val installed = FdInstall.installed(ctx, id)
             val expectedCode = if (job.local != null) FdInstall.archive(ctx, file)?.versionCode ?: chosen.versionCode else chosen.versionCode
             val expectedSigner = if (job.local != null) FdDb.of(ctx).get(id)?.signer.orEmpty() else chosen.signer
+            val archive = FdInstall.archive(ctx, file)
             val verdict = FdInstallCheck.decide(
-                FdInstall.archive(ctx, file), id, expectedCode, expectedSigner, installed?.let { PackageInfoCompat.getLongVersionCode(it) }, FdInstall.signersOf(installed), job.allowDowngrade,
+                archive, id, expectedCode, expectedSigner, installed?.let { PackageInfoCompat.getLongVersionCode(it) }, FdInstall.signersOf(installed), job.allowDowngrade,
             )
             if (verdict != FdVerdict.Ok) { file.delete(); job.reason = FdInstall.verdictRes(verdict); end(ctx, job, "fail:" + verdict.name, FdPhase.Failed); return }
+            // FD19: what the APK asks for beyond what the catalog told; said in the line of the install, which goes on.
+            job.permWarn = if (job.local != null) "" else FdInstallCheck.extraPermissions(archive?.permissions.orEmpty(), (v?.permissions.orEmpty()).ifEmpty { job.app.permissions }).take(6).joinToString(", ")
             job.file = file
             job.phase = FdPhase.Installing
             // Shizuku installs without the question; when it cannot, Android asks, with the same file (F217, F291).
@@ -390,7 +395,8 @@ object FdTransfers {
         }
         job.waitingTurn = false
         val file = job.file ?: return
-        job.session = UpdateInstaller.installSession(ctx, file, job.app.id)
+        val store = FdStore(ctx)
+        job.session = UpdateInstaller.installSession(ctx, file, job.app.id, asStore = true, whenIdle = store.on(FdOption.WhenIdle) && FdInstall.installed(ctx, job.app.id) != null)
         if (job.session < 0) {
             job.reason = R.string.fd_install_failed
             queueOut(job)
@@ -435,6 +441,8 @@ object FdTransfers {
     }
 
     private fun installDone(ctx: Context, store: FdStore, job: FdJob, file: File?) {
+        // FD12: what the app takes now, against the size of its APK, so the estimate of the page fits this phone.
+        if (file != null && file.length() > 0) runCatching { FdInstall.appBytes(ctx, job.app.id)?.takeIf { it > 0 }?.let { store.addSpaceRatio(it.toDouble() / file.length()) } }
         if (file != null && !store.on(FdOption.KeepApk)) file.delete()
         end(ctx, job, "ok", FdPhase.Done)
         if (job.open) runCatching { ctx.packageManager.getLaunchIntentForPackage(job.app.id)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)?.let(ctx::startActivity) }

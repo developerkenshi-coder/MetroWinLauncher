@@ -69,6 +69,27 @@ object SmartDial {
         }
         return best.values.sortedWith(compareBy({ it.first }, { it.second.name.lowercase(Locale.ROOT) })).map { it.second }.take(limit)
     }
+
+    /**
+     * [found] followed, up to [limit] in all, by the numbers of [calls] (newest first) that are not in the contacts and have [digits] in them: the people
+     * dialled or calling that nobody saved. A call whose name is a contact's, or a number [found] has already, is left out. Each number once.
+     */
+    fun withHistory(found: List<DialEntry>, calls: List<RecentCall>, digits: String, limit: Int = 5): List<DialEntry> {
+        if (!isQuery(digits) || found.size >= limit) return found
+        val seen = found.mapTo(HashSet()) { it.number.filter(Char::isDigit) }
+        val extra = calls.asSequence().filter { it.name == it.number && it.number.isNotBlank() }
+            .map { PhoneCalls.clean(it.number) }.filter { c -> c.filter(Char::isDigit).let { it.contains(digits) && seen.add(it) } }
+            .map { DialEntry(it, it, "") }.take(limit - found.size).toList()
+        return found + extra
+    }
+
+    /** The numbers of the contacts whose name has [text] in it (a name that starts with it first), one entry for each number, for a box where a name is typed. */
+    fun byName(entries: List<DialEntry>, text: String, limit: Int = 5): List<DialEntry> {
+        val q = text.trim().lowercase(Locale.ROOT)
+        if (q.length < 2) return emptyList()
+        return entries.filter { it.name.lowercase(Locale.ROOT).contains(q) }.distinctBy { it.name + it.number.filter(Char::isDigit) }
+            .sortedWith(compareBy({ !it.name.lowercase(Locale.ROOT).startsWith(q) }, { it.name.lowercase(Locale.ROOT) })).take(limit)
+    }
 }
 
 /** The contacts with a number, read once and kept for a while: the smart dial asks at every key, the contacts are read at most now and then. */
@@ -86,6 +107,14 @@ class ContactDirectory(private val context: Context, private val now: () -> Long
             readAt = t
         }
         return SmartDial.search(entries, digits, limit)
+    }
+
+    /** What a box for a recipient offers for [text]: names that contain it when it has a letter, else the contacts with those digits in the name keys or the number. Blocking. */
+    @Synchronized
+    fun suggest(text: String, limit: Int = 5): List<DialEntry> {
+        if (text.none(Char::isLetter)) return search(text.filter(Char::isDigit), limit)
+        search("", 1) // loads the list when it is not there yet
+        return SmartDial.byName(entries, text, limit)
     }
 
     private fun read(): List<DialEntry> = runCatching {

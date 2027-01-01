@@ -1,5 +1,8 @@
 package com.metrowin.launcher.ui.settings
 
+import com.metrowin.launcher.gestures.LockAccessibilityService
+import com.metrowin.launcher.data.DockSide
+import com.metrowin.launcher.data.Dock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.metrowin.launcher.R
@@ -9,6 +12,9 @@ import com.metrowin.launcher.data.AppLanguages
 import com.metrowin.launcher.data.LaunchAnimation
 import com.metrowin.launcher.data.OrientationMode
 import com.metrowin.launcher.data.PagePadding
+import com.metrowin.launcher.data.DeviceType
+import com.metrowin.launcher.data.TabletMode
+import com.metrowin.launcher.data.TabletOptions
 
 /** How the launcher uses the screen: rotation (and with it landscape) and the refresh rate. */
 @Composable
@@ -62,6 +68,75 @@ fun ScreenPage(env: SettingsEnv) {
             hint = stringResource(R.string.screen_high_refresh_hint),
             tag = "screen:refresh", id = "screen.refresh",
         )
+        val context = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.runtime.remember(context) { TabletOptions.load(context); true }
+        OptionList(
+            label = stringResource(R.string.tablet_mode),
+            options = TabletMode.entries.map { stringResource(tabletModeName(it)) },
+            selected = TabletOptions.mode.ordinal,
+            onSelect = { i -> TabletOptions.setMode(context, TabletMode.entries[i]) },
+            hint = stringResource(R.string.tablet_mode_hint),
+            tag = "screen:tabletmode", id = "screen.tabletmode",
+        )
+        ToggleSetting(
+            stringResource(R.string.tablet_split), TabletOptions.splitLayouts,
+            onChange = { TabletOptions.setSplitLayouts(context, it) },
+            hint = stringResource(R.string.tablet_split_hint), tag = "screen:splitlayouts", id = "screen.splitlayouts",
+            enabled = TabletOptions.active(TabletOptions.mode, DeviceType.of(context)),
+        )
+        ToggleSetting(
+            stringResource(R.string.tablet_groups), TabletOptions.groupColumns,
+            onChange = { TabletOptions.setGroupColumns(context, it) },
+            hint = stringResource(R.string.tablet_groups_hint), tag = "screen:groupcolumns", id = "screen.groupcolumns",
+            enabled = TabletOptions.active(TabletOptions.mode, DeviceType.of(context)),
+        )
+        ToggleSetting(
+            stringResource(R.string.tablet_wall), TabletOptions.wall,
+            onChange = { TabletOptions.wall = it },
+            hint = stringResource(R.string.tablet_wall_hint), tag = "screen:wall", id = "screen.wall",
+            enabled = TabletOptions.active(TabletOptions.mode, DeviceType.of(context)),
+        )
+        androidx.compose.runtime.remember(context) { Dock.load(context); true }
+        val tablet = TabletOptions.active(TabletOptions.mode, DeviceType.of(context))
+        ToggleSetting(
+            stringResource(R.string.tablet_dock), Dock.on,
+            onChange = { Dock.setOn(context, it); LockAccessibilityService.syncDock() },
+            hint = stringResource(R.string.tablet_dock_hint), tag = "screen:dock", id = "screen.dock", enabled = tablet,
+        )
+        listOf(false to Dock.portrait, true to Dock.landscape).forEach { (landscape, side) ->
+            OptionList(
+                label = stringResource(if (landscape) R.string.tablet_dock_landscape else R.string.tablet_dock_portrait),
+                options = listOf(R.string.tablet_dock_bottom, R.string.tablet_dock_left, R.string.tablet_dock_right).map { stringResource(it) },
+                selected = side.ordinal,
+                onSelect = { i -> Dock.setSide(context, landscape, DockSide.entries[i]) },
+                tag = if (landscape) "screen:docklandscape" else "screen:dockportrait",
+                id = if (landscape) "screen.docklandscape" else "screen.dockportrait",
+            )
+        }
+        androidx.compose.runtime.remember(context) { com.metrowin.launcher.data.TabletApps.load(context); true }
+        ToggleSetting(
+            stringResource(R.string.tablet_switcher), com.metrowin.launcher.data.TabletApps.switcher,
+            onChange = {
+                com.metrowin.launcher.data.TabletApps.setSwitcher(context, it)
+                if (it && !LockAccessibilityService.isRunning()) context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                LockAccessibilityService.syncDock()
+            },
+            hint = stringResource(R.string.tablet_switcher_hint), tag = "screen:switcher", id = "screen.switcher", enabled = tablet,
+        )
+        ToggleSetting(
+            stringResource(R.string.tablet_dock_recents), Dock.recents,
+            onChange = { Dock.setRecents(context, it) },
+            tag = "screen:dockrecents", id = "screen.dockrecents", enabled = tablet,
+        )
+        ToggleSetting(
+            stringResource(R.string.tablet_dock_floating), Dock.floating,
+            onChange = {
+                Dock.setFloating(context, it)
+                if (it && !LockAccessibilityService.isRunning()) context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                LockAccessibilityService.syncDock()
+            },
+            hint = stringResource(R.string.tablet_dock_floating_hint), tag = "screen:dockfloating", id = "screen.dockfloating", enabled = tablet,
+        )
     }
 }
 
@@ -74,4 +149,11 @@ private fun languageName(tag: String): Int = when (tag) {
     "de" -> R.string.language_de
     "pt" -> R.string.language_pt
     else -> R.string.language_system
+}
+
+@StringRes
+private fun tabletModeName(mode: TabletMode): Int = when (mode) {
+    TabletMode.Auto -> R.string.tablet_mode_auto
+    TabletMode.Always -> R.string.tablet_mode_always
+    TabletMode.Never -> R.string.tablet_mode_never
 }

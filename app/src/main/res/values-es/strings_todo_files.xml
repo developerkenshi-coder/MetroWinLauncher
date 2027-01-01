@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the files and photos of the things to do (todo/). -->
+<resources>
+    <string name="todo_attachments">Adjuntos</string>
+    <string name="todo_attach_file">Adjuntar un archivo</string>
+    <string name="todo_attach_photo">Hacer una foto</string>
+    <string name="todo_attach_remove">Quitar el adjunto</string>
+    <string name="todo_attach_failed">No se pudo adjuntar el archivo.</string>
+    <string name="todo_attach_full">Una tarea puede tener como máximo 10 adjuntos.</string>
+    <string name="todo_attach_open_failed">Ninguna app puede abrir este archivo.</string>
+</resources>

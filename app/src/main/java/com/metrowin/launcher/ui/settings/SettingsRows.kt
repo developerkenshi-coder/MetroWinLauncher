@@ -5,7 +5,6 @@ import com.metrowin.launcher.ui.components.MetroType
 import com.metrowin.launcher.ui.components.pageSide
 import com.metrowin.launcher.ui.components.DEFAULT_MIN_SCALE
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,6 +85,8 @@ fun SettingsPage(modifier: Modifier = Modifier, content: @Composable ColumnScope
  */
 @Composable
 internal fun WithInfo(id: String?, title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    // A tablet with no phone line has no use for the settings of calls, SIMs and texts.
+    if (id != null && com.metrowin.launcher.data.TabletOptions.hidesSetting(id)) return
     @Suppress("NAME_SHADOWING") val modifier = modifier.newMark(id)
     val info = id?.let { SettingsInfo.of(it) }
     if (info == null) {
@@ -229,6 +230,8 @@ fun OptionList(
     } }
 }
 
+private const val UNFOLD_MAX = 5
+
 /**
  * A choice that shows only what is chosen until it is touched, then unfolds the options one under the other. For
  * choices with many options, where [OptionList] would take the whole page.
@@ -247,6 +250,36 @@ fun DropdownSetting(
 ) {
     var open by remember { mutableStateOf(false) }
     val colors = LocalMetroColors.current
+    // Windows Phone's ListPicker: more than five choices open on a page of their own, where the screen can give one.
+    val page = com.metrowin.launcher.ui.theme.LocalStyle.current.isClassic && options.size > UNFOLD_MAX && com.metrowin.launcher.ui.components.LocalDialogSlot.current != null
+    val choices: @Composable () -> Unit = {
+        Column(Modifier.padding(top = 6.dp)) {
+            options.forEachIndexed { index, text ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("$tag:$index")
+                        .metroPress(onClick = {
+                            onSelect(index)
+                            open = false
+                        })
+                        .padding(vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CheckSquare(index == selected)
+                    Spacer(Modifier.width(14.dp))
+                    val face = optionFont?.invoke(index)
+                    if (face == null) MetroText(text, size = MetroType.Lead, modifier = Modifier.weight(1f))
+                    else androidx.compose.runtime.CompositionLocalProvider(com.metrowin.launcher.ui.theme.LocalStyle provides com.metrowin.launcher.ui.theme.LocalStyle.current.withType(false, false, face)) {
+                        MetroText(text, size = MetroType.Lead, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+    if (open && page) com.metrowin.launcher.ui.components.PageDialog {
+        com.metrowin.launcher.ui.components.DialogFrame(onCancel = { open = false }, title = label, fullPage = true) { choices() }
+    }
     WithInfo(id, label, modifier.settingAnchor(id)) { Column {
         SettingLabel(label)
         Row(
@@ -261,31 +294,7 @@ fun DropdownSetting(
             MetroText(options.getOrElse(selected) { "" }, size = 19.sp, weight = FontWeight.Normal, modifier = Modifier.weight(1f))
             MetroText(if (open) "−" else "+", size = MetroType.Heading, weight = FontWeight.Normal, color = colors.subtle)
         }
-        if (open) {
-            Column(Modifier.padding(top = 6.dp)) {
-                options.forEachIndexed { index, text ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .testTag("$tag:$index")
-                            .metroPress(onClick = {
-                                onSelect(index)
-                                open = false
-                            })
-                            .padding(vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CheckSquare(index == selected)
-                        Spacer(Modifier.width(14.dp))
-                        val face = optionFont?.invoke(index)
-                        if (face == null) MetroText(text, size = MetroType.Lead, modifier = Modifier.weight(1f))
-                        else androidx.compose.runtime.CompositionLocalProvider(com.metrowin.launcher.ui.theme.LocalStyle provides com.metrowin.launcher.ui.theme.LocalStyle.current.withType(false, false, face)) {
-                            MetroText(text, size = MetroType.Lead, modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        }
+        if (open && !page) choices()
     } }
 }
 

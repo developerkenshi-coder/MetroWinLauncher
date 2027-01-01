@@ -92,4 +92,24 @@ class MessagesTest {
         assertFalse(DraftKeys.of("3331234567").contains("333"))
         assertNotNull(DraftKeys.of("a,b"))
     }
+
+    @Test fun codeInManyLanguages() {
+        listOf("Your code is 4821", "Dein Code: 482913", "Votre code de vérification 482913", "Tu código es 482913", "Kod weryfikacyjny: 4829", "Il tuo codice OTP 4829", "Verification 55881 do not share")
+            .forEach { assertNotNull(it, MessagesLogic.otpCode(it)) }
+        assertNull(MessagesLogic.otpCode("Pranzo alle 1300?"))
+    }
+
+    @Test fun categoriesOnlyForCompaniesThatAreNotContacts() {
+        val bank = com.metrowin.launcher.messages.MessagesCategories.Kind.Bank
+        val promo = com.metrowin.launcher.messages.MessagesCategories.Kind.Promo
+        val of = com.metrowin.launcher.messages.MessagesCategories::of
+        assertEquals(bank, of("INTESA", "Bonifico di 50 EUR accreditato sul conto", false))
+        assertEquals(bank, of("48100", "Your card ending 1234 was used for a purchase", false))
+        assertEquals(promo, of("Zalando", "Solo oggi sconto del 30% su tutto", false))
+        assertEquals(promo, of("SHOP", "Sale -50 % now. Reply STOP to unsubscribe", false))
+        assertNull(of("INTESA", "Bonifico accreditato", true))
+        assertNull(of("+393331234567", "Ho pagato il conto, sconto fatto", false))
+        assertNull(of("MAMMA", "Ci vediamo alle 8", false))
+        assertNull(of("INTESA,+39333", "sconto", false))
+    }
 }

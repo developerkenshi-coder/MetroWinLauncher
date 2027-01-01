@@ -35,10 +35,12 @@ internal object MapsHealth {
 
     @Volatile private var keep = false
 
+    private val VERSION = Regex("""v\d+""")
+
     /** The endpoint of an address as a person may read it: the path, where a part with a digit in it (a coordinate, an id) is a dot, and nothing after the "?". */
     fun endpoint(url: String): String {
         val path = url.substringAfter("://").substringAfter('/', "").substringBefore('?').substringBefore('#')
-        val parts = path.split('/').filter { it.isNotEmpty() }.map { if (it.any { c -> c.isDigit() } && !Regex("""v\d+""").matches(it)) "…" else it.take(24) }
+        val parts = path.split('/').filter { it.isNotEmpty() }.map { if (it.any { c -> c.isDigit() } && !VERSION.matches(it)) "…" else it.take(24) }
         return "/" + parts.take(5).joinToString("/")
     }
 

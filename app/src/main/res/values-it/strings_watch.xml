@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_watch">Notifiche sullo smartwatch</string>
+    <string name="ac_watch_hint">Dove arrivano le notifiche. Le chiamate suonano sempre sul telefono. Finché non scegli, resta come prima.</string>
+    <string name="ac_watch_both">Entrambi i dispositivi, sempre</string>
+    <string name="ac_watch_off">Solo sull\'orologio a schermo spento</string>
+    <string name="ac_watch_always">Solo sull\'orologio, sempre (le chiamate suonano anche sul telefono)</string>
+    <string name="ac_watch_never">Mai sull\'orologio</string>
+    <string name="info_ac_watch">L\'orologio copia quello che Android mostra. Entrambi: le notifiche non vengono mai tolte da Android. Solo orologio: il telefono non suona e non vibra (le chiamate suonano), l\'orologio le riceve come sempre. Mai: il launcher toglie subito ogni notifica da Android; l\'orologio può mostrarla per un istante, quindi per esserne certi disattivale anche nell\'app dell\'orologio. Richiede “nascondi le notifiche di Android”.</string>
+</resources>

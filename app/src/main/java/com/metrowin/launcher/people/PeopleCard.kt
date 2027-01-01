@@ -1,6 +1,18 @@
 package com.metrowin.launcher.people
 
+import com.metrowin.launcher.ui.anim.continuumTo
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.app.Activity
 import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
+import kotlinx.coroutines.launch
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,6 +59,9 @@ import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.calls.DialerRole
 import com.metrowin.launcher.data.ClockFormat
+import com.metrowin.launcher.data.DeviceAuth
+import com.metrowin.launcher.ui.actioncenter.MetroToast
+import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.data.SimChoice
 import com.metrowin.launcher.data.SimPrefs
 import com.metrowin.launcher.data.SimReader
@@ -79,10 +94,11 @@ data class Target(val name: String, val key: String?, val number: String?, val p
 /**
  * The card of a person: the photo across the top (the big one, and a touch opens it whole), a way to call, to write and to mail, every number
  * with its own call and message, what the contacts keep (mails, addresses, birthday, company, groups, note, where it is kept), how much the
- * two have been in touch and the history of calls and texts as a timeline. The contacts are only read: "edit" opens the contacts app.
+ * two have been in touch and the history of calls and texts as a timeline. The contacts are read; they are changed only on a tap of the user
+ * (the ringtone and "delete", with the right to write asked at the first), and "edit" opens the contacts app.
  */
 @Composable
-fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, modifier: Modifier = Modifier) {
+fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, modifier: Modifier = Modifier, onSpeedDial: (String) -> Unit = {}, onLabels: () -> Unit = {}, onDeleted: () -> Unit = {}) {
     val context = LocalContext.current
     val colors = LocalMetroColors.current
     val side = pageSide(24.dp)
@@ -94,13 +110,41 @@ fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, mo
         (detail?.phones?.map { it.value } ?: person?.numbers.orEmpty()).let { list -> if (target.number != null && list.none { PeopleBook.sameNumber(it, target.number) }) list + target.number else list }
     }
     val labels = remember(detail) { detail?.phones?.associate { it.value to it.label }.orEmpty() }
-    val news by NotificationHub.entries.collectAsState()
+    val news by NotificationHub.entries.collectAsStateWithLifecycle()
     val touches by produceState<List<Touch>?>(null, numbers) { value = withContext(Dispatchers.IO) { PeopleRepo.history(context, numbers) } }
-    val withNotes = remember(touches, news, prefs.historyNotifications, prefs.newsText, target.name) {
-        val notes = if (prefs.historyNotifications) news.filter { it.title.equals(target.name, ignoreCase = true) }.map { Touch(it.postTime, TouchKind.Notification, if (prefs.newsText) it.text else "") } else emptyList()
-        touches?.let { (it + notes).sortedByDescending { t -> t.date } }
+    // On a tablet the mail of the person is in the same line of time (what Mail keeps of the inbox).
+    val addresses = detail?.emails?.map { it.value.lowercase() }?.toSet().orEmpty()
+    val mails by produceState(emptyList<Touch>(), addresses) {
+        value = if (!com.metrowin.launcher.data.TabletOptions.on || addresses.isEmpty()) emptyList() else withContext(Dispatchers.IO) {
+            val mail = com.metrowin.launcher.mail.MailRepository(context)
+            mail.loadAccounts().flatMap { mail.cached(it.id, "INBOX").orEmpty() }.filter { it.senderAddress.lowercase() in addresses }
+                .map { Touch(it.timestamp, TouchKind.Notification, "✉ " + it.subject) }
+        }
     }
+    val withNotes = remember(touches, mails, news, prefs.historyNotifications, prefs.newsText, target.name) {
+        val notes = if (prefs.historyNotifications) news.filter { it.title.equals(target.name, ignoreCase = true) }.map { Touch(it.postTime, TouchKind.Notification, if (prefs.newsText) it.text else "") } else emptyList()
+        touches?.let { (it + notes + mails).sortedByDescending { t -> t.date } }
+    }
+    // The private note of the user: read off the main thread, kept encrypted, never written to the contacts.
+    val noteStore = remember { PeopleNoteStore(context) }
+    val noteKey = target.key?.let { PeopleBook.lookupKey(it) ?: it }
+    var mine by remember(noteKey) { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(noteKey) { if (noteKey != null) mine = withContext(Dispatchers.IO) { noteStore.note(noteKey) } }
     var simFor by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val write = rememberWriteGate()
+    var askDelete by remember { mutableStateOf(false) }
+    var ringVersion by remember { mutableIntStateOf(0) }
+    val ring by produceState<String?>(null, target.key, ringVersion) { value = target.key?.let { withContext(Dispatchers.IO) { PeopleWrite.ringtone(context, it) } } }
+    val ringTitle = stringResource(R.string.pp_ringtone_title, target.name)
+    val ringPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val key = target.key
+        if (result.resultCode != Activity.RESULT_OK || key == null) return@rememberLauncherForActivityResult
+        val picked = result.data?.let { IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java) }
+        // No sound and the phone's own one both mean "no ringtone of its own", as in the contacts app.
+        val sound = picked?.takeUnless { RingtoneManager.isDefault(it) }?.toString()
+        write { scope.launch { val ok = withContext(Dispatchers.IO) { PeopleWrite.setRingtone(context, key, sound) }; ringVersion++; MetroToast.show(context, if (ok) R.string.pp_ringtone_saved else R.string.pp_ringtone_fail) } }
+    }
     var whole by remember { mutableStateOf(false) }
     val main = numbers.firstOrNull()
     val starred = person?.starred == true || (target.key != null && prefs.isFavourite(target.key))
@@ -130,7 +174,7 @@ fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, mo
             if (photo != null) Image(photo, stringResource(R.string.pp_photo_of, target.name), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             // Dark over any photo, so the white name reads.
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)))).padding(start = side, end = side, top = 40.dp, bottom = 12.dp)) {
-                MetroText(target.name, size = 36.sp, color = Color.White, maxLines = 2, minScale = 0.6f)
+                MetroText(target.name, Modifier.continuumTo(), size = 36.sp, color = Color.White, maxLines = 2, minScale = 0.6f)
             }
         }
     }
@@ -142,6 +186,7 @@ fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, mo
                 if (main != null) {
                     Round(PeopleGlyph.Phone, stringResource(R.string.ppl_call), onLongClick = { callWithChoice(main) }, modifier = Modifier.testTag("people:call")) { callRouted(main) }
                     Round(PeopleGlyph.Message, stringResource(R.string.ppl_message)) { write(main) }
+                    Round(PeopleGlyph.SpeedDial, stringResource(R.string.pp_speed_dial), modifier = Modifier.testTag("people:speeddial")) { onSpeedDial(main) }
                 }
                 detail?.emails?.firstOrNull()?.let { mail -> Round(PeopleGlyph.Mail, stringResource(R.string.pp_mail)) { open(PeopleActions.mail(mail.value)) } }
                 if (target.key != null) {
@@ -164,6 +209,8 @@ fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, mo
                                 MetroText(number, size = 22.sp, maxLines = 1)
                                 labels[number]?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1) }
                             }
+                            // With several numbers each one can have its own tile on Start.
+                            if (numbers.size > 1) Box(Modifier.size(48.dp).metroPress(onClick = { onSpeedDial(number) }).semantics { contentDescription = context.getString(R.string.pp_speed_dial) }, contentAlignment = Alignment.Center) { PeopleIcon(PeopleGlyph.SpeedDial, 22.dp) }
                             Box(Modifier.size(48.dp).metroPress(onClick = { write(number) }).semantics { contentDescription = context.getString(R.string.ppl_message) }, contentAlignment = Alignment.Center) { PeopleIcon(PeopleGlyph.Message, 24.dp) }
                         }
                     }
@@ -190,10 +237,37 @@ fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, mo
                         LineRow(shown, null, glyph = PeopleGlyph.Gift) { open(PeopleActions.birthday(target.name, month, day, LocalDate.now())) }
                         MetroText(stringResource(R.string.pp_add_birthday), size = 13.sp, weight = FontWeight.Normal, color = colors.subtle)
                     }
+                    if (d.events.isNotEmpty()) SectionLabel(stringResource(R.string.pp_events))
+                    d.events.forEach { e ->
+                        val label = eventLabel(e)
+                        val date = PeopleBook.birthdayOf(e.raw)
+                        val shown = date?.let { (month, day) -> runCatching { ClockFormat.date(LocalDate.of(PeopleBook.birthYear(e.raw) ?: LEAP_YEAR, month, day), Locale.getDefault()) }.getOrNull() } ?: e.raw
+                        LineRow(shown, label, glyph = PeopleGlyph.Gift) { date?.let { (month, day) -> open(PeopleActions.birthday(target.name + " · " + label, month, day, LocalDate.now())) } }
+                    }
                     if (d.org.isNotEmpty()) { SectionLabel(stringResource(R.string.pp_org)); MetroText(d.org, size = 20.sp, maxLines = Int.MAX_VALUE) }
                     if (d.groups.isNotEmpty()) { SectionLabel(stringResource(R.string.pp_groups)); MetroText(d.groups.joinToString(", "), size = 18.sp, weight = FontWeight.Normal, maxLines = Int.MAX_VALUE) }
                     if (d.note.isNotEmpty()) { SectionLabel(stringResource(R.string.pp_note)); MetroText(d.note, size = 17.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = Int.MAX_VALUE) }
                     if (d.accounts.isNotEmpty()) { SectionLabel(stringResource(R.string.pp_accounts)); MetroText(d.accounts.joinToString("\n"), size = 15.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = Int.MAX_VALUE) }
+                }
+                if (target.key != null && noteKey != null) {
+                    SectionLabel(stringResource(R.string.pp_my_note))
+                    MetroTextField(mine, { mine = it }, stringResource(R.string.pp_my_note_hint), Modifier.testTag("people:mynote"), singleLine = false)
+                    MetroButton(stringResource(R.string.pp_save), Modifier.padding(top = 6.dp).testTag("people:mynote:save")) { noteStore.save(noteKey, mine) }
+                    SectionLabel(stringResource(R.string.pp_labels))
+                    PeopleTools.labelsOf(prefs.labels, target.key).takeIf { it.isNotEmpty() }?.let { MetroText(it.joinToString(", "), size = 18.sp, weight = FontWeight.Normal, maxLines = Int.MAX_VALUE) }
+                    MetroButton(stringResource(R.string.pp_labels_btn), Modifier.padding(top = 6.dp).testTag("people:card:labels")) { onLabels() }
+                    if (numbers.isNotEmpty()) MetroButton(stringResource(R.string.pp_share_text), Modifier.padding(top = 6.dp)) { open(Intent.createChooser(PeopleActions.shareText(target.name, numbers), null)) }
+                    MetroButton(stringResource(R.string.pp_ringtone), Modifier.padding(top = 6.dp).testTag("people:card:ringtone")) {
+                        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, ringTitle)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, ring?.toUri() ?: Settings.System.DEFAULT_RINGTONE_URI)
+                        runCatching { ringPicker.launch(intent) }
+                    }
+                    MetroButton(stringResource(R.string.pp_delete), Modifier.padding(top = 6.dp).testTag("people:card:delete")) { askDelete = true }
+                    if (DeviceAuth.canPrompt && target.key !in prefs.hidden) MetroButton(stringResource(R.string.pp_hide), Modifier.padding(top = 6.dp).testTag("people:card:hide")) { prefs.toggleHidden(target.key); MetroToast.show(context, R.string.pp_hidden_toast) }
                 }
                 SectionLabel(stringResource(R.string.ppl_history))
                 val list = withNotes
@@ -235,6 +309,16 @@ fun ContactCard(target: Target, snapshot: PeopleSnapshot, prefs: PeoplePrefs, mo
                 { simFor = null },
             )
         }
+        if (askDelete && target.key != null) DeleteContactDialog(target.name, onYes = {
+            askDelete = false
+            write {
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { PeopleWrite.delete(context, target.key) }
+                    MetroToast.show(context, if (ok) R.string.pp_deleted else R.string.pp_delete_fail)
+                    if (ok) onDeleted()
+                }
+            }
+        }, onCancel = { askDelete = false })
         if (whole && photo != null) FullPhoto(photo, target.name) { whole = false }
     }
 }

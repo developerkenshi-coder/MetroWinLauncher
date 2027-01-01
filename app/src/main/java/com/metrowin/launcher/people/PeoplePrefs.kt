@@ -31,7 +31,7 @@ class PeoplePrefs(context: Context) {
     var dividers by flag("dividers", true)
 
     /** The letter of the list as a plain accent letter, like the phone, not a square. */
-    var plainLetters by flag("plain_letters", false)
+    var plainLetters by flag("plain_letters", true)
 
     /** A dot of the colour of the place (Google, phone, SIM) after the name, when the contacts come from more than one. */
     var sourceDots by flag("source_dots", true)
@@ -42,12 +42,39 @@ class PeoplePrefs(context: Context) {
     /** The places of the contacts shown (a mask of [ContactSource]). */
     var sources by number("sources", ContactSource.ALL)
 
+    /** The names as "Surname, Name", in that order. */
+    var surnameFirst by flag("surname_first", false)
+
+    /** The list in the order of the people met last, without letters. */
+    var recentOrder by flag("recent_order", false)
+
+    /** The chips of the companies over the list. */
+    var orgChips by flag("org_chips", false)
+
+    /** Under each name, how long ago the last call or text was, and a chip that keeps the people not heard for a while. Reads the call log and the texts the hub already reads: off. */
+    var lastHeard by flag("last_heard", false)
+
+    /** On the speed dial tiles on Start, the number of calls missed and texts unread from that person (only the number). Reads the call log and the texts: off. */
+    var tileNumbers by flag("tile_numbers", false)
+
+    /** A notification on the morning of a birthday. Shows a name: off. */
+    var birthdayReminder by flag("birthday_reminder", false)
+
+    /** A notification on the evening before too. */
+    var birthdayEve by flag("birthday_eve", false)
+
+    /** After how many days without a call or a text a favourite is listed under "what's new" as one to hear again; 0 is never. */
+    var staleDays by number("stale_days", 30)
+
     /** The hint of the first time, once read. */
     var hintSeen by flag("hint_seen", false)
 
-    /** The order of the three pages of the hub: a permutation of "012" (all, what's new, favourites). */
-    var order by text("order", "012")
-    private var favouriteKeys by mutableStateOf(prefs.getStringSet("favourites", emptySet()).orEmpty())
+    /** The order of the four pages of the hub: a permutation of "0123" (all, what's new, favourites, recent); see [PeopleRecents.pageOrder]. */
+    var order by text("order", PeopleRecents.FIRST_ORDER_TEXT)
+    private var favouriteKeys by mutableStateOf(prefs.getStringSet(FAVOURITES, emptySet()).orEmpty())
+    private var hiddenRaw by mutableStateOf(prefs.getStringSet("hidden", emptySet()).orEmpty())
+    private var labelRaw by mutableStateOf(prefs.getStringSet("labels", emptySet()).orEmpty())
+    private var laterRaw by mutableStateOf(prefs.getStringSet("later", emptySet()).orEmpty())
     private var callBackRaw by mutableStateOf(prefs.getStringSet("call_back", emptySet()).orEmpty())
 
     /** Favourites kept here as well as the starred ones of the contacts: the contacts of the phone are only read, never written. */
@@ -57,7 +84,38 @@ class PeoplePrefs(context: Context) {
 
     fun toggleFavourite(key: String) {
         favouriteKeys = if (key in favouriteKeys) favouriteKeys - key else favouriteKeys + key
-        prefs.edit().putStringSet("favourites", favouriteKeys).apply()
+        prefs.edit().putStringSet(FAVOURITES, favouriteKeys).apply()
+    }
+
+    /** Puts a person on the speed dial page or takes them off; a starred contact taken off keeps its star, the contacts are only read. */
+    fun setQuickDial(key: String, lookupKey: String, on: Boolean) {
+        favouriteKeys = if (on) favouriteKeys + key else favouriteKeys - key
+        val removed = prefs.getStringSet(REMOVED, emptySet()).orEmpty()
+        prefs.edit().putStringSet(FAVOURITES, favouriteKeys).putStringSet(REMOVED, if (on) removed - lookupKey else removed + lookupKey).apply()
+    }
+
+    /** The people kept out of the lists until the owner proves it is them: lookup addresses. */
+    val hidden: Set<String> get() = hiddenRaw
+
+    fun toggleHidden(key: String) {
+        hiddenRaw = if (key in hiddenRaw) hiddenRaw - key else hiddenRaw + key
+        prefs.edit().putStringSet("hidden", hiddenRaw).apply()
+    }
+
+    /** The labels of the user on people ("key", then the label), see [PeopleTools.toggleLabel]. */
+    val labels: Set<String> get() = labelRaw
+
+    fun toggleLabel(key: String, label: String) {
+        labelRaw = PeopleTools.toggleLabel(labelRaw, key, label)
+        prefs.edit().putStringSet("labels", labelRaw).apply()
+    }
+
+    /** The people put off from "hear again": key to the time until which they are left alone. */
+    val later: Map<String, Long> get() = laterRaw.mapNotNull { e -> e.substringAfterLast('|').toLongOrNull()?.let { e.substringBeforeLast('|') to it } }.toMap()
+
+    fun putOff(key: String, until: Long) {
+        laterRaw = laterRaw.filterNot { it.substringBeforeLast('|') == key }.toSet() + "$key|$until"
+        prefs.edit().putStringSet("later", laterRaw).apply()
     }
 
     /** The people to call back: key to the time it was asked. */
@@ -70,7 +128,7 @@ class PeoplePrefs(context: Context) {
 
     /** The page [page] of the hub moved one place to the right (the last goes back to the first). */
     fun moveRight(page: Int) {
-        val list = order.map { it }.toMutableList()
+        val list = PeopleRecents.pageOrder(order).map { it.digitToChar() }.toMutableList()
         val at = list.indexOf(page.digitToChar()).takeIf { it >= 0 } ?: return
         val to = (at + 1) % list.size
         list.add(to, list.removeAt(at))
@@ -96,7 +154,17 @@ class PeoplePrefs(context: Context) {
         }
     }
 
-    private companion object {
+    companion object {
         const val FILE = "people_app"
+        private const val FAVOURITES = "favourites"
+        private const val REMOVED = "quick_removed"
+
+        /** The lookup keys taken off the speed dial page. */
+        fun removedKeys(context: Context): Set<String> =
+            context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getStringSet(REMOVED, emptySet()).orEmpty()
+
+        /** The lookup addresses the user made favourites in the hub, read without a screen (the speed dial pages use them with the starred contacts). */
+        fun favouriteKeys(context: Context): Set<String> =
+            context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getStringSet(FAVOURITES, emptySet()).orEmpty()
     }
 }

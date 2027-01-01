@@ -12,7 +12,6 @@ import com.metrowin.launcher.ui.theme.MetroAccents
 import com.metrowin.launcher.ui.theme.Palettes
 import com.metrowin.launcher.ui.theme.SystemShades
 import com.metrowin.launcher.ui.theme.Themes
-import com.metrowin.launcher.ui.theme.styleOf
 import com.metrowin.launcher.ui.theme.tileColor
 import com.metrowin.launcher.ui.theme.tileInk
 import com.metrowin.launcher.ui.theme.toArgbInt
@@ -193,7 +192,6 @@ class PalettesTest {
 
     @Test
     fun everyLookHasItsStyle() {
-        ThemeStyle.entries.forEach { assertEquals(it, styleOf(it).kind) }
         assertTrue(ClassicStyle.isClassic)
         assertTrue(!GlassStyle.isClassic && !DroidStyle.isClassic)
     }

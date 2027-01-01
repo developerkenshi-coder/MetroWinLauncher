@@ -3,7 +3,11 @@ package com.metrowin.launcher.screens
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.centerY
 import com.metrowin.launcher.calculator.CalculatorScreen
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -65,5 +69,18 @@ class CalculatorUiTest : ScreenshotBase() {
         compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
         val kept = context.getSharedPreferences("metrowin_calc", android.content.Context.MODE_PRIVATE).getString("expression", null)
         assertEquals("42", kept)
+    }
+
+    @Test
+    fun longPressOnBackClearsAndATouchOnTheLeftOfTheDisplayMovesTheCursor() {
+        open()
+        press("calc:1", "calc:2", "calc:3")
+        compose.onNodeWithTag("calc:expression:area", useUnmergedTree = true).performTouchInput { click(androidx.compose.ui.geometry.Offset(2f, centerY)) }
+        advance(400)
+        press("calc:9")
+        text("calc:expression").assertTextEquals("129|3")
+        compose.onNodeWithTag("calc:back").performTouchInput { longClick() }
+        advance(600)
+        text("calc:expression").assertTextEquals("0")
     }
 }

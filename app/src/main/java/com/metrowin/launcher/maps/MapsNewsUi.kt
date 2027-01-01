@@ -1,5 +1,6 @@
 package com.metrowin.launcher.maps
 
+import com.metrowin.launcher.ui.components.PivotPager
 import androidx.compose.ui.res.pluralStringResource
 
 import android.content.Context
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -68,9 +68,7 @@ import com.metrowin.launcher.ui.theme.LocalMetroColors
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
 import com.metrowin.launcher.ui.theme.onAccent
 import com.metrowin.launcher.ui.theme.pageBackground
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /**
@@ -310,7 +308,7 @@ internal fun NewsPage(news: NewsSession, onLoad: () -> Unit, onCity: () -> Unit)
             CompositionLocalProvider(LocalAppTitle provides null) {
                 PivotHeader(listOf(stringResource(R.string.mp12_tab_today), stringResource(R.string.mp12_tab_lines), stringResource(R.string.mp12_tab_company)), pager, Modifier.padding(top = 4.dp, bottom = 8.dp), size = 30.sp)
             }
-            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("maps:news:pager"), beyondViewportPageCount = 0) { page ->
+            PivotPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("maps:news:pager"), beyondViewportPageCount = 0) { page ->
                 NewsColumn(onLoad) {
                     when (page) {
                         0 -> NewsToday(news, onLoad)

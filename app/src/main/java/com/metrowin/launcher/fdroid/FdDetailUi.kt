@@ -1,7 +1,7 @@
 package com.metrowin.launcher.fdroid
 
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +62,7 @@ fun FdAntiTiles(anti: List<String>, bad: Set<String>, name: (String) -> String, 
             val words = says(k)
             var open by rememberSaveable(k) { mutableStateOf(false) }
             Column(
-                Modifier.fillMaxWidth().testTag("fd:anti:$i").then(if (reduce) Modifier else Modifier.animateContentSize(tween(180))).background(fill)
+                Modifier.fillMaxWidth().testTag("fd:anti:$i").then(if (reduce) Modifier else Modifier.animateContentSize(metroTween(180))).background(fill)
                     .metroPress(onClick = { if (words.isNotBlank()) open = !open }).padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -129,7 +129,7 @@ fun FdNotes(text: String, key: String, modifier: Modifier = Modifier) {
     val (head, rest) = remember(text) { FdG2Text.split(text) }
     var more by rememberSaveable(key) { mutableStateOf(false) }
     val reduce = LocalReduceMotion.current
-    Column(modifier.fillMaxWidth().then(if (reduce) Modifier else Modifier.animateContentSize(tween(180)))) {
+    Column(modifier.fillMaxWidth().then(if (reduce) Modifier else Modifier.animateContentSize(metroTween(180)))) {
         MetroText(head, size = 16.sp, weight = FontWeight.SemiBold, maxLines = Int.MAX_VALUE, lineHeight = FdStyle.line(16))
         if (rest.isNotBlank()) {
             if (more) MetroText(rest, size = 14.sp, weight = FontWeight.Normal, maxLines = Int.MAX_VALUE, lineHeight = FdStyle.line(14))

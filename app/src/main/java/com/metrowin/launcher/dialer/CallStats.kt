@@ -9,9 +9,12 @@ import java.time.ZoneId
 
 /** Which calls of the history are shown. */
 enum class HistoryFilter {
-    All, Missed, Received, Sent;
+    All, Missed, Received, Sent, Sim1, Sim2;
 
-    fun matches(call: RecentCall): Boolean = when (this) {
+    /** [simOf] tells the place (1 or 2) of the SIM a call went through; only the two SIM filters ask it. */
+    fun matches(call: RecentCall, simOf: (RecentCall) -> Int? = { null }): Boolean = when (this) {
+        Sim1 -> simOf(call) == 1
+        Sim2 -> simOf(call) == 2
         All -> true
         Missed -> call.missed
         Received -> call.type == CallLog.Calls.INCOMING_TYPE || call.type == CallLog.Calls.ANSWERED_EXTERNALLY_TYPE
@@ -66,6 +69,9 @@ object CallHistory {
         val digits = text.filter { it.isDigit() }
         return calls.filter { it.name.contains(text, ignoreCase = true) || (digits.length >= 2 && PhoneCalls.clean(it.number).contains(digits)) }
     }
+
+    /** The filter [index] of [HistoryFilter.entries], or All for a number that is not one (a shortcut of an older version). */
+    fun filterAt(index: Int): HistoryFilter = HistoryFilter.entries.getOrElse(index) { HistoryFilter.All }
 
     /** The statistics of the calls of [calls] that are not older than [since] (epoch milliseconds). */
     fun stats(calls: List<RecentCall>, since: Long = 0, top: Int = 3): CallStats {

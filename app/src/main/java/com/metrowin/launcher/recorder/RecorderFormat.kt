@@ -87,9 +87,4 @@ object RecorderFormat {
             .take(count).map { it.index }.sorted()
         return best.joinToString(" ") { sentences[it] }
     }
-
-    /** The point of a playing position among [marks]: the next marker after [position], or null. */
-    fun nextMark(marks: List<Long>, position: Long): Long? = marks.sorted().firstOrNull { it > position + 500 }
-
-    fun previousMark(marks: List<Long>, position: Long): Long? = marks.sorted().lastOrNull { it < position - 1500 }
 }

@@ -49,6 +49,8 @@ class ActionCenterRoundFiveUiTest : ScreenshotBase() {
         val start = QuickAction.order(emptyList())
         show { Center(start, onOrder = { saved = it }) }
         advance(300)
+        compose.onNodeWithTag("ac:expand").performClick()
+        advance(500)
         compose.onNodeWithTag("ac:arrange").performClick()
         advance(500)
         capture("action_center_arrange")

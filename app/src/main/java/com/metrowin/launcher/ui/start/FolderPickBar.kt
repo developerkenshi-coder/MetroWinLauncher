@@ -1,14 +1,12 @@
 package com.metrowin.launcher.ui.start
 
 import com.metrowin.launcher.ui.theme.sheet
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -49,6 +47,8 @@ fun FolderPickBar(
     /** Other texts for the same bar (the apps picked to pin to Start); null keeps the folder ones. */
     hint: String? = null,
     createLabel: String? = null,
+    /** More things to do with what was picked (tablets). */
+    extra: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     val colors = LocalMetroColors.current
     Column(
@@ -77,6 +77,7 @@ fun FolderPickBar(
             Box(Modifier.metroPress(onClick = onCancel).padding(horizontal = 10.dp, vertical = 10.dp).testTag("folderpick:cancel")) {
                 MetroText(stringResource(R.string.folder_pick_cancel), size = 18.sp, weight = FontWeight.Normal, color = colors.subtle)
             }
+            extra.forEach { (name, action) -> MetroButton(name, Modifier.alpha(if (picked > 0) 1f else 0.4f)) { if (picked > 0) action() } }
             MetroButton(
                 createLabel ?: stringResource(R.string.folder_pick_create),
                 Modifier.alpha(if (canCreate) 1f else 0.4f).semantics { if (!canCreate) disabled() }.testTag("folderpick:create"),
@@ -98,6 +99,8 @@ fun MovePickBar(
     onMove: (Int) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Large screens: the picked tiles to the beginning (false) or the end (true) of the screen in view. */
+    onEdge: ((Boolean) -> Unit)? = null,
 ) {
     val colors = LocalMetroColors.current
     Column(
@@ -130,6 +133,14 @@ fun MovePickBar(
                     stringResource(R.string.move_pick_to, screen + 1),
                     Modifier.alpha(if (picked > 0) 1f else 0.4f).semantics { if (picked == 0) disabled() }.testTag("movepick:to:$screen"),
                 ) { if (picked > 0) onMove(screen) }
+            }
+            onEdge?.let { edge ->
+                listOf(false to R.string.tablet_move_start, true to R.string.tablet_move_end).forEach { (toEnd, label) ->
+                    MetroButton(
+                        stringResource(label),
+                        Modifier.alpha(if (picked > 0) 1f else 0.4f).semantics { if (picked == 0) disabled() }.testTag("movepick:edge:$toEnd"),
+                    ) { if (picked > 0) edge(toEnd) }
+                }
             }
         }
     }

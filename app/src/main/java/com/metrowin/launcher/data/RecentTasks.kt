@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.core.content.edit
 import com.metrowin.launcher.recents.OpenMiniApps
 import com.metrowin.launcher.recents.RecentsActivity
+import com.metrowin.launcher.recents.RecentsLogic
 import com.metrowin.launcher.recents.RecentsOptions
 
 /**
@@ -16,8 +17,11 @@ import com.metrowin.launcher.recents.RecentsOptions
  * used again.
  */
 object RecentTasks {
-    // Six hours: the cards show 12 apps at most, and walking a day of events (thousands) for them made every open slow.
+    // Six hours by default (the user may choose 1 or 24, see RecentsOptions): walking a day of events (thousands) made every open slow.
     private const val WINDOW_MS = 6L * 3_600_000
+    private const val DAY_MS = 24L * 3_600_000
+    private const val FOREGROUND_SERVICE_START = 19
+    private const val FOREGROUND_SERVICE_STOP = 20
     private const val FILE = "metrowin_recents"
     private const val TASK_STEP_MS = 1_000L
     private const val KILL_AGAIN_MS = 700L
@@ -50,10 +54,11 @@ object RecentTasks {
     private fun dismissed(context: Context): Map<String, Long> = prefs(context).all.mapNotNull { (k, v) -> (v as? Long)?.let { k to it } }.toMap()
 
     /** Blocking, off the main thread. Only apps that can be opened again are listed, with the open mini apps among them (without the usage access, only those). */
-    fun read(context: Context, limit: Int = 12): List<Card> {
+    fun read(context: Context, limit: Int = RecentsOptions.maxCards(context)): List<Card> {
         val last = HashMap<String, Long>()
         val usage = context.getSystemService(UsageStatsManager::class.java)
-        val cursor = if (usage != null && UsageAccess.granted(context)) runCatching { usage.queryEvents(System.currentTimeMillis() - WINDOW_MS, System.currentTimeMillis()) }.getOrNull() else null
+        val window = RecentsOptions.windowHours(context) * 3_600_000L
+        val cursor = if (usage != null && UsageAccess.granted(context)) runCatching { usage.queryEvents(System.currentTimeMillis() - window, System.currentTimeMillis()) }.getOrNull() else null
         if (cursor != null) {
             val event = UsageEvents.Event()
             while (cursor.hasNextEvent()) {
@@ -69,9 +74,66 @@ object RecentTasks {
         }
         OpenMiniApps.restore(context)
         val pm = context.packageManager
-        val skip = setOf(context.packageName, "com.android.systemui")
-        return cards(last.toList(), dismissed(context), skip, OpenMiniApps.list(), limit * 2)
-            .filter { it.miniId != null || pm.getLaunchIntentForPackage(it.packageName!!) != null }.take(limit)
+        // The apps the user left out of the list are not cards (and so have no picture either).
+        val skip = setOf(context.packageName, "com.android.systemui") + RecentsOptions.excluded(context)
+        val found = cards(last.toList(), dismissed(context), skip, OpenMiniApps.list(), limit * 2)
+            .filter { it.miniId != null || pm.getLaunchIntentForPackage(it.packageName!!) != null }
+        return (if (RecentsOptions.sortByUse(context)) RecentsLogic.byUse(found, weekUsage(context)) else found).take(limit)
+    }
+
+    /** Milliseconds of use of each app since [from] (the usage access; empty without it). Blocking. */
+    private fun used(context: Context, from: Long): Map<String, Long> {
+        val usage = context.getSystemService(UsageStatsManager::class.java)
+        if (usage == null || !UsageAccess.granted(context)) return emptyMap()
+        return runCatching { usage.queryAndAggregateUsageStats(from, System.currentTimeMillis()).mapValues { it.value.totalTimeInForeground } }.getOrDefault(emptyMap())
+    }
+
+    /** The use of each app today, from midnight. Blocking, off the main thread. */
+    fun todayUsage(context: Context): Map<String, Long> {
+        val midnight = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
+        return used(context, midnight)
+    }
+
+    /** The use of each app in the last seven days. Blocking, off the main thread. */
+    fun weekUsage(context: Context): Map<String, Long> = used(context, System.currentTimeMillis() - 7 * DAY_MS)
+
+    /** The cards [keys] come back to the list (the "undo" of a cross): their mark of "closed" is taken away. */
+    fun undismiss(context: Context, keys: Collection<String>) = prefs(context).edit { keys.forEach { remove(it) } }
+
+    /**
+     * The apps that have a service in front now, read from the usage events of the last day (Android 10 and later; none before). A service that
+     * started more than a day ago is not seen. Blocking, off the main thread.
+     */
+    fun foregroundServices(context: Context): List<String> {
+        if (android.os.Build.VERSION.SDK_INT < 29 || !UsageAccess.granted(context)) return emptyList()
+        val usage = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
+        val now = System.currentTimeMillis()
+        val cursor = runCatching { usage.queryEvents(now - DAY_MS, now) }.getOrNull() ?: return emptyList()
+        val events = ArrayList<Triple<String, String, Boolean>>()
+        val event = UsageEvents.Event()
+        while (cursor.hasNextEvent()) {
+            cursor.getNextEvent(event)
+            when (event.eventType) {
+                FOREGROUND_SERVICE_START -> events += Triple(event.packageName, event.className.orEmpty(), true)
+                FOREGROUND_SERVICE_STOP -> events += Triple(event.packageName, event.className.orEmpty(), false)
+            }
+        }
+        return RecentsLogic.runningServices(events).filter { it != context.packageName }
+    }
+
+    /** The last time each app came to the front in the last [days] days (the usage events). Blocking, off the main thread. */
+    fun lastUsed(context: Context, days: Int): Map<String, Long> {
+        val usage = context.getSystemService(UsageStatsManager::class.java)
+        if (usage == null || !UsageAccess.granted(context)) return emptyMap()
+        val now = System.currentTimeMillis()
+        val cursor = runCatching { usage.queryEvents(now - days * DAY_MS, now) }.getOrNull() ?: return emptyMap()
+        val last = HashMap<String, Long>()
+        val event = UsageEvents.Event()
+        while (cursor.hasNextEvent()) {
+            cursor.getNextEvent(event)
+            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED || event.eventType == UsageEvents.Event.ACTIVITY_PAUSED) last[event.packageName] = maxOf(last[event.packageName] ?: 0L, event.timeStamp)
+        }
+        return last
     }
 
     /** The app on screen at the end of [events] (package, resumed or paused, oldest first): the last one resumed that was not paused since, or null. */

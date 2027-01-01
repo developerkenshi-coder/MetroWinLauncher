@@ -1,8 +1,8 @@
 package com.metrowin.launcher.ui.lock
 
+import com.metrowin.launcher.ui.anim.metroTween
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -56,7 +56,7 @@ fun GlanceScreen(info: LockInfo, status: LockStatus, onExit: () -> Unit, modifie
     ) {
         AnimatedContent(
             targetState = minute, modifier = Modifier.fillMaxSize(), label = "glance",
-            transitionSpec = { fadeIn(tween(700, delayMillis = 400)) togetherWith fadeOut(tween(400)) },
+            transitionSpec = { fadeIn(metroTween(700, delayMillis = 400)) togetherWith fadeOut(metroTween(400)) },
         ) { at ->
             val (x, y) = glancePlace(at)
             val time = Instant.ofEpochMilli(at * 60_000L).atZone(zone)

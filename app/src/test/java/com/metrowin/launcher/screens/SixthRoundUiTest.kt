@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import com.metrowin.launcher.data.AirQuality
 import com.metrowin.launcher.data.DayForecast
@@ -339,6 +338,8 @@ class SixthRoundUiTest : ScreenshotBase() {
         show { Center(listOf("Silent", "Loud")) { chosen += it } }
         advance(500)
         capture("action_center_presets")
+        compose.onNodeWithTag("ac:expand").performClick()
+        advance(500)
         compose.onNodeWithTag("ac:profiles").assertExists()
         compose.onNodeWithTag("ac:profile:1").performClick()
         assertEquals(listOf(1), chosen)
@@ -347,6 +348,8 @@ class SixthRoundUiTest : ScreenshotBase() {
     @Test
     fun withNoPresetsThereIsNoRow() {
         show { Center(emptyList()) {} }
+        advance(500)
+        compose.onNodeWithTag("ac:expand").performClick()
         advance(500)
         compose.onAllNodesWithTag("ac:profiles").assertCountEquals(0)
     }

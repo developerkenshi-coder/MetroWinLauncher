@@ -6,8 +6,6 @@ import com.metrowin.launcher.data.PowerPolicy
 import com.metrowin.launcher.data.Reminder
 import com.metrowin.launcher.data.Today
 import com.metrowin.launcher.data.TodayExtras
-import com.metrowin.launcher.data.WeatherCondition
-import com.metrowin.launcher.data.WeatherData
 import com.metrowin.launcher.model.AppItem
 import com.metrowin.launcher.model.Launch
 import com.metrowin.launcher.ui.apps.AppListModel
@@ -15,7 +13,6 @@ import com.metrowin.launcher.ui.apps.ListRow
 import com.metrowin.launcher.ui.gesture.PANORAMA_SPEED
 import com.metrowin.launcher.ui.gesture.panoramaOffset
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,14 +48,6 @@ class TodayTest {
         assertEquals(today, Today.info(TodayExtras(event = today), null, emptyList(), now).event)
         assertNull(Today.info(TodayExtras(alarmMillis = now - 1), null, emptyList(), now).alarmMillis)
         assertEquals(now + hour, Today.info(TodayExtras(alarmMillis = now + hour), null, emptyList(), now).alarmMillis)
-    }
-
-    @Test
-    fun aQuietDayHasNothingButTheDate() {
-        assertTrue(Today.info(TodayExtras(), null, emptyList(), now).isQuiet)
-        val weather = WeatherData(18, WeatherCondition.Clear, true, emptyList(), false, now)
-        assertFalse(Today.info(TodayExtras(), weather, emptyList(), now).isQuiet)
-        assertFalse(Today.info(TodayExtras(), null, listOf(reminder(1, now - 2 * hour)), now).isQuiet)
     }
 
     @Test

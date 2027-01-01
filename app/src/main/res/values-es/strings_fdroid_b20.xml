@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_opt_when_idle">Actualizar una app solo cuando no se usa</string>
+    <string name="infom_fd_when_idle">Desde Android 14 una actualización espera a que la app no esté en pantalla: lo decide y lo inicia el sistema. Si la app sigue en uso unos nueve minutos, la actualización termina como fallida y se puede reintentar. Las versiones anteriores de Android lo ignoran. Desactivado al inicio.</string>
+    <string name="fd_opt_lang_refresh">Leer el catálogo de nuevo al cambiar el idioma del teléfono</string>
+    <string name="infom_fd_lang_refresh">Si cambió el idioma del teléfono, las descripciones del catálogo se leen de nuevo en el primer uso, solo en una red que no cuesta. Desactivado, cambian solo al pulsar el botón de actualizar. Desactivado al inicio.</string>
+    <string name="fd_opt_resume_notice">Tras un reinicio, avisar de cuántas descargas esperan</string>
+    <string name="infom_fd_resume_notice">Tras el arranque del teléfono, una notificación dice cuántas descargas de F-Droid quedaron a medias; un toque abre la página de descargas. Nada se inicia, descarga o instala solo. Activado al inicio.</string>
+    <string name="fd_fail_timeout">La app siguió en uso y la actualización no se inició. Inténtalo de nuevo cuando no la uses.</string>
+    <string name="fd_notif_resume_text">Toca para abrir las descargas. Nada se inicia solo.</string>
+    <string name="fd_sc_favorites">Favoritas</string>
+    <string name="fd_perm_differ">el APK pide también: %1$s (no está en el catálogo)</string>
+    <string name="fd_target_old">Hecha para versiones antiguas de Android (nivel %1$d): este Android (%2$s) rechaza apps tan viejas, así que la instalación fallará.</string>
+    <string name="fd_adopt_also">También en F-Droid</string>
+    <string name="fd_adopt_reinstall">Otra clave: no se puede actualizar encima. Para traerla aquí hay que quitarla y volver a ponerla, y los datos se pierden si no los guardas antes.</string>
+    <string name="fd_folder_add">Añadir un repositorio desde una carpeta del teléfono</string>
+    <string name="fd_folder_title">Repositorio en una carpeta</string>
+    <string name="fd_folder_warn">Confía en esta carpeta solo si conoces la clave de abajo: es la que firmó su índice. Cada archivo se comprueba con ese índice firmado, pero nada más avala la clave.</string>
+    <string name="fd_folder_trust">Conozco esta clave: añadir la carpeta</string>
+    <string name="fd_folder_bad">Esta carpeta no tiene un índice firmado (entry.jar o index-v1.jar) que se pueda leer.</string>
+    <plurals name="fd_notif_resume">
+        <item quantity="one">%d descarga por reanudar</item>
+        <item quantity="other">%d descargas por reanudar</item>
+    </plurals>
+</resources>

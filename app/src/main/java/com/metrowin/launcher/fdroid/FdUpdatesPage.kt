@@ -43,8 +43,6 @@ import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroProgressBar
 import com.metrowin.launcher.ui.components.MetroText
-import com.metrowin.launcher.ui.components.MetroToggle
-import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
@@ -62,7 +60,7 @@ fun FdBatchCard(modifier: Modifier = Modifier) {
         } else {
             MetroText("✓ " + stringResource(R.string.fd_batch_done, b.ok, b.total), size = 15.sp, weight = FontWeight.Normal, color = if (b.failed.isEmpty()) FdColors.fresh else FdColors.update, maxLines = 3)
             if (b.failed.isNotEmpty()) MetroText(stringResource(R.string.fd_batch_failed, b.failed.joinToString()), size = 14.sp, weight = FontWeight.Normal, color = FdColors.warn, maxLines = 6)
-            PageChip(stringResource(R.string.fd_close), false, "fd:batch:close") { FdTransfers.batch = null }
+            FdChip(stringResource(R.string.fd_close), false, "fd:batch:close") { FdTransfers.batch = null }
         }
     }
 }
@@ -182,17 +180,17 @@ fun FdUpdatesPage(
                 val (used, metered) = store.dataUsed(FdLedger.monthKey(System.currentTimeMillis()))
                 PageNote(stringResource(R.string.fd_up_data, Formatter.formatShortFileSize(context, used), Formatter.formatShortFileSize(context, metered)) + if (store.dataLimitMb > 0) " · " + stringResource(R.string.fd_up_data_limit, "${store.dataLimitMb} MB") else "")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(R.string.fd_up_sort_sec, R.string.fd_s_name, R.string.fd_s_size).forEachIndexed { i, l -> PageChip(stringResource(l), sort == i, "fd:up:sort:$i") { sort = i } }
-                    PageChip(stringResource(R.string.fd_up_select), selecting, "fd:up:select") { selecting = !selecting; if (!selecting) selected.clear() }
-                    PageChip(stringResource(R.string.fd_up_changes), false, "fd:up:changes") { changes = true }
-                    PageChip(stringResource(R.string.fd_up_export), false, "fd:up:export") {
+                    listOf(R.string.fd_up_sort_sec, R.string.fd_s_name, R.string.fd_s_size).forEachIndexed { i, l -> FdChip(stringResource(l), sort == i, "fd:up:sort:$i") { sort = i } }
+                    FdChip(stringResource(R.string.fd_up_select), selecting, "fd:up:select") { selecting = !selecting; if (!selecting) selected.clear() }
+                    FdChip(stringResource(R.string.fd_up_changes), false, "fd:up:changes") { changes = true }
+                    FdChip(stringResource(R.string.fd_up_export), false, "fd:up:export") {
                         val text = FdUpdates.exportText(visible) { Formatter.formatShortFileSize(context, it) }
                         runCatching { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
-                    PageChip(stringResource(R.string.fd_up_travel), travel, "fd:up:travel") { travel = !travel; store.set(FdOption.Travel, travel); FdBackground.schedule(context) }
+                    FdChip(stringResource(R.string.fd_up_travel), travel, "fd:up:travel") { travel = !travel; store.set(FdOption.Travel, travel); FdBackground.schedule(context) }
                 }
                 if (selecting) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PageChip(stringResource(R.string.fd_up_select_all), selected.size == doable.size, "fd:up:all") { if (selected.size == doable.size) selected.clear() else { selected.clear(); selected.addAll(doable.map { it.app.id }) } }
+                    FdChip(stringResource(R.string.fd_up_select_all), selected.size == doable.size, "fd:up:all") { if (selected.size == doable.size) selected.clear() else { selected.clear(); selected.addAll(doable.map { it.app.id }) } }
                 }
             }
         }
@@ -203,7 +201,7 @@ fun FdUpdatesPage(
             }, onLong = { actions = u })
         }
         if (hidden.isNotEmpty()) item("hidden") {
-            PageChip(stringResource(R.string.fd_up_hidden, hidden.size), showHidden, "fd:up:hidden", Modifier.padding(top = 10.dp)) { showHidden = !showHidden }
+            FdChip(stringResource(R.string.fd_up_hidden, hidden.size), showHidden, "fd:up:hidden", Modifier.padding(top = 10.dp)) { showHidden = !showHidden }
         }
         if (showHidden) items(hidden, key = { "h:" + it.app.id }) { u -> Box(Modifier.alpha(0.55f)) { FdUpdateRow(u, false, false, onClick = { onApp(u.app, hidden.map { it.app }) }, onLong = { actions = u }) } }
         if (blocked.isNotEmpty()) {

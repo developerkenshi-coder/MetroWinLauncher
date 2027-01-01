@@ -2,7 +2,6 @@ package com.metrowin.launcher
 
 import com.metrowin.launcher.data.LauncherSettings
 import com.metrowin.launcher.data.PagePadding
-import com.metrowin.launcher.data.SectionReset
 import com.metrowin.launcher.data.SettingsCodec
 import com.metrowin.launcher.data.TileGrid
 import org.junit.Assert.assertEquals

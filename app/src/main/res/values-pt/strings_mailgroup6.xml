@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail and Messages: unsubscribe, images, mark all read, out of office, lock. -->
+    <string name="mini_lock_title">Bloqueado</string>
+    <string name="mini_lock_hint">Confirme que é você com a impressão digital ou o PIN do telefone.</string>
+    <string name="mini_lock_open">Desbloquear</string>
+    <string name="mini_lock_none">Configure primeiro um bloqueio de tela no Android: esta opção precisa dele.</string>
+    <string name="mail_unsubscribe">Cancelar inscrição</string>
+    <string name="mail_unsubscribe_failed">Este link não pode ser aberto.</string>
+    <string name="mail_images_always">Sempre carregar deste remetente</string>
+    <string name="mail_images_forget">Parar de carregar as imagens de %s</string>
+    <string name="mail_opt_image_senders">Remetentes cujas imagens carregam</string>
+    <string name="mail_opt_remote">Sempre carregar imagens de outros servidores</string>
+    <string name="mail_opt_remote_hint">Desligada: as imagens de outros servidores (e os pixels de rastreamento) esperam um toque, porque avisam o remetente de que a mensagem foi lida.</string>
+    <string name="mail_opt_autoreply">Resposta automática (fora do escritório)</string>
+    <string name="mail_opt_autoreply_hint">Responde uma vez a cada remetente com o texto abaixo, só nos dias indicados (vazio: sem limite), nunca a listas, mala direta, endereços no-reply ou mensagens automáticas. Só funciona enquanto o app verifica o correio (a cada meia hora, ou na hora com o correio em tempo real): um telefone desligado ou em repouso não responde. O dia se escreve aaaa-mm-dd; um dia errado desliga a resposta.</string>
+    <string name="mail_auto_from">Primeiro dia (aaaa-mm-dd)</string>
+    <string name="mail_auto_to">Último dia (aaaa-mm-dd)</string>
+    <string name="mail_auto_text">Texto da resposta</string>
+    <string name="mail_opt_lock">Bloquear E-mail</string>
+    <string name="mail_opt_lock_hint">O E-mail só abre com a impressão digital ou o PIN do telefone, e de novo a cada saída. Precisa de um bloqueio de tela no telefone.</string>
+    <string name="messages_opt_applock">Bloquear Mensagens com impressão digital ou PIN</string>
+    <string name="mail_mark_all_folder">Marcar a pasta como lida</string>
+    <string name="mail_mark_all_account">Marcar a conta como lida</string>
+    <string name="mail_mark_all_ask_folder">Marcar como lidas todas as mensagens de %s?</string>
+    <string name="mail_mark_all_ask_account">Marcar como lidas todas as mensagens de %s, em todas as pastas?</string>
+    <string name="mail_mark_all_do">Marcar como lidas</string>
+</resources>

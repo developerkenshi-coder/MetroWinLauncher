@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The static shortcuts of the icon. The package is the application id: a build with another one (the idSuffix property) has none. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_note"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_new_note">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.metrowin.launcher.notes.NotesActivity"
+            android:targetPackage="com.metrowin.launcher">
+            <extra android:name="note_new" android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="record"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_record">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.metrowin.launcher.recorder.RecorderActivity"
+            android:targetPackage="com.metrowin.launcher">
+            <extra android:name="record_now" android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="write_sms"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_write_sms">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.metrowin.launcher.messages.MessagesActivity"
+            android:targetPackage="com.metrowin.launcher">
+            <extra android:name="compose" android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>

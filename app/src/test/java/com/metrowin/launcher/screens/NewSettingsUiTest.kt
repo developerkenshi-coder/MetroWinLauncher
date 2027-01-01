@@ -16,7 +16,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.metrowin.launcher.data.FinanceItems
 import com.metrowin.launcher.data.LauncherSettings
-import com.metrowin.launcher.data.NewsSources
 import com.metrowin.launcher.data.TileTransition
 import com.metrowin.launcher.model.AppItem
 import com.metrowin.launcher.model.Launch

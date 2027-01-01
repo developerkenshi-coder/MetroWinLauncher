@@ -1,5 +1,7 @@
 package com.metrowin.launcher.ui.start
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.metrowin.launcher.ui.components.Spacing
 import com.metrowin.launcher.ui.components.MetroType
 import androidx.compose.foundation.layout.imePadding
@@ -85,6 +87,7 @@ fun AddMenu(
     onDataUse: (() -> Unit)? = null,
     onMemoryUse: (() -> Unit)? = null,
     onSystemMonitor: (() -> Unit)? = null,
+    onHubLink: (() -> Unit)? = null,
 ) {
     val colors = LocalMetroColors.current
     val currentDismiss by rememberUpdatedState(onDismiss)
@@ -96,6 +99,7 @@ fun AddMenu(
         "peoplehub" to onPeopleHub, "steps" to onSteps, "recorder" to onRecorder, "camera" to onCamera, "wallet" to onWallet,
         "whereami" to onWhereAmI, "parking" to onParking, "analogclock" to onAnalogClock, "widget" to onWidget, "toggle" to onToggle, "sun" to onSun,
         "weatherplus" to onWeatherPlus, "appsrecap" to onAppsRecap, "batterygraph" to onBatteryGraph, "datause" to onDataUse, "memoryuse" to onMemoryUse, "systemmonitor" to onSystemMonitor,
+        "hublink" to onHubLink,
     )
     val available = AddMenuIndex.kinds.filter { given[it.id] != null }
     var query by remember { mutableStateOf("") }
@@ -147,7 +151,7 @@ fun AddMenu(
 private fun Heading(text: String, modifier: Modifier = Modifier) {
     MetroText(
         text, size = MetroType.Note, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle,
-        modifier = modifier.padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.Large, bottom = 2.dp),
+        modifier = modifier.padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.Large, bottom = 2.dp).semantics { heading() },
     )
 }
 

@@ -1,5 +1,6 @@
 package com.metrowin.launcher.shizukuterminal
 
+import com.metrowin.launcher.ui.components.PivotPager
 import com.metrowin.launcher.ui.components.Mark
 import android.app.Activity
 import android.app.KeyguardManager
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.RectangleShape
@@ -121,7 +121,7 @@ fun ShizukuTerminalScreen(startPage: Int = 0) {
             pager, Modifier.padding(start = side, top = 12.dp, bottom = 8.dp),
         )
         if (opts.indicator.on) StateLight(state, Modifier.padding(start = side, bottom = 6.dp))
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 0) { page ->
+        PivotPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 0) { page ->
             Column(Modifier.fillMaxSize().padding(horizontal = side)) {
                 when {
                     closed && page in 4..5 -> Locked { @Suppress("DEPRECATION") keyguard?.createConfirmDeviceCredentialIntent(lockTitle, null)?.let { ask.launch(it) } }

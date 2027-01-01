@@ -16,7 +16,7 @@
     <string name="first_look_later">Danach folgt die Tour durch den Launcher.</string>
     <string name="first_look_keep">So lassen</string>
     <string name="whatsnew_title">Neu in %1$s</string>
-    <string name="whatsnew_body">• Neu: ein eigenes Bild für eine App (in der Liste lange drücken).\n• Neu: Startbildschirm der Apps, an mit 0,5 s (in Einstellungen änder- und abschaltbar).\n• Neu: freie Kachelgrößen (Einstellungen, Start).\n• Neu: Die Wetterkachel nennt das Wetter in Worten, mit Höchst- und Tiefstwert.\n• Kalender: Einen Termin löschen fragt nach und löscht ihn.\n• SMS: Senden bleibt über der Tastatur.\n• SMS: eine Schaltfläche zum Anrufen neben dem Namen der Unterhaltung.\n• Fotos: Ein gezoomtes Bild wird nicht mehr schwarz.\n• Mail: Die Microsoft-Anmeldung (Outlook, Hotmail) wird jetzt abgeschlossen.</string>
+    <string name="whatsnew_body">• 27.1S: Aussehen und Bewegung von Windows Phone 8.1 im ganzen Launcher: Seiten, Listen, Pivots, Schalter, Menüs und Apps, die sich hinter ihrem Symbol öffnen.\n• Foto-Hub: Alben, ein privater Tresor, ein Papierkorb, Scan als PDF, Collage und Aufräumen. Mit Fotostudio und Videoeditor.\n• Ein Player für Videos und Musik und ein Musik-Hub mit Playlists und Hörbüchern.\n• Wecker, eine neue App: Wecker, Timer, Stoppuhr und Weltuhr.\n• Storage Sense, neu gebaut: Aufräumen Schritt für Schritt, alte Dateien, Chat-Medien und Apps. Gelöschtes kommt in den Papierkorb.\n• Dateien: Archive mit Passwort, ein geschützter Ordner, speicherbare Suchen.\n• Action Center: aufgeräumter, mit Tasten zum Kopieren eines Codes oder Anrufen einer Nummer, neuen Schnelltasten und dem Hotspot mit Shizuku.\n• Du wählst, ob Benachrichtigungen auf der Smartwatch ankommen (Benachrichtigungseinstellungen).\n• Telefon, Kontakte, Nachrichten, E-Mail, Kalender, Notizen, Aufgaben, Wallet, Wetter und die anderen Apps: viele neue Funktionen. Die meisten sind zuerst aus: sieh in den Optionen jeder App nach.\n• Tablets: Gruppen nebeneinander, Seitenbereich, Dock, Fenster, Tastatur, Maus und Stift.\n• MetroGram, unser Telegram-Client, hat seine Kachel.\n• Behoben: Abstürze unter Android 8, Kontaktkarten unter Android 12 und älter, Updates von F-Droid-Apps unter Android 14.</string>
     <string name="whatsnew_close">Schließen</string>
     <string name="whatsnew_open">Neu in dieser Version</string>
     <string name="whatsnew_open_hint">Die Änderungen dieser Version, in deiner Sprache.</string>
@@ -37,4 +37,10 @@
     <string name="infoe_use_code">Kopierten Code verwenden</string>
     <string name="infoe_code_used">Kachel aus dem Code eingestellt</string>
     <string name="infoe_code_bad">Der kopierte Text ist kein Kachel-Code</string>
+    <string name="statusbar_icon_time">Symbole bleiben für</string>
+    <string name="statusbar_icon_time_always">immer</string>
+    <string name="statusbar_icon_time_seconds">%1$d Sekunden</string>
+    <string name="lock_stacked_clock">Stunden über Minuten</string>
+    <string name="info_statusbar_icontime">Wie lange die Symbole in der Statusleiste des Launchers bleiben. Ein Tippen auf die Leiste holt sie zurück. Mit TalkBack bleiben sie immer.</string>
+    <string name="info_lock_stacked">Die Uhr des Sperrbildschirms zeigt die Stunden in einer Zeile und die Minuten darunter.</string>
 </resources>

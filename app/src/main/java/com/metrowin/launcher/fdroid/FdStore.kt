@@ -100,6 +100,12 @@ enum class FdOption(val key: String, @param:StringRes val label: Int, val defaul
     PauseScreenOff("pause_screen_off", R.string.fd_opt_pause_screen_off, false),
     /** A pull down on a list at its top opens the search, which is at the thumb, instead of reading the catalog again (FG98). */
     OneHand("one_hand", R.string.fd_opt_one_hand, false),
+    /** An update waits until the app is not on screen: Android itself decides, from version 14 (FD2). */
+    WhenIdle("when_idle", R.string.fd_opt_when_idle, false),
+    /** The catalog is read again by itself when the language of the phone changed, on a network that does not cost (FD9). */
+    LangRefresh("lang_refresh", R.string.fd_opt_lang_refresh, false),
+    /** One notification after the phone restarted says how many downloads wait to be taken up; nothing starts by itself (FD14). */
+    ResumeNotice("resume_notice", R.string.fd_opt_resume_notice, true),
 }
 
 /** One line of the download page: what was fetched, when, and how it ended (F88). */
@@ -231,6 +237,11 @@ class FdStore(context: Context) {
 
     fun clearViewed() { session.remove("viewed"); prefs.edit { remove("viewed") } }
 
+    /** How many times its own size the apps from here took on this phone, the last [SPACE_KEEP] (FD12). */
+    fun spaceRatios(): List<Double> = list("space_ratios").mapNotNull { it.toDoubleOrNull() }
+
+    fun addSpaceRatio(ratio: Double) = prefs.edit { putString("space_ratios", JSONArray((spaceRatios() + ratio).takeLast(SPACE_KEEP)).toString()) }
+
     /** The apps that were on the phone through here and then taken off, so they are not offered again (F349). */
     fun tried(): List<String> = list("removed")
 
@@ -321,6 +332,11 @@ class FdStore(context: Context) {
     var reverse: Boolean
         get() = prefs.getBoolean("reverse", false)
         set(value) = prefs.edit { putBoolean("reverse", value) }
+
+    /** Where a list was left, as the first item shown and how far it is scrolled (FD7). */
+    fun scroll(key: String): Pair<Int, Int> = prefs.getString("scroll_$key", "0,0")!!.split(',').let { (it.getOrNull(0)?.toIntOrNull() ?: 0).coerceAtLeast(0) to (it.getOrNull(1)?.toIntOrNull() ?: 0).coerceAtLeast(0) }
+
+    fun setScroll(key: String, index: Int, offset: Int) = prefs.edit { putString("scroll_$key", "$index,$offset") }
 
     /** The page of the pivot the app was left on (F70). */
     var page: Int
@@ -496,15 +512,16 @@ class FdStore(context: Context) {
         get() = prefs.getString("catalog_locale", "") ?: ""
         set(value) = prefs.edit { putString("catalog_locale", value) }
 
-    /** When the last quick check of the index was made, and until when its answer says not to ask again (F21). */
-    var nextCheck: Long
-        get() = prefs.getLong("next_check", 0L)
-        set(value) = prefs.edit { putLong("next_check", value) }
+    /** Until when (ms) the answer of the server of a repository says not to ask again (F21, FD3). */
+    fun nextCheck(repo: Long): Long = prefs.getLong("next_check_$repo", 0L)
+
+    fun setNextCheck(repo: Long, value: Long) = prefs.edit { putLong("next_check_$repo", value) }
 
     companion object {
         const val PREFS = "metrowin_fdroid"
         const val HISTORY = 10
         const val VIEWED = 20
+        const val SPACE_KEEP = 15
 
         /** What private mode keeps in memory (F311), and what it holds. */
         private val PRIVATE = setOf("favorites", "to_try", "ignored", "ratings", "history", "lists", "labels", "label_colors", "viewed")

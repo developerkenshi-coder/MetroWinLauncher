@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail: add to calendar, rules for new mail, hide in Recents. -->
+    <string name="mail_to_calendar">Añadir al calendario</string>
+    <string name="mail_opt_secure">Ocultar Correo en Recientes y capturas</string>
+    <string name="mail_opt_secure_hint">Las capturas de Correo están bloqueadas y la tarjeta de Correo en las apps recientes no muestra nada.</string>
+    <string name="mail_rules_title">Reglas para el correo nuevo</string>
+    <string name="mail_rules_hint">Una regla actúa sobre cada mensaje nuevo cuando Correo revisa la bandeja (cada media hora, o al instante con el correo en tiempo real). Vale la primera regla que coincide. Papelera es la papelera de la cuenta, nunca una eliminación definitiva. Sin reglas no pasa nada.</string>
+    <string name="mail_rule_sender">Si el remitente contiene</string>
+    <string name="mail_rule_subject">Si el asunto contiene</string>
+    <string name="mail_rule_read">Marcar como leído</string>
+    <string name="mail_rule_archive">Mover a Archivo</string>
+    <string name="mail_rule_junk">Mover a Spam</string>
+    <string name="mail_rule_trash">Mover a la papelera</string>
+    <string name="mail_rule_text">Texto que buscar</string>
+    <string name="mail_rule_add">Añadir regla</string>
+    <string name="mail_rule_line">%1$s «%2$s»: %3$s</string>
+    <string name="mail_rule_delete">Eliminar la regla: %s</string>
+</resources>

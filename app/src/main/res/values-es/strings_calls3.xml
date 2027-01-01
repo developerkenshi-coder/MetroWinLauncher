@@ -7,7 +7,7 @@
     <string name="calls3_empty_missed">Ninguna llamada perdida. Bien así.</string>
     <string name="calls3_no_match">Ninguna llamada coincide con la búsqueda.</string>
     <string name="calls3_loading">Leyendo el registro de llamadas…</string>
-    <string name="calls3_app_settings">Ajustes de la app</string>
+    <string name="calls3_app_settings">ajustes de la app</string>
     <string name="calls3_call">Llamar</string>
     <string name="calls3_open_contact">Abrir contacto</string>
     <string name="calls3_copy">Copiar número</string>

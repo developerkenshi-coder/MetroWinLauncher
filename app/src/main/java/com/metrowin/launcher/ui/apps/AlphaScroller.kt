@@ -1,5 +1,7 @@
 package com.metrowin.launcher.ui.apps
 
+import com.metrowin.launcher.ui.anim.Motion
+import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -86,7 +88,7 @@ fun AlphaScroller(
             }
         }
     }
-    val shown by animateFloatAsState(if (awake || dragging != null) 1f else 0f, label = "alphaScroller")
+    val shown by animateFloatAsState(if (awake || dragging != null) 1f else 0f, metroTween(Motion.FADE_IN_MS), label = "alphaScroller")
     val scrolled by remember(count) {
         derivedStateOf { AlphaIndex.fraction(listState.firstVisibleItemIndex, count, !listState.canScrollForward) }
     }
@@ -104,6 +106,10 @@ fun AlphaScroller(
     val density = LocalDensity.current
     val said = stringResource(R.string.a11y_alpha_scroller, letter.lowercase())
     BoxWithConstraints(modifier.fillMaxSize().padding(top = top, bottom = bottom)) {
+        // While the finger drags, the letter is shown large in the middle, where the finger does not cover it.
+        if (dragging != null) Box(Modifier.align(Alignment.Center).size(BUBBLE).litFill(true).testTag("alphascroller:bubble"), contentAlignment = Alignment.Center) {
+            MetroText(letter.lowercase(), size = 72.sp, color = onAccent())
+        }
         val track = with(density) { (maxHeight - THUMB).toPx() }.coerceAtLeast(1f)
         Box(
             Modifier
@@ -143,4 +149,5 @@ fun AlphaScroller(
 
 // 48 dp is the smallest target Android asks for.
 private val THUMB = 48.dp
+private val BUBBLE = 120.dp
 private const val IDLE_MS = 1_400L

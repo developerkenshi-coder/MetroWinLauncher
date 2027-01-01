@@ -124,10 +124,14 @@ class AppearanceMoreUiTest : ScreenshotBase() {
         capture("settings_home_double")
         compose.onAllNodesWithTag("gestures:homedouble:app:header").assertCountEquals(0)
         tap("gestures:homedouble:header")
+        advance(600) // the page of choices swings in
         tap("gestures:homedouble:${GestureAction.entries.indexOf(GestureAction.Torch)}")
+        advance(100)
         assertEquals(GestureAction.Torch, current.homeDoubleAction)
         tap("gestures:homedouble:header")
+        advance(600) // the page of choices swings in
         tap("gestures:homedouble:${GestureAction.entries.indexOf(GestureAction.OpenApp)}")
+        advance(100)
         assertEquals(GestureAction.OpenApp, current.homeDoubleAction)
         compose.onNodeWithTag("gestures:homedouble:app:header").assertExists()
     }

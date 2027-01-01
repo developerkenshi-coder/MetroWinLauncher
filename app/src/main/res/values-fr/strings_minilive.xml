@@ -24,6 +24,11 @@
     <string name="infom_live_phone">La tuile Téléphone sur Accueil dit combien d\'appels vous avez manqués et qui a appelé en dernier. Demande l\'autorisation de lire le journal d\'appels.</string>
     <string name="infom_live_notes">La tuile Notes sur Accueil montre le titre et la première ligne de la dernière note modifiée. Une note verrouillée indique seulement qu\'elle est verrouillée ; les notes de la corbeille ne comptent pas.</string>
     <string name="infom_live_voicerecorder">La tuile Dictaphone sur Accueil montre la date et le nom du dernier enregistrement. Rien du son n\'est lu.</string>
-    <string name="infom_live_wallet">La tuile Portefeuille sur Accueil montre le nom de la carte la plus utilisée (ou du premier favori). Jamais le code, le numéro ni les notes. Avec le verrouillage du portefeuille activé, la tuile ne dit rien.</string>
+    <string name="infom_live_wallet">La tuile Portefeuille sur Accueil montre le nom de la carte la plus utilisée (ou du premier favori). Jamais le code, le numéro ni les notes. Avec le verrouillage du portefeuille activé, la tuile ne dit rien. Une seconde face dit seulement combien de cartes expirent sous 30 jours, jamais lesquelles.</string>
     <string name="infom_live_nowplaying">La tuile En lecture sur Accueil montre le morceau qui joue dans n\'importe quelle appli, avec l\'artiste. Elle utilise les notifications que le launcher lit déjà, et seulement si le contenu dynamique est activé.</string>
+    <plurals name="minilive_cards_expiring">
+        <item quantity="one">%d carte bientôt expirée</item>
+        <item quantity="many">%d cartes bientôt expirées</item>
+        <item quantity="other">%d cartes bientôt expirées</item>
+    </plurals>
 </resources>

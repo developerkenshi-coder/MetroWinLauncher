@@ -1,5 +1,8 @@
 package com.metrowin.launcher.wallet
 
+import com.metrowin.launcher.ui.components.PivotPager
+import com.metrowin.launcher.ui.anim.Motion
+import com.metrowin.launcher.ui.anim.metroTween
 import com.metrowin.launcher.ui.components.MarkIcon
 import com.metrowin.launcher.ui.mini.miniPageSide
 import androidx.compose.animation.core.RepeatMode
@@ -13,6 +16,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +41,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -76,8 +90,9 @@ import java.time.format.FormatStyle
 private sealed interface Entry {
     val key: String
 
-    data class Header(val kind: CardKind) : Entry {
-        override val key get() = "h:${kind.name}"
+    /** A heading: the name of a [kind], or (when [kind] is null) a label of the user, "" for the cards with none. */
+    data class Header(val kind: CardKind?, val label: String = "") : Entry {
+        override val key get() = "h:${kind?.name ?: "l:$label"}"
     }
 
     data class Item(val card: Card) : Entry {
@@ -85,13 +100,15 @@ private sealed interface Entry {
     }
 }
 
-private fun entries(rows: List<Card>, grouped: Boolean): List<Entry> =
-    if (!grouped) rows.map { Entry.Item(it) } else CardKind.entries.flatMap { kind -> rows.filter { it.kind == kind }.let { part -> if (part.isEmpty()) emptyList() else listOf<Entry>(Entry.Header(kind)) + part.map { Entry.Item(it) } } }
+private fun entries(rows: List<Card>, byKind: Boolean, byLabel: Boolean): List<Entry> =
+    if (byLabel) Wallet.byLabel(rows).flatMap { (label, part) -> listOf<Entry>(Entry.Header(null, label)) + part.map { Entry.Item(it) } }
+    else if (!byKind) rows.map { Entry.Item(it) } else CardKind.entries.flatMap { kind -> rows.filter { it.kind == kind }.let { part -> if (part.isEmpty()) emptyList() else listOf<Entry>(Entry.Header(kind)) + part.map { Entry.Item(it) } } }
 
 @Composable
 internal fun CardList(
     cards: List<Card>?, prefs: WalletPrefs, today: Long, unreadable: Boolean,
-    onOpen: (Card) -> Unit, onNew: () -> Unit, onExport: () -> Unit, onImport: () -> Unit, onOptions: () -> Unit,
+    onOpen: (Card) -> Unit, onNew: () -> Unit, onScanRow: () -> Unit, onReorder: (List<String>) -> Unit, backupDue: Boolean, onBackupLater: () -> Unit,
+    onExport: () -> Unit, onImport: () -> Unit, onOptions: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     // One page of the pivot for all the cards and one for each kind.
@@ -107,18 +124,58 @@ internal fun CardList(
             SortMode.Expiry -> R.string.wal_sort_expiry
             SortMode.LastUsed -> R.string.wal_sort_used
             SortMode.MostUsed -> R.string.wal_sort_most
+            SortMode.Manual -> R.string.wal_sort_manual
         },
     )
+    // A card is picked up with a long press and put down in its place; only in the manual order, on the page of all the cards, without a search or groups.
+    val haptic = LocalHapticFeedback.current
+    var dragId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var working by remember { mutableStateOf<List<Card>?>(null) }
+    var swappedAt by remember { mutableLongStateOf(0L) }
+    val moveUp = stringResource(R.string.wal_move_up)
+    val moveDown = stringResource(R.string.wal_move_down)
     MiniFrame {
         PivotHeader(kinds.map { stringResource(if (it == null) R.string.notes_all else kindName(it)) }, pager, Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp))
         Column(Modifier.weight(1f)) {
             if (unreadable) PageNote(stringResource(R.string.wal_unreadable), Modifier.padding(horizontal = 24.dp, vertical = 4.dp).testTag("wal:unreadable"))
+            if (backupDue) Column(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PageNote(stringResource(R.string.wal_backup_due), Modifier.testTag("wal:backup"))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MetroButton(stringResource(R.string.wal_backup_now), Modifier.weight(1f).testTag("wal:backup:now"), onClick = onExport)
+                    MetroButton(stringResource(R.string.wal_backup_later), Modifier.weight(1f).testTag("wal:backup:later"), onClick = onBackupLater)
+                }
+            }
             MetroTextField(query, { query = it.take(SEARCH_LIMIT) }, stringResource(R.string.wal_search), Modifier.padding(horizontal = 24.dp, vertical = 4.dp).testTag("wal:search"))
-            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+            PivotPager(pager, Modifier.fillMaxSize()) { page ->
                 val kind = kinds[page]
                 // Sorted and filtered once for a change of the cards, the search or the order, not at every redraw.
                 val rows = remember(cards, query, kind, prefs.sort) { Wallet.sorted(cards.orEmpty().filter { (kind == null || it.kind == kind) && Wallet.matches(it, query) }, prefs.sort) }
-                val lines = remember(rows, grid, prefs.group.on, kind) { entries(rows, prefs.group.on && kind == null && !grid) }
+                val canDrag = prefs.sort == SortMode.Manual && kind == null && query.isBlank() && !grid && !prefs.group.on && !prefs.groupLabel.on
+                val current by rememberUpdatedState(rows)
+                val shown = if (canDrag) working ?: rows else rows
+                val lines = remember(shown, grid, prefs.group.on, prefs.groupLabel.on, kind) { entries(shown, prefs.group.on && kind == null && !grid, prefs.groupLabel.on && kind == null && !grid) }
+                val listState = rememberLazyListState()
+                fun swapUnderDrag() {
+                    val w = working ?: return
+                    // The list needs a frame to place the rows after a swap; looking again before that would swap twice.
+                    if (System.nanoTime() - swappedAt < SWAP_PAUSE_NS) return
+                    val visible = listState.layoutInfo.visibleItemsInfo
+                    val me = visible.firstOrNull { it.key == dragId } ?: return
+                    val centre = me.offset + me.size / 2f + dragOffset
+                    val target = visible.firstOrNull { it.key != dragId && centre >= it.offset && centre <= it.offset + it.size && w.any { c -> c.id == it.key } } ?: return
+                    val from = w.indexOfFirst { it.id == dragId }
+                    val to = w.indexOfFirst { it.id == target.key }
+                    if (from < 0 || to < 0) return
+                    working = w.toMutableList().apply { add(to, removeAt(from)) }
+                    dragOffset -= (if (to > from) target.size else target.offset - me.offset).toFloat()
+                    swappedAt = System.nanoTime()
+                }
+                // shortcut: no scroll of the list while a card is held at the edge, so a long list is ordered with the move-up and move-down actions or in two drags; add an edge scroll if it is asked for.
+                fun drop() {
+                    working?.let { onReorder(it.map { c -> c.id }) }
+                    dragId = null; dragOffset = 0f; working = null
+                }
                 Column(Modifier.fillMaxSize().miniPageSide()) {
                     when {
                         cards == null -> Skeleton(prefs.motion.on)
@@ -128,12 +185,32 @@ internal fun CardList(
                         }
                         else -> {
                             // The cards are stacked: each shows the strip with its name, as if the next one lay over it; the last one is whole. Touching a strip opens that card.
-                            val listState = rememberLazyListState()
                             LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp).scrollIndicator(listState).testTag("wal:list"), state = listState, verticalArrangement = Arrangement.spacedBy(if (stacked) 0.dp else 8.dp)) {
                                 itemsIndexed(lines, key = { _, line -> line.key }) { index, line ->
                                     when (line) {
-                                        is Entry.Header -> MetroText(stringResource(kindName(line.kind)), size = 16.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
-                                        is Entry.Item -> WalletTile(line.card, today, stacked, whole = lines.getOrNull(index + 1) !is Entry.Item, index = index, prefs = prefs) { onOpen(line.card) }
+                                        is Entry.Header -> MetroText(if (line.kind != null) stringResource(kindName(line.kind)) else line.label.ifEmpty { stringResource(R.string.wal_no_label) }, size = 16.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                                        is Entry.Item -> {
+                                            val card = line.card
+                                            val dragging = canDrag && dragId == card.id
+                                            val ids = shown.map { it.id }
+                                            val hold = if (!canDrag) Modifier else Modifier
+                                                .then(if (dragging) Modifier.zIndex(2f).graphicsLayer { translationY = dragOffset; scaleX = 1.03f; scaleY = 1.03f; shadowElevation = 12.dp.toPx() } else Modifier)
+                                                .semantics {
+                                                    customActions = listOf(
+                                                        CustomAccessibilityAction(moveUp) { onReorder(Wallet.moved(ids, card.id, -1)); true },
+                                                        CustomAccessibilityAction(moveDown) { onReorder(Wallet.moved(ids, card.id, 1)); true },
+                                                    )
+                                                }
+                                                .pointerInput(card.id) {
+                                                    detectDragGesturesAfterLongPress(
+                                                        onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); dragId = card.id; dragOffset = 0f; working = current },
+                                                        onDrag = { change, amount -> change.consume(); dragOffset += amount.y; swapUnderDrag() },
+                                                        onDragEnd = { drop() },
+                                                        onDragCancel = { dragId = null; dragOffset = 0f; working = null },
+                                                    )
+                                                }
+                                            WalletTile(card, today, stacked, whole = lines.getOrNull(index + 1) !is Entry.Item, index = index, prefs = prefs, modifier = hold) { onOpen(card) }
+                                        }
                                     }
                                 }
                             }
@@ -150,6 +227,7 @@ internal fun CardList(
             ),
             menu = listOf(
                 AppBarItem(Mark.Sort, sortLabel) { prefs.nextSort() },
+                AppBarItem("", stringResource(R.string.wal_scan_row), onScanRow),
                 AppBarItem(Mark.Gear, stringResource(R.string.wal_menu_options), onOptions),
             ),
         )
@@ -194,7 +272,7 @@ internal fun WalletTile(
     val soft = rich && !style.isClassic
     val shape = if (soft && !stacked) style.smallTileShape else RectangleShape
     var pressed by remember { mutableStateOf(false) }
-    val lift by animateDpAsState(if (pressed && rich && prefs.motion.on && !LocalReduceMotion.current) (-10).dp else 0.dp, label = "lift")
+    val lift by animateDpAsState(if (pressed && rich && prefs.motion.on && !LocalReduceMotion.current) (-10).dp else 0.dp, metroTween(Motion.FADE_OUT_MS), label = "lift")
     val depth = if (soft && !stacked) Modifier.elevated(shape) else Modifier
     val sheen = if (soft) Modifier.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent)), shape) else Modifier
     val frame = when {
@@ -228,3 +306,5 @@ internal fun WalletTile(
 }
 
 private const val RECENT_MS = 7L * 24 * 3_600_000
+
+private const val SWAP_PAUSE_NS = 120_000_000L

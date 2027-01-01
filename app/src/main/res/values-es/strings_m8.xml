@@ -16,7 +16,7 @@
     <string name="first_look_later">Después viene el recorrido por el launcher.</string>
     <string name="first_look_keep">Dejarlo así</string>
     <string name="whatsnew_title">Novedades de la versión %1$s</string>
-    <string name="whatsnew_body">• Nuevo: tu propia imagen para una app (pulsación larga en la lista).\n• Nuevo: pantalla de inicio de las apps, activa a 0,5 s (cámbiala o apágala en Ajustes).\n• Nuevo: tamaños libres de los mosaicos (Ajustes, Start).\n• Novedad: el mosaico del tiempo lo dice en palabras, con máxima y mínima.\n• Calendario: borrar un evento ahora pregunta y lo borra.\n• Mensajes: Enviar queda sobre el teclado.\n• Mensajes: un botón Llamar junto al nombre de la conversación.\n• Fotos: una foto ampliada ya no se ve negra.\n• Correo: el acceso de Microsoft (Outlook, Hotmail) ahora termina.</string>
+    <string name="whatsnew_body">• 27.1S: el aspecto y el movimiento de Windows Phone 8.1 en todo el launcher: páginas, listas, pivots, interruptores, menús y apps que se abren detrás de su icono.\n• Centro de fotos: álbumes, una caja fuerte privada, una papelera, escaneo a PDF, collage y limpieza. Con un estudio de fotos y un editor de vídeo.\n• Un reproductor de vídeo y música, y un Centro de música con listas y audiolibros.\n• Alarmas, una app nueva: alarmas, temporizadores, cronómetro y reloj mundial.\n• Storage Sense, rehecho: limpieza paso a paso, archivos viejos, contenido de los chats y apps. Lo que eliminas va a la papelera.\n• Archivos: comprimidos con contraseña, una carpeta protegida, búsquedas guardadas.\n• Action Center: un panel más limpio, botones para copiar un código o llamar a un número, nuevos botones rápidos, la zona wifi con Shizuku.\n• Tú eliges si las notificaciones llegan al reloj inteligente (ajustes de notificaciones).\n• Teléfono, Personas, Mensajes, Correo, Calendario, Notas, Tareas, Wallet, Tiempo y las demás apps: muchas funciones nuevas. Casi todas empiezan desactivadas: mira en las opciones de cada app.\n• Tabletas: grupos en paralelo, panel lateral, dock, ventanas, teclado, ratón y lápiz.\n• MetroGram, nuestro cliente de Telegram, tiene su mosaico.\n• Correcciones: cierres en Android 8, tarjetas de contacto en Android 12 y anteriores, actualizaciones de apps de F-Droid en Android 14.</string>
     <string name="whatsnew_close">Cerrar</string>
     <string name="whatsnew_open">Novedades de esta versión</string>
     <string name="whatsnew_open_hint">Los cambios de esta versión, en tu idioma.</string>
@@ -37,4 +37,10 @@
     <string name="infoe_use_code">Usar un código copiado</string>
     <string name="infoe_code_used">Mosaico ajustado con el código</string>
     <string name="infoe_code_bad">El texto copiado no es un código de mosaico</string>
+    <string name="statusbar_icon_time">los iconos se quedan</string>
+    <string name="statusbar_icon_time_always">siempre</string>
+    <string name="statusbar_icon_time_seconds">%1$d segundos</string>
+    <string name="lock_stacked_clock">horas sobre minutos</string>
+    <string name="info_statusbar_icontime">Cuánto se quedan los iconos en la barra de estado del launcher antes de irse. Un toque en la barra los devuelve. Con TalkBack se quedan siempre.</string>
+    <string name="info_lock_stacked">El reloj de la pantalla de bloqueo muestra las horas en una línea y los minutos debajo.</string>
 </resources>

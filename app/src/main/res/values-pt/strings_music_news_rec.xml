@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Audiobooks and scrobbling (music/), notices of new articles (news/), noise reduction (recorder/). -->
+<resources>
+    <string name="music_opt_books">Audiolivros: lembrar a posição e a velocidade de cada livro, com marcadores</string>
+    <string name="music_opt_books_note">Desligado. Se o ligares, marca um álbum ou uma pasta como audiolivro em A reproduzir (o botão junto ao equalizador). Um ficheiro .m4b, ou um de duas horas ou mais, conta como livro enquanto não o desligares aí. Um livro continua de onde o deixaste, seja qual for a duração, e mantém a sua própria velocidade. Nada sai do telefone.</string>
+    <string name="music_opt_scrobble">Scrobbling para o ListenBrainz</string>
+    <string name="music_opt_scrobble_note">Desligado. Se o ligares, depois de metade de uma música (ou 30 segundos) o launcher envia o artista, o título, o álbum e a hora de início para api.listenbrainz.org, com o teu token de utilizador. Não é enviado mais nada, e nada de todo enquanto estiver desligado. As audições que não se conseguem enviar ficam à espera no telefone (500 no máximo) e voltam a ser tentadas; ao desligar, são esquecidas. O Last.fm não é suportado: exige uma chave da aplicação.</string>
+    <string name="music_opt_scrobble_token">Token de utilizador do ListenBrainz</string>
+    <string name="music_opt_scrobble_save">Guardar o token</string>
+    <string name="music_opt_scrobble_bad">Isso não é um token do ListenBrainz (letras, algarismos e hífenes).</string>
+    <string name="music_opt_scrobble_have">Token guardado, mantido cifrado no telefone.</string>
+    <string name="music_opt_scrobble_forget">Remover o token</string>
+    <string name="music_opt_scrobble_waiting">%1$d audições à espera de envio</string>
+    <string name="np_book_mark">Marcar como audiolivro</string>
+    <string name="np_book_unmark">Não é um audiolivro</string>
+    <string name="nws_notify_channel">Artigos novos</string>
+    <string name="nws_notify_text">%1$d artigos novos: %2$s</string>
+    <string name="nws_notify_on">Avisar de artigos novos desta fonte</string>
+    <string name="nws_notify_off">Deixar de avisar desta fonte</string>
+    <string name="nws_notify_note">◉ marca as fontes que te avisam de artigos novos. Desligado até escolheres. As fontes são verificadas uma vez por dia, em segundo plano, em rede sem tarifa por consumo e com bateria não fraca (é a mesma leitura diária).</string>
+    <string name="rec_tool_denoise">Reduzir o ruído (nova gravação)</string>
+    <string name="rec_chip_denoised">menos ruído</string>
+</resources>

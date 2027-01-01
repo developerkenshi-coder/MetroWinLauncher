@@ -75,6 +75,13 @@ class ContactReader(private val context: Context) {
         PickedNumber(label, clean, photo)
     }.getOrNull()
 
+    /** The photo of the contact at [lookupUri] as a small JPEG, or null when it has none. Blocking: off the main thread. */
+    fun photoOf(lookupUri: String): ByteArray? = runCatching {
+        ContactsContract.Contacts.openContactPhotoInputStream(context.contentResolver, Uri.parse(lookupUri), true)?.use { stream ->
+            BitmapFactory.decodeStream(stream)?.let(::shrinkToJpeg)
+        }
+    }.getOrNull()
+
     private fun shrinkToJpeg(bitmap: Bitmap): ByteArray {
         val longest = max(bitmap.width, bitmap.height)
         val scaled = if (longest > MAX_SIDE) {

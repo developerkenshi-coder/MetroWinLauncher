@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the second batch of the recent apps (recents/). -->
+<resources>
+    <string name="rcb_menu_info">Información de la app</string>
+    <string name="rcb_menu_start">Añadir a Inicio</string>
+    <string name="rcb_menu_uninstall">Desinstalar</string>
+    <string name="rcb_menu_hide">Excluir de esta lista</string>
+    <string name="rcb_menu_nopic">No mostrar nunca su imagen</string>
+    <string name="rcb_menu_pic">Mostrar su imagen de nuevo</string>
+    <string name="rcb_open">Abrir</string>
+    <string name="rcb_undo_one">%1$s cerrada. La tarjeta vuelve, la app sigue detenida.</string>
+    <string name="rcb_undo_all">%1$d apps cerradas. Las tarjetas vuelven, las apps siguen detenidas.</string>
+    <string name="rcb_age_now">ahora</string>
+    <string name="rcb_age_min">hace %1$d min</string>
+    <string name="rcb_age_hour">hace %1$d h</string>
+    <string name="rcb_age_day">hace %1$d d</string>
+    <string name="rcb_today_min">%1$d min hoy</string>
+    <string name="rcb_today_hm">%1$d h %2$d min hoy</string>
+    <string name="rcb_mem_free">%1$s de memoria libre</string>
+    <string name="rcb_mem_gain">%1$s de memoria libre, %2$s más que antes</string>
+    <string name="rcb_bg_title">en segundo plano</string>
+    <string name="rcb_bg_hint">Apps con un servicio en primer plano (la notificación que no se puede quitar), vistas en las últimas 24 horas. Toca una para abrir sus ajustes y detenerla allí.</string>
+    <string name="rcb_options">opciones</string>
+    <string name="rcb_opt_title">opciones de apps recientes</string>
+    <string name="rcb_opt_window">Mirar atrás: %1$d h (toca para cambiar)</string>
+    <string name="rcb_opt_cards">Tarjetas: como máximo %1$d (toca para cambiar)</string>
+    <string name="rcb_opt_idle">Inactivas durante %1$d h (toca para cambiar)</string>
+    <string name="rcb_t_age">Hora del último uso</string>
+    <string name="rcb_t_age_h">Una línea gris en cada tarjeta: hace cuánto se usó la app.</string>
+    <string name="rcb_t_today">Minutos de uso de hoy</string>
+    <string name="rcb_t_today_h">Bajo el nombre de cada app, del acceso al uso. Solo números, nada sale del teléfono. Desactivado al principio.</string>
+    <string name="rcb_t_memory">Memoria libre arriba</string>
+    <string name="rcb_t_memory_h">Cuánta memoria hay libre y cuánta liberó «cerrar todo».</string>
+    <string name="rcb_t_bg">Sección: en segundo plano</string>
+    <string name="rcb_t_bg_h">Muestra las apps que mantienen un servicio en primer plano, para ver por qué baja la batería. Desactivado al principio.</string>
+    <string name="rcb_t_sort">Más usadas primero</string>
+    <string name="rcb_t_sort_h">Ordena las tarjetas por minutos de uso en los últimos 7 días en vez de por último uso.</string>
+    <string name="rcb_t_minithumb">Imágenes de las mini apps</string>
+    <string name="rcb_t_minithumb_h">El launcher copia la pantalla de una mini app al salir, sin Shizuku. Solo en memoria (6 como máximo) y se borra al apagar la opción. Desactivado al principio: son pantallas de datos personales.</string>
+    <string name="rcb_mini_nopic">Sin imagen de %1$s</string>
+    <string name="rcb_t_auto">Cerrar apps inactivas</string>
+    <string name="rcb_t_auto_h">Cada 15 minutos el launcher cierra las apps sin usar durante las horas indicadas abajo, como al deslizarlas. Se salvan: tarjetas bloqueadas, apps que reproducen o con una notificación, apps del sistema. Desactivado al principio: una app sin servicio en primer plano puede recibir sus mensajes tarde.</string>
+    <string name="rcb_left_out">Apps excluidas de la lista (%1$d)</string>
+    <string name="rcb_left_out_h">Nunca aparecen como tarjetas, así que nunca tienen imagen. Para un banco o una app de salud.</string>
+    <string name="rcb_nopic_apps">Apps que siempre muestran el icono (%1$d)</string>
+    <string name="rcb_nopic_h">Incluso con las vistas previas activadas, estas muestran solo el icono.</string>
+    <string name="rcb_diag_title">Vista general de Android</string>
+    <string name="rcb_diag_last">Última ventana vista: %1$s</string>
+    <string name="rcb_diag_none">ninguna aún (el servicio de accesibilidad no ha visto ventanas)</string>
+    <string name="rcb_diag_copy">Copiar la última ventana</string>
+    <string name="rcb_diag_copied">Copiado</string>
+    <string name="rcb_diag_names">Nombres de la ventana de la vista general, uno por línea</string>
+    <string name="rcb_diag_hint">Abre las apps recientes de Android, vuelve aquí, copia la última ventana y pega arriba el nombre de la clase: el launcher tomará también esa ventana (si el reemplazo está activo). La ventana solo se guarda en memoria.</string>
+    <string name="rcb_tip_keys">Las flechas se mueven, Intro abre, Supr cierra, Esc sale.</string>
+</resources>

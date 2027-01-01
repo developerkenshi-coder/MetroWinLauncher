@@ -25,7 +25,6 @@ import com.metrowin.launcher.ui.theme.LocalReduceMotion
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +43,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -54,7 +51,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.ui.anim.metroCollapse
 import com.metrowin.launcher.ui.anim.metroExpand
@@ -62,7 +58,6 @@ import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.data.ActionBarStyle
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
-import java.util.Locale
 
 /** Windows Phone shows at most four icon buttons; whatever else the bar has goes to its text items. */
 internal const val RETRO_BUTTONS = 4
@@ -102,7 +97,7 @@ private fun RetroBarBody(buttons: List<AppBarItem>, items: List<AppBarItem>, mod
     // A finger dragged up opens the bar, down closes it.
     var drag by remember { mutableFloatStateOf(0f) }
     Column(
-        modifier.fillMaxWidth().background(barColor).animateContentSize()
+        modifier.fillMaxWidth().background(barColor).animateContentSize(metroTween(Motion.COLLAPSE_MS))
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragStart = { drag = 0f },

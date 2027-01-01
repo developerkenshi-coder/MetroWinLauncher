@@ -1,5 +1,7 @@
 package com.metrowin.launcher.recorder
 
+import com.metrowin.launcher.ui.components.PivotPager
+import com.metrowin.launcher.ui.anim.turnToPage
 import com.metrowin.launcher.ui.components.PageSwitch
 import com.metrowin.launcher.ui.components.isWide
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -56,7 +56,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Put in the intent of the activity to start a recording as soon as it opens (a shortcut or a tile of the launcher can do it). */
 const val EXTRA_RECORD_NOW = "record_now"
@@ -67,8 +66,9 @@ private tailrec fun Context.activity(): Activity? = when (this) {
     else -> null
 }
 
+/** With [onSound] the recorder answers another app that asked for a sound (see [RecordSoundActivity]): the recording that was just stopped is given to it. */
 @Composable
-fun RecorderScreen() {
+fun RecorderScreen(onSound: ((File) -> Unit)? = null) {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -115,7 +115,6 @@ fun RecorderScreen() {
     var label by remember { mutableStateOf("") }
     var importing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var working by remember { mutableStateOf(false) }
-    var armed by remember { mutableStateOf(false) }
     var showOptions by remember { mutableStateOf(false) }
     var showStats by remember { mutableStateOf(false) }
     val pager = rememberPagerState { 2 }
@@ -163,10 +162,11 @@ fun RecorderScreen() {
         if (busy) return
         scope.launch {
             busy = true
-            withContext(Dispatchers.IO) { recorder.stop() }
+            val made = withContext(Dispatchers.IO) { recorder.stop() }
             busy = false
             version++
             say(R.string.rec_announce_stopped)
+            if (made != null && made.length() > 0) onSound?.invoke(made)
         }
     }
 
@@ -226,7 +226,6 @@ fun RecorderScreen() {
             moved.forEach { player.drop(it.second) }
             undo = moved
             picked = emptySet()
-            armed = false
             version++
         }
     }
@@ -261,7 +260,7 @@ fun RecorderScreen() {
 
     val open = recs.firstOrNull { it.name == selected }
     val wide = opts.on(Opt.TWO_PANE) && isWide()
-    BackHandler(enabled = open != null || picked.isNotEmpty()) { if (open != null) selected = null else { picked = emptySet(); armed = false } }
+    BackHandler(enabled = open != null || picked.isNotEmpty()) { if (open != null) selected = null else { picked = emptySet() } }
 
     val detail: @Composable (Rec, Modifier) -> Unit = { rec, modifier ->
         RecordingDetail(rec, env, onChanged = { version++ }, onClose = { selected = null }, onSelect = { selected = it.name; version++ }, onDelete = ::delete, modifier = modifier)
@@ -276,7 +275,7 @@ fun RecorderScreen() {
             MiniFrame(panes = wide) {
                 PivotHeader(listOf(stringResource(R.string.rec_pivot_record), stringResource(R.string.rec_pivot_list)), pager, Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp))
                 androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) {
-                    HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                    PivotPager(pager, Modifier.fillMaxSize()) { page ->
                         if (page == 0) {
                             RecordPage(
                                 RecordState(allowed, denied, recording, paused, elapsed, levels, level, peak, VoiceRecorder.marks.size, busy, VoiceRecorder.failure, VoiceRecorder.notice),
@@ -290,11 +289,11 @@ fun RecorderScreen() {
                         } else {
                             val list = ListState(recs, loaded, picked, query, label, recording, elapsed, importing, undo != null, player.file?.name)
                             val onOpenRec: (Rec) -> Unit = { selected = it.name }
-                            val onPickRec: (Rec) -> Unit = { r -> picked = if (r.name in picked) picked - r.name else picked + r.name; armed = false }
+                            val onPickRec: (Rec) -> Unit = { r -> picked = if (r.name in picked) picked - r.name else picked + r.name }
                             val page1: @Composable (Modifier) -> Unit = { m ->
                                 RecordingsPage(
                                     list, opts, onQuery = { query = it }, onLabel = { label = it }, onSort = { opts.cycle(Opt.SORT) },
-                                    onOpen = onOpenRec, onPick = onPickRec, onGoRecord = { scope.launch { pager.animateScrollToPage(0) } }, onUndo = ::restore,
+                                    onOpen = onOpenRec, onPick = onPickRec, onGoRecord = { scope.launch { pager.turnToPage(0) } }, onUndo = ::restore,
                                     modifier = m,
                                 )
                             }
@@ -323,8 +322,8 @@ fun RecorderScreen() {
                                 add(AppBarItem(Mark.Upload, stringResource(R.string.recorder_share)) { RecorderShare.audio(context, chosen)?.let { runCatching { context.startActivity(it) } } })
                                 add(AppBarItem("", stringResource(R.string.rec_play_all)) { player.playQueue(chosen.sortedBy { it.name }, 0); picked = emptySet() }.icon(Mark.Play))
                                 if (chosen.size >= 2 && !working) add(AppBarItem("⊕", stringResource(R.string.rec_merge)) { merge(chosen) })
-                                add(AppBarItem(Mark.Backspace, stringResource(if (armed) R.string.notes_delete_confirm else R.string.recorder_delete)) { if (armed) delete(chosen) else armed = true }.marked(armed))
-                                add(AppBarItem(Mark.Close, stringResource(R.string.rec_clear)) { picked = emptySet(); armed = false })
+                                add(AppBarItem(Mark.Backspace, stringResource(R.string.recorder_delete)) { delete(chosen) })
+                                add(AppBarItem(Mark.Close, stringResource(R.string.rec_clear)) { picked = emptySet() })
                             }
                         },
                         menu = menu,

@@ -1,5 +1,9 @@
 package com.metrowin.launcher.ui.gesture
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -73,23 +77,53 @@ fun LauncherPager(
     behind: @Composable () -> Unit = {},
     /** Start and the app list both in view, half of the width each (a wide screen): nothing to turn, so no turnstile. */
     panels: Boolean = false,
+    /** A tablet: the pager holds the Start screens only, and [apps] stands still beside it. */
+    split: PagerSplit? = null,
 ) {
     val reduced = LocalReduceMotion.current
     Box(modifier.fillMaxSize()) {
         behind()
-        HorizontalPager(
-            state = state,
-            modifier = Modifier.fillMaxSize(),
-            userScrollEnabled = userScrollEnabled,
-            reverseLayout = reverse,
-            beyondViewportPageCount = 1,
-            pageSize = if (panels) HALF else PageSize.Fill,
-            flingBehavior = PagerDefaults.flingBehavior(state, snapPositionalThreshold = 0.3f),
-            key = { it },
-        ) { page ->
-            Box(Modifier.fillMaxSize().then(if (panels) Modifier else Modifier.pageTurnstile(state, page, reduced))) {
-                if (page < startPages) AccentScope(startAccent) { start(page) } else AccentScope(appsAccent) { apps() }
+        val pager: @Composable (Modifier, PageSize) -> Unit = { size, pageSize ->
+            HorizontalPager(
+                state = state,
+                modifier = size,
+                userScrollEnabled = userScrollEnabled,
+                reverseLayout = reverse,
+                beyondViewportPageCount = 1,
+                pageSize = pageSize,
+                flingBehavior = PagerDefaults.flingBehavior(state, snapPositionalThreshold = 0.3f),
+                key = { it },
+            ) { page ->
+                Box(Modifier.fillMaxSize().then(if (panels) Modifier else Modifier.pageTurnstile(state, page, reduced))) {
+                    if (page < startPages) AccentScope(startAccent) { start(page) } else AccentScope(appsAccent) { apps() }
+                }
+            }
+        }
+        if (split == null) {
+            pager(Modifier.fillMaxSize(), if (panels) HALF else PageSize.Fill)
+        } else {
+            val columns = remember(split.columns) { Columns(split.columns) }
+            val startPane: @Composable RowScope.() -> Unit = { pager(Modifier.weight(split.fraction).fillMaxHeight(), columns) }
+            val sidePane: @Composable RowScope.() -> Unit = {
+                Box(Modifier.weight(1f - split.fraction).fillMaxHeight()) { AccentScope(appsAccent) { split.wrap(apps) } }
+            }
+            Row(Modifier.fillMaxSize()) {
+                if (reverse) sidePane() else startPane()
+                split.divider()
+                if (reverse) startPane() else sidePane()
             }
         }
     }
+}
+
+/** How a tablet lays out its two panels: the share of Start, its columns of screens, what stands between and what goes beside. */
+class PagerSplit(
+    val fraction: Float,
+    val columns: Int,
+    val divider: @Composable () -> Unit,
+    val wrap: @Composable (apps: @Composable () -> Unit) -> Unit,
+)
+
+private class Columns(private val count: Int) : PageSize {
+    override fun Density.calculateMainAxisPageSize(availableSpace: Int, pageSpacing: Int) = (availableSpace - pageSpacing * (count - 1)) / count
 }

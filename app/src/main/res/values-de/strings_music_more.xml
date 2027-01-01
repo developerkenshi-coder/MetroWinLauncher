@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- More of the Music hub: sorting, genres, counters, playlists, files of folders, M3U8, card of a song, fades, equalizer by bands. -->
+<resources>
+    <string name="music_genres">Genres</string>
+    <string name="music_most_played">meistgespielt</string>
+    <string name="music_never_played">nie gespielt</string>
+    <string name="music_duplicates">Doppelte</string>
+    <string name="music_counter_empty">Noch nichts gezählt. Ein Titel zählt, wenn du die Hälfte hörst, und nur bei eingeschaltetem Verlauf.</string>
+    <string name="music_dupes_hint">Gleicher Titel, Interpret und Länge. Der Launcher löscht nichts: Öffne Dateien, um eine Kopie zu entfernen.</string>
+    <string name="music_open_files">Dateien öffnen</string>
+    <string name="music_dupes_empty">Keine Doppelten gefunden.</string>
+    <string name="music_favorites">Favoriten</string>
+    <string name="music_favorite">Zu Favoriten</string>
+    <string name="music_unfavorite">Aus Favoriten entfernen</string>
+    <string name="music_rename_list">Umbenennen</string>
+    <string name="music_duplicate_list">Duplizieren</string>
+    <string name="music_reorder">Reihenfolge</string>
+    <string name="music_reorder_done">Fertig</string>
+    <string name="music_move_up">Nach oben</string>
+    <string name="music_move_down">Nach unten</string>
+    <string name="music_copy_of">%1$s Kopie</string>
+    <string name="music_export_list">Als M3U8 exportieren</string>
+    <string name="music_import_list">M3U8-Datei importieren</string>
+    <string name="music_imported">%1$d von %2$d Titeln gefunden.</string>
+    <string name="music_import_failed">Die Datei konnte nicht gelesen oder geschrieben werden.</string>
+    <string name="music_exported">Playlist gespeichert.</string>
+    <string name="music_sort">Reihenfolge: %1$s</string>
+    <string name="music_sort_name">Name</string>
+    <string name="music_sort_added">Datum</string>
+    <string name="music_sort_year">Jahr</string>
+    <string name="music_sort_length">Länge</string>
+    <string name="music_options">Musikoptionen</string>
+    <string name="music_opt_note">Überblenden und lückenlos brauchen etwas mehr Akku. Sie sind aus, bis du sie einschaltest.</string>
+    <string name="music_opt_gapless">Keine Pause zwischen Titeln (nicht auf jedem Handy)</string>
+    <string name="music_opt_crossfade">Überblenden: %1$s</string>
+    <string name="music_seconds">%1$d s</string>
+    <string name="music_opt_replay">Gleiche Lautstärke aus den Tags (ReplayGain)</string>
+    <string name="music_opt_history">Merken, was ich höre (Verlauf, Zähler, gespeicherte Warteschlange)</string>
+    <string name="music_resume_queue">Weiter: %1$s</string>
+    <string name="music_minutes_today">%1$d Min. heute</string>
+    <string name="music_card">Titeldetails</string>
+    <string name="music_share_file">Datei teilen</string>
+    <string name="music_ringtone">Als Klingelton festlegen</string>
+    <string name="music_alarm_sound">Als Weckton festlegen</string>
+    <string name="music_ringtone_done">Klingelton festgelegt.</string>
+    <string name="music_alarm_done">Weckton festgelegt.</string>
+    <string name="music_sound_need">Erlaube dem Launcher auf der sich öffnenden Seite, Systemeinstellungen zu ändern, und versuche es erneut.</string>
+    <string name="music_sound_fail">Der Ton konnte nicht festgelegt werden.</string>
+    <string name="music_card_format">Format</string>
+    <string name="music_card_bitrate">Bitrate</string>
+    <string name="music_card_rate">Abtastrate</string>
+    <string name="music_card_year">Jahr</string>
+    <string name="music_card_genre">Genre</string>
+    <string name="music_card_length">Länge</string>
+    <string name="music_card_size">Größe</string>
+    <string name="music_card_path">Pfad</string>
+    <string name="np_sleep_end_song">Timer: Ende des Titels</string>
+    <string name="np_sleep_end_album">Timer: Ende des Albums</string>
+    <string name="np_eq">EQ</string>
+    <string name="np_eq_custom">Meine Kurve verwenden</string>
+    <string name="np_eq_bass">Bassverstärkung: %1$d%%</string>
+    <string name="np_eq_reset">Zurücksetzen</string>
+    <plurals name="music_genres_count">
+        <item quantity="one">%d Genre</item>
+        <item quantity="other">%d Genres</item>
+    </plurals>
+    <plurals name="music_dupes_count">
+        <item quantity="one">%d Gruppe</item>
+        <item quantity="other">%d Gruppen</item>
+    </plurals>
+</resources>

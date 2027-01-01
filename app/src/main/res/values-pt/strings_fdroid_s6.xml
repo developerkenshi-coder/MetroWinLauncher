@@ -16,7 +16,6 @@
     <string name="fd_cinst_title">Instalar?</string>
     <string name="fd_confirm_body">Vão ser transferidos %1$s, verificados e entregues ao Android, que também faz a sua própria pergunta.</string>
     <string name="fd_confirm_go">Transferir e instalar</string>
-    <string name="fd_catalog_only_note">«Só o catálogo» está ativo: daqui não se pode instalar nada.</string>
     <string name="fd_i_gone">Já não está no catálogo</string>
     <string name="fd_i_gone_note">Apps que tem do F-Droid e que o catálogo já não lista. O F-Droid não diz porquê: normalmente o app foi retirado ou mudou de nome.</string>
     <string name="fd_i_gone_open">Informações do app</string>

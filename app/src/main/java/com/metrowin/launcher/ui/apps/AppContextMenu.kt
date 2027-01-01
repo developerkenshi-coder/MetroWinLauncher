@@ -17,11 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.Color
 import com.metrowin.launcher.data.AppShortcut
 import com.metrowin.launcher.ui.theme.LocalAccent
 import androidx.compose.runtime.Composable
@@ -102,10 +98,16 @@ fun AppContextMenu(
     onSelect: (() -> Unit)? = null,
     /** The pixels at the bottom the system covers (the navigation bar): the menu stays above them. */
     bottomInset: Int = WindowInsets.navigationBars.getBottom(LocalDensity.current),
+    /** Large screens: the menu opens where the finger was (pixels from the left), and is no wider than a menu. */
+    anchorX: Float? = null,
+    /** Null unless there is a dock that does not hold the app yet. */
+    onDock: (() -> Unit)? = null,
+    /** More lines of the menu (name, what it does), for the windows of large screens. */
+    extra: List<Pair<Int, () -> Unit>> = emptyList(),
 ) {
     val entries = MenuEntries(
         pinned, onPinToggle, onUninstall, onHide, onAddToFolder, shortcuts, onShortcut, onRename, onResetName, onInfo, locked, onToggleLock, onPinShortcut,
-        onStore, onShare, onAddToList, onSelect, onChangeIcon, onSimilar, onPicture, onResetPicture,
+        onStore, onShare, onAddToList, onSelect, onChangeIcon, onSimilar, onPicture, onResetPicture, onDock, extra,
     )
     val currentDismiss by rememberUpdatedState(onDismiss)
     // A short tick as the menu opens, if the settings ask for touch feedback.
@@ -126,10 +128,12 @@ fun AppContextMenu(
         Column(
             Modifier.layout { measurable, c ->
                 val limit = (c.maxHeight - bottomInset).coerceAtLeast(0)
-                val block = measurable.measure(c.copy(minHeight = 0, maxHeight = limit))
+                val width = if (anchorX == null) c.maxWidth else minOf(c.maxWidth, ANCHORED_WIDTH.roundToPx())
+                val block = measurable.measure(c.copy(minWidth = minOf(c.minWidth, width), maxWidth = width, minHeight = 0, maxHeight = limit))
                 val y = if (openUp) rowBottom - block.height else state.top
-                layout(block.width, c.maxHeight) {
-                    block.place(0, y.toInt().coerceIn(0, (limit - block.height).coerceAtLeast(0)))
+                val x = anchorX?.let { (it - block.width / 2).toInt().coerceIn(0, c.maxWidth - block.width) } ?: 0
+                layout(c.maxWidth, c.maxHeight) {
+                    block.place(x, y.toInt().coerceIn(0, (limit - block.height).coerceAtLeast(0)))
                 }
             },
         ) {
@@ -167,6 +171,8 @@ private class MenuEntries(
     val onSimilar: (() -> Unit)?,
     val onPicture: (() -> Unit)?,
     val onResetPicture: (() -> Unit)?,
+    val onDock: (() -> Unit)?,
+    val extra: List<Pair<Int, () -> Unit>>,
 )
 
 @Composable
@@ -191,6 +197,8 @@ private fun Menu(item: AppItem, e: MenuEntries, modifier: Modifier) {
             }
         }
         MenuItem(stringResource(if (e.pinned) R.string.menu_unpin else R.string.menu_pin), e.onPinToggle)
+        if (e.onDock != null) MenuItem(stringResource(R.string.tablet_dock_add), e.onDock, Modifier.testTag("menu:dock"))
+        e.extra.forEach { (title, action) -> MenuItem(stringResource(title), action, Modifier.testTag("menu:extra:$title")) }
         if (e.onSelect != null) MenuItem(stringResource(R.string.menu_select), e.onSelect, Modifier.testTag("menu:select"))
         if (e.onAddToFolder != null) MenuItem(stringResource(R.string.menu_add_to_folder), e.onAddToFolder, Modifier.testTag("menu:folder"))
         if (e.onAddToList != null) MenuItem(stringResource(R.string.menu_add_to_list), e.onAddToList, Modifier.testTag("menu:list"))
@@ -213,3 +221,5 @@ private fun Menu(item: AppItem, e: MenuEntries, modifier: Modifier) {
 
 /** A row whose bottom edge is below this fraction of the screen gets its menu above it. */
 private const val OPEN_UP_BELOW = 0.6f
+
+private val ANCHORED_WIDTH = 320.dp

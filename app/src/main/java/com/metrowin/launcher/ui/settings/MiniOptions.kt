@@ -54,6 +54,8 @@ object MiniOptions {
         MessagesOptions.Key.Quick to R.string.messages_opt_quick, MessagesOptions.Key.Delivery to R.string.messages_opt_delivery,
         MessagesOptions.Key.Otp to R.string.messages_opt_otp, MessagesOptions.Key.Block to R.string.messages_opt_block,
         MessagesOptions.Key.Lock to R.string.messages_opt_lock,
+        MessagesOptions.Key.Undo to R.string.messages_opt_undo, MessagesOptions.Key.HideCodes to R.string.messages_opt_hide_codes,
+        MessagesOptions.Key.Secure to R.string.messages_opt_secure, MessagesOptions.Key.PurgeCodes to R.string.messages_opt_purge_codes,
     )
 
     val all: List<MiniOption> = buildList {

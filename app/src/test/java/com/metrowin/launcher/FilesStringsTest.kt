@@ -16,7 +16,7 @@ import java.util.regex.Pattern
 @RunWith(RobolectricTestRunner::class)
 class FilesStringsTest {
     private fun strings(dir: String): Map<String, String> {
-        val text = File("src/main/res/$dir/strings_file.xml").readText()
+        val text = File("src/main/res/$dir/strings_file.xml").readText() + File("src/main/res/$dir/strings_group13b.xml").readText() // Opt labels added later live there
         return Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL).findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
     }
 

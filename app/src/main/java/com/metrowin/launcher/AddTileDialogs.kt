@@ -1,5 +1,6 @@
 package com.metrowin.launcher
 
+import androidx.compose.ui.Modifier
 import com.metrowin.launcher.ui.start.ChoiceSheet
 import com.metrowin.launcher.ui.start.Choice
 import com.metrowin.launcher.data.Steps
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.metrowin.launcher.data.HubLinks
 import com.metrowin.launcher.data.QuickAction
 import com.metrowin.launcher.data.GlobalSearch
 import com.metrowin.launcher.data.LivePermissions
@@ -57,6 +59,7 @@ internal class AddTileState {
     var widgetPickerOpen by mutableStateOf(false)
     var settingPickerOpen by mutableStateOf(false)
     var togglePickerOpen by mutableStateOf(false)
+    var hubPickerOpen by mutableStateOf(false)
     var placeDialogOpen by mutableStateOf(false)
     var albumPickerOpen by mutableStateOf(false)
     var groupPickerOpen by mutableStateOf(false)
@@ -93,6 +96,7 @@ internal fun AddTileState.Dialogs(
     requestPermission: (String) -> Unit,
     ensureNotifications: () -> Unit,
     addWidget: (WidgetProvider) -> Unit,
+    infoModifier: Modifier = Modifier,
 ) {
         val appContext = LocalContext.current
         if (addMenuOpen) {
@@ -257,6 +261,10 @@ internal fun AddTileState.Dialogs(
                     addMenuOpen = false
                     togglePickerOpen = true
                 },
+                onHubLink = {
+                    addMenuOpen = false
+                    hubPickerOpen = true
+                },
                 onDismiss = { addMenuOpen = false },
             )
         }
@@ -273,6 +281,20 @@ internal fun AddTileState.Dialogs(
                 },
                 onDismiss = { togglePickerOpen = false },
             )
+        }
+
+        if (hubPickerOpen) {
+            val picks by produceState<List<HubLinks.Pick>?>(null) { value = withContext(Dispatchers.IO) { HubLinks.picks(appContext) } }
+            picks?.let { found ->
+                ChoiceSheet(
+                    title = stringResource(R.string.hub_pick_title), choices = found.map { Choice(it.uri, it.glyph, it.row) }, tagPrefix = "hub",
+                    onPick = { choice ->
+                        hubPickerOpen = false
+                        found.firstOrNull { it.uri == choice.id }?.let { vm.pinFromApp(it.uri, it.label, page = addPage) }
+                    },
+                    onDismiss = { hubPickerOpen = false },
+                )
+            }
         }
 
         if (settingPickerOpen) {
@@ -410,6 +432,7 @@ internal fun AddTileState.Dialogs(
                     onChange = { next -> vm.saveInfo(id, next) },
                     onClose = { infoEditingId = null; infoPage = null; infoNew = false },
                     isNew = infoNew,
+                    modifier = infoModifier,
                 )
             }
         }

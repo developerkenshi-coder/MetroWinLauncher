@@ -1,6 +1,7 @@
 package com.metrowin.launcher.calendar
 
 import com.metrowin.launcher.ui.components.MarkIcon
+import com.metrowin.launcher.ui.components.describe
 import com.metrowin.launcher.ui.components.Mark
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +93,12 @@ private val RemindersSaver = Saver<List<Int>?, IntArray>(save = { it?.toIntArray
  * saving waits, so an event is never saved over reminders that were not seen.
  */
 @Composable
-fun EventForm(event: CalEvent, repository: CalendarRepository, onSave: (Saved) -> Unit, onDelete: (Boolean) -> Unit, onCancel: () -> Unit, onJoin: (String) -> Unit) {
+fun EventForm(
+    event: CalEvent, repository: CalendarRepository, onSave: (Saved) -> Unit, onDelete: (Boolean) -> Unit, onCancel: () -> Unit, onJoin: (String) -> Unit,
+    /** The events the one being saved overlaps (see [CalendarTools.conflicts]). */
+    conflicts: (CalEvent) -> List<CalEvent> = { emptyList() },
+    onDuplicate: (CalEvent) -> Unit = {}, onMove: (CalEvent) -> Unit = {}, onCreateLocal: () -> Unit = {},
+) {
     val env = LocalCal.current
     val zone = env.zone
     val scope = rememberCoroutineScope()
@@ -122,6 +128,9 @@ fun EventForm(event: CalEvent, repository: CalendarRepository, onSave: (Saved) -
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var custom by rememberSaveable { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    var customRule by rememberSaveable { mutableStateOf("") }
+    var making by remember { mutableStateOf(false) }
+    var clash by remember { mutableStateOf<Saved?>(null) }
     val chosenCalendar = calendarId.takeIf { it != 0L } ?: writable.firstOrNull()?.id ?: 0L
     val chosenReminders = reminder ?: loadedReminders ?: emptyList()
     val remindersKnown = loadedReminders != null
@@ -134,13 +143,26 @@ fun EventForm(event: CalEvent, repository: CalendarRepository, onSave: (Saved) -
         if (chosenCalendar == 0L) { MetroToast.show(context, R.string.cal_no_calendar); return }
         if (!remindersKnown && !readFailed) return
         val (s, e) = if (allDay) CalendarLogic.allDayRange(firstDay, lastDay) else startMs to maxOf(endMs, startMs + CalendarDefaults.MIN_EVENT_MS)
-        onSave(Saved(event.copy(title = title.trim(), location = location.trim(), description = notes.trim(), allDay = allDay, start = s, end = e, calendarId = chosenCalendar, reminders = chosenReminders, ownColor = color, timeZone = event.timeZone), all, repeat.rule.takeIf { event.id == 0L }, remindersKnown))
+        val rule = (customRule.takeIf { it.isNotBlank() } ?: repeat.rule).takeIf { event.id == 0L }
+        val saved = Saved(event.copy(title = title.trim(), location = location.trim(), description = notes.trim(), allDay = allDay, start = s, end = e, calendarId = chosenCalendar, reminders = chosenReminders, ownColor = color, timeZone = event.timeZone), all, rule, remindersKnown)
+        // An event that lands on another one: the user is asked once, and can keep it.
+        if (env.options[Option.OverlapWarning] && conflicts(saved.event).isNotEmpty()) clash = saved else onSave(saved)
+    }
+    fun applyTemplate(t: EventTemplate) {
+        title = context.getString(t.label)
+        if (t.allDay && !allDay) { firstDay = Instant.ofEpochMilli(startMs).atZone(zone).toLocalDate(); lastDay = firstDay }
+        allDay = t.allDay
+        if (!t.allDay) endMs = t.end(startMs)
+        reminder = listOfNotNull(t.reminder)
     }
 
     MiniFrame {
         MetroText(stringResource(if (event.id == 0L) R.string.cal_new_event else R.string.cal_event), size = 34.sp, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp).testTag("cal:form:title"))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             MetroTextField(title, { title = it.take(200) }, stringResource(R.string.cal_title_hint), Modifier.testTag("cal:edit:title"))
+            if (event.id == 0L) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(EventTemplate.entries) { t -> PageChip(stringResource(t.label), false, "cal:tpl:${t.name}") { applyTemplate(t) } }
+            }
             MetroToggle(stringResource(R.string.cal_all_day_toggle), allDay, {
                 if (it) { firstDay = Instant.ofEpochMilli(startMs).atZone(zone).toLocalDate(); lastDay = Instant.ofEpochMilli(maxOf(endMs - 1, startMs)).atZone(zone).toLocalDate().let { d -> if (d < firstDay) firstDay else d } }
                 allDay = it
@@ -153,11 +175,18 @@ fun EventForm(event: CalEvent, repository: CalendarRepository, onSave: (Saved) -
                 MetroText(stringResource(R.string.cal_ends), size = 15.sp, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.width(64.dp))
                 PageChip(if (allDay) lastDay.format(dateFormat) else whenText(endMs), true, "cal:edit:end") { picking = "end" }
             }
+            if (!allDay) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(listOf(15, 30, 60, 90)) { m -> PageChip(stringResource(R.string.cal_minutes_n, m), endMs - startMs == m * 60_000L, "cal:dur:$m") { endMs = startMs + m * 60_000L } }
+                item { PageChip(stringResource(R.string.cal_dur_eod), false, "cal:dur:eod") { endMs = CalendarTools.endOfDay(startMs, zone) } }
+            }
             // The event was written in another zone than the one of the phone: the times above are those of the phone.
             if (!allDay && event.timeZone.isNotBlank() && event.timeZone != zone.id) PageNote(stringResource(R.string.cal_zone_note, event.timeZone))
             MetroTextField(location, { location = it.take(200) }, stringResource(R.string.cal_location_hint), Modifier.testTag("cal:edit:location"))
+            if (location.isNotBlank() && link == null) MetroButton(stringResource(R.string.cal_open_maps), Modifier.fillMaxWidth().testTag("cal:edit:maps")) { CalendarActions.openMaps(context, location.trim()) }
             if (link != null) MetroButton(stringResource(R.string.cal_join), Modifier.fillMaxWidth().testTag("cal:edit:join")) { onJoin(link) }
             MetroTextField(notes, { notes = it.take(2000) }, stringResource(R.string.cal_notes_hint), Modifier.testTag("cal:edit:notes"), singleLine = false)
+            LinkButtons(remember(location, notes) { CalendarLinks.find(location, notes) }, { CalendarActions.dial(context, it) }, { CalendarActions.mail(context, it) })
+            if (writable.isEmpty()) LocalCalendarOffer(onCreateLocal)
             if (writable.size > 1) {
                 Label(R.string.cal_calendar)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -187,15 +216,17 @@ fun EventForm(event: CalEvent, repository: CalendarRepository, onSave: (Saved) -
                 items(shown) { minutes ->
                     PageChip(reminderText(minutes), if (minutes < 0) chosenReminders.isEmpty() else minutes in chosenReminders, "cal:edit:rem:$minutes") { if (remindersKnown) reminder = CalendarLogic.toggleReminder(chosenReminders, minutes) }
                 }
-                item { PageChip("＋", false, "cal:edit:rem:custom") { if (remindersKnown) custom = true } }
+                item { PageChip("＋", false, "cal:edit:rem:custom", Modifier.describe(stringResource(R.string.a11y_add_time))) { if (remindersKnown) custom = true } }
             }
             if (event.id == 0L && env.options[Option.RepeatNew]) {
                 Row(verticalAlignment = Alignment.CenterVertically) { CalIconView(CalIcon.Repeat, 16.dp); Label(R.string.cal_repeat, Modifier.padding(start = 6.dp)) }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(Repeat.entries) { r -> PageChip(stringResource(repeatName(r)), repeat == r, "cal:edit:repeat:${r.name}") { repeat = r } }
+                    items(Repeat.entries) { r -> PageChip(stringResource(repeatName(r)), customRule.isBlank() && repeat == r, "cal:edit:repeat:${r.name}") { repeat = r; customRule = "" } }
+                    item { PageChip(repeatSummary(customRule) ?: stringResource(R.string.cal_repeat_custom), customRule.isNotBlank(), "cal:edit:repeat:custom") { making = true } }
                 }
             }
             if (event.recurring) {
+                repeatSummary(event.rule)?.let { PageNote(it, Modifier.testTag("cal:edit:rule")) }
                 PageNote(stringResource(R.string.cal_repeats_note))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PageChip(stringResource(R.string.cal_only_this), !all, "cal:edit:only") { all = false }
@@ -207,16 +238,24 @@ fun EventForm(event: CalEvent, repository: CalendarRepository, onSave: (Saved) -
         }
         AppBar(
             listOf(
-                AppBarItem(Mark.Check, stringResource(R.string.todo_save)) { save() },
+                AppBarItem(Mark.Check, stringResource(R.string.todo_save)) { save() }.primary(),
                 AppBarItem(Mark.Close, stringResource(R.string.cal_cancel)) { onCancel() },
             ),
             menu = if (event.id != 0L) listOf(
                 AppBarItem(Mark.Checked, stringResource(R.string.cal_to_todo)) { toTodo(context, event) },
+                AppBarItem(Mark.Clock, stringResource(R.string.cal_remind_later)) { remindLater(context, event) },
+                AppBarItem(Mark.Share, stringResource(R.string.cal_share_text)) { shareEventText(context, event, zone) },
+                AppBarItem(Mark.Share, stringResource(R.string.cal_share_ics)) { CalendarActions.shareIcs(context, event) },
+                AppBarItem(Mark.Copy, stringResource(R.string.cal_duplicate)) { onDuplicate(event) },
+                AppBarItem(Mark.Move, stringResource(R.string.cal_move)) { onMove(event) },
+                AppBarItem(Mark.Pin, stringResource(R.string.cal_countdown)) { CalendarActions.pinCountdown(context, event, event.title.ifBlank { context.getString(R.string.cal_untitled) }, zone) },
                 AppBarItem("−", stringResource(R.string.todo_delete)) { confirm = true },
             ) else emptyList(),
         )
     }
     if (confirm) ConfirmDialog(stringResource(R.string.cal_delete_question), stringResource(R.string.todo_delete), { confirm = false; onDelete(all) }, { confirm = false })
+    if (making) RepeatDialog(zone, onChoose = { spec -> customRule = Rrule.build(spec, allDay, zone); making = false }, onClose = { making = false })
+    clash?.let { c -> ConflictDialog(conflicts(c.event).map { it.title }, onSave = { clash = null; onSave(c) }, onClose = { clash = null }) }
     if (custom) CustomReminder(onChoose = { m -> reminder = (chosenReminders + m).distinct().sorted(); custom = false }, onCancel = { custom = false })
     when (picking) {
         "start" -> DateTimeDialog(
@@ -310,22 +349,44 @@ fun EventView(event: CalEvent, repository: CalendarRepository, onCancel: () -> U
     MiniFrame {
         MetroText(event.title.ifBlank { stringResource(R.string.cal_untitled) }, size = 34.sp, lineHeight = 40.sp, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp).testTag("cal:view:title"))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PageNote(stringResource(if (event.birthday) R.string.cal_birthday_note else R.string.cal_readonly_note))
+            PageNote(stringResource(if (event.birthday) R.string.cal_birthday_note else if (event.holiday) R.string.cal_holiday_note else R.string.cal_readonly_note))
             MetroText(
                 if (event.allDay) span.start.format(dateFormat) + if (span.endInclusive != span.start) " – " + span.endInclusive.format(dateFormat) else ""
                 else whenText(event.start) + " – " + env.time(event.end), size = 18.sp, weight = FontWeight.Normal,
             )
             if (event.location.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) { CalIconView(CalIcon.Place, 16.dp); MetroText(event.location, size = 17.sp, weight = FontWeight.Normal, modifier = Modifier.padding(start = 6.dp)) }
+            if (event.location.isNotBlank() && link == null) MetroButton(stringResource(R.string.cal_open_maps), Modifier.fillMaxWidth().testTag("cal:view:maps")) { CalendarActions.openMaps(context, event.location.trim()) }
             if (link != null) MetroButton(stringResource(R.string.cal_join), Modifier.fillMaxWidth()) { onJoin(link) }
             if (event.description.isNotBlank()) MetroText(event.description, size = 16.sp, weight = FontWeight.Normal, color = colors.subtle)
+            LinkButtons(remember(event) { CalendarLinks.find(event.location, event.description) }, { CalendarActions.dial(context, it) }, { CalendarActions.mail(context, it) })
             if (event.calendarName.isNotBlank()) PageNote(event.calendarName)
-            if (!event.birthday && env.options[Option.Attendees]) Attendees(event, repository, account)
+            if (!event.birthday && !event.holiday && env.options[Option.Attendees]) Attendees(event, repository, account)
         }
-        AppBar(listOf(AppBarItem(Mark.Close, stringResource(R.string.cal_close)) { onCancel() }), menu = listOf(AppBarItem(Mark.Checked, stringResource(R.string.cal_to_todo)) { toTodo(context, event) }))
+        AppBar(
+            listOf(AppBarItem(Mark.Close, stringResource(R.string.cal_close)) { onCancel() }),
+            menu = listOf(
+                AppBarItem(Mark.Checked, stringResource(R.string.cal_to_todo)) { toTodo(context, event) },
+                AppBarItem(Mark.Clock, stringResource(R.string.cal_remind_later)) { remindLater(context, event) },
+                AppBarItem(Mark.Share, stringResource(R.string.cal_share_text)) { shareEventText(context, event, env.zone) },
+                AppBarItem(Mark.Share, stringResource(R.string.cal_share_ics)) { CalendarActions.shareIcs(context, event) },
+                AppBarItem(Mark.Pin, stringResource(R.string.cal_countdown)) { CalendarActions.pinCountdown(context, event, event.title.ifBlank { context.getString(R.string.cal_untitled) }, env.zone) },
+            ),
+        )
     }
 }
 
+/** The event as a text to send in a message. */
+private fun shareEventText(context: android.content.Context, event: CalEvent, zone: java.time.ZoneId) {
+    val text = CalendarTools.shareText(event, zone, DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL), DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+    CalendarActions.shareText(context, event.title.ifBlank { context.getString(R.string.cal_untitled) }, text)
+}
+
 /** A thing to do for [event]: its title, on the day it starts, with its place and notes. */
+private fun remindLater(context: android.content.Context, event: CalEvent) {
+    val ok = CalendarActions.remindLater(context, event.title.ifBlank { context.getString(R.string.cal_untitled) })
+    MetroToast.show(context, if (ok) R.string.cal_remind_later_done else R.string.todo_full)
+}
+
 private fun toTodo(context: android.content.Context, event: CalEvent) {
     val note = listOf(event.location, event.description).filter { it.isNotBlank() }.joinToString("\n")
     val ok = TodoQuick.add(context, event.title.ifBlank { context.getString(R.string.cal_untitled) }, event.start, note)

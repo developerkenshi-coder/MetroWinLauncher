@@ -1,5 +1,6 @@
 package com.metrowin.launcher.maps
 
+import com.metrowin.launcher.data.logged
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -58,7 +59,7 @@ object Tracks {
         return runCatching {
             val intent = Intent(context, TrackService::class.java).setAction(action)
             if (action == START || action == NAV) ContextCompat.startForegroundService(context, intent) else if (recording) context.startService(intent)
-        }.isSuccess
+        }.logged("maps.trackStart", withMessage = false).isSuccess
     }
 
     internal fun header(name: String) =
@@ -185,7 +186,7 @@ class TrackService : Service(), LocationListener {
     /** False when Android refused the foreground service (no permission, or the app is not allowed to start one now). */
     private fun show(): Boolean {
         val manager = getSystemService(NotificationManager::class.java)
-        return runCatching { if (NavSession.active) showDrive(manager) else showTrack(manager) }.isSuccess
+        return runCatching { if (NavSession.active) showDrive(manager) else showTrack(manager) }.logged("maps.trackNotification", withMessage = false).isSuccess
     }
 
     private fun showTrack(manager: NotificationManager) {

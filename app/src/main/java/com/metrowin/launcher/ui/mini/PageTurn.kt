@@ -1,5 +1,7 @@
 package com.metrowin.launcher.ui.mini
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.Animatable
 import android.view.Choreographer
 import androidx.compose.runtime.Composable
@@ -76,6 +78,8 @@ class PageTurn(val on: Boolean) {
 
     companion object {
         const val EXTRA = "metrowin.pageTurn"
+        /** Turns like [EXTRA], for a page opened from another page: Back still returns to that one, not to Start. */
+        const val INSIDE = "metrowin.pageTurnInside"
     }
 }
 
@@ -115,7 +119,10 @@ fun TurnPage(turn: PageTurn, onBack: () -> Unit = {}, content: @Composable () ->
             // The shadow of the turning page: it darkens as it turns away (the modern and the original turn alike); no input goes through it.
             if (!reduced) Box(Modifier.matchParentSize().graphicsLayer { alpha = 0.55f * turn.away.value }.background(androidx.compose.ui.graphics.Color.Black))
             RowMenuHost(rowMenu)
-            MetroToastHost(Modifier.align(Alignment.TopCenter))
+            MetroToastHost(
+                // In the corner on a tablet, never across the whole width.
+                if (com.metrowin.launcher.data.TabletOptions.active(androidx.compose.ui.platform.LocalContext.current)) Modifier.align(Alignment.TopEnd).width(com.metrowin.launcher.data.TabletCenter.BANNER_DP.dp) else Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }

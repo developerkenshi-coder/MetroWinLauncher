@@ -53,6 +53,8 @@ data class BatteryReading(
     val technology: String,
     val microAmps: Long?,
     val microAmpHours: Long?,
+    /** Charge cycles, where the phone says it (Android 14 and later); null otherwise. */
+    val cycles: Int? = null,
 )
 
 enum class Transport { WiFi, Mobile, Ethernet, Bluetooth, Unknown }
@@ -66,6 +68,10 @@ data class NetworkReading(
     val roaming: Boolean,
     val vpn: Boolean,
     val validated: Boolean,
+    val addresses: List<String> = emptyList(),
+    val dns: List<String> = emptyList(),
+    /** Signal in dBm where Android gives it without more permissions (Android 10 and later); null otherwise. */
+    val signalDbm: Int? = null,
 )
 
 /** Everything the data page reads from Android (usage access needed for most). Blocking: call it off the main thread. */
@@ -182,6 +188,39 @@ class UsageReader(private val context: Context) {
         }.getOrDefault(emptyList())
     }
 
+    fun appName(packageName: String): String = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString() }.getOrDefault(packageName)
+
+    /** The mobile bytes counted while roaming between [from] and [to] (Android 10 and later; 0 where it cannot say). */
+    fun roamingBytes(from: Long, to: Long): Long {
+        if (Build.VERSION.SDK_INT < 29) return 0L
+        val stats = context.getSystemService(NetworkStatsManager::class.java) ?: return 0L
+        return runCatching {
+            stats.querySummary(ConnectivityManager.TYPE_MOBILE, null, from, to).use { result ->
+                val bucket = NetworkStats.Bucket()
+                var sum = 0L
+                while (result.hasNextBucket()) {
+                    result.getNextBucket(bucket)
+                    if (bucket.roaming == NetworkStats.Bucket.ROAMING_YES) sum += bucket.rxBytes + bucket.txBytes
+                }
+                sum
+            }
+        }.getOrDefault(0L)
+    }
+
+    /** Whether the phone is roaming now: the telephony manager says it without any permission. */
+    fun roamingNow(): Boolean = runCatching { context.getSystemService(TelephonyManager::class.java)?.isNetworkRoaming == true }.getOrDefault(false)
+
+    /** When each app was last used, as far as Android remembers (a year back). */
+    fun lastUsed(nowMs: Long): Map<String, Long> = runCatching {
+        context.getSystemService(UsageStatsManager::class.java).queryAndAggregateUsageStats(nowMs - 365L * 86_400_000L, nowMs).mapValues { it.value.lastTimeUsed }
+    }.getOrDefault(emptyMap())
+
+    /** Apps that came with the phone (and were not installed by the user): they are left out of "never opened". */
+    fun isSystem(packageName: String): Boolean = runCatching {
+        val flags = pm.getApplicationInfo(packageName, 0).flags
+        flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+    }.getOrDefault(true)
+
     /** The package of the home screen in use (this launcher, most of the time): its time on screen says nothing, so the page can leave it out. */
     fun homePackage(): String? = runCatching {
         pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
@@ -214,6 +253,7 @@ class UsageReader(private val context: Context) {
             technology = intent.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY).orEmpty(),
             microAmps = property(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW),
             microAmpHours = property(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER),
+            cycles = if (Build.VERSION.SDK_INT >= 34) intent.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1).takeIf { it > 0 } else null,
         )
     }
 
@@ -221,6 +261,7 @@ class UsageReader(private val context: Context) {
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return null
         val caps = connectivity.getNetworkCapabilities(connectivity.activeNetwork ?: return null) ?: return null
         val phone = context.getSystemService(TelephonyManager::class.java)
+        val link = runCatching { connectivity.getLinkProperties(connectivity.activeNetwork) }.getOrNull()
         return NetworkReading(
             transport = when {
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Transport.WiFi
@@ -236,6 +277,9 @@ class UsageReader(private val context: Context) {
             roaming = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING),
             vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN),
             validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+            addresses = link?.let { DataPlan.addresses(it.linkAddresses.mapNotNull { a -> a.address?.hostAddress }) }.orEmpty(),
+            dns = link?.let { DataPlan.addresses(it.dnsServers.mapNotNull { a -> a.hostAddress }) }.orEmpty(),
+            signalDbm = if (Build.VERSION.SDK_INT >= 29) caps.signalStrength.takeIf { it != NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED } else null,
         )
     }
 }

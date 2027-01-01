@@ -59,6 +59,16 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | rotazione | `screen.orientation` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
 | apertura di un'app | `screen.launch` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
 | margini delle pagine | `screen.padding` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
+| modalità tablet | `screen.tabletmode` | (nuova) | aspetto e temi › schermo+lingua |
+| layout separato in orizzontale | `screen.splitlayouts` | (nuova) | aspetto e temi › schermo+lingua |
+| plancia da parete | `screen.wall` | (nuova) | aspetto e temi › schermo+lingua |
+| gruppi in colonne affiancate | `screen.groupcolumns` | (nuova) | aspetto e temi › schermo+lingua |
+| dock | `screen.dock` | (nuova) | aspetto e temi › schermo+lingua |
+| posizione del dock in verticale | `screen.dockportrait` | (nuova) | aspetto e temi › schermo+lingua |
+| posizione del dock in orizzontale | `screen.docklandscape` | (nuova) | aspetto e temi › schermo+lingua |
+| app recenti nel dock | `screen.dockrecents` | (nuova) | aspetto e temi › schermo+lingua |
+| dock sopra le altre app | `screen.dockfloating` | (nuova) | aspetto e temi › schermo+lingua |
+| cambio app dal bordo | `screen.switcher` | (nuova) | aspetto e temi › schermo+lingua |
 | lingua del launcher | `screen.language` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
 | frequenza di aggiornamento | `screen.refresh` | uso › schermo+lingua | aspetto e temi › schermo+lingua |
 
@@ -72,6 +82,8 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | Modalità libero | `start.free` | aspetto › schermata start | start e tile › schermata start |
 | nomi sui riquadri | `start.tilenames` | aspetto › schermata start | start e tile › schermata start |
 | spazio tra i riquadri | `start.spacing` | aspetto › schermata start | start e tile › schermata start |
+| come si apre una cartella | `start.folderopen` | — | start e tile › schermata start |
+| animazione delle cartelle | `start.folderanim` | — | start e tile › schermata start |
 | schermate start | `start.pages` | aspetto › schermata start | start e tile › schermata start |
 | Start preferito | `start.favorite` | aspetto › schermata start | start e tile › schermata start |
 | Start secondario | `start.home` | aspetto › schermata start | start e tile › schermata start |
@@ -135,6 +147,7 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | anteprima | `lock.preview` | aspetto › blocco schermo | schermata di blocco › blocco schermo |
 | foto del blocco schermo | `lock.photo` | aspetto › blocco schermo | schermata di blocco › blocco schermo |
 | mostra la prossima sveglia | `lock.alarm` | aspetto › blocco schermo | schermata di blocco › blocco schermo |
+| orologio a righe | `lock.stacked` | aspetto › blocco schermo | schermata di blocco › blocco schermo |
 | mostra il numero di notifiche | `lock.notifications` | aspetto › blocco schermo | schermata di blocco › blocco schermo |
 | mostra la batteria | `lock.battery` | aspetto › blocco schermo | schermata di blocco › blocco schermo |
 | mostra il meteo | `lock.weather` | aspetto › blocco schermo | schermata di blocco › blocco schermo |
@@ -160,6 +173,7 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | Barra di stato Windows Phone nelle altre app | `statusbar.apps` | aspetto › Barra di stato | barre e action center › Barra di stato |
 | Barra di stato Windows Phone nelle mini app | `statusbar.mini` | aspetto › Barra di stato | barre e action center › Barra di stato |
 | SIM principale della barra | `statusbar.mainsim` | aspetto › Barra di stato | barre e action center › Barra di stato |
+| durata delle icone nella barra | `statusbar.icontime` | aspetto › Barra di stato | barre e action center › Barra di stato |
 | notifiche | `statusbar.notifications` | aspetto › Barra di stato | barre e action center › Barra di stato |
 | modalità aereo | `statusbar.airplane` | aspetto › Barra di stato | barre e action center › Barra di stato |
 | hotspot | `statusbar.hotspot` | aspetto › Barra di stato | barre e action center › Barra di stato |
@@ -348,6 +362,7 @@ Due livelli: la **radice** elenca le categorie (icona, nome, una riga, la "i" co
 | Durata della vibrazione | `ac.viblength` | — (nuova) | notifiche › notifiche |
 | Suono delle notifiche | `ac.sound` | — (nuova) | notifiche › notifiche |
 | Nascondi la notifica di Android | `ac.hide` | uso › notifiche | notifiche › notifiche |
+| Notifiche sullo smartwatch | `ac.watch` | — | notifiche › notifiche |
 | Notifiche app per app | `ac.notifcontrol` | uso › notifiche | notifiche › notifiche |
 | App | `ac.notifapps` | uso › notifiche | notifiche › notifiche |
 

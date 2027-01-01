@@ -1,7 +1,11 @@
 package com.metrowin.launcher.dialer
 
 import android.provider.ContactsContract
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
+import com.metrowin.launcher.data.LivePermissions
+import com.metrowin.launcher.ui.pages.PageChip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,12 +41,25 @@ import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /** The switches of the Phone app, with the three things the menu can open: the statistics, the blocked numbers, the texts for declining. */
 @Composable
-internal fun OptionsDialog(prefs: PhonePrefs, onTexts: () -> Unit, onDismiss: () -> Unit) {
+internal fun OptionsDialog(prefs: PhonePrefs, onTexts: () -> Unit, onDismiss: () -> Unit, onFilters: () -> Unit = {}) {
+    val context = LocalContext.current
+    var asking by remember { mutableStateOf<Int?>(null) }
+    var clearing by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun clearNow() {
+        scope.launch {
+            val n = withContext(Dispatchers.IO) { clearCallLog(context.applicationContext) }
+            com.metrowin.launcher.ui.actioncenter.MetroToast.show(context, context.getString(R.string.dialer_clear_done, n))
+        }
+    }
+    // The right to write the log is asked for at the first use; once it is given, the clearing goes on.
+    val askWrite = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted -> if (granted && clearing) clearNow(); clearing = false }
     DialogFrame(onCancel = onDismiss, title = stringResource(R.string.dialer_options)) {
         Column(Modifier.testTag("dialer:options"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             MetroToggle(stringResource(R.string.dialer_opt_confirm_quick), prefs.confirmQuickDial, { prefs.confirmQuickDial = it }, Modifier.testTag("dialer:opt:confirm"))
@@ -60,9 +77,90 @@ internal fun OptionsDialog(prefs: PhonePrefs, onTexts: () -> Unit, onDismiss: ()
             MetroToggle(stringResource(R.string.dialer_opt_swipe_answer), prefs.swipeAnswer, { prefs.swipeAnswer = it }, Modifier.testTag("dialer:opt:swipe"))
             MetroToggle(stringResource(R.string.dialer_opt_car_mode), prefs.carMode, { prefs.carMode = it }, Modifier.testTag("dialer:opt:car"))
             MetroToggle(stringResource(R.string.dialer_opt_decline_message), prefs.declineMessage, { prefs.declineMessage = it }, Modifier.testTag("dialer:opt:declinetext"))
+            MetroToggle(stringResource(R.string.dialer_opt_flip), prefs.flipSilence, { prefs.flipSilence = it }, Modifier.testTag("dialer:opt:flip"))
+            MetroToggle(stringResource(R.string.dialer_opt_flash), prefs.ringFlash, { prefs.ringFlash = it }, Modifier.testTag("dialer:opt:flash"))
+            MetroToggle(stringResource(R.string.dialer_opt_buzz), prefs.minuteBuzz, { prefs.minuteBuzz = it }, Modifier.testTag("dialer:opt:buzz"))
+            MetroToggle(stringResource(R.string.dialer_opt_after_call), prefs.afterCall, { prefs.afterCall = it }, Modifier.testTag("dialer:opt:aftercall"))
+            MetroToggle(stringResource(R.string.dialer_opt_voicemail), prefs.voicemailAlert, { prefs.voicemailAlert = it }, Modifier.testTag("dialer:opt:voicemail"))
+            MetroToggle(stringResource(R.string.dialer_opt_backup_keys), prefs.backupKeys, { prefs.backupKeys = it }, Modifier.testTag("dialer:opt:backupkeys"))
         }
+        // Old calls taken out every day: a choice of days, asked once before the first time.
+        MetroText(stringResource(R.string.dialer_cleanup_title), size = 16.sp, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PageChip(stringResource(R.string.dialer_off), prefs.cleanupDays == 0, "dialer:cleanup:0") { prefs.cleanupDays = 0; CallCleanupWork.schedule(context.applicationContext, 0) }
+            CallCleanup.CHOICES.forEach { days ->
+                PageChip(stringResource(R.string.dialer_days, days), prefs.cleanupDays == days, "dialer:cleanup:$days") {
+                    if (prefs.cleanupConfirmed) {
+                        prefs.cleanupDays = days
+                        if (!LivePermissions.isGranted(context, android.Manifest.permission.WRITE_CALL_LOG)) askWrite.launch(android.Manifest.permission.WRITE_CALL_LOG)
+                        CallCleanupWork.schedule(context.applicationContext, days)
+                    } else asking = days
+                }
+            }
+        }
+        // The minutes of talk of the billing period (the day is the one of Data Sense) that raise a notification.
+        MetroText(stringResource(R.string.dialer_minutes_opt), size = 16.sp, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PageChip(stringResource(R.string.dialer_off), prefs.minutesLimit == 0, "dialer:minutes:0") { prefs.minutesLimit = 0 }
+            listOf(100, 200, 300, 500, 1000).forEach { m -> PageChip(stringResource(R.string.dialer_minutes_value, m), prefs.minutesLimit == m, "dialer:minutes:$m") { prefs.minutesLimit = m } }
+        }
+        MetroButton(stringResource(R.string.dialer_clear_log), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("dialer:clear"), role = com.metrowin.launcher.ui.components.ButtonRole.Danger) { asking = -1 }
+        MetroButton(stringResource(R.string.dialer_opt_filters), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("dialer:opt:filters"), onClick = onFilters)
         PageNote(stringResource(R.string.dialer_opt_decline_note))
         MetroButton(stringResource(R.string.dialer_opt_edit_texts), Modifier.fillMaxWidth().testTag("dialer:opt:edittexts"), onClick = onTexts)
+    }
+    if (asking == -1) {
+        DialogFrame(onCancel = { asking = null }, title = stringResource(R.string.dialer_clear_title)) {
+            PageNote(stringResource(R.string.dialer_clear_ask), Modifier.testTag("dialer:clear:ask"))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroButton(stringResource(R.string.dialer_clear_yes), Modifier.weight(1f).testTag("dialer:clear:yes"), role = com.metrowin.launcher.ui.components.ButtonRole.Danger) {
+                    asking = null
+                    if (LivePermissions.isGranted(context, android.Manifest.permission.WRITE_CALL_LOG)) clearNow() else { clearing = true; askWrite.launch(android.Manifest.permission.WRITE_CALL_LOG) }
+                }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f), onClick = { asking = null })
+            }
+        }
+    }
+    asking?.takeIf { it > 0 }?.let { days ->
+        DialogFrame(onCancel = { asking = null }, title = stringResource(R.string.dialer_cleanup_ask_title)) {
+            PageNote(stringResource(R.string.dialer_cleanup_ask, days), Modifier.testTag("dialer:cleanup:ask"))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroButton(stringResource(android.R.string.ok), Modifier.weight(1f).testTag("dialer:cleanup:yes")) {
+                    prefs.cleanupConfirmed = true
+                    prefs.cleanupDays = days
+                    if (!LivePermissions.isGranted(context, android.Manifest.permission.WRITE_CALL_LOG)) askWrite.launch(android.Manifest.permission.WRITE_CALL_LOG)
+                    CallCleanupWork.schedule(context.applicationContext, days)
+                    asking = null
+                }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f), onClick = { asking = null })
+            }
+        }
+    }
+}
+
+/** The filters of calls coming in: ring without sound for strangers (in the hours chosen), and refuse the numbers that start like a prefix of the list. */
+@Composable
+internal fun FiltersDialog(prefs: PhonePrefs, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var prefixes by remember { mutableStateOf(prefs.blockPrefixes.joinToString(", ")) }
+    val role = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { }
+    val roleIntent = remember {
+        if (android.os.Build.VERSION.SDK_INT >= 29) context.getSystemService(android.app.role.RoleManager::class.java)?.takeIf { it.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING) }
+            ?.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING) else null
+    }
+    DialogFrame(onCancel = { prefs.blockPrefixes = CallScreen.parsePrefixes(prefixes); onDismiss() }, title = stringResource(R.string.dialer_opt_filters)) {
+        MetroToggle(stringResource(R.string.dialer_screen_unknown), prefs.silenceUnknown, { prefs.silenceUnknown = it }, Modifier.testTag("dialer:screen:unknown"))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Triple(R.string.dialer_screen_always, 0, 0), Triple(R.string.dialer_screen_night, 22, 7), Triple(R.string.dialer_screen_day, 7, 22)).forEach { (label, from, to) ->
+                PageChip(stringResource(label), prefs.screenFrom == from && prefs.screenTo == to, "dialer:screen:$from") { prefs.screenFrom = from; prefs.screenTo = to }
+            }
+        }
+        PageNote(stringResource(R.string.dialer_screen_note))
+        MetroText(stringResource(R.string.dialer_screen_prefixes), size = 16.sp, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
+        MetroTextField(prefixes, { prefixes = it.take(200) }, stringResource(R.string.dialer_screen_prefixes_hint), Modifier.testTag("dialer:screen:prefixes"))
+        PageNote(stringResource(R.string.dialer_screen_prefixes_note))
+        if (roleIntent != null && !DialerRole.isDefault(context)) MetroButton(stringResource(R.string.dialer_screen_role), Modifier.fillMaxWidth().testTag("dialer:screen:role")) { role.launch(roleIntent) }
+        MetroButton(stringResource(android.R.string.ok), Modifier.fillMaxWidth().testTag("dialer:screen:ok")) { prefs.blockPrefixes = CallScreen.parsePrefixes(prefixes); onDismiss() }
     }
 }
 
@@ -90,6 +188,7 @@ internal fun DeclineTextsDialog(prefs: PhonePrefs, onDismiss: () -> Unit) {
 /** The numbers of the last 30 days: how many, how long, with whom most. */
 @Composable
 internal fun StatsDialog(calls: List<RecentCall>, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     val stats = remember(calls) { CallHistory.stats(calls, System.currentTimeMillis() - TimeUnit.DAYS.toMillis(DAYS)) }
     DialogFrame(onCancel = onDismiss, title = stringResource(R.string.dialer_stats_title)) {
         Column(Modifier.testTag("dialer:stats"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -100,6 +199,8 @@ internal fun StatsDialog(calls: List<RecentCall>, onDismiss: () -> Unit) {
             StatRow(stringResource(R.string.dialer_stats_missed), stats.missed.toString())
             StatRow(stringResource(R.string.dialer_stats_talk), durationText(stats.talkSeconds))
             StatRow(stringResource(R.string.dialer_stats_longest), durationText(stats.longestSeconds.toLong()))
+            val cycle = remember { billingCycleStart(context) }
+            StatRow(stringResource(R.string.dialer_stats_billing), stringResource(R.string.dialer_minutes_value, MinutesAlert.minutes(calls, cycle).toInt()))
             if (stats.top.isNotEmpty()) {
                 PageNote(stringResource(R.string.dialer_stats_top), Modifier.padding(top = 8.dp))
                 stats.top.forEach { (name, count) -> StatRow(name, count.toString()) }

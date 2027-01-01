@@ -134,7 +134,10 @@ enum class ShortcutKind(val code: String) {
     NoteLink("notelink"),
 
     /** An app of the catalog of F-Droid, or one of its lists, kept on Start: a touch opens it in the mini app; [ShortcutDef.uri] is its [MiniLink]. */
-    FdroidLink("fdroidlink");
+    FdroidLink("fdroidlink"),
+
+    /** A place inside a hub kept on Start: a list of the to do, a card, a mail account, a conversation, a scene, the data limit, the recent apps; [ShortcutDef.uri] is its [MiniLink]. */
+    HubLink("hublink");
 
     companion object {
         fun fromCode(code: String?) = entries.firstOrNull { it.code == code }
@@ -241,6 +244,7 @@ data class ShortcutDef(
             ShortcutKind.SystemMonitor -> Glyph.Terminal
             ShortcutKind.NoteLink -> Glyph.OneNote
             ShortcutKind.FdroidLink -> Glyph.FDroid
+            ShortcutKind.HubLink -> HubLinks.glyph(uri)
         },
         pinOnly = true,
         photoPath = photoPath,
@@ -291,6 +295,7 @@ data class ShortcutDef(
             ShortcutKind.SystemMonitor -> TileData.SystemMonitor
             ShortcutKind.Contact -> TileData.Contact
             ShortcutKind.Site -> TileData.Site(uri)
+            ShortcutKind.HubLink -> TileData.Hub(uri)
             else -> null
         },
     )

@@ -4,28 +4,6 @@ import com.metrowin.launcher.ui.components.DialogButtons
 import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.Spacing
 import com.metrowin.launcher.ui.components.MetroType
-import kotlinx.coroutines.launch
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.focusable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.dismiss
-import androidx.compose.ui.semantics.paneTitle
-import com.metrowin.launcher.ui.theme.LocalStyle
-import com.metrowin.launcher.ui.theme.LocalReduceMotion
-import com.metrowin.launcher.ui.anim.metroTween
-import com.metrowin.launcher.ui.anim.Motion
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.animation.core.Animatable
 import com.metrowin.launcher.ui.components.hideKeyboardWhenGone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -48,8 +26,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,23 +55,19 @@ import com.metrowin.launcher.data.Countdown
 import com.metrowin.launcher.data.SystemSettingDef
 import com.metrowin.launcher.ui.anim.metroPress
 import com.metrowin.launcher.ui.components.GlyphIcon
-import com.metrowin.launcher.ui.components.LocalInDialog
 import com.metrowin.launcher.ui.components.Mark
 import com.metrowin.launcher.ui.components.MarkIcon
-import com.metrowin.launcher.ui.components.ButtonRole
 import com.metrowin.launcher.ui.components.MetroButton
 import com.metrowin.launcher.ui.components.MetroDatePicker
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
-import com.metrowin.launcher.ui.theme.LocalStyle
 import com.metrowin.launcher.ui.theme.MetroAccents
 import com.metrowin.launcher.ui.theme.fieldTextStyle
 import com.metrowin.launcher.ui.theme.panel
 import com.metrowin.launcher.ui.theme.sheet
 import com.metrowin.launcher.ui.theme.toArgbInt
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -134,7 +106,7 @@ fun CountdownDialog(
     var title by remember { mutableStateOf(initialTitle) }
     var date by remember { mutableStateOf(Countdown.date(initialDay)) }
     val locale = Locale.getDefault()
-    DialogFrame(onCancel, modifier, title = stringResource(R.string.countdown_title)) {
+    DialogFrame(onCancel, modifier, title = stringResource(R.string.countdown_title), fullPage = true) {
         MetroTextField(
             value = title, onValueChange = { title = it.take(MAX_TITLE) },
             placeholder = stringResource(R.string.countdown_name_hint), modifier = Modifier.testTag("countdown:title"),

@@ -2,7 +2,6 @@ package com.metrowin.launcher
 
 import com.metrowin.launcher.files.Category
 import com.metrowin.launcher.files.Conflict
-import com.metrowin.launcher.files.Entry
 import com.metrowin.launcher.files.FileKinds
 import com.metrowin.launcher.files.FileOps
 import com.metrowin.launcher.files.FileTrash
@@ -308,5 +307,81 @@ class FilesMoreTest {
         assertEquals(1, moved.results.size)
         assertNotNull(moved.results.single().second)
         assertTrue(moved.results.single().second.exists())
+    }
+}
+
+class TrashSetTest {
+    @get:org.junit.Rule val tmp = org.junit.rules.TemporaryFolder()
+
+    @org.junit.Test fun aFileOfACardStaysOnTheCard() {
+        val phone = tmp.newFolder("phone")
+        val card = tmp.newFolder("card")
+        val set = com.metrowin.launcher.files.TrashSet(com.metrowin.launcher.files.FileTrash(java.io.File(tmp.root, "home"))) { listOf(card) }
+        val onCard = java.io.File(card, "a.txt").apply { writeText("a") }
+        val onPhone = java.io.File(phone, "b.txt").apply { writeText("b") }
+        org.junit.Assert.assertTrue(set.put(onCard))
+        org.junit.Assert.assertTrue(set.put(onPhone))
+        org.junit.Assert.assertEquals(1, java.io.File(card, com.metrowin.launcher.files.TrashSet.DIR).listFiles()!!.count { it.name != "index.json" && it.name != ".nomedia" })
+        org.junit.Assert.assertEquals(2, set.list().size)
+        set.list().forEach { set.restore(it, phone) }
+        org.junit.Assert.assertTrue(onCard.exists() && onPhone.exists())
+        org.junit.Assert.assertEquals(0, set.list().size)
+    }
+}
+
+class FileToolsTest {
+    @get:org.junit.Rule val tmp = org.junit.rules.TemporaryFolder()
+    private fun file(dir: java.io.File, name: String, text: String) = java.io.File(dir, name).apply { parentFile!!.mkdirs(); writeText(text) }
+    private val progress get() = com.metrowin.launcher.files.Progress()
+
+    @org.junit.Test fun tarGzGoesAndComesBack() {
+        val src = tmp.newFolder("src"); file(src, "d/a.txt", "hello")
+        val tar = java.io.File(tmp.root, "x.tar.gz")
+        org.junit.Assert.assertTrue(com.metrowin.launcher.files.FileOps.tarGz(listOf(java.io.File(src, "d")), tar, progress))
+        org.junit.Assert.assertTrue(com.metrowin.launcher.files.FileOps.testArchive(tar))
+        val out = tmp.newFolder("out")
+        org.junit.Assert.assertEquals(1, com.metrowin.launcher.files.FileOps.extract(tar, out, progress))
+        org.junit.Assert.assertEquals("hello", java.io.File(out, "d/a.txt").readText())
+        val items = com.metrowin.launcher.files.FileOps.listArchive(tar)!!
+        org.junit.Assert.assertEquals(listOf("d"), com.metrowin.launcher.files.FileOps.childrenOf(items, "").map { it.name })
+        org.junit.Assert.assertEquals(listOf("d/a.txt"), com.metrowin.launcher.files.FileOps.childrenOf(items, "d/").map { it.name })
+        val one = tmp.newFolder("one")
+        org.junit.Assert.assertEquals("a.txt", com.metrowin.launcher.files.FileOps.extractOne(tar, "d/a.txt", one)!!.name)
+    }
+
+    @org.junit.Test fun sevenZipWithAPasswordAsksForIt() {
+        val src = file(tmp.newFolder("s"), "a.txt", "secret".repeat(100))
+        val arc = java.io.File(tmp.root, "x.7z")
+        org.junit.Assert.assertTrue(com.metrowin.launcher.files.FileOps.sevenZip(listOf(src), arc, progress, password = "pw".toCharArray()))
+        org.junit.Assert.assertEquals(com.metrowin.launcher.files.FileOps.ENCRYPTED, com.metrowin.launcher.files.FileOps.extract(arc, tmp.newFolder("no"), progress))
+        val out = tmp.newFolder("yes")
+        org.junit.Assert.assertEquals(1, com.metrowin.launcher.files.FileOps.extract(arc, out, progress, password = "pw".toCharArray()))
+    }
+
+    @org.junit.Test fun splitAndJoin() {
+        val f = file(tmp.newFolder("s"), "big.bin", "0123456789")
+        val parts = com.metrowin.launcher.files.FileTools.split(f, 4, progress)
+        org.junit.Assert.assertEquals(3, parts.size)
+        org.junit.Assert.assertEquals("0123456789", com.metrowin.launcher.files.FileTools.join(parts[0], progress)!!.readText())
+    }
+
+    @org.junit.Test fun compareSyncAndEmptyFolders() {
+        val a = tmp.newFolder("a"); val b = tmp.newFolder("b")
+        file(a, "n/only.txt", "1"); file(a, "same.txt", "22"); file(b, "same.txt", "333")
+        java.io.File(a, "void/deeper").mkdirs()
+        val d = com.metrowin.launcher.files.FileTools.compare(a, b, false)
+        org.junit.Assert.assertEquals(listOf("n/only.txt"), d.onlyLeft)
+        org.junit.Assert.assertEquals(listOf("same.txt"), d.changed)
+        com.metrowin.launcher.files.FileTools.sync(a, b, d.onlyLeft, progress)
+        org.junit.Assert.assertTrue(java.io.File(b, "n/only.txt").isFile)
+        org.junit.Assert.assertEquals(listOf("void"), com.metrowin.launcher.files.FileTools.emptyFolders(a, false).map { it.name })
+    }
+
+    @org.junit.Test fun namesPatternsAndCsv() {
+        org.junit.Assert.assertTrue(com.metrowin.launcher.files.FileTools.matches("Photo.JPG", "*.jpg"))
+        org.junit.Assert.assertFalse(com.metrowin.launcher.files.FileTools.matches("a.png", "?.jpg"))
+        val cut = com.metrowin.launcher.files.FileTools.middle("a_very_long_file_name.pdf", 15)
+        org.junit.Assert.assertTrue(cut.length == 15 && cut.endsWith(".pdf"))
+        org.junit.Assert.assertEquals(listOf(listOf("a", "b;c"), listOf("1", "2")), com.metrowin.launcher.files.FileTools.csv("a,\"b;c\"\r\n1,2\n"))
     }
 }

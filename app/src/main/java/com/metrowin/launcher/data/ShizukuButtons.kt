@@ -16,10 +16,11 @@ object ShizukuButtons {
         QuickAction.Wifi, QuickAction.Bluetooth, QuickAction.Airplane, QuickAction.MobileData, QuickAction.Location,
         QuickAction.QuietHours, QuickAction.QuietTimed, QuickAction.Rotation, QuickAction.AutoBrightness,
         QuickAction.ScreenTimeout, QuickAction.Brightness, QuickAction.Recents, QuickAction.Screenshot,
+        QuickAction.BatterySaver, QuickAction.Nfc, QuickAction.DarkTheme, QuickAction.NightLight,
     )
 
-    /** The buttons Android gives no command for (checked on Android 17): the shell has no way to start the hotspot or to connect a VPN. */
-    val none = listOf(QuickAction.Hotspot, QuickAction.Vpn)
+    /** The buttons nothing can switch: the shell has no way to connect a VPN. The hotspot is not in [direct]: it switches without being chosen. */
+    val none = listOf(QuickAction.Vpn)
 
     private val BRIGHTNESS_STEPS = listOf(26, 77, 128, 179, 255)
 
@@ -40,8 +41,11 @@ object ShizukuButtons {
             QuickAction.MobileData -> toggle("svc", "data", enableWord(toOn))
             QuickAction.Location -> toggle("cmd", "location", "set-location-enabled", toOn.toString())
             QuickAction.QuietHours, QuickAction.QuietTimed -> toggle("cmd", "notification", "set_dnd", if (toOn) "priority" else "off")
-            // On means the rotation is locked.
-            QuickAction.Rotation -> toggle("settings", "put", "system", "accelerometer_rotation", if (toOn) "0" else "1")
+            // On means the rotation is locked. The window manager owns the lock on newer phones (vivo, Android 17, drops the setting): both are written.
+            QuickAction.Rotation -> Plan(
+                listOf(cmd("settings", "put", "system", "accelerometer_rotation", if (toOn) "0" else "1"), cmd("cmd", "window", "user-rotation", if (toOn) "lock" else "free")),
+                toOn,
+            )
             QuickAction.AutoBrightness -> toggle("settings", "put", "system", "screen_brightness_mode", if (toOn) "1" else "0")
             QuickAction.ScreenTimeout -> Plan(listOf(cmd("settings", "put", "system", "screen_off_timeout", ScreenTimeouts.next(timeoutMs ?: 0).toString())))
             QuickAction.Brightness -> {
@@ -50,6 +54,10 @@ object ShizukuButtons {
             }
             QuickAction.Recents -> Plan(listOf(cmd("input", "keyevent", "KEYCODE_APP_SWITCH")))
             QuickAction.Screenshot -> Plan(listOf(cmd("input", "keyevent", "KEYCODE_SYSRQ")))
+            QuickAction.BatterySaver -> toggle("cmd", "power", "set-mode", if (toOn) "1" else "0")
+            QuickAction.Nfc -> toggle("svc", "nfc", enableWord(toOn))
+            QuickAction.DarkTheme -> toggle("cmd", "uimode", "night", if (toOn) "yes" else "no")
+            QuickAction.NightLight -> toggle("settings", "put", "secure", "night_display_activated", if (toOn) "1" else "0")
             else -> null
         }
     }
@@ -75,7 +83,8 @@ object ShizukuButtons {
 
     /** True when [action] was chosen and Shizuku runs and allows the launcher: the one place that decides. */
     fun allowed(context: Context, action: QuickAction): Boolean =
-        ShizukuRadio.route(action.id in chosen(context), ShizukuRadio.running(), ShizukuRadio.granted())
+        // Rotation needs no choice: without the shell some phones ignore the button altogether.
+        ShizukuRadio.route(action == QuickAction.Rotation || action.id in chosen(context), ShizukuRadio.running(), ShizukuRadio.granted())
 
     // --- for what has no QuickActionsController at hand (the accessibility service)
 

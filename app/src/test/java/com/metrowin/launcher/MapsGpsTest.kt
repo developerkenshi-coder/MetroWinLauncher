@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.metrowin.launcher.maps.ClosedRoads
 import com.metrowin.launcher.maps.FixFilter
 import com.metrowin.launcher.maps.Follower
-import com.metrowin.launcher.maps.Geo
 import com.metrowin.launcher.maps.GpsNote
 import com.metrowin.launcher.maps.Gps
 import com.metrowin.launcher.maps.MapsNet

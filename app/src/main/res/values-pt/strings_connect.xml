@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_wifi_password">Palavra-passe</string>
+    <string name="ac_wifi_connect">ligar</string>
+    <string name="ac_wifi_failed">Não foi possível ligar. Verifique a palavra-passe (8 caracteres no mínimo).</string>
+    <string name="ac_bluetooth_search">procurar dispositivos</string>
+    <string name="ac_bluetooth_searching">a procurar…</string>
+    <string name="ac_bluetooth_new">Tocar para emparelhar</string>
+</resources>

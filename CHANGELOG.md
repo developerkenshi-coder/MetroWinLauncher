@@ -3,6 +3,200 @@
 The version name is `versionName` in `app/build.gradle.kts`; each release is a tag named `v` plus the version name.
 La storia delle versioni; ogni versione è un tag con il nome `v` più il nome della versione.
 
+## 27.1S
+
+**English:**
+
+**In short**
+
+- **The look and movement of Windows Phone 8.1** all over the launcher.
+- **Photo hub, photo studio and video editor** in place of a simple gallery.
+- **A video and music player of its own**, and a Music hub like Music+Videos.
+- **Alarms**, a new app: alarms, timers, stopwatch and world clock.
+- **Tablets**: an interface made for the wide screen, the keyboard, the mouse and the pen.
+- **MetroGram**, our Telegram client, on Start.
+
+**Windows Phone look and animations**
+
+- Pages turn like a book, lists squash at the end, pivots go round without an end, pickers take the whole page; new switches, sliders and menus, and app names in the SemiLight weight of the font.
+- An app you open starts behind its own icon and, when you come back, shrinks into its tile.
+- **Photos tile**: it peeks and zooms slowly. Small tiles inside a closed folder turn too, and an open folder shows its name above its apps.
+- **Status bar of the launcher**: the icons leave after a few seconds and a touch brings them back (you choose how long, or always).
+- **Lock screen**: the hours over the minutes, if you like (off by default).
+
+**Photos and video**
+
+- **Photo hub**: albums and categories of your own, smart albums, folders left out, places, a private vault, a trash kept for 30 days. Very large galleries are read in pieces. It can open pictures and videos for other apps (off by default).
+- **Photo hub tools**: collage, scan to PDF, PDF photo book, GIF maker, swipe cleanup, similar, blurred and burst pictures, search by color and by label, the date of many pictures fixed at once, the same place years later, print.
+- **Photo studio**: curves, white balance, HDR, details, lens blur, selective points, brush, healing, perspective, text, double exposure, ready-made looks and more. Every change is a step you can edit or remove, the original is never touched, and a photo of 200 megapixels can be saved at its whole size.
+- **Video editor**: cut, split, speed, crop, adjustments, texts, added sounds, and the voice separated from the background noise, all on the phone.
+- **Photo viewer**: real pixels when you zoom in, motion photos, the date and place of a JPEG, a voice note on a picture.
+
+**Music and player**
+
+- **Player**: a queue, shuffle and repeat, controls on the lock screen, speed, A-B repeat, subtitles, chapters, bookmarks, equalizer, small window, sleep timer and night audio.
+- **Music hub**: history, new, collection and videos, folders of your choice, favorites, most played, M3U8 playlists, audiobooks that remember where you stopped, and a browser for cars and headsets.
+- **Now Playing**: lyrics, clock mode, car mode that starts by itself with your car, the queue saved as a playlist, and controls on the wide tile. Lyrics come from the file; looking for them online is off by default.
+
+**Built-in apps**
+
+- **Alarms** (new): alarms with a full screen to swipe away, several timers, a stopwatch with laps, a world clock.
+- **Phone**: call filters and blocked prefixes, call-back reminders, a note for a number, minutes of talk with a limit, emergency card on the lock screen (off by default).
+- **People**: a recent page, a notice on birthdays, private notes, a ringtone for each contact, delete a contact, import from the SIM, who you have not heard from in a while.
+- **Messages**: search in a conversation, pin, mute and archive, scheduled messages, five seconds to take a message back, a page for codes, backup to a file, sending your position or a contact, senders blocked by prefix or word.
+- **Mail**: unsubscribe, rules, blocked senders, send later and undo send, out-of-office reply, drafts on the server, reply from the notification, reading offline, a lock with fingerprint or PIN.
+- **Calendar**: public holidays, warning on overlapping events, reminders to put off, move and duplicate events, calendars by web address, PDF of the week or month.
+- **Notes and To do**: reminders, dictation and voice recordings in a note, templates, labels, sketches on a photo; files and photos on a task, and a 25-minute work timer.
+- **Calculator**: more scientific functions, two graphs together, VAT, discount, loans, hours, and bits you can touch.
+- **Wallet**: pictures and private data of a card, a notice before it ends, several cards scanned in a row.
+- **News**: hidden words, saved searches, offline reading, reading aloud, a notice of new articles from the sources you choose.
+- **Weather**: local alerts worked out on the phone and a rain radar that loads only when you touch it.
+- **Battery**: alerts and an "unplug at" reminder; scheduled power off with Shizuku.
+- **Recent apps**: minutes used today, free memory, apps working in the background, apps left out of the list.
+- **Settings**: default apps, private DNS, night light, text size, developer page, a QR code for the Wi-Fi, scenes that change several settings at once, notifications gathered in a summary.
+- **F-Droid**: a repository from a folder of the phone, favorites, and an update that waits until you leave the app (Android 14).
+
+**Files and storage**
+
+- **Files**: comparison of the two panels, searches you can save, archives with a password, files split and joined, checksum, find and replace in text files, a folder locked with fingerprint or PIN, a PDF viewer (off by default), "Save in Files" from other apps.
+- **Storage Sense**, rebuilt: one page with four entries (free up space, files, apps, history and alerts), a step-by-step cleanup, old files, chat media, and the caches and apps you no longer open. What you delete goes to the trash. Automatic cleanup is off by default.
+
+**Action Center and notifications**
+
+- A cleaner panel: with the panel closed only the buttons and the notifications, the sliders when you open it. Choose the order of the sliders, the buttons for each row and what a swipe to the left does.
+- Notifications with a button to copy a code, open a link or call a number; pin one on top, be reminded of it, hide its words, and undo after a swipe.
+- New buttons: battery saver, dark theme, night light, NFC, scan a code and an app of your choice. With Shizuku the **hotspot** button switches it on the spot.
+- **Smartwatch**: choose where notifications arrive: phone and watch, only the watch, or never the watch.
+
+**Start and the rest of the phone**
+
+- New tiles: a To do list, a card of the Wallet, a mail account, a saved scene.
+- Quick Settings tiles of Android for a new note, a recording and a code scan.
+- The launcher opens what other apps send: mail links, .ics files, contact cards, Google Maps links, GPX tracks, playlists and text files.
+- When something fails, the message has a button to report it, and after a crash the launcher offers to send a report. Nothing is sent by itself.
+
+**Tablets** (phones keep their own layout)
+
+- **Start**: groups of tiles side by side with a pinch overview, very large tiles, folders that open in a panel, an own layout for landscape.
+- **Side panel and dock**: apps, today or notifications beside Start; a dock with apps, pairs and folders, also over other apps (off by default).
+- **Windows**: two apps side by side, free windows (Shizuku or desktop mode), a second window for Notes, Files and Mail, a small calculator and a quick note over other apps.
+- **Keyboard, mouse and pen**: shortcuts, type to search, right click, selection with Ctrl and Shift; pressure, lasso, palm rejection, a quick sketch, signing PDF pages; drag and drop between apps.
+- **Action Center** from the two edges: quick settings on one side, notifications on the other.
+- **More columns**: compose beside the mail list, a third column in Messages, News on three, album tree beside the photos, preview beside the files, radar beside the forecast.
+- **Standby**: wall panel, night clock and photo frame.
+
+**MetroGram**
+
+- A tile for MetroGram, a Telegram client in the same style that is an app of its own. The launcher downloads it from GitHub only when you ask, and checks the file, the signature and the version before Android installs it.
+
+**Fixes**
+
+- Crashes on Android 8, and when reading contact cards on Android 12 and older.
+- F-Droid: on Android 14 the apps it installed could not always be updated by it.
+- The shortcuts of Phone, Settings, F-Droid and Now Playing did not show.
+
+**Good to know**
+
+- New permissions, all optional and asked only when you use the feature: nearby Bluetooth devices, changing contacts, the place saved in your photos.
+- New services on the network, only if you use them: RainViewer (rain radar, when you touch it), LRCLIB (lyrics) and ListenBrainz (songs heard), both off by default, and GitHub for the MetroGram page.
+- Many new options start off: look in the settings of each app.
+
+**Italiano:**
+
+**In breve**
+
+- **Aspetto e movimento di Windows Phone 8.1** in tutto il launcher.
+- **Hub foto, studio foto ed editor video** al posto di una semplice galleria.
+- **Un player video e musica tutto suo**, e un hub Musica come Musica+Video.
+- **Sveglie**, app nuova: sveglie, timer, cronometro e orologio mondiale.
+- **Tablet**: un'interfaccia fatta per lo schermo largo, la tastiera, il mouse e la penna.
+- **MetroGram**, il nostro client Telegram, su Start.
+
+**Aspetto e animazioni Windows Phone**
+
+- Le pagine girano come in un libro, le liste si comprimono in fondo, i pivot girano senza fine, i selettori occupano tutta la pagina; nuovi interruttori, cursori e menu, e nomi delle app nel peso SemiLight del carattere.
+- Un'app che apri parte dietro la sua icona e, quando torni, rientra nel suo riquadro.
+- **Riquadro Foto**: si affaccia e fa uno zoom lento. Girano anche i riquadri piccoli dentro una cartella chiusa, e una cartella aperta mostra il nome sopra le sue app.
+- **Barra di stato del launcher**: le icone se ne vanno dopo qualche secondo e un tocco le riporta (scegli tu quanto restano, anche sempre).
+- **Blocco schermo**: le ore sopra i minuti, se vuoi (spento di base).
+
+**Foto e video**
+
+- **Hub foto**: album e categorie tuoi, album intelligenti, cartelle escluse, luoghi, una cassaforte privata, un cestino che tiene tutto 30 giorni. Le gallerie molto grandi si leggono a pezzi. Può aprire foto e video per le altre app (spento di base).
+- **Strumenti dell'hub foto**: collage, scansione in PDF, album fotografico in PDF, creazione di GIF, pulizia a scorrimento, foto simili, sfocate e raffiche, ricerca per colore e per etichetta, data di molte foto corretta in un colpo, stesso posto anni dopo, stampa.
+- **Studio foto**: curve, bilanciamento del bianco, HDR, dettagli, sfocatura, punti selettivi, pennello, correttivo, prospettiva, testo, doppia esposizione, look pronti e altro. Ogni modifica è un passo che puoi cambiare o togliere, l'originale non si tocca mai, e una foto da 200 megapixel si salva alla dimensione intera.
+- **Editor video**: taglio, divisione, velocità, ritaglio, regolazioni, testi, suoni aggiunti, e la voce separata dal rumore di fondo, tutto sul telefono.
+- **Visualizzatore foto**: pixel veri quando ingrandisci, foto in movimento, data e luogo di un JPEG, una nota vocale su una foto.
+
+**Musica e player**
+
+- **Player**: coda, casuale e ripetizione, comandi sul blocco schermo, velocità, ripetizione A-B, sottotitoli, capitoli, segnalibri, equalizzatore, finestra piccola, timer di spegnimento e audio notturno.
+- **Hub Musica**: cronologia, novità, raccolta e video, cartelle a tua scelta, preferiti, più ascoltati, playlist M3U8, audiolibri che ricordano dove ti sei fermato, e un browser per auto e cuffie.
+- **In riproduzione**: testo, modalità orologio, modalità auto che parte da sola con la tua auto, coda salvata come playlist, e comandi sul riquadro largo. Il testo viene dal file; la ricerca online è spenta di base.
+
+**App integrate**
+
+- **Sveglie** (nuova): sveglie a tutto schermo da trascinare via, più timer, cronometro con giri, orologio mondiale.
+- **Telefono**: filtri e prefissi bloccati, promemoria per richiamare, una nota per un numero, minuti di conversazione con un limite, scheda di emergenza sul blocco schermo (spenta di base).
+- **Persone**: pagina dei recenti, avviso dei compleanni, note private, una suoneria per ogni contatto, eliminazione di un contatto, importazione dalla SIM, chi non senti da tempo.
+- **Messaggi**: ricerca nella conversazione, fissa, silenzia e archivia, messaggi programmati, cinque secondi per riprenderti un messaggio, una pagina per i codici, copia su file, invio della posizione o di un contatto, mittenti bloccati per prefisso o parola.
+- **Mail**: annulla iscrizione, regole, mittenti bloccati, invio più tardi e annullamento dell'invio, risposta fuori sede, bozze sul server, risposta dalla notifica, lettura offline, blocco con impronta o PIN.
+- **Calendario**: festività, avviso se un evento si sovrappone, promemoria da rimandare, eventi da spostare e duplicare, calendari da indirizzo web, PDF della settimana o del mese.
+- **Note e To do**: promemoria, dettatura e registrazioni in una nota, modelli, etichette, schizzi su una foto; file e foto su un'attività, e un timer di lavoro da 25 minuti.
+- **Calcolatrice**: più funzioni scientifiche, due grafici insieme, IVA, sconto, prestiti, ore, e bit da toccare.
+- **Wallet**: immagini e dati privati di una carta, avviso prima della scadenza, più carte scansionate di fila.
+- **Notizie**: parole nascoste, ricerche salvate, lettura offline, lettura ad alta voce, avviso dei nuovi articoli dalle fonti che scegli.
+- **Meteo**: allerte locali calcolate sul telefono e un radar della pioggia che si carica solo quando lo tocchi.
+- **Batteria**: avvisi e promemoria «stacca al»; spegnimento programmato con Shizuku.
+- **App recenti**: minuti d'uso di oggi, memoria libera, app che lavorano in background, app escluse dall'elenco.
+- **Impostazioni**: app predefinite, DNS privato, luce notturna, dimensione del testo, pagina sviluppatore, codice QR del Wi-Fi, scene che cambiano più impostazioni insieme, notifiche raccolte in un riepilogo.
+- **F-Droid**: un repository da una cartella del telefono, preferiti, e un aggiornamento che aspetta che tu esca dall'app (Android 14).
+
+**File e memoria**
+
+- **File**: confronto dei due pannelli, ricerche da salvare, archivi con password, file divisi e riuniti, checksum, trova e sostituisci nei file di testo, una cartella chiusa con impronta o PIN, un visualizzatore PDF (spento di base), «Salva in File» dalle altre app.
+- **Storage Sense**, rifatto: una pagina con quattro voci (libera spazio, file, app, storico e avvisi), pulizia passo per passo, file vecchi, media delle chat, cache e app che non apri più. Quello che elimini va nel cestino. La pulizia automatica è spenta di base.
+
+**Action Center e notifiche**
+
+- Un pannello più pulito: da chiuso solo pulsanti e notifiche, i cursori quando lo apri. Scegli l'ordine dei cursori, i pulsanti per riga e che cosa fa lo scorrimento a sinistra.
+- Notifiche con un pulsante per copiare un codice, aprire un link o chiamare un numero; ne fissi una in cima, te la fai ricordare, ne nascondi il testo, e annulli dopo averla scartata.
+- Pulsanti nuovi: risparmio batteria, tema scuro, luce notturna, NFC, scansione di un codice e un'app a tua scelta. Con Shizuku il pulsante **hotspot** lo accende sul posto.
+- **Smartwatch**: scegli dove arrivano le notifiche: telefono e orologio, solo l'orologio, o mai sull'orologio.
+
+**Start e il resto del telefono**
+
+- Riquadri nuovi: una lista del To do, una carta del Wallet, un account di posta, una scena salvata.
+- Riquadri nelle Impostazioni rapide di Android per una nota nuova, una registrazione e la scansione di un codice.
+- Il launcher apre ciò che mandano le altre app: link di posta, file .ics, schede di contatto, link di Google Maps, tracce GPX, playlist e file di testo.
+- Quando qualcosa non va, il messaggio ha un pulsante per segnalarlo, e dopo un arresto il launcher propone di inviare una segnalazione. Da solo non invia nulla.
+
+**Tablet** (i telefoni tengono il loro layout)
+
+- **Start**: gruppi di riquadri affiancati con panoramica a pizzico, riquadri molto grandi, cartelle che si aprono in un pannello, un layout proprio in orizzontale.
+- **Pannello laterale e dock**: app, oggi o notifiche accanto a Start; un dock con app, coppie e cartelle, anche sopra le altre app (spento di base).
+- **Finestre**: due app affiancate, finestre libere (Shizuku o modalità desktop), una seconda finestra per Note, File e Mail, una piccola calcolatrice e una nota rapida sopra le altre app.
+- **Tastiera, mouse e penna**: scorciatoie, scrivi per cercare, clic destro, selezione con Ctrl e Maiusc; pressione, lazo, rifiuto del palmo, schizzo rapido, firma delle pagine PDF; trascinamento tra app.
+- **Action Center** dai due bordi: impostazioni rapide da un lato, notifiche dall'altro.
+- **Più colonne**: scrittura accanto all'elenco della posta, terza colonna in Messaggi, Notizie su tre, albero degli album accanto alle foto, anteprima accanto ai file, radar accanto alle previsioni.
+- **Standby**: pannello a muro, orologio notturno e cornice foto.
+
+**MetroGram**
+
+- Un riquadro per MetroGram, un client Telegram nello stesso stile che è un'app a sé. Il launcher lo scarica da GitHub solo quando lo chiedi, e controlla file, firma e versione prima che Android lo installi.
+
+**Correzioni**
+
+- Arresti su Android 8, e nella lettura delle schede di contatto su Android 12 e precedenti.
+- F-Droid: su Android 14 non sempre poteva aggiornare le app che aveva installato.
+- Le scorciatoie di Telefono, Impostazioni, F-Droid e In riproduzione non comparivano.
+
+**Da sapere**
+
+- Permessi nuovi, tutti facoltativi e chiesti solo quando usi la funzione: dispositivi Bluetooth vicini, modifica dei contatti, luogo salvato nelle tue foto.
+- Servizi di rete nuovi, solo se li usi: RainViewer (radar della pioggia, quando lo tocchi), LRCLIB (testi) e ListenBrainz (brani ascoltati), entrambi spenti di base, e GitHub per la pagina di MetroGram.
+- Molte opzioni nuove partono spente: guarda nelle impostazioni di ogni app.
+
 ## 26.11.7S: 2026-12-27
 
 **English:**

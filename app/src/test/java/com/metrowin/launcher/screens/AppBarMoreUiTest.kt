@@ -8,8 +8,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -17,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -26,8 +23,6 @@ import com.metrowin.launcher.ui.components.AppBar
 import com.metrowin.launcher.ui.components.AppBarChoices
 import com.metrowin.launcher.ui.components.AppBarItem
 import com.metrowin.launcher.ui.components.AppBarOptions
-import com.metrowin.launcher.ui.components.AppBarSearch
-import com.metrowin.launcher.ui.components.AppBarSelection
 import com.metrowin.launcher.ui.components.BarHost
 import com.metrowin.launcher.ui.components.ConfirmBar
 import com.metrowin.launcher.ui.components.LocalActionBar
@@ -39,7 +34,6 @@ import com.metrowin.launcher.ui.mini.MiniFrame
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -239,23 +233,19 @@ class AppBarMoreUiTest : ScreenshotBase() {
     }
 
     @Test
-    fun theFormSelectionUndoAndSearchBars() {
+    fun theFormAndUndoBars() {
         val log = mutableListOf<String>()
         show(reduceMotion = true) {
             Column {
                 ConfirmBar({ log += "ok" }, { log += "cancel" }, okEnabled = false)
-                AppBarSelection(3, listOf(item("Delete", Mark.Trash)), { log += "clear" })
                 UndoBar("Deleted", { log += "undo" }, { log += "done" })
-                AppBarSearch("", { log += "q:$it" }, { log += "close" })
             }
         }
         advance(500)
         // The tick is off until the form can be saved.
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText("Cancel", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("3 selected").assertExists()
         compose.onNodeWithTag("appbar:undo:button").performClick()
-        compose.onNodeWithTag("appbar:search").assertExists()
         assertFalse("ok" in log)
         assertTrue(log.containsAll(listOf("undo", "done")))
     }

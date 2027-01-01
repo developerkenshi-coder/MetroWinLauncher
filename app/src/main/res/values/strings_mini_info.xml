@@ -29,7 +29,6 @@
     <string name="infom_ds_hide_launcher">Does not count the time the launcher itself is on screen in the screen time.</string>
     <string name="infom_ds_live">Reads the battery and the network again every few seconds while the page is open. It uses a little battery.</string>
     <string name="infom_ds_history">Keeps its own history of use, space and battery on this phone only, beyond what Android remembers.</string>
-    <string name="infom_ds_big_files">Looks for the largest files and for duplicates, reading the photos, videos and music you already allowed.</string>
     <string name="infom_ds_plan_cost">Lets you write the price of your plan and shows what you pay over the limit.</string>
     <string name="infom_ds_extra_charts">Adds charts by calendar, by hour and the flow from app to network.</string>
     <string name="infom_ds_overview">Adds a first page with tiles that sum up data, battery and space.</string>
@@ -69,4 +68,21 @@
     <string name="infom_rec_start_on_open">Opening the recorder (from its tile too) starts a recording at once, with one touch. The notification of the recording shows as always. Off by default.</string>
     <string name="infom_rec_volume_mark">While a recording runs, the volume keys put a marker at that moment and do not change the volume (needs markers on). Off by default.</string>
     <string name="infom_news_read_mode">A touch on a headline opens the article in a reading page of the app: only the text and the main pictures, no ads, at the text size you choose. The page is read only when you open the headline. Pictures follow the pictures option of the app. Off: the headline opens in the browser.</string>
+    <string name="infom_cal_todo_due">Shows the things to do that have a date in the Agenda and Day views, read only. Nothing is copied into the calendar of the phone.</string>
+    <string name="infom_cal_overlap_warning">When you save an event that falls on top of another, shows their titles and asks whether to save anyway. On by default.</string>
+    <string name="infom_cal_holidays">Shows the public holidays of the countries you choose, worked out on the phone: no network, nothing sent, read only. Off by default.</string>
+    <string name="infom_ds_adaptive">The hourly look at the limit is made every 6 hours while use is under half of it, and every hour after. Fewer wake-ups; an alert from under half to the warning share can come up to 6 hours late.</string>
+    <string name="infom_ds_renew">Sends a notification a few days before the plan renews, with what is left of the limit. Needs a limit and the permission to notify. Off: no reminder.</string>
+    <string name="infom_ds_app_limits">Lets you set a daily threshold of mobile data on an app (open its row in the data page). A notification tells you once a day when an app goes over it. Off: no thresholds.</string>
+    <string name="infom_ds_time_goals">Lets you set a daily time goal on an app (touch its row in the time page) and tells you once a day when you go over it. The time is approximate, as Android counts it. Off: no goals.</string>
+    <string name="infom_ds_time_pause">With the time goals on, opening an app from the launcher whose goal of today is used up first shows a pause screen: close it, or open the app anyway (then it opens freely until tomorrow). Only the launcher asks; the app opens as usual from anywhere else. Needs the usage access. Off: no pause.</string>
+    <string name="infom_ds_roaming">Sends a notification when the phone starts roaming, once for each stay abroad. It is checked with the hourly look, so it can come late. Off: no alert.</string>
+    <string name="infom_ds_unused">In the storage page lists the big apps not opened for 90 days, as far as Android remembers. A touch opens the uninstall screen, which asks before it removes anything. Off: no list.</string>
+    <string name="infom_ds_hot">Sends a notification when the battery goes above 42 °C, once for each time it gets hot. It reads the battery with the hourly look, so it can come late. Off: no alert.</string>
+    <string name="infom_ds_charge80">Sends a notification when the charge reaches 80% while plugged in, once for each charge. It reads the battery with the hourly look, so it can come late. Off: no alert.</string>
+    <string name="infom_ds_table">Adds under the chart of the data page a table with one line for each bar, Wi-Fi and mobile, that a screen reader can read. Off: only the chart and its summary.</string>
+    <string name="infom_msg_undo_send">After Send, the text waits 5 seconds in a bar with an Undo button. Good against wrong or paid sends; the message goes 5 seconds later.</string>
+    <string name="infom_msg_hide_codes">In the list, one-time codes of 4 to 8 digits show as dots until you open the conversation. It keeps them from people who look at your screen.</string>
+    <string name="infom_msg_secure_screen">The messages cannot be captured in screenshots or screen recordings, and the list of recent apps shows no picture of them.</string>
+    <string name="infom_msg_purge_codes">On the page of codes, messages older than 24 hours are deleted for good. It only works when MetroWin is the phone\'s messaging app.</string>
 </resources>

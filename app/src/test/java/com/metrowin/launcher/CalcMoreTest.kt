@@ -98,17 +98,15 @@ class CalcMoreTest {
     }
 
     @Test
-    fun clearingTheHistoryCanBeUndoneAndOneLineCanGo() {
+    fun clearingTheHistoryAndOneLineCanGo() {
         val s = CalcSession()
         for (d in "123") { s.digit(d); s.equals(); s.clear() }
         assertEquals(3, s.history.size)
         val line = s.history[1]
         s.removeFromHistory(line)
         assertEquals(2, s.history.size)
-        val gone = s.clearHistory()
+        s.clearHistory()
         assertTrue(s.history.isEmpty())
-        s.restoreHistory(gone)
-        assertEquals(2, s.history.size)
     }
 
     @Test

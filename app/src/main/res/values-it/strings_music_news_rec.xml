@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Audiobooks and scrobbling (music/), notices of new articles (news/), noise reduction (recorder/). -->
+<resources>
+    <string name="music_opt_books">Audiolibri: ricorda la posizione e la velocità di ogni libro, con segnalibri</string>
+    <string name="music_opt_books_note">Spento. Se lo accendi, segna un album o una cartella come audiolibro da In riproduzione (il pulsante accanto all’equalizzatore). Un file .m4b, o uno di due ore o più, conta come libro finché non lo spegni lì. Un libro riparte da dove l’hai lasciato, qualunque sia la durata, e tiene la sua velocità. Niente esce dal telefono.</string>
+    <string name="music_opt_scrobble">Scrobbling su ListenBrainz</string>
+    <string name="music_opt_scrobble_note">Spento. Se lo accendi, dopo metà di un brano (o 30 secondi) il launcher invia artista, titolo, album e ora d’inizio a api.listenbrainz.org, con il tuo token utente. Non viene inviato altro, e niente del tutto finché è spento. Gli ascolti che non si riescono a inviare restano sul telefono (al massimo 500) e si riprova; spegnendo l’opzione vengono dimenticati. Last.fm non è supportato: richiede una chiave dell’app.</string>
+    <string name="music_opt_scrobble_token">Token utente ListenBrainz</string>
+    <string name="music_opt_scrobble_save">Salva il token</string>
+    <string name="music_opt_scrobble_bad">Non è un token ListenBrainz (lettere, cifre e trattini).</string>
+    <string name="music_opt_scrobble_have">Token salvato, conservato cifrato sul telefono.</string>
+    <string name="music_opt_scrobble_forget">Rimuovi il token</string>
+    <string name="music_opt_scrobble_waiting">%1$d ascolti in attesa di invio</string>
+    <string name="np_book_mark">Segna come audiolibro</string>
+    <string name="np_book_unmark">Non è un audiolibro</string>
+    <string name="nws_notify_channel">Nuovi articoli</string>
+    <string name="nws_notify_text">%1$d nuovi articoli: %2$s</string>
+    <string name="nws_notify_on">Avvisami dei nuovi articoli di questa fonte</string>
+    <string name="nws_notify_off">Non avvisarmi più per questa fonte</string>
+    <string name="nws_notify_note">◉ segna le fonti che ti avvisano dei nuovi articoli. Spento finché non scegli. Le fonti si controllano una volta al giorno, in background, su una rete non a consumo e con la batteria non scarica (è la stessa lettura giornaliera).</string>
+    <string name="rec_tool_denoise">Riduci il rumore (nuova registrazione)</string>
+    <string name="rec_chip_denoised">meno rumore</string>
+</resources>

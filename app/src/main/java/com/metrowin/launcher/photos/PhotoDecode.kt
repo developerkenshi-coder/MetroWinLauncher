@@ -70,8 +70,10 @@ internal fun exposureText(fNumber: Double, seconds: Double, iso: Int, focalMm: D
  * The picture itself, as large as the screen can use ([FULL_SIDE] at most), read away from the screen, turned upright by its EXIF orientation.
  * From Android 9 the system decoder does the whole job in one pass over the stream (and reads HEIC too); before it the stream is opened twice.
  */
-internal fun decodeFull(context: Context, id: Long, side: Int = FULL_SIDE): ImageBitmap? = runCatching {
-    val uri = PhotoReader.uriOf(id)
+internal fun decodeFull(context: Context, id: Long, side: Int = FULL_SIDE): ImageBitmap? = decodeFull(context, PhotoReader.uriOf(id), side)
+
+/** The same for any address the launcher is allowed to read (a picture another app asked it to show). */
+internal fun decodeFull(context: Context, uri: Uri, side: Int = FULL_SIDE): ImageBitmap? = runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
             val longest = max(info.size.width, info.size.height)
@@ -81,6 +83,20 @@ internal fun decodeFull(context: Context, id: Long, side: Int = FULL_SIDE): Imag
             }
         }.asImageBitmap()
     } else legacyDecode(context, uri, side)?.asImageBitmap()
+}.getOrNull()
+
+/** The picture as a bitmap that can be worked on (not a hardware one), turned upright, its longest side at most [side]. Null when it cannot be read. */
+internal fun decodeSoft(context: Context, uri: Uri, side: Int): Bitmap? = runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val longest = max(info.size.width, info.size.height)
+            if (longest > side) {
+                val k = side.toFloat() / longest
+                decoder.setTargetSize((info.size.width * k).roundToInt().coerceAtLeast(1), (info.size.height * k).roundToInt().coerceAtLeast(1))
+            }
+        }
+    } else legacyDecode(context, uri, side)
 }.getOrNull()
 
 private fun legacyDecode(context: Context, uri: Uri, side: Int): Bitmap? {
@@ -126,7 +142,7 @@ internal fun toneOf(bitmap: ImageBitmap): Color? = runCatching {
  * Copies of the pictures without their metadata (place, camera, date), in the cache folder the launcher shares from, for sharing; the copies of an
  * earlier sharing are removed first. PNG stays PNG (it may be transparent), the rest becomes JPEG. Throws when a copy cannot be made: nothing is shared then.
  */
-internal fun strippedCopies(context: Context, photos: List<Photo>): List<Uri> {
+internal fun strippedCopies(context: Context, photos: List<Photo>, maxSide: Int = 0, jpeg: Int = 95): List<Uri> {
     val folder = File(context.cacheDir, "shared").apply { mkdirs() }
     folder.listFiles { f -> f.name.startsWith("photo-") }?.forEach { it.delete() }
     return photos.map { photo ->
@@ -134,9 +150,14 @@ internal fun strippedCopies(context: Context, photos: List<Photo>): List<Uri> {
         val bitmap = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, _, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
         } else legacyDecode(context, uri, 4096)) ?: error("no picture")
+        // A copy at a size: the longest side is brought down to [maxSide] (never made larger).
+        val sized = if (maxSide > 0 && max(bitmap.width, bitmap.height) > maxSide) {
+            val k = maxSide.toFloat() / max(bitmap.width, bitmap.height)
+            Bitmap.createScaledBitmap(bitmap, (bitmap.width * k).roundToInt().coerceAtLeast(1), (bitmap.height * k).roundToInt().coerceAtLeast(1), true)
+        } else bitmap
         val png = photo.mime == "image/png"
         val file = File(folder, "photo-${photo.id}.${if (png) "png" else "jpg"}")
-        file.outputStream().use { bitmap.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 95, it) }
+        file.outputStream().use { sized.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, jpeg, it) }
         FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     }
 }

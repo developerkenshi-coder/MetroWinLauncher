@@ -7,7 +7,6 @@
     <string name="music_songs">songs</string>
     <string name="music_playlists">playlists</string>
     <string name="music_allow_why">The Music hub reads the songs of the phone to list them. Nothing leaves the phone.</string>
-    <string name="music_allow">allow</string>
     <string name="music_empty">No songs here.</string>
     <string name="music_unknown">Unknown</string>
     <string name="music_loading">Reading the songs…</string>
@@ -29,5 +28,37 @@
     <plurals name="music_albums_count">
         <item quantity="one">%d album</item>
         <item quantity="other">%d albums</item>
+    </plurals>
+    <string name="music_hub_title">music+videos</string>
+    <string name="music_history">history</string>
+    <string name="music_new">new</string>
+    <string name="music_collection">collection</string>
+    <string name="music_videos">videos</string>
+    <string name="music_videos_allow_why">The hub reads the videos of the phone to list them. Nothing leaves the phone.</string>
+    <string name="music_videos_empty">No videos here.</string>
+    <string name="music_history_empty">Nothing played yet. What you play shows up here.</string>
+    <string name="music_shuffle_all">shuffle all</string>
+    <string name="music_play_next">Play next</string>
+    <string name="music_add_queue">Add to the queue</string>
+    <string name="music_player_here">Play in the player of the launcher</string>
+    <string name="music_player_app">Play in my music app</string>
+    <string name="music_forget_history">Forget what was played</string>
+    <plurals name="music_artists_count">
+        <item quantity="one">%d artist</item>
+        <item quantity="other">%d artists</item>
+    </plurals>
+    <plurals name="music_playlists_count">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+    <string name="music_folders">folders</string>
+    <string name="music_folder_add">Add a folder</string>
+    <string name="music_folders_hint">Pick the folders where you keep music and videos, on the phone or on a card. They are read where they are: nothing is copied or sent.</string>
+    <string name="music_folder_remove_hint">A long touch takes a folder out of the list; its files stay where they are.</string>
+    <string name="music_folder_reading">Reading the folder…</string>
+    <string name="music_folder_empty">No music or videos in this folder.</string>
+    <plurals name="music_folders_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
     </plurals>
 </resources>

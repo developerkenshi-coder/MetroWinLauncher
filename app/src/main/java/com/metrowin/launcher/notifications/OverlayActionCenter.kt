@@ -51,6 +51,8 @@ import com.metrowin.launcher.data.QuickActionsController
 import com.metrowin.launcher.data.RingerMode
 import com.metrowin.launcher.data.SettingsStore
 import com.metrowin.launcher.data.SoundController
+import com.metrowin.launcher.data.TabletCenter
+import com.metrowin.launcher.data.TabletOptions
 import com.metrowin.launcher.gestures.LockAccessibilityService
 import com.metrowin.launcher.gestures.SystemAction
 import com.metrowin.launcher.ui.actioncenter.ActionCenter
@@ -80,6 +82,8 @@ internal class OverlayActionCenter(context: Context, private val host: () -> Con
     private val metroSounds by lazy { MetroSoundPlayer(app).also { Thread { it.prepare() }.start() } }
     private var strip: Pair<View, WindowManager>? = null
     private var panel: Panel? = null
+    /** Where the swipe that asked for the panel was, along the top edge; null when something else asked (a tablet then shows the switches). */
+    private var pulledAt: Float? = null
     private val removeNow = Runnable { remove() }
 
     private class Panel(val root: FrameLayout, val owner: OverlayWindowOwner, val windows: WindowManager, val sounds: Boolean) {
@@ -100,6 +104,7 @@ internal class OverlayActionCenter(context: Context, private val host: () -> Con
         view.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    pulledAt = event.rawX
                     startY = event.rawY
                     fired = false
                 }
@@ -130,6 +135,11 @@ internal class OverlayActionCenter(context: Context, private val host: () -> Con
     fun open() {
         if (panel != null) return
         val service = host() ?: return
+        // On the launcher there is one Action Center, its own: a second one over it would open the panel twice.
+        if (LockAccessibilityService.launcherInFront) {
+            runCatching { app.startActivity(Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_ACTION_CENTER, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+            return
+        }
         val windows = service.getSystemService(WindowManager::class.java)
         val settings = SettingsStore.of(app).load()
         hideStrip()
@@ -273,12 +283,37 @@ internal class OverlayActionCenter(context: Context, private val host: () -> Con
             val history by NotificationHub.history.collectAsState()
             val detailed by NotificationHub.apps.collectAsState()
             val lines = remember(detailed) { detailed.filter { it.messages.size > 1 }.associate { it.key to it.messages } }
-            val notifications = remember(all, settings) { NotificationControl.forActionCenter(all, settings) }
-            val apps = remember(notifications) { notifications.distinctBy { it.appKey }.associate { it.appKey to overlayAppItem(it.packageName) } }
 
+            val tablet = remember { TabletOptions.active(app) }
+            // A tablet has every button in sight, so it can be put in order from here too.
+            var quickOrder by remember { mutableStateOf(settings.quickActions) }
+            var muted by remember { mutableStateOf(settings.mutedUntil) }
+            fun mute(change: (Map<String, Long>) -> Map<String, Long>) {
+                muted = change(muted)
+                SettingsStore.of(app).let { it.save(it.load().copy(mutedUntil = muted)) }
+            }
+            val openedFrom = remember { TabletCenter.side(true, pulledAt ?: 0f, app.resources.displayMetrics.widthPixels.toFloat()) }
+            val notifications = remember(all, settings, muted) { NotificationControl.forActionCenter(all, settings.copy(mutedUntil = muted)) }
+            val apps = remember(notifications) { notifications.distinctBy { it.appKey }.associate { it.appKey to overlayAppItem(it.packageName) } }
+            val side = remember {
+                val width = app.resources.displayMetrics.widthPixels.toFloat()
+                TabletCenter.side(tablet, pulledAt ?: width, width).also { pulledAt = null }
+            }
             AccentScope(settings.accentPanel) { ActionCenter(
-                slots = QuickAction.slots(settings.quickActions),
-                order = QuickAction.order(settings.quickActions),
+                side = side,
+                slots = QuickAction.slots(quickOrder),
+                order = QuickAction.order(quickOrder),
+                onOrder = { order ->
+                    quickOrder = order.map(QuickAction::id)
+                    SettingsStore.of(app).let { it.save(it.load().copy(quickActions = quickOrder)) }
+                },
+                muted = muted,
+                onUnmute = { pkg -> mute { it - pkg } },
+                onMute = if (settings.muteFromPanel) { entry, option ->
+                    mute { it + (entry.packageName to com.metrowin.launcher.notifications.Mute.until(option, java.time.Instant.now(), java.time.ZoneId.systemDefault())) }
+                    MetroToast.show(app, R.string.mute_done)
+                } else null,
+                openedFrom = openedFrom,
                 clockHours = settings.clockHours,
                 states = states,
                 timeout = timeout,

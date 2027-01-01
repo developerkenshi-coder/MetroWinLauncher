@@ -1,6 +1,5 @@
 package com.metrowin.launcher.ui.settings
 
-import com.metrowin.launcher.ui.components.Spacing
 import com.metrowin.launcher.data.WorldCities
 import com.metrowin.launcher.data.City
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.metrowin.launcher.R
 import com.metrowin.launcher.data.ActionBarStyle
 import com.metrowin.launcher.data.ClockHours
+import com.metrowin.launcher.data.FolderAnimation
+import com.metrowin.launcher.data.FolderOpening
 import com.metrowin.launcher.data.TileSpacing
 
 /** The Start screen itself: its tiles, how many screens there are and where home is, the layouts, and putting it all back as it was. */
@@ -100,6 +101,22 @@ fun StartPage(env: SettingsEnv) {
                 onSelect = { i -> env.onChange { it.copy(tileSpacing = TileSpacing.entries[i]) } },
                 tag = "start:spacing",
                 id = "start.spacing",
+            )
+            DropdownSetting(
+                label = stringResource(R.string.folder_open_title),
+                options = FolderOpening.entries.map { stringResource(it.label) },
+                selected = FolderOpening.entries.indexOf(settings.folderStyle.opening),
+                onSelect = { i -> env.onChange { it.copy(folderStyle = it.folderStyle.copy(opening = FolderOpening.entries[i])) } },
+                tag = "start:folderopen",
+                id = "start.folderopen",
+            )
+            DropdownSetting(
+                label = stringResource(R.string.folder_anim_title),
+                options = FolderAnimation.entries.map { stringResource(it.label) },
+                selected = FolderAnimation.entries.indexOf(settings.folderStyle.animation),
+                onSelect = { i -> env.onChange { it.copy(folderStyle = it.folderStyle.copy(animation = FolderAnimation.entries[i])) } },
+                tag = "start:folderanim",
+                id = "start.folderanim",
             )
             StepperSetting(
                 label = stringResource(R.string.theme_start_pages),

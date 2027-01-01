@@ -292,6 +292,10 @@ sealed interface TileData {
     /** A person from the contacts: the latest message of the person shows on the tile. */
     data object Contact : TileData
 
+    /** A shortcut out of a hub (a list of the to do, a card, a mail account, a conversation, a scene…): [uri] is its [com.metrowin.launcher.data.MiniLink]; the tile shows a number where there is one. */
+    @Immutable
+    data class Hub(val uri: String) : TileData
+
     /** A web page at [url]: its newest headline shows on the tile. */
     @Immutable
     data class Site(val url: String) : TileData
@@ -332,6 +336,9 @@ enum class Glyph {
 
     /** The free-apps store: a square with an arrow going down into a tray, our own drawing (FG100). */
     FDroid,
+
+    /** MetroGram, the Telegram client that is an app of its own: a paper plane in one line, not the logo of Telegram. */
+    MetroGram,
 
     /** The Metro tiles: the settings of this launcher. */
     Launcher,

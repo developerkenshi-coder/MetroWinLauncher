@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_watch">Notificações no smartwatch</string>
+    <string name="ac_watch_hint">Onde chegam as notificações. As chamadas tocam sempre no telefone. Enquanto não escolher, nada muda.</string>
+    <string name="ac_watch_both">Os dois dispositivos, sempre</string>
+    <string name="ac_watch_off">Só o relógio com o ecrã desligado</string>
+    <string name="ac_watch_always">Só o relógio, sempre (as chamadas tocam também no telefone)</string>
+    <string name="ac_watch_never">Nunca no relógio</string>
+    <string name="info_ac_watch">O relógio copia o que o Android mostra. Os dois: as notificações nunca são retiradas do Android. Só relógio: o telefone não toca nem vibra (as chamadas tocam), o relógio recebe-as como sempre. Nunca: o launcher retira cada uma do Android de imediato; o relógio pode mostrá-la por um instante, desative-as também na app do relógio. Requer “ocultar as notificações do Android”.</string>
+</resources>

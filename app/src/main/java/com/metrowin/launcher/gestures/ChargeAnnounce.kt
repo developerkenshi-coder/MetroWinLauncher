@@ -77,6 +77,8 @@ object ChargeAnnounce {
     /** Called on the main thread by whoever hears the power connected broadcast. */
     fun plugged(context: Context) {
         val app = context.applicationContext
+        // The readings that follow a cable (closer ones, the "unplug" alarm) are not the banner: they run even when the animation is off.
+        kotlin.concurrent.thread(name = "battery-plug") { runCatching { com.metrowin.launcher.data.BatteryHistory.plugged(app); com.metrowin.launcher.data.BatteryAlerts.plugged(app) } }
         val now = android.os.SystemClock.elapsedRealtime()
         if (!due(SettingsStore.of(app).chargeAnimationOn(), now, last)) return
         last = now

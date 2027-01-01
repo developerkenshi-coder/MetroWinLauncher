@@ -18,12 +18,15 @@ internal enum class Option(val key: String, val default: Boolean, @StringRes val
     MorePages("more_pages", false, R.string.ssx_opt_more, R.string.ssx_opt_more_hint),
     Reduced("reduced", false, R.string.ssx_opt_reduced, R.string.ssx_opt_reduced_hint),
     History("history", false, R.string.ssx_opt_history, R.string.ssx_opt_history_hint),
+    SavedFirst("saved_first", false, R.string.ssx_opt_saved_first, R.string.ssx_opt_saved_first_hint),
+    DevPage("dev_page", false, R.string.ssx_opt_dev, R.string.ssx_opt_dev_hint),
 }
 
 /** Own preferences of this app: nothing here is shared with the settings of the launcher. */
 internal object SettingsPrefs {
-    private const val FILE = "system_settings"
+    internal const val FILE = "system_settings"
     private const val LOG = "log"
+    internal const val SCENES = "scenes"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -35,11 +38,17 @@ internal object SettingsPrefs {
 
     fun clearHistory(context: Context) = prefs(context).edit().remove(LOG).apply()
 
-    /** Adds what a command did to the log, when the log is on. */
-    fun log(context: Context, args: Array<String>) {
+    fun scenes(context: Context): List<Scene> = SettingsExtras.decode(prefs(context).getString(SCENES, "").orEmpty())
+
+    fun saveScenes(context: Context, scenes: List<Scene>) = prefs(context).edit().putString(SCENES, SettingsExtras.encode(scenes)).apply()
+
+    /** Adds what a command did to the log, when the log is on; [before] is the value a `settings put` replaced (null: not known), kept so the line can be undone. */
+    fun log(context: Context, args: Array<String>, before: String? = null) {
         if (!on(context, Option.History)) return
         val stamp = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date())
-        val lines = SettingsLogic.appendHistory(history(context), "$stamp  ${SettingsLogic.describe(args)}")
+        val line = "$stamp  ${SettingsLogic.describe(args)}"
+        val put = SettingsLogic.settingsPut(args)
+        val lines = SettingsLogic.appendHistory(history(context), if (put != null && before != null) SettingsLogic.withUndo(line, put.first, put.second, before) else line)
         prefs(context).edit().putString(LOG, lines.joinToString("\n")).apply()
     }
 }
@@ -57,3 +66,6 @@ internal class Opts(private val context: Context) {
 }
 
 internal val LocalOpts = staticCompositionLocalOf<Opts> { error("the options are given by SystemSettingsScreen") }
+
+/** The keys of the switches of this app, for the backup (BackupPrefs lives in another package and the enum is internal). */
+internal fun settingsBackupOptions(): List<String> = Option.entries.map { it.key }

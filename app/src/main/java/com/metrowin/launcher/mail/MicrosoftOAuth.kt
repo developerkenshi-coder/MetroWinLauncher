@@ -40,7 +40,7 @@ object MicrosoftOAuth {
 
     class Tokens(val access: String, val refresh: String?, val expiresAtMs: Long)
 
-    private fun random(bytes: Int): String =
+    internal fun random(bytes: Int): String =
         ByteArray(bytes).also { SecureRandom().nextBytes(it) }.let { Base64.encodeToString(it, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP) }
 
     fun challengeOf(verifier: String): String =

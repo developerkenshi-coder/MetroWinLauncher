@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ac_wifi_password">Mot de passe</string>
+    <string name="ac_wifi_connect">se connecter</string>
+    <string name="ac_wifi_failed">Connexion impossible. Vérifiez le mot de passe (8 caractères au moins).</string>
+    <string name="ac_bluetooth_search">rechercher des appareils</string>
+    <string name="ac_bluetooth_searching">recherche…</string>
+    <string name="ac_bluetooth_new">Toucher pour associer</string>
+</resources>

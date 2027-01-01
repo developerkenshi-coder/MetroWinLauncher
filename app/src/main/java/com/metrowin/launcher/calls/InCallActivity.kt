@@ -1,5 +1,6 @@
 package com.metrowin.launcher.calls
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -41,6 +42,7 @@ class InCallActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+        com.metrowin.launcher.data.TabletOptions.load(this)
         fromLauncher = savedInstanceState == null && NotificationHub.foregroundPackage == null && LockAccessibilityService.isEnabled(this)
         @Suppress("DEPRECATION") // the flags work on every version; the methods that replace them come with Android 8.1
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -56,8 +58,8 @@ class InCallActivity : ComponentActivity() {
         val prefs = PhonePrefs(this)
         val settings = SettingsStore.of(this).load()
         setContent {
-            val lines by CallManager.lines.collectAsState()
-            val audio by CallManager.audio.collectAsState()
+            val lines by CallManager.lines.collectAsStateWithLifecycle()
+            val audio by CallManager.audio.collectAsStateWithLifecycle()
             // The screen stays a moment on "call ended", then goes; a new call in that moment keeps it.
             LaunchedEffect(lines.isEmpty()) {
                 if (lines.isEmpty()) {
@@ -106,6 +108,14 @@ class InCallActivity : ComponentActivity() {
         } else if (!on) {
             proximity?.takeIf { it.isHeld }?.release()
             proximity = null
+        }
+    }
+
+    // On a tablet, leaving the call screen keeps a small window of it over what is opened.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (android.os.Build.VERSION.SDK_INT >= 26 && com.metrowin.launcher.data.TabletOptions.active(this) && CallManager.lines.value.any { !it.ringing }) {
+            runCatching { enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build()) }
         }
     }
 

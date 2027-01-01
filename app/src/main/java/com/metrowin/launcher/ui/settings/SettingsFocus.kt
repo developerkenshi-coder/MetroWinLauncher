@@ -2,7 +2,6 @@ package com.metrowin.launcher.ui.settings
 
 import com.metrowin.launcher.ui.anim.metroTween
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable

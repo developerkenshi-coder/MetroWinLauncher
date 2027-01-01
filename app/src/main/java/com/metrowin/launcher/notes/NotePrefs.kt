@@ -61,9 +61,25 @@ class NotePrefs(private val sp: SharedPreferences) {
         /** Which order the list is in: see [NoteStore.sorted]. */
         const val SORT = "sort"
 
+        /** Ticking a box moves it under the others of its list. */
+        const val CHECKED_LAST = "checked_last"
+        /** A locked note that is open cannot be captured in a picture of the screen, and its title is not shown in the list. */
+        const val SECURE = "locked_secure"
+        /** Minutes in the background before a locked note asks for the lock again: see [NoteOps.RELOCK_CHOICES]. */
+        const val RELOCK = "relock"
+        /** The size of the text of a note: see [NoteOps.TEXT_SIZES]. */
+        const val TEXT_SIZE = "text_size"
+        /** A font with letters of one width, for notes of code. */
+        const val MONO = "mono_font"
+        /** Days in the bin: see [NoteOps.BIN_CHOICES]. */
+        const val BIN_DAYS = "bin_days"
+        /** The bin is emptied each time the notes are opened. */
+        const val BIN_EMPTY = "bin_empty"
+
         private val DEFAULTS = mapOf(
             BIN to 0, COMPACT to 0, RELATIVE to 1, RANKED to 1, LIVE to 1, AUTO_LIST to 1, UNDO to 1, PDF_PHOTOS to 1, PAPER to 1, MOVE to 1,
             STYLUS_ONLY to 0, LOCK to 0, SEAL to 0, SECTIONS to 0, TILE_PHOTO to 1, PICK to 1, SORT to 0,
+            CHECKED_LAST to 0, SECURE to 1, RELOCK to 0, TEXT_SIZE to 1, MONO to 0, BIN_DAYS to NoteOps.BIN_DEFAULT, BIN_EMPTY to 0,
         )
     }
 }

@@ -42,6 +42,8 @@ class MiniWords(
     /** The face that asks for the permission to read the call log: its title and its line. */
     val callsAllow: String = "",
     val callsAllowText: String = "",
+    /** "2 cards ending soon": only the number of the cards that end within 30 days, never their names. */
+    val expiringCards: (Int) -> String = { "" },
 ) {
     companion object {
         fun of(context: Context): MiniWords {
@@ -71,6 +73,7 @@ class MiniWords(
                 { r.getQuantityString(R.plurals.minilive_calls_talk, it) },
                 { r.getQuantityString(R.plurals.calls3_n_calls, it, it) },
                 r.getString(R.string.minilive_calls_allow), r.getString(R.string.minilive_calls_allow_text),
+                { r.getQuantityString(R.plurals.minilive_cards_expiring, it, it) },
             )
         }
     }
@@ -155,10 +158,11 @@ object MiniTiles {
     fun recording(w: MiniWords, fileName: String?): List<LiveCard> = if (fileName == null) emptyList() else digest(w.lastRecording, Recordings.title(fileName))
 
     /** The card used most (or, without a history, the first favourite): only its name, never its code or its notes. A locked wallet says nothing. */
-    fun wallet(w: MiniWords, cards: List<Card>, locked: Boolean): List<LiveCard> {
+    fun wallet(w: MiniWords, cards: List<Card>, locked: Boolean, today: Long = java.time.LocalDate.now().toEpochDay()): List<LiveCard> {
         if (locked) return emptyList()
-        val card = cards.filter { it.uses > 0 }.maxByOrNull { it.uses } ?: cards.firstOrNull { it.favorite } ?: return emptyList()
-        return digest(w.mostUsedCard, card.name)
+        val card = cards.filter { it.uses > 0 }.maxByOrNull { it.uses } ?: cards.firstOrNull { it.favorite }
+        val ending = com.metrowin.launcher.wallet.Wallet.expiringCount(cards, today)
+        return (if (card == null) emptyList() else digest(w.mostUsedCard, card.name)) + (if (ending > 0 && w.expiringCards(ending).isNotEmpty()) digest(w.expiringCards(ending)) else emptyList())
     }
 
     /**

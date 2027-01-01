@@ -227,9 +227,16 @@ internal fun StopwatchFace(item: AppItem, size: TileSize, width: Dp, height: Dp,
 /** The top headlines of the news source, one on each face: the headline, and under it who published it and how long ago. */
 @Composable
 internal fun NewsFace(item: AppItem, size: TileSize, width: Dp, height: Dp, news: NewsData?, seed: Int) {
-    val headlines = news?.items.orEmpty().take(NEWS_FACES)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Without the headlines the user muted, and how many are new when the count is on (see the options of the news app).
+    val look = remember(news) { news?.let { com.metrowin.launcher.news.NewsHub.tileLook(context, it) } }
+    val headlines = look?.first.orEmpty().take(NEWS_FACES)
+    val fresh = look?.second ?: 0
     if (headlines.isEmpty() || size == TileSize.Small) {
-        StaticFace(item, size, width, height)
+        if (fresh > 0 && size == TileSize.Small) {
+            val digits = with(LocalDensity.current) { (height * 0.34f).toSp() }
+            Box(Modifier.fillMaxSize()) { MetroText(fresh.toString(), size = digits, modifier = Modifier.align(Alignment.Center).testTag("news:count")) }
+        } else StaticFace(item, size, width, height)
         return
     }
     val ink = LocalMetroColors.current.tileContent
@@ -243,7 +250,7 @@ internal fun NewsFace(item: AppItem, size: TileSize, width: Dp, height: Dp, news
                 )
                 Spacer(Modifier.weight(1f))
                 val age = ageText(headline.publishedAt)
-                val line = listOfNotNull(headline.source.takeIf { it.isNotBlank() }, age).joinToString(" · ")
+                val line = listOfNotNull(fresh.takeIf { it > 0 }?.let { stringResource(R.string.nws_tile_new, it) }, headline.source.takeIf { it.isNotBlank() }, age).joinToString(" · ")
                 if (line.isNotEmpty()) MetroText(line, size = 12.sp, weight = FontWeight.Normal, maxLines = 1, color = ink.copy(alpha = 0.8f))
             }
             TileLabel(item.label, Modifier.align(Alignment.BottomStart))

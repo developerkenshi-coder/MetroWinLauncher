@@ -1,11 +1,12 @@
 package com.metrowin.launcher.fdroid
 
+import com.metrowin.launcher.ui.anim.metroTween
+import androidx.compose.ui.semantics.heading
 import com.metrowin.launcher.ui.components.Mark
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -13,7 +14,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.text.format.Formatter
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -38,12 +38,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import com.metrowin.launcher.ui.theme.LocalReduceMotion
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -58,14 +55,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.launcher.R
@@ -83,10 +78,8 @@ import com.metrowin.launcher.ui.components.AppBarItem
 import com.metrowin.launcher.ui.components.ButtonRole
 import com.metrowin.launcher.ui.components.DialogFrame
 import com.metrowin.launcher.ui.components.MetroButton
-import com.metrowin.launcher.ui.components.MetroProgressBar
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.components.MetroTextField
-import com.metrowin.launcher.ui.pages.PageChip
 import com.metrowin.launcher.ui.pages.PageNote
 import com.metrowin.launcher.ui.theme.LocalAccent
 import com.metrowin.launcher.ui.theme.LocalMetroColors
@@ -162,7 +155,7 @@ fun jobText(job: FdJob): String {
         FdPhase.Verifying -> stringResource(R.string.fd_ph_verify)
         FdPhase.Installing -> stringResource(
             when { job.viaShizuku -> R.string.fd_ph_silent; job.waitingTurn -> R.string.fd_ph_turn; job.confirming -> R.string.fd_ph_confirm; else -> R.string.fd_ph_install },
-        ) + " · " + stringResource(R.string.fd_ph_hash, hash) + note
+        ) + " · " + stringResource(R.string.fd_ph_hash, hash) + note + (if (job.permWarn.isNotEmpty()) " · " + stringResource(R.string.fd_perm_differ, job.permWarn) else "")
         FdPhase.Done -> stringResource(if (job.mode == FdMode.Save) R.string.fd_dl_saved else R.string.fd_dl_ok) + " · " + stringResource(R.string.fd_ph_hash, hash)
         FdPhase.Failed -> failText(context, job) + if (job.detail.isNotEmpty() && job.reason != 0 && job.error == FdError.None) " (" + job.detail + ")" else ""
         FdPhase.WaitingPermission -> stringResource(R.string.fd_ph_permission)
@@ -337,6 +330,7 @@ fun FdAppPage(
     val density = LocalDensity.current
     // A faint wash of the colour of the icon behind the page (FG62); the bar with the small icon comes down once the title has scrolled away (FG61).
     val tone = remember(current.iconUrl, id) { FdStyle.tint(FdImages.toneOf(context, current.iconUrl), id) }
+    val headAccent = FdStyle.headAccent(FdImages.toneOf(context, current.iconUrl), LocalMetroColors.current.background, accentText())
     val showBar = !land && scroll.value > with(density) { 160.dp.toPx() }
     val canAct = (job == null || job.phase == FdPhase.Done || job.phase == FdPhase.Failed) && current.compat.isEmpty() && !system && !store.on(FdOption.CatalogOnly)
     val barLabel = if (!canAct) null else stringResource(when { have == null -> R.string.fd_install; current.versionCode > have -> R.string.fd_update; else -> R.string.fd_open })
@@ -349,21 +343,24 @@ fun FdAppPage(
         // The name is big at the top and shrinks as the page scrolls (F115).
         val t = if (land) 0f else (scroll.value / 300f).coerceIn(0f, 1f)
         val header: @Composable () -> Unit = {
+            Column {
+            Box(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp).fillMaxWidth().height(3.dp).background(headAccent).testTag("fd:head:band"))
             Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 FdIcon(current, (96 - 48 * t).toInt())
                 Column(Modifier.weight(1f)) {
                     MetroText(current.name, size = (32 - 12 * t).sp, maxLines = 2, modifier = Modifier.testTag("fd:title"))
                     // The developer in the accent, the version and the package under it (FG43).
-                    if (current.author.isNotBlank()) MetroText(current.author, size = 16.sp, weight = FontWeight.Normal, color = accentText(), maxLines = 1)
+                    if (current.author.isNotBlank()) MetroText(current.author, size = 16.sp, weight = FontWeight.Normal, color = headAccent, maxLines = 1)
                     PageNote(listOf(current.versionName, current.id).filter { it.isNotBlank() }.joinToString(" · "))
                 }
+            }
             }
         }
         val content: @Composable ColumnScope.() -> Unit = {
             FdTabs(Tab.entries.map { stringResource(it.label) }, tab) { tab = it }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (Tab.entries[tab]) {
-                    Tab.Info -> InfoTab(current, app, versions, data.antiWords, ui, store, local, signers, differs, system, have, beta, { beta = it; store.setBeta(id, it) }, onFavorite, { install(null, false) }, { if (FdShizuku.silent(context, store)) onRemove(app) else runCatching { context.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }, ::replace)
+                    Tab.Info -> InfoTab(current, versions, data.antiWords, ui, store, local, signers, differs, system, have, beta, { beta = it; store.setBeta(id, it) }, onFavorite, { install(null, false) }, { if (FdShizuku.silent(context, store)) onRemove(app) else runCatching { context.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }, ::replace)
                     Tab.Versions -> VersionsTab(current, versions, have, signers, local?.known == true, remember(versions) { versions.filter { FdTransfers.cached(context, id, it.code).exists() }.map { it.code }.toSet() }) { v -> install(v, false) }
                     Tab.Permissions -> PermissionsTab(current)
                     Tab.Related -> RelatedTab(app, db, ui, onOther)
@@ -422,7 +419,7 @@ fun FdAppPage(
             ),
         )
     }
-    AnimatedVisibility(showBar, Modifier.align(Alignment.TopCenter), enter = if (LocalReduceMotion.current) EnterTransition.None else slideInVertically { -it } + fadeIn(), exit = ExitTransition.None) {
+    AnimatedVisibility(showBar, Modifier.align(Alignment.TopCenter), enter = if (LocalReduceMotion.current) EnterTransition.None else slideInVertically(metroTween(260)) { -it } + fadeIn(metroTween(260)), exit = ExitTransition.None) {
         FdTopBar(current, barLabel) { if (have == null || current.versionCode > have) install(null, false) else openApp(context, id) }
     }
     }
@@ -448,7 +445,7 @@ private fun OpenAfter(label: Int, onClick: () -> Unit) =
 private fun openApp(context: Context, id: String) { runCatching { context.packageManager.getLaunchIntentForPackage(id)?.let(context::startActivity) } }
 
 @Composable
-private fun Heading(text: String) = MetroText(text, size = 15.sp, color = accentText(), maxLines = 1, modifier = Modifier.padding(top = 8.dp))
+private fun Heading(text: String) = MetroText(text, size = 15.sp, color = accentText(), maxLines = 1, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
 
 @Composable
 private fun Notice(text: String, color: Color = FdColors.warn) = MetroText("⚠ $text", size = 14.sp, weight = FontWeight.Normal, color = color.readable(), maxLines = Int.MAX_VALUE)
@@ -465,7 +462,7 @@ private fun Fact(label: Int, value: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun InfoTab(
-    a: FdApp, stable: FdApp, versions: List<FdVersion>, antiWords: Map<String, String>, ui: FdUi, store: FdStore, local: Local?, signers: Set<String>, differs: Boolean, system: Boolean,
+    a: FdApp, versions: List<FdVersion>, antiWords: Map<String, String>, ui: FdUi, store: FdStore, local: Local?, signers: Set<String>, differs: Boolean, system: Boolean,
     have: Long?, beta: Boolean, onBeta: (Boolean) -> Unit, onFavorite: () -> Unit, onInstall: () -> Unit, onUninstall: () -> Unit, onReplace: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -484,6 +481,7 @@ private fun InfoTab(
     if (a.compat == "sdk") Notice(stringResource(R.string.fd_incompat_sdk, a.minSdk))
     if (a.compat == "abi") Notice(stringResource(R.string.fd_incompat_abi))
     if (a.updated > 0 && yearsSince(a.updated, now) > 0) Notice(stringResource(R.string.fd_unmaintained, yearsSince(a.updated, now)))
+    if (FdInstallCheck.targetTooOld(a.target, android.os.Build.VERSION.SDK_INT)) Notice(stringResource(R.string.fd_target_old, a.target, FdAndroid.name(android.os.Build.VERSION.SDK_INT)))
     if (a.permissions.isNotEmpty() && a.permissions.none { it in FdPermissions.network }) MetroText("✓ " + stringResource(R.string.fd_no_internet_note), size = 14.sp, weight = FontWeight.Normal, color = FdColors.fresh, maxLines = 3)
     if (!a.localized && (a.description.isNotBlank() || a.summary.isNotBlank())) PageNote(stringResource(R.string.fd_english_only))
     if (a.anti.isNotEmpty()) {
@@ -494,7 +492,7 @@ private fun InfoTab(
 
     // Facts.
     Heading(stringResource(R.string.fd_d_facts))
-    if (a.size > 0) Fact(R.string.fd_d_space, stringResource(R.string.fd_space_after, Formatter.formatShortFileSize(context, a.size * 5 / 2)))
+    if (a.size > 0) Fact(R.string.fd_d_space, stringResource(R.string.fd_space_after, Formatter.formatShortFileSize(context, (a.size * FdG2.spaceFactor(remember { store.spaceRatios() })).toLong())))
     if (a.updated > 0) Fact(R.string.fd_d_updated, dayText(a.updated))
     if (a.added > 0) Fact(R.string.fd_d_added, dayText(a.added) + " (" + agoText(a.added, now) + ")")
     if (a.license.isNotBlank()) {
@@ -562,7 +560,7 @@ private fun InfoTab(
         var more by rememberSaveable(a.id) { mutableStateOf(false) }
         val (head, rest) = FdDescription.head(blocks)
         // The height of the text eases when it opens or shuts, unless the user asked for fewer animations (FG50).
-        Column(if (LocalReduceMotion.current) Modifier else Modifier.animateContentSize(tween(220)).fillMaxWidth()) { Description(if (more) blocks else head, store.on(FdOption.ConfirmLinks)) }
+        Column(if (LocalReduceMotion.current) Modifier else Modifier.animateContentSize(metroTween(220)).fillMaxWidth()) { Description(if (more) blocks else head, store.on(FdOption.ConfirmLinks)) }
         if (rest) MetroText(stringResource(if (more) R.string.fd_less else R.string.fd_more), size = 15.sp, color = LocalAccent.current, maxLines = 1, modifier = Modifier.metroPress(onClick = { more = !more }).padding(vertical = 6.dp).testTag("fd:more"))
         if (store.on(FdOption.Translate)) MetroButton(stringResource(R.string.fd_translate), Modifier.fillMaxWidth().testTag("fd:translate")) { translate(context, a.name + "\n\n" + blocks.joinToString("\n") { it.text }) }
     } else if (a.summary.isNotBlank()) {
@@ -636,9 +634,9 @@ private fun Marks(id: String, store: FdStore, ui: FdUi, onFavorite: () -> Unit) 
     }
     MetroTextField(note, { note = it.take(300); store.setRating(id, stars, note) }, stringResource(R.string.fd_note_hint), Modifier.testTag("fd:note"))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        PageChip((if (id in ui.favorites) "♥ " else "♡ ") + stringResource(R.string.fd_favorites), id in ui.favorites, "fd:mark:fav") { onFavorite() }
-        PageChip(stringResource(R.string.fd_to_try), tried, "fd:mark:try") { store.toggleTry(id); tried = !tried }
-        PageChip(stringResource(R.string.fd_ignored), ignored, "fd:mark:ignore") { store.toggleIgnored(id); ignored = !ignored }
+        FdChip((if (id in ui.favorites) "♥ " else "♡ ") + stringResource(R.string.fd_favorites), id in ui.favorites, "fd:mark:fav") { onFavorite() }
+        FdChip(stringResource(R.string.fd_to_try), tried, "fd:mark:try") { store.toggleTry(id); tried = !tried }
+        FdChip(stringResource(R.string.fd_ignored), ignored, "fd:mark:ignore") { store.toggleIgnored(id); ignored = !ignored }
     }
 }
 

@@ -153,7 +153,7 @@ object FdBackground {
 
     // ---- the notifications (F232 to F234, F247) ----
 
-    private fun canNotify(context: Context) = android.os.Build.VERSION.SDK_INT < 33 ||
+    internal fun canNotify(context: Context) = android.os.Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     private fun open(context: Context, updateAll: Boolean, code: Int): PendingIntent = PendingIntent.getActivity(

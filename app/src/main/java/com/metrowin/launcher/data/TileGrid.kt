@@ -8,6 +8,12 @@ data class Placement(val col: Int, val row: Int, val cols: Int, val rows: Int)
 
 data class GridLayout(val placements: List<Placement>, val rows: Int)
 
+/** A layout with the apps of the open folder on a band of rows of their own: the [height] rows from [cut] on. */
+data class BandLayout(val layout: GridLayout, val cut: Int, val height: Int) {
+    /** The row without the band: what is saved as the place of a tile in free mode. */
+    fun baseRow(row: Int): Int = if (row >= cut + height) row - height else minOf(row, cut)
+}
+
 /**
  * A free place where the tile being dragged can be dropped: the cell or area at [col], [row] that is [cols] by [rows]
  * cells. [after] is the index (in the list of sizes that was laid out) of the tile the dropped one will come after, and
@@ -182,6 +188,35 @@ object TileGrid {
             if (score < bestScore) { bestScore = score; best = c to r }
         }
         return best ?: (0 to bottom)
+    }
+
+    /**
+     * The [count] apps after the folder at [folder] go on rows of their own under it, and what is below moves down, as in Windows
+     * Phone. The band starts at the first row of blocks under the folder that no other tile runs across.
+     */
+    fun placeWithBand(
+        sizes: List<TileSize>,
+        columns: Int,
+        folder: Int,
+        count: Int,
+        breaks: List<Boolean> = emptyList(),
+        fixed: List<Pair<Int, Int>?> = emptyList(),
+        spans: List<TileSpan?> = emptyList(),
+    ): BandLayout {
+        val children = folder + 1..folder + count
+        val others = sizes.indices.filter { it !in children }
+        val base = place(others.map(sizes::get), columns, others.map { breaks.getOrElse(it) { false } }, others.map { fixed.getOrNull(it) }, others.map { spans.getOrNull(it) })
+        fun aligned(row: Int) = (row + BLOCK - 1) / BLOCK * BLOCK
+        var cut = aligned(base.placements[folder].let { it.row + it.rows })
+        while (true) {
+            val across = base.placements.filter { it.row < cut && it.row + it.rows > cut }.maxOfOrNull { it.row + it.rows } ?: break
+            cut = aligned(across)
+        }
+        val band = place(children.map(sizes::get), columns, spans = children.map { spans.getOrNull(it) })
+        val height = aligned(band.rows)
+        val moved = base.placements.map { if (it.row >= cut) it.copy(row = it.row + height) else it }
+        val placements = sizes.indices.map { i -> if (i in children) band.placements[i - folder - 1].let { it.copy(row = it.row + cut) } else moved[others.indexOf(i)] }
+        return BandLayout(GridLayout(placements, placements.maxOf { it.row + it.rows }), cut, height)
     }
 
     /**

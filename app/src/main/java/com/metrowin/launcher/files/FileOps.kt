@@ -1,5 +1,6 @@
 package com.metrowin.launcher.files
 
+import com.metrowin.launcher.data.logged
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -12,8 +13,11 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /** A line of a folder as the file manager lists it. */
-data class Entry(val file: File, val isDir: Boolean, val size: Long, val modified: Long, val hidden: Boolean, val opened: Long = 0L) {
+@androidx.compose.runtime.Immutable
+data class Entry(val file: File, val isDir: Boolean, val size: Long, val modified: Long, val hidden: Boolean, val opened: Long = 0L, val link: Boolean = false) {
     val name: String get() = file.name
+    /** The kind of the file by its name, worked out once. */
+    val category: Category by lazy { FileKinds.byName(file.name)?.category ?: Category.Other }
     val extension: String get() = if (isDir) "" else file.extension.lowercase(Locale.ROOT)
 }
 
@@ -24,16 +28,16 @@ enum class SortKey { Name, Date, Size, Type, Opened }
 data class Sort(val key: SortKey = SortKey.Name, val descending: Boolean = false, val natural: Boolean = true)
 
 /** The archives the file manager makes. RAR is not here: nobody can make one without the closed tool of its owner. */
-enum class ArchiveFormat(val extension: String) { Zip("zip"), SevenZ("7z") }
+enum class ArchiveFormat(val extension: String) { Zip("zip"), SevenZ("7z"), TarGz("tar.gz") }
 
 /** What to do with a file that is already where another is going. */
 enum class Conflict { Skip, Replace, KeepBoth }
 
 /** Why one file could not be dealt with; the screen turns it into words. */
-enum class Why { Denied, Missing, NoSpace, Outside, Other }
+enum class Why { Denied, Missing, NoSpace, Outside, Other, BadName, TooBig }
 
 /** A file that was not dealt with, and why. */
-class Failure(val name: String, val why: Why)
+class Failure(val name: String, val why: Why, val source: File? = null)
 
 /** The progress of a long operation, read by the screen while another thread works; [cancel] stops it at the next file. */
 class Progress {
@@ -51,7 +55,15 @@ class Progress {
     /** What a copy or a move has done, as source to destination, so it can be undone. */
     val results: MutableList<Pair<File, File>> = java.util.Collections.synchronizedList(ArrayList())
     fun cancel() { cancelled = true }
-    fun fail(name: String, why: Why = Why.Other) { failed++; if (failures.size < 100) failures += Failure(name, why) }
+    fun fail(name: String, why: Why = Why.Other, source: File? = null) { failed++; if (failures.size < 100) failures += Failure(name, why, source) }
+    @Volatile var paused: Boolean = false
+    /** True when the target is a card or a USB drive, whose format does not take every name. */
+    @Volatile var fat: Boolean = false
+    /** Waits while the work is paused, and ends it when it is cancelled. Called between two pieces of a file. */
+    fun checkpoint() {
+        while (paused && !cancelled) Thread.sleep(100)
+        if (cancelled) throw java.io.IOException("cancelled")
+    }
 }
 
 /**
@@ -66,9 +78,17 @@ object FileOps {
     /** The entries of [dir], sorted; null when it cannot be read. */
     fun list(dir: File, showHidden: Boolean, sort: Sort = Sort(), opened: Map<String, Long> = emptyMap()): List<Entry>? {
         val files = dir.listFiles() ?: return null
-        return files.filter { showHidden || !it.name.startsWith(".") }
-            .map { Entry(it, it.isDirectory, if (it.isDirectory) 0L else it.length(), it.lastModified(), it.name.startsWith("."), opened[it.absolutePath] ?: 0L) }
-            .sortedWith(comparator(sort))
+        return files.filter { it.name != TrashSet.DIR && (showHidden || !it.name.startsWith(".")) }.map { entry(it, opened[it.absolutePath] ?: 0L) }.sortedWith(comparator(sort))
+    }
+
+    /** [file] as a line of a list, its attributes read in one go. */
+    fun entry(file: File, opened: Long = 0L): Entry {
+        var a = runCatching { java.nio.file.Files.readAttributes(file.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java, java.nio.file.LinkOption.NOFOLLOW_LINKS) }.getOrNull()
+        val link = a?.isSymbolicLink == true
+        // A link is shown as what it points at.
+        if (link) a = runCatching { java.nio.file.Files.readAttributes(file.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java) }.getOrNull()
+        val dir = a?.isDirectory ?: file.isDirectory
+        return Entry(file, dir, if (dir) 0L else a?.size() ?: 0L, a?.lastModifiedTime()?.toMillis() ?: 0L, file.name.startsWith("."), opened, link)
     }
 
     /** Folders first; then by the key. A descending order reverses the order of the files and of the folders, not their separation. */
@@ -130,9 +150,10 @@ object FileOps {
      * Files and folders under [root] whose name has [query] in it (or, with [content], a text file of at most 1 MB that has it inside), at most
      * [limit], breadth first so the nearest come first. [active] is asked now and then: when it says false the walk stops with what it has.
      */
-    fun search(root: File, query: String, showHidden: Boolean, limit: Int = 200, progress: Progress? = null, content: Boolean = false, active: () -> Boolean = { true }): List<File> {
+    fun search(root: File, query: String, showHidden: Boolean, limit: Int = 200, progress: Progress? = null, content: Boolean = false, active: () -> Boolean = { true }, onFound: ((File) -> Unit)? = null): List<File> {
         val needle = query.trim().lowercase(Locale.ROOT)
-        if (needle.isEmpty()) return emptyList()
+        // With a listener an empty name takes everything: the listener keeps what its filter keeps.
+        if (needle.isEmpty() && onFound == null) return emptyList()
         val found = ArrayList<File>()
         val queue = ArrayDeque<File>().apply { add(root) }
         while (queue.isNotEmpty() && found.size < limit && progress?.cancelled != true && active()) {
@@ -140,9 +161,9 @@ object FileOps {
             for (child in dir.listFiles().orEmpty().sortedBy { it.name.lowercase(Locale.ROOT) }) {
                 if (!showHidden && child.name.startsWith(".")) continue
                 if (!active()) break
-                if (child.name.lowercase(Locale.ROOT).contains(needle) || (content && inText(child, needle))) found += child
+                if (child.name.lowercase(Locale.ROOT).contains(needle) || (content && inText(child, needle))) { found += child; onFound?.invoke(child) }
                 if (found.size >= limit) break
-                if (child.isDirectory && !isLink(child)) queue.add(child)
+                if (child.isDirectory && !isLink(child) && child.name != TrashSet.DIR) queue.add(child)
             }
         }
         return found
@@ -205,8 +226,15 @@ object FileOps {
 
     // --- changing
 
-    /** The files of [sources] that would be overwritten by being put in [targetDir]. */
-    fun conflicts(sources: List<File>, targetDir: File): List<File> = sources.filter { File(targetDir, it.name).exists() }
+    /** What would be overwritten by putting [sources] in [targetDir]: each thing already there, then the files below a folder that would be merged. */
+    fun conflicts(sources: List<File>, targetDir: File): List<File> = sources.flatMap { source ->
+        val target = File(targetDir, source.name)
+        when {
+            !target.exists() -> emptyList()
+            source.isDirectory && target.isDirectory && !isLink(source) -> listOf(source) + conflicts(source.listFiles().orEmpty().sorted(), target).filterNot { it.isDirectory }
+            else -> listOf(source)
+        }
+    }
 
     /** The bytes and the files of [sources], for a progress bar. */
     fun measure(sources: List<File>): Long = sources.sumOf { size(it) }
@@ -215,19 +243,23 @@ object FileOps {
      * Copies [sources] into [targetDir]. A folder is copied with everything in it; a folder is never copied into itself; a file that is
      * already there is treated by [conflict]. Returns the files made. Whatever cannot be copied is counted in [Progress.failed].
      */
-    fun copy(sources: List<File>, targetDir: File, conflict: Conflict, progress: Progress): List<File> = copyAll(sources, targetDir, conflict, progress, true)
+    fun copy(sources: List<File>, targetDir: File, conflict: Conflict, progress: Progress, each: Map<String, Conflict> = emptyMap()): List<File> =
+        sources.flatMap { copyAll(listOf(it), targetDir, each[it.path] ?: conflict, progress, true, each) }
 
-    private fun copyAll(sources: List<File>, targetDir: File, conflict: Conflict, progress: Progress, record: Boolean): List<File> {
+    private fun copyAll(sources: List<File>, targetDir: File, conflict: Conflict, progress: Progress, record: Boolean, each: Map<String, Conflict>): List<File> {
         val made = ArrayList<File>()
         for (source in sources) {
             if (progress.cancelled) break
-            if (source.isDirectory && isInside(targetDir, source)) { progress.fail(source.name, Why.Outside); continue }
-            copyOne(source, targetDir, conflict, progress)?.let { made += it; if (record) progress.results += source to it }
+            if (source.isDirectory && isInside(targetDir, source)) { progress.fail(source.name, Why.Outside, source); continue }
+            val there = File(targetDir, source.name)
+            val taken = there.exists()
+            // Only what is new is recorded: undoing must never delete what was there before.
+            copyOne(source, targetDir, conflict, progress, each)?.let { made += it; if (record && (!taken || it != there)) progress.results += source to it }
         }
         return made
     }
 
-    private fun copyOne(source: File, targetDir: File, conflict: Conflict, progress: Progress): File? {
+    private fun copyOne(source: File, targetDir: File, conflict: Conflict, progress: Progress, each: Map<String, Conflict>): File? {
         if (progress.cancelled) return null
         var target = File(targetDir, source.name)
         if (target.exists()) {
@@ -237,11 +269,13 @@ object FileOps {
                 Conflict.KeepBoth -> target = uniqueFile(targetDir, source.name)
                 Conflict.Replace -> {
                     if (runCatching { source.canonicalFile == target.canonicalFile }.getOrDefault(false)) return null
-                    if (source.isDirectory != target.isDirectory) delete(target)
+                    // A file never takes the place of a folder, nor a folder of a file: both stay.
+                    if (source.isDirectory != target.isDirectory) target = uniqueFile(targetDir, source.name)
                 }
             }
         }
         progress.current = source.name
+        if (progress.fat && !fatName(source.name)) { progress.fail(source.name, Why.BadName, source); return null }
         return runCatching {
             if (source.isDirectory) {
                 if (!target.exists() && !target.mkdirs()) throw IOException("mkdir")
@@ -249,13 +283,14 @@ object FileOps {
                     if (progress.cancelled) break
                     // Links are not followed: a link that points up would copy the disk.
                     if (isLink(child)) continue
-                    copyOne(child, target, if (conflict == Conflict.KeepBoth) Conflict.Replace else conflict, progress)
+                    copyOne(child, target, if (conflict == Conflict.KeepBoth) Conflict.Replace else each[child.path] ?: conflict, progress, each)
                 }
+                target.setLastModified(source.lastModified())
             } else {
                 // Written beside the target and moved over it at the end, so a failure or a cancel never leaves a cut file where a good one was.
                 val part = File(targetDir, ".part-${System.nanoTime()}")
                 try {
-                    source.inputStream().use { input -> part.outputStream().use { output -> pipe(input, output, progress) } }
+                    source.inputStream().use { input -> part.outputStream().use { output -> transfer(input, output, progress) } }
                     part.setLastModified(source.lastModified())
                     java.nio.file.Files.move(part.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
                 } finally {
@@ -263,7 +298,7 @@ object FileOps {
                 }
             }
             target
-        }.getOrElse { if (!progress.cancelled) progress.fail(source.name, whyOf(it)); null }
+        }.logged("files.copy", withMessage = false).getOrElse { if (!progress.cancelled) progress.fail(source.name, whyOf(it), source); null }
     }
 
     /** The reason an operation threw, as the screen can put it in words. */
@@ -273,15 +308,36 @@ object FileOps {
             e is java.nio.file.AccessDeniedException || text.contains("denied", true) || text.contains("EACCES") || text.contains("EPERM") || text.contains("Read-only", true) -> Why.Denied
             e is java.nio.file.NoSuchFileException || text.contains("No such file", true) || text.contains("ENOENT") -> Why.Missing
             text.contains("No space", true) || text.contains("ENOSPC") -> Why.NoSpace
+            text.contains("EFBIG") || text.contains("File too large", true) -> Why.TooBig
             text.contains("outside") -> Why.Outside
             else -> Why.Other
         }
     }
 
+    /** Whether [name] can be written on a FAT or exFAT card. */
+    fun fatName(name: String): Boolean = name.none { it in "\"*:<>?\\|" } && !name.endsWith(".") && !name.endsWith(" ")
+
+    /** A file to a file, moved by the system in pieces of 4 MB, with a stop between two of them. */
+    private fun transfer(input: java.io.FileInputStream, output: java.io.FileOutputStream, progress: Progress) {
+        val from = input.channel
+        val to = output.channel
+        val size = from.size()
+        var at = 0L
+        while (at < size) {
+            progress.checkpoint()
+            val n = from.transferTo(at, 4L * 1024 * 1024, to)
+            if (n <= 0) break
+            at += n
+            progress.doneBytes += n
+        }
+        // A file that says it is empty but is not (some system files) is read the plain way.
+        if (at == 0L) pipe(input, output, progress)
+    }
+
     private fun pipe(input: java.io.InputStream, output: java.io.OutputStream, progress: Progress) {
         val buffer = ByteArray(BUFFER)
         while (true) {
-            if (progress.cancelled) throw IOException("cancelled")
+            progress.checkpoint()
             val read = input.read(buffer)
             if (read < 0) break
             output.write(buffer, 0, read)
@@ -290,15 +346,29 @@ object FileOps {
     }
 
     /** Moves [sources] into [targetDir]: by renaming when the two are on the same volume, by copying and deleting when they are not. */
-    fun move(sources: List<File>, targetDir: File, conflict: Conflict, progress: Progress): List<File> {
+    fun move(sources: List<File>, targetDir: File, conflict: Conflict, progress: Progress, each: Map<String, Conflict> = emptyMap()): List<File> {
         val made = ArrayList<File>()
         for (source in sources) {
             if (progress.cancelled) break
+            @Suppress("NAME_SHADOWING") var conflict = each[source.path] ?: conflict
             if (source.parentFile?.canonicalFile == targetDir.canonicalFile) continue
-            if (source.isDirectory && isInside(targetDir, source)) { progress.fail(source.name, Why.Outside); continue }
+            if (source.isDirectory && isInside(targetDir, source)) { progress.fail(source.name, Why.Outside, source); continue }
             val target = File(targetDir, source.name)
             val taken = target.exists()
-            if (taken && conflict == Conflict.Skip) { progress.doneBytes += size(source); continue }
+            if (taken && conflict == Conflict.Skip) { progress.doneBytes += if (progress.byCount) 1 else size(source); continue }
+            if (taken && conflict == Conflict.Replace) {
+                if (source.isDirectory && target.isDirectory && !isLink(source)) {
+                    // Merged as a copy merges: what is only in the destination stays. Not recorded, so no undo touches it.
+                    val recorded = progress.results.size
+                    val before = progress.failed
+                    made += move(source.listFiles().orEmpty().toList(), target, Conflict.Replace, progress, each)
+                    while (progress.results.size > recorded) progress.results.removeAt(progress.results.lastIndex)
+                    // Only an empty folder goes; what was skipped or failed stays with it.
+                    if (progress.failed == before && !progress.cancelled) source.delete()
+                    continue
+                }
+                if (source.isDirectory != target.isDirectory) conflict = Conflict.KeepBoth
+            }
             val destination = if (taken && conflict == Conflict.KeepBoth) uniqueFile(targetDir, source.name) else target
             // What is replaced is set aside first and deleted only when the move has worked; if it fails it goes back.
             var aside: File? = null
@@ -309,16 +379,17 @@ object FileOps {
             progress.current = source.name
             if (source.renameTo(destination)) {
                 aside?.let { delete(it) }
-                progress.doneBytes += size(destination)
+                progress.doneBytes += if (progress.byCount) 1 else size(destination)
                 made += destination
-                progress.results += source to destination
+                if (!taken || destination != target) progress.results += source to destination
             } else {
                 // Not the same volume: copy, and delete the original only when everything arrived.
                 val before = progress.failed
-                val copied = copyAll(listOf(source), targetDir, if (taken && conflict == Conflict.KeepBoth) Conflict.KeepBoth else Conflict.Replace, progress, false)
+                val copied = copyAll(listOf(source), targetDir, if (taken && conflict == Conflict.KeepBoth) Conflict.KeepBoth else Conflict.Replace, progress, false, each)
                 if (copied.isNotEmpty() && progress.failed == before && !progress.cancelled) {
-                    if (!delete(source, progress)) progress.fail(source.name, Why.Denied)
-                    aside?.let { delete(it) }; made += copied; progress.results += source to copied.first()
+                    // Links are not copied, so an original that holds some is kept.
+                    if (holdsLink(source)) progress.fail(source.name, Why.Other) else if (!delete(source, progress)) progress.fail(source.name, Why.Denied)
+                    aside?.let { delete(it) }; made += copied; if (!taken || copied.first() != target) progress.results += source to copied.first()
                 } else if (aside != null) {
                     delete(target); aside.renameTo(target)
                 }
@@ -326,6 +397,8 @@ object FileOps {
         }
         return made
     }
+
+    private fun holdsLink(file: File): Boolean = !isLink(file) && file.listFiles().orEmpty().any { isLink(it) || holdsLink(it) }
 
     /**
      * Deletes [file] and what is in it (a link is deleted, never followed). False when something stayed: each thing that could not be
@@ -346,8 +419,9 @@ object FileOps {
     // --- archives
 
     /** Makes a zip of [sources] in [target]. The names inside are relative to the folder of each source. False when it could not be written. */
-    fun zip(sources: List<File>, target: File, progress: Progress): Boolean = runCatching {
+    fun zip(sources: List<File>, target: File, progress: Progress, level: Int = -1): Boolean = runCatching {
         ZipOutputStream(target.outputStream().buffered()).use { zip ->
+            zip.setLevel(level)
             fun add(file: File, path: String) {
                 if (progress.cancelled) throw IOException("cancelled")
                 // The archive being written is not put in itself.
@@ -366,7 +440,7 @@ object FileOps {
             sources.forEach { add(it, it.name) }
         }
         true
-    }.getOrElse { target.delete(); false }
+    }.logged("files.zip", withMessage = false).getOrElse { target.delete(); false }
 
     /** Writes what comes out of an archive under [root]: refuses what leaves it, stops a bomb, treats a taken name by [conflict], and takes back what it wrote when it fails. */
     private class Extractor(root: File, val progress: Progress, val maxBytes: Long, val conflict: Conflict) {
@@ -460,7 +534,7 @@ object FileOps {
             // A file with no entry at all is not an archive (or has nothing in it).
             if (extractor.entries == 0) throw IOException("empty")
             extractor.written
-        }.getOrElse { extractor.rollback(); DAMAGED }
+        }.logged("files.unzip", withMessage = false).getOrElse { extractor.rollback(); DAMAGED }
     }
 
     /**
@@ -477,8 +551,10 @@ object FileOps {
     // --- 7z
 
     /** Makes a 7z of [sources] in [target] (names as in [zip]). False when it could not be written. */
-    fun sevenZip(sources: List<File>, target: File, progress: Progress): Boolean = runCatching {
-        SevenZOutputFile(target).use { out ->
+    fun sevenZip(sources: List<File>, target: File, progress: Progress, level: Int = -1, password: CharArray? = null): Boolean = runCatching {
+        (if (password != null) SevenZOutputFile(target, password) else SevenZOutputFile(target)).use { out ->
+            // With a password the methods are left as they are: naming them again would drop the encryption.
+            if (password == null && level >= 0) out.setContentMethods(listOf(org.apache.commons.compress.archivers.sevenz.SevenZMethodConfiguration(org.apache.commons.compress.archivers.sevenz.SevenZMethod.LZMA2, org.tukaani.xz.LZMA2Options(level))))
             fun add(file: File, path: String) {
                 if (progress.cancelled) throw IOException("cancelled")
                 if (runCatching { file.canonicalFile == target.canonicalFile }.getOrDefault(false)) return
@@ -505,13 +581,13 @@ object FileOps {
             sources.forEach { add(it, it.name) }
         }
         true
-    }.getOrElse { target.delete(); false }
+    }.logged("files.7z", withMessage = false).getOrElse { target.delete(); false }
 
     /** Extracts a 7z with the same guards as [unzip]. Returns the files written, [DAMAGED], or [ENCRYPTED] when it needs a password. */
-    fun un7z(archive: File, targetDir: File, progress: Progress, maxBytes: Long = MAX_EXTRACT, conflict: Conflict = Conflict.KeepBoth): Int {
+    fun un7z(archive: File, targetDir: File, progress: Progress, maxBytes: Long = MAX_EXTRACT, conflict: Conflict = Conflict.KeepBoth, password: CharArray? = null): Int {
         val extractor = Extractor(targetDir, progress, maxBytes, conflict)
         return runCatching {
-            SevenZFile.builder().setFile(archive).get().use { input ->
+            sevenZFile(archive, password).use { input ->
                 val stream = object : java.io.InputStream() {
                     override fun read(): Int = input.read()
                     override fun read(b: ByteArray, off: Int, len: Int): Int = input.read(b, off, len)
@@ -527,39 +603,163 @@ object FileOps {
             }
             if (extractor.entries == 0) throw IOException("empty")
             extractor.written
-        }.getOrElse { extractor.rollback(); if (it is PasswordRequiredException) ENCRYPTED else DAMAGED }
+        // A wrong password reads as noise: with one given, a failure asks for it again.
+        }.logged("files.un7z", withMessage = false).getOrElse { extractor.rollback(); if (it is PasswordRequiredException || password != null) ENCRYPTED else DAMAGED }
+    }
+
+    private fun sevenZFile(archive: File, password: CharArray?): SevenZFile =
+        SevenZFile.builder().setFile(archive).apply { if (password != null) setPassword(password) }.get()
+
+    private val TARS = listOf(".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
+    private val PACKED = listOf(".gz", ".bz2", ".xz")
+
+    fun isTar(file: File): Boolean = !file.isDirectory && TARS.any { file.name.endsWith(it, true) }
+
+    /** A single file packed alone (not a tar). */
+    fun isPacked(file: File): Boolean = !file.isDirectory && !isTar(file) && PACKED.any { file.name.endsWith(it, true) }
+
+    private fun unpacked(archive: File): java.io.InputStream {
+        val raw = archive.inputStream().buffered()
+        val name = archive.name.lowercase(Locale.ROOT)
+        return when {
+            name.endsWith("gz") -> org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream(raw, true)
+            name.endsWith("bz2") -> org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(raw, true)
+            name.endsWith("xz") -> org.apache.commons.compress.compressors.xz.XZCompressorInputStream(raw, true)
+            else -> raw
+        }
+    }
+
+    /** Calls [visit] for each entry of an archive of any kind, with a stream of its content that is good only inside the call. */
+    private fun entries(archive: File, password: CharArray?, visit: (name: String, size: Long, dir: Boolean, modified: Long, open: () -> java.io.InputStream) -> Unit) {
+        when {
+            is7z(archive) -> sevenZFile(archive, password).use { z ->
+                val stream = object : java.io.InputStream() {
+                    override fun read(): Int = z.read()
+                    override fun read(b: ByteArray, off: Int, len: Int): Int = z.read(b, off, len)
+                }
+                while (true) {
+                    val e = z.nextEntry ?: break
+                    if (!e.isAntiItem) visit(e.name, e.size, e.isDirectory, if (e.hasLastModifiedDate) e.lastModifiedDate.time else 0L) { stream }
+                }
+            }
+            isTar(archive) -> org.apache.commons.compress.archivers.tar.TarArchiveInputStream(unpacked(archive)).use { tar ->
+                while (true) {
+                    val e = tar.nextEntry ?: break
+                    // Links and devices are left out: a link could point anywhere.
+                    if (e.isDirectory || e.isFile) visit(e.name.removePrefix("./"), e.size, e.isDirectory, e.modTime.time) { tar }
+                }
+            }
+            isPacked(archive) -> unpacked(archive).use { input -> visit(archive.nameWithoutExtension, 0L, false, archive.lastModified()) { input } }
+            else -> ZipFile.builder().setFile(archive).get().use { z ->
+                for (e in z.entries) visit(zipName(e), e.size, e.isDirectory, e.time) { z.getInputStream(e) }
+            }
+        }
     }
 
     /** One thing in an archive, for a list that shows what is inside before it is extracted. */
     class ArchiveItem(val name: String, val size: Long, val isDir: Boolean)
 
-    /** What a zip or a 7z holds, at most [limit] entries; null when it cannot be read (or needs a password to be listed). */
-    fun listArchive(archive: File, limit: Int = 5000): List<ArchiveItem>? = runCatching {
-        if (is7z(archive)) SevenZFile.builder().setFile(archive).get().use { z -> z.entries.asSequence().take(limit).map { ArchiveItem(it.name, it.size, it.isDirectory) }.toList() }
-        else ZipFile.builder().setFile(archive).get().use { z -> z.entries.asSequence().take(limit).map { ArchiveItem(zipName(it), it.size, it.isDirectory) }.toList() }
+    /** What an archive holds, at most [limit] entries; null when it cannot be read (or needs a password to be listed). */
+    fun listArchive(archive: File, limit: Int = 5000, password: CharArray? = null): List<ArchiveItem>? = runCatching {
+        val items = ArrayList<ArchiveItem>()
+        entries(archive, password) { name, size, dir, _, _ -> if (items.size < limit && name.isNotEmpty()) items += ArchiveItem(name, size, dir) }
+        items
     }.getOrNull()
 
-    /** Extracts the one entry called [name] of [archive] into [targetDir] (kept beside what is there); the file written, or null. */
-    fun extractOne(archive: File, name: String, targetDir: File, progress: Progress = Progress()): File? = runCatching {
+    /** The things directly inside the folder [under] ("" for the top) of an archive: folders that only show in longer names are made up. */
+    fun childrenOf(items: List<ArchiveItem>, under: String): List<ArchiveItem> {
+        val out = LinkedHashMap<String, ArchiveItem>()
+        for (item in items) {
+            val name = item.name.trimEnd('/')
+            if (!name.startsWith(under) || name.length <= under.length) continue
+            val rest = name.substring(under.length)
+            val slash = rest.indexOf('/')
+            if (slash < 0) { if (!item.isDir || under + rest !in out) out[under + rest] = ArchiveItem(under + rest, item.size, item.isDir) }
+            else { val dir = under + rest.substring(0, slash); if (out[dir]?.isDir != true) out[dir] = ArchiveItem(dir, 0L, true) }
+        }
+        return out.values.sortedWith(compareByDescending<ArchiveItem> { it.isDir }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    }
+
+    /** Extracts the files and folders called [names] into [targetDir], each with what it has below it; kept beside what is there. The files written. */
+    fun extractSome(archive: File, names: Set<String>, targetDir: File, progress: Progress = Progress(), password: CharArray? = null): Int {
         val extractor = Extractor(targetDir, progress, MAX_EXTRACT, Conflict.KeepBoth)
-        var made: File? = null
-        val before = targetDir.listFiles().orEmpty().toSet()
-        if (is7z(archive)) SevenZFile.builder().setFile(archive).get().use { z ->
-            val stream = object : java.io.InputStream() {
-                override fun read(): Int = z.read()
-                override fun read(b: ByteArray, off: Int, len: Int): Int = z.read(b, off, len)
+        return runCatching {
+            entries(archive, password) { name, _, dir, modified, open ->
+                if (progress.cancelled) throw IOException("cancelled")
+                val clean = name.trimEnd('/')
+                val top = names.firstOrNull { clean == it || clean.startsWith("$it/") } ?: return@entries
+                val path = clean.substring(top.lastIndexOf('/') + 1)
+                if (dir) extractor.dir(path) else extractor.file(path, modified, open())
             }
+            extractor.written
+        }.logged("files.untar", withMessage = false).getOrElse { extractor.rollback(); DAMAGED }
+    }
+
+    /** Extracts the one entry called [name] of [archive] into [targetDir] (kept beside what is there); the file written, or null. */
+    fun extractOne(archive: File, name: String, targetDir: File, progress: Progress = Progress()): File? {
+        val before = targetDir.listFiles().orEmpty().toSet()
+        if (extractSome(archive, setOf(name), targetDir, progress) <= 0) return null
+        return targetDir.listFiles().orEmpty().firstOrNull { it !in before }
+    }
+
+    /** Whether a 7z can be read without a password: its first file is tried. */
+    fun testHead(archive: File, password: CharArray? = null): Boolean = runCatching {
+        sevenZFile(archive, password).use { z ->
             while (true) {
                 val e = z.nextEntry ?: break
-                if (!e.isDirectory && e.name == name) { extractor.file(e.name.substringAfterLast('/'), if (e.hasLastModifiedDate) e.lastModifiedDate.time else 0L, stream); break }
+                if (!e.isDirectory && e.size > 0) { z.read(ByteArray(64)); break }
             }
-        } else ZipFile.builder().setFile(archive).get().use { z ->
-            val e = z.entries.asSequence().firstOrNull { !it.isDirectory && zipName(it) == name } ?: return@use
-            z.getInputStream(e).use { extractor.file(zipName(e).substringAfterLast('/'), e.time, it) }
         }
-        made = targetDir.listFiles().orEmpty().firstOrNull { it !in before }
-        made
-    }.getOrNull()
+        true
+    }.getOrElse { it !is PasswordRequiredException }
+
+    /** Reads the whole archive without writing anything: false when a part of it is broken. */
+    fun testArchive(archive: File, progress: Progress = Progress(), password: CharArray? = null): Boolean = runCatching {
+        var count = 0
+        val buffer = ByteArray(BUFFER)
+        entries(archive, password) { _, _, dir, _, open ->
+            count++
+            if (dir) return@entries
+            val input = open()
+            while (true) {
+                progress.checkpoint()
+                val read = input.read(buffer)
+                if (read < 0) break
+                progress.doneBytes += read
+            }
+        }
+        count > 0
+    }.getOrDefault(false)
+
+    private fun untar(archive: File, targetDir: File, progress: Progress, conflict: Conflict): Int {
+        val extractor = Extractor(targetDir, progress, MAX_EXTRACT, conflict)
+        return runCatching {
+            entries(archive, null) { name, _, dir, modified, open ->
+                if (progress.cancelled) throw IOException("cancelled")
+                if (dir) extractor.dir(name) else extractor.file(name, modified, open())
+            }
+            if (extractor.entries == 0) throw IOException("empty")
+            extractor.written
+        }.logged("files.gunzip", withMessage = false).getOrElse { extractor.rollback(); DAMAGED }
+    }
+
+    /** Makes a tar.gz of [sources] in [target] (names as in [zip]). False when it could not be written. */
+    fun tarGz(sources: List<File>, target: File, progress: Progress): Boolean = runCatching {
+        org.apache.commons.compress.archivers.tar.TarArchiveOutputStream(org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream(target.outputStream().buffered())).use { out ->
+            out.setLongFileMode(org.apache.commons.compress.archivers.tar.TarArchiveOutputStream.LONGFILE_POSIX)
+            out.setBigNumberMode(org.apache.commons.compress.archivers.tar.TarArchiveOutputStream.BIGNUMBER_POSIX)
+            fun add(file: File, path: String) {
+                progress.checkpoint()
+                if (runCatching { file.canonicalFile == target.canonicalFile }.getOrDefault(false)) return
+                out.putArchiveEntry(out.createArchiveEntry(file, if (file.isDirectory) "$path/" else path))
+                if (!file.isDirectory) { progress.current = file.name; file.inputStream().use { pipe(it, out, progress) } }
+                out.closeArchiveEntry()
+                if (file.isDirectory) file.listFiles().orEmpty().filter { !isLink(it) }.forEach { add(it, "$path/${it.name}") }
+            }
+            sources.forEach { add(it, it.name) }
+        }
+        true
+    }.logged("files.targz", withMessage = false).getOrElse { target.delete(); false }
 
     // --- reading archives
 
@@ -573,8 +773,9 @@ object FileOps {
     private const val MAX_EXTRACT = 64L * 1024 * 1024 * 1024
 
     /** Extracts a zip or a 7z into [targetDir], and says in [progress] why when it cannot. */
-    fun extract(archive: File, targetDir: File, progress: Progress, conflict: Conflict = Conflict.KeepBoth): Int {
-        val result = if (is7z(archive)) un7z(archive, targetDir, progress, conflict = conflict)
+    fun extract(archive: File, targetDir: File, progress: Progress, conflict: Conflict = Conflict.KeepBoth, password: CharArray? = null): Int {
+        val result = if (is7z(archive)) un7z(archive, targetDir, progress, conflict = conflict, password = password)
+        else if (isTar(archive) || isPacked(archive)) untar(archive, targetDir, progress, conflict)
         else unzip(archive, targetDir, progress, conflict = conflict).let { if (it == DAMAGED && zipEncrypted(archive)) ENCRYPTED else it }
         if (result < 0) progress.reason = result
         return result
@@ -582,8 +783,8 @@ object FileOps {
 
     fun is7z(file: File): Boolean = !file.isDirectory && file.extension.lowercase(Locale.ROOT) == "7z"
 
-    /** Whether the file manager can extract [file]: a zip, or a 7z (a RAR is not: its library is not free software). */
-    fun isArchive(file: File): Boolean = isZip(file) && !file.name.endsWith(".apk", true) || is7z(file)
+    /** Whether the file manager can extract [file]: a zip, a 7z, a tar or a packed file (a RAR is not: its library is not free software). */
+    fun isArchive(file: File): Boolean = isZip(file) && !file.name.endsWith(".apk", true) || is7z(file) || isTar(file) || isPacked(file)
 
     // --- reading
 

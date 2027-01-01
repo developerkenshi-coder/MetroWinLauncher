@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Audiobooks and scrobbling (music/), notices of new articles (news/), noise reduction (recorder/). -->
+<resources>
+    <string name="music_opt_books">Livres audio : retenir la position et la vitesse de chaque livre, avec des signets</string>
+    <string name="music_opt_books_note">Éteint. Si tu l’actives, marque un album ou un dossier comme livre audio depuis Lecture en cours (le bouton à côté de l’égaliseur). Un fichier .m4b, ou un fichier de deux heures ou plus, compte comme un livre tant que tu ne le désactives pas là. Un livre reprend là où tu l’as laissé, quelle que soit sa durée, et garde sa propre vitesse. Rien ne quitte le téléphone.</string>
+    <string name="music_opt_scrobble">Scrobbling vers ListenBrainz</string>
+    <string name="music_opt_scrobble_note">Éteint. Si tu l’actives, après la moitié d’un morceau (ou 30 secondes) le launcher envoie l’artiste, le titre, l’album et l’heure de début à api.listenbrainz.org, avec ton jeton d’utilisateur. Rien d’autre n’est envoyé, et rien du tout tant que c’est éteint. Les écoutes qui ne peuvent pas partir attendent sur le téléphone (500 au plus) et sont réessayées ; en l’éteignant, elles sont oubliées. Last.fm n’est pas pris en charge : il demande une clé de l’application.</string>
+    <string name="music_opt_scrobble_token">Jeton d’utilisateur ListenBrainz</string>
+    <string name="music_opt_scrobble_save">Enregistrer le jeton</string>
+    <string name="music_opt_scrobble_bad">Ce n’est pas un jeton ListenBrainz (lettres, chiffres et tirets).</string>
+    <string name="music_opt_scrobble_have">Jeton enregistré, conservé chiffré sur le téléphone.</string>
+    <string name="music_opt_scrobble_forget">Retirer le jeton</string>
+    <string name="music_opt_scrobble_waiting">%1$d écoutes en attente d’envoi</string>
+    <string name="np_book_mark">Marquer comme livre audio</string>
+    <string name="np_book_unmark">Pas un livre audio</string>
+    <string name="nws_notify_channel">Nouveaux articles</string>
+    <string name="nws_notify_text">%1$d nouveaux articles : %2$s</string>
+    <string name="nws_notify_on">Me prévenir des nouveaux articles de cette source</string>
+    <string name="nws_notify_off">Ne plus me prévenir pour cette source</string>
+    <string name="nws_notify_note">◉ marque les sources qui te préviennent des nouveaux articles. Éteint jusqu’à ce que tu choisisses. Les sources sont vérifiées une fois par jour, en arrière-plan, sur un réseau non facturé à l’usage et batterie non faible (c’est la même lecture quotidienne).</string>
+    <string name="rec_tool_denoise">Réduire le bruit (nouvel enregistrement)</string>
+    <string name="rec_chip_denoised">moins de bruit</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of group 10b: system update and find-my-device buttons, Wi-Fi QR code, code scanner. -->
+<resources>
+    <string name="ssx_sys_update">Atualização do sistema</string>
+    <string name="ssx_sys_update_missing">Este telefone não tem ecrã de atualização do sistema.</string>
+    <string name="ssx_find_device">Encontrar o meu dispositivo</string>
+    <string name="ssx_find_hint">Abre o ecrã de segurança do Android. Onde o fabricante do telefone guarda a função para encontrar o dispositivo depende do telefone.</string>
+    <string name="ssx_wifiqr_open">Código QR do Wi-Fi</string>
+    <string name="ssx_wifiqr_hint">O telefone não consegue ler a palavra-passe que guardou, por isso escreva-a aqui. O código só é desenhado neste ecrã; nada é guardado nem enviado. Outro telefone digitaliza-o para entrar na rede.</string>
+    <string name="scan_title">Digitalizar código</string>
+    <string name="scan_url_ask">Abrir este endereço web?</string>
+    <string name="scan_open">Abrir</string>
+    <string name="scan_copy">Copiar</string>
+    <string name="scan_cannot_open">Nenhuma app consegue abrir este endereço.</string>
+    <string name="scan_wifi">Rede Wi-Fi</string>
+    <string name="scan_wifi_note">O launcher não entra na rede sozinho: abra as definições de Wi-Fi e escolha-a.</string>
+    <string name="scan_wifi_settings">Definições de Wi-Fi</string>
+    <string name="scan_copy_password">Copiar palavra-passe</string>
+    <string name="scan_text">Texto</string>
+</resources>

@@ -1,10 +1,7 @@
 package com.metrowin.launcher.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.metrowin.launcher.R
 
 /** How a touch feels: the sound and buzz of a tap, how fast the animations run, how far a tile tilts, how hard the vibration is. */

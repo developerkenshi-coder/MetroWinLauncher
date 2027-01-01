@@ -43,7 +43,7 @@ object DataLimitWatch {
     /** Plans the job when a limit is set and takes it away when there is none. Asking again when it is planned already changes nothing. */
     fun schedule(context: Context) {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
-        if (prefs(context).getLong("limit_mb", 0L) <= 0L) {
+        if (!DataAlerts.watching(prefs(context)) && !StorageWatch.on(context)) {
             scheduler.cancel(JOB_ID)
             return
         }
@@ -66,19 +66,48 @@ object DataLimitWatch {
     /** A new limit, billing day or share starts the alerts of the cycle again: a limit raised after it was reached has to warn again. */
     fun resetAlerts(context: Context) = prefs(context).edit { remove("alert_cycle"); remove("alert_level") }
 
+    /** The share of the limit used in the cycle (whole percent) for the tile of the limit; null with no limit set, no usage access or no reading. Blocking, off the main thread. */
+    fun percent(context: Context): Int? {
+        val store = prefs(context)
+        val limit = store.getLong("limit_mb", 0L) * 1_000_000L
+        if (limit <= 0L || !UsageAccess.granted(context)) return null
+        val now = ZonedDateTime.now()
+        val cycle = DataPeriods.cycleStart(now, store.getInt("bill_day", 1)).toInstant().toEpochMilli()
+        val used = UsageReader(context).device(cycle, now.toInstant().toEpochMilli()).second ?: store.getLong("last_used", -1L).takeIf { it >= 0L } ?: return null
+        return com.metrowin.launcher.data.HubLinks.percent(used, limit)
+    }
+
     /** Blocking, off the main thread. */
     fun run(context: Context) {
         val store = prefs(context)
-        if (DataHistory.enabled(context) && UsageAccess.granted(context)) recordHistory(context)
-        val limit = store.getLong("limit_mb", 0L) * 1_000_000L
-        // Without the permission to notify there is nothing to do with the reading: it is not taken, and the next hour asks nothing more.
-        if (limit <= 0L || !UsageAccess.granted(context) || !canNotify(context)) return
+        val usage = UsageAccess.granted(context)
+        if (DataHistory.enabled(context) && usage) recordHistory(context)
+        // The clean by itself needs no permission; its notices are dropped without one.
+        runCatching { StorageWatch.run(context) }
+        // Without the permission to notify there is nothing to do with the readings: they are not taken, and the next hour asks nothing more.
+        if (!canNotify(context)) return
         val now = ZonedDateTime.now()
-        val cycle = DataPeriods.cycleStart(now, store.getInt("bill_day", 1)).toInstant().toEpochMilli()
-        val announced = if (store.getLong("alert_cycle", 0L) == cycle) store.getInt("alert_level", 0) else 0
-        val used = UsageReader(context).device(cycle, now.toInstant().toEpochMilli()).second ?: return
-        val level = DataPeriods.alertLevel(used, limit, announced, store.getInt("alert_pct", DataPeriods.DEFAULT_WARN))
-        if (level > 0 && notify(context, level, used, limit)) store.edit { putLong("alert_cycle", cycle); putInt("alert_level", level) }
+        val nowMs = now.toInstant().toEpochMilli()
+        val reader = UsageReader(context)
+        val limit = store.getLong("limit_mb", 0L) * 1_000_000L
+        var used: Long? = null
+        if (limit > 0L && usage) {
+            val cycle = DataPeriods.cycleStart(now, store.getInt("bill_day", 1)).toInstant().toEpochMilli()
+            val kept = store.getLong("last_used", -1L).takeIf { it >= 0L }
+            // Under half of the limit a look every 6 hours is enough; from half on, every hour.
+            if (!DataPlan.checkDue(kept, limit, store.getLong("last_check", 0L), nowMs, DsOptions.read(store, Opt.Adaptive))) used = kept
+            else {
+                val read = reader.device(cycle, nowMs).second
+                used = read
+                if (read != null) {
+                    store.edit { putLong("last_check", nowMs); putLong("last_used", read) }
+                    val announced = if (store.getLong("alert_cycle", 0L) == cycle) store.getInt("alert_level", 0) else 0
+                    val level = DataPeriods.alertLevel(read, limit, announced, store.getInt("alert_pct", DataPeriods.DEFAULT_WARN))
+                    if (level > 0 && notify(context, level, read, limit)) store.edit { putLong("alert_cycle", cycle); putInt("alert_level", level) }
+                }
+            }
+        }
+        runCatching { DataAlerts.run(context, store, reader, now, usage, used, limit) }
     }
 
     /** The use of today and yesterday goes to the history of the app, which keeps it longer than Android does. */
@@ -93,6 +122,16 @@ object DataLimitWatch {
     }
 
     private fun notify(context: Context, level: Int, used: Long, limit: Long): Boolean {
+        val locale = Locale.getDefault()
+        return post(
+            context, NOTIFICATION_ID, context.getString(R.string.ds_alert_title),
+            if (level >= 100) context.getString(R.string.ds_alert_100, StorageInfo.format(used, locale), StorageInfo.format(limit, locale))
+            else context.getString(R.string.dsx_alert_pct, level, StorageInfo.format(used, locale), StorageInfo.format(limit, locale)),
+        )
+    }
+
+    /** One notification of the app's channel; a touch opens the app. False when it could not be shown. */
+    internal fun post(context: Context, id: Int, title: String, text: String): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!canNotify(context) || manager == null) return false
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.channel_data), NotificationManager.IMPORTANCE_DEFAULT))
@@ -100,16 +139,9 @@ object DataLimitWatch {
             context, 0, Intent(context, DataSenseActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val locale = Locale.getDefault()
         manager.notify(
-            NOTIFICATION_ID,
-            NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_stat_metro)
-                .setContentTitle(context.getString(R.string.ds_alert_title))
-                .setContentText(
-                    if (level >= 100) context.getString(R.string.ds_alert_100, StorageInfo.format(used, locale), StorageInfo.format(limit, locale))
-                    else context.getString(R.string.dsx_alert_pct, level, StorageInfo.format(used, locale), StorageInfo.format(limit, locale)),
-                )
+            id,
+            NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_metro).setContentTitle(title).setContentText(text)
                 .setContentIntent(open).setAutoCancel(true).build(),
         )
         return true

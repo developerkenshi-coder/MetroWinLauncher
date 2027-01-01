@@ -1,6 +1,5 @@
 package com.metrowin.launcher.data
 
-import com.metrowin.launcher.model.AppCategory
 import com.metrowin.launcher.model.AppItem
 
 /** The apps installed in the last days, for the "new" group at the top of the app list. */
@@ -20,15 +19,4 @@ object NewApps {
         if (fresh.size > SETUP_BURST) return emptyList()
         return fresh.sortedByDescending { it.installedAt }.take(limit)
     }
-}
-
-/** Filtering the app list by what the apps say they are. */
-object AppCategories {
-    /** The categories that at least one of [items] belongs to, in the order of the enum. */
-    fun present(items: List<AppItem>): List<AppCategory> {
-        val used = items.mapNotNullTo(HashSet()) { it.category }
-        return AppCategory.entries.filter { it in used }
-    }
-
-    fun filter(items: List<AppItem>, category: AppCategory): List<AppItem> = items.filter { it.category == category }
 }

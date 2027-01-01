@@ -107,9 +107,6 @@ class MapsGeoTest {
         assertEquals(0, Navigation.advance(steps, 0, 0.0, 0.005))
         assertEquals(1, Navigation.advance(steps, 0, 0.0, 0.01))
         assertEquals(2, Navigation.advance(steps, 1, 0.0, 0.02))
-        val route = Route(line, 2000.0, 100.0, steps)
-        assertFalse(Navigation.offRoute(route, 0.0003, 0.005))
-        assertTrue(Navigation.offRoute(route, 0.002, 0.005))
         assertEquals(555.0, Navigation.toNext(steps, 0, 0.0, 0.005), 5.0)
     }
 

@@ -24,6 +24,11 @@
     <string name="infom_live_phone">O bloco do Telefone no Início diz quantas chamadas perdeste e quem ligou por último. Precisa da permissão para ler o registro de chamadas.</string>
     <string name="infom_live_notes">O bloco das Notas no Início mostra o título e a primeira linha da última nota que mudaste. Uma nota bloqueada mostra só que está bloqueada; as notas do lixo não contam.</string>
     <string name="infom_live_voicerecorder">O bloco do Gravador no Início mostra a data e o nome da última gravação. Do som não se lê nada.</string>
-    <string name="infom_live_wallet">O bloco da Carteira no Início mostra o nome do cartão que você mais usa (ou o primeiro favorito). Nunca o código, o número nem as notas. Com o bloqueio da carteira ligado, o bloco não diz nada.</string>
+    <string name="infom_live_wallet">O bloco da Carteira no Início mostra o nome do cartão que você mais usa (ou o primeiro favorito). Nunca o código, o número nem as notas. Com o bloqueio da carteira ligado, o bloco não diz nada. Uma segunda face diz só quantos cartões expiram em 30 dias, nunca quais.</string>
     <string name="infom_live_nowplaying">O bloco Em reprodução no Início mostra a música que toca em qualquer app, com o artista. Usa as notificações que o launcher já lê, e só se o conteúdo dinâmico estiver ligado.</string>
+    <plurals name="minilive_cards_expiring">
+        <item quantity="one">%d cartão a expirar em breve</item>
+        <item quantity="many">%d cartões a expirar em breve</item>
+        <item quantity="other">%d cartões a expirar em breve</item>
+    </plurals>
 </resources>

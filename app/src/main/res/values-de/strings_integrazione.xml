@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fmx_archive_tap_dl">Tippe auf eine Datei, um nur diese in Downloads zu entpacken.</string>
+    <string name="fmx_archive_done">In Downloads entpackt.</string>
+    <string name="sc_new_note">Neue Notiz</string>
+    <string name="sc_record">Aufnahme</string>
+    <string name="sc_write_sms">SMS schreiben</string>
+</resources>

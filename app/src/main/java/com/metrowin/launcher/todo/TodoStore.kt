@@ -84,6 +84,16 @@ data class TodoOptions(
     val listColors: Boolean = true,
     /** The first line of the note under the text of an item. */
     val preview: Boolean = true,
+    /** A date typed in words with a day and no hour is kept as a day (no hour, no alarm); off, it is that day at 9:00. */
+    val allDayDefault: Boolean = false,
+    /** The hour (0 to 23) the alarm of a thing for a day with no hour rings at; below 0, such a thing has no alarm. */
+    val allDayHour: Int = -1,
+    /** The done things are deleted after this many days (0 keeps them until they are cleared by hand). */
+    val purgeDays: Int = 0,
+    /** Where "later" puts a reminder (all the reminders of the launcher, not only these). */
+    val snooze: Snooze = Snooze.Ten,
+    /** The hour of a notification with the numbers of the day (below 0 for none). */
+    val digestHour: Int = -1,
 ) {
     enum class View { Rows, Compact, Kanban }
 }
@@ -106,13 +116,23 @@ class TodoOptionStore(context: Context) {
         contrast = prefs.getBoolean(KEY_CONTRAST, false),
         listColors = prefs.getBoolean(KEY_LIST_COLORS, true),
         preview = prefs.getBoolean(KEY_PREVIEW, true),
+        allDayDefault = prefs.getBoolean(KEY_ALLDAY_DEFAULT, false),
+        allDayHour = prefs.getInt(KEY_ALLDAY_HOUR, -1),
+        purgeDays = prefs.getInt(KEY_PURGE, 0),
+        snooze = enumOf(KEY_SNOOZE, Snooze.Ten),
+        digestHour = prefs.getInt(KEY_DIGEST, -1),
     )
+
+    /** The hour for the alarm of a day with no hour, read on its own (the reminders use it). */
+    val allDayHour: Int get() = prefs.getInt(KEY_ALLDAY_HOUR, -1)
 
     fun save(o: TodoOptions) = prefs.edit {
         putString(KEY_GROUP, o.group.name).putString(KEY_VIEW, o.view.name).putString(KEY_FILTER, o.filter.name)
             .putBoolean(KEY_COUNTS, o.counts).putBoolean(KEY_SWIPE, o.swipe).putBoolean(KEY_BURST, o.burst).putBoolean(KEY_EDIT_PAGE, o.editPage)
             .putBoolean(KEY_DASHBOARD, o.dashboard).putBoolean(KEY_DICTATION, o.dictation).putBoolean(KEY_LARGE, o.large)
             .putBoolean(KEY_CONTRAST, o.contrast).putBoolean(KEY_LIST_COLORS, o.listColors).putBoolean(KEY_PREVIEW, o.preview)
+            .putBoolean(KEY_ALLDAY_DEFAULT, o.allDayDefault).putInt(KEY_ALLDAY_HOUR, o.allDayHour).putInt(KEY_PURGE, o.purgeDays)
+            .putString(KEY_SNOOZE, o.snooze.name).putInt(KEY_DIGEST, o.digestHour)
     }
 
     /** The colour chosen for a list: 1 to [COLORS], or 0 while it has none (the screen picks one from its name). */
@@ -150,6 +170,11 @@ class TodoOptionStore(context: Context) {
         private const val KEY_CONTRAST = "opt_contrast"
         private const val KEY_LIST_COLORS = "opt_list_colors"
         private const val KEY_PREVIEW = "opt_preview"
+        private const val KEY_ALLDAY_DEFAULT = "opt_allday_default"
+        private const val KEY_ALLDAY_HOUR = "opt_allday_hour"
+        private const val KEY_PURGE = "opt_purge_days"
+        private const val KEY_SNOOZE = "opt_snooze"
+        private const val KEY_DIGEST = "opt_digest_hour"
         private const val KEY_TIP = "opt_tip_drag_seen"
         private const val COLOR_PREFIX = "opt_color:"
     }
@@ -163,25 +188,43 @@ class TodoOptionStore(context: Context) {
 object TodoReminders {
     private val lock = Any()
 
-    /** [item] with its reminder made to match: [before] is the item as it was, so a reminder that no longer fits is taken away. */
+    /**
+     * [item] with its reminders made to match: [before] is the item as it was, so a reminder that no longer fits is taken away. The first rings at the
+     * date of the item (for a day with no hour, at the hour the user chose for those, if any); the second, if asked, [TodoItem.earlyMin] minutes before.
+     */
     fun sync(context: Context, item: TodoItem, before: TodoItem?, now: Long = System.currentTimeMillis()): TodoItem = synchronized(lock) {
         val store = ReminderStore(context)
         var list = store.load()
+        val hour = TodoOptionStore(context).allDayHour
         var result = item
-        val stale = result.reminderId != 0L && (result.done || result.due != before?.due || result.text != before?.text || result.due <= now)
-        if (stale) {
-            Alerts.cancelReminder(context, result.reminderId)
-            list = Reminders.remove(list, result.reminderId)
-            result = result.copy(reminderId = 0L)
-        }
-        if (!result.done && result.due > now && result.reminderId == 0L) {
-            val id = Reminders.nextId(list)
-            list = Reminders.add(list, result.text, result.due)
-            list.firstOrNull { it.id == id }?.let { reminder: Reminder ->
-                result = result.copy(reminderId = id)
-                Alerts.scheduleReminder(context, reminder)
+        val ring = Todos.ringAt(item, hour)
+        val beforeRing = before?.let { Todos.ringAt(it, hour) }
+        val early = if (item.earlyMin > 0 && ring != 0L) ring - item.earlyMin * 60_000L else 0L
+        val beforeEarly = before?.let { b -> Todos.ringAt(b, hour).takeIf { it != 0L && b.earlyMin > 0 }?.let { it - b.earlyMin * 60_000L } ?: 0L }
+        val textChanged = item.text != before?.text
+
+        /** The reminder [id] kept or taken away, or made new when none is held and [at] is still to come; the id it ends with. */
+        fun place(id: Long, at: Long, changed: Boolean): Long {
+            var held = id
+            if (held != 0L && (item.done || changed || at <= now)) {
+                Alerts.cancelReminder(context, held)
+                list = Reminders.remove(list, held)
+                held = 0L
             }
+            if (!item.done && at > now && held == 0L) {
+                val fresh = Reminders.nextId(list)
+                list = Reminders.add(list, item.text, at)
+                list.firstOrNull { it.id == fresh }?.let { reminder: Reminder ->
+                    held = fresh
+                    Alerts.scheduleReminder(context, reminder)
+                }
+            }
+            return held
         }
+        result = result.copy(
+            reminderId = place(item.reminderId, ring, ring != beforeRing || textChanged),
+            earlyId = place(item.earlyId, early, early != beforeEarly || textChanged),
+        )
         store.save(list)
         result
     }
@@ -191,7 +234,7 @@ object TodoReminders {
 
     /** The reminders of all of [items] go, in one write. */
     fun releaseAll(context: Context, items: List<TodoItem>) = synchronized(lock) {
-        val ids = items.map { it.reminderId }.filter { it != 0L }
+        val ids = items.flatMap { listOf(it.reminderId, it.earlyId) }.filter { it != 0L }
         if (ids.isEmpty()) return@synchronized
         ids.forEach { Alerts.cancelReminder(context, it) }
         val store = ReminderStore(context)
@@ -205,7 +248,9 @@ object TodoReminders {
     fun pull(context: Context, items: List<TodoItem>, now: Long = System.currentTimeMillis()): List<TodoItem> = applyReminders(items, reminders(context), now)
 
     /** [pull] on what is already in memory. */
-    fun applyReminders(items: List<TodoItem>, reminders: Map<Long, Reminder>, now: Long = 0L): List<TodoItem> = items.map { item ->
+    fun applyReminders(items: List<TodoItem>, reminders: Map<Long, Reminder>, now: Long = 0L): List<TodoItem> = items.map { first ->
+        // The early reminder is only let go when it is gone or done: it never ticks the item.
+        val item = if (first.earlyId != 0L && reminders[first.earlyId]?.done != false) first.copy(earlyId = 0L) else first
         if (item.reminderId == 0L) return@map item
         val reminder = reminders[item.reminderId]
         when {
@@ -219,8 +264,8 @@ object TodoReminders {
     /** The alarms of the open items that have one, asked again: asking twice sets the same alarm, and one lost (a cleared cache, a restore) comes back. */
     fun verify(context: Context, items: List<TodoItem>, now: Long = System.currentTimeMillis()) {
         val byId = reminders(context)
-        items.filter { !it.done && it.reminderId != 0L && it.due > now }.forEach { item ->
-            byId[item.reminderId]?.takeIf { !it.done && it.at > now }?.let { Alerts.scheduleReminder(context, it) }
+        items.filter { !it.done }.forEach { item ->
+            listOf(item.reminderId, item.earlyId).filter { it != 0L }.forEach { id -> byId[id]?.takeIf { !it.done && it.at > now }?.let { Alerts.scheduleReminder(context, it) } }
         }
     }
 

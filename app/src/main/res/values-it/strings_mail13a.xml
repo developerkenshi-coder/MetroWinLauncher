@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mail: add to calendar, rules for new mail, hide in Recents. -->
+    <string name="mail_to_calendar">Aggiungi al calendario</string>
+    <string name="mail_opt_secure">Nascondi Mail in Recenti e negli screenshot</string>
+    <string name="mail_opt_secure_hint">Gli screenshot di Mail sono bloccati e la scheda di Mail nelle app recenti non mostra nulla.</string>
+    <string name="mail_rules_title">Regole per la posta nuova</string>
+    <string name="mail_rules_hint">Una regola agisce su ogni messaggio nuovo quando Mail controlla la posta (ogni mezz\'ora, o subito con la posta in tempo reale). Vale la prima regola che corrisponde. Cestino è il cestino del conto, mai un\'eliminazione definitiva. Senza regole non succede nulla.</string>
+    <string name="mail_rule_sender">Se il mittente contiene</string>
+    <string name="mail_rule_subject">Se l\'oggetto contiene</string>
+    <string name="mail_rule_read">Segna come letto</string>
+    <string name="mail_rule_archive">Sposta in Archivio</string>
+    <string name="mail_rule_junk">Sposta in Spam</string>
+    <string name="mail_rule_trash">Sposta nel Cestino</string>
+    <string name="mail_rule_text">Testo da cercare</string>
+    <string name="mail_rule_add">Aggiungi regola</string>
+    <string name="mail_rule_line">%1$s “%2$s”: %3$s</string>
+    <string name="mail_rule_delete">Elimina la regola: %s</string>
+</resources>

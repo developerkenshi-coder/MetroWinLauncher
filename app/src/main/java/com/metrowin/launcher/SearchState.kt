@@ -28,6 +28,7 @@ import com.metrowin.launcher.data.QuickAnswers
 import com.metrowin.launcher.data.SearchIndex
 import com.metrowin.launcher.data.MapsSearch
 import com.metrowin.launcher.data.SearchOperators
+import com.metrowin.launcher.data.SearchPicks
 import com.metrowin.launcher.data.SettingSynonyms
 import com.metrowin.launcher.data.StableOrder
 import com.metrowin.launcher.data.SystemCommands
@@ -67,7 +68,8 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
     val scoped = remember(query, settings.searchOperators) { if (settings.searchOperators) SearchOperators.parse(query) else SearchOperators.Parsed(null, query) }
     // Typing on keeps the apps already shown where they are; the new ones come after.
     val lastApps = remember { arrayOf<Pair<String, List<AppItem>>?>(null) }
-    val searchResults = remember(scoped, appIndex, listItems) {
+    val picks by vm.searchPicks.collectAsStateWithLifecycle()
+    val searchResults = remember(scoped, appIndex, listItems, picks, settings.rememberSearches) {
         val found = when {
             query.isBlank() -> listItems
             !scoped.allows(SearchOperators.Scope.Apps) -> emptyList()
@@ -75,7 +77,8 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
             else -> appIndex.search(scoped.text).let { hits -> lastApps[0]?.let { (was, shown) -> StableOrder.keep(was, shown, scoped.text, hits) } ?: hits }
         }
         lastApps[0] = scoped.text to found
-        found
+        // After the stable order, which would otherwise keep the old first row.
+        if (query.isBlank() || !settings.rememberSearches) found else SearchPicks.first(picks, scoped.text, found) { it.id }
     }
     // Thousands of entries: built off the main thread, or the first frame after a cold start waits for it (an ANR seen with a fresh debug APK).
     val launcherSettingsIndex by produceState<SearchIndex<SettingHit>?>(null) { value = withContext(Dispatchers.Default) { SettingsIndex.searchIndex(appContext) } }
@@ -148,7 +151,8 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
                 emptyList()
             },
             launcherSettings = if (settings.searchLauncherSettings && scoped.allows(SearchOperators.Scope.Settings)) {
-                queries.flatMap { launcherSettingsIndex?.search(it).orEmpty() }.distinct().take(MAX_SETTING_RESULTS).map { hit ->
+                // The "save these settings as..." rows are things to do, not settings: after the real ones.
+                queries.flatMap { launcherSettingsIndex?.search(it).orEmpty() }.distinct().sortedBy { it.setting?.id?.startsWith("profiles.") == true }.take(MAX_SETTING_RESULTS).map { hit ->
                     // "category › page" (the category alone when it has one page): where the setting is, as the settings say it.
                     val place = if (hit.section.category.pages.size == 1) appContext.getString(hit.section.category.title)
                     else appContext.getString(R.string.settings_where, appContext.getString(hit.section.category.title), appContext.getString(hit.section.title))
@@ -160,7 +164,7 @@ fun rememberSearch(vm: LauncherViewModel, query: String, listItems: List<AppItem
                         where = when {
                             hit.category != null -> appContext.getString(hit.category.description)
                             hit.setting == null -> appContext.getString(hit.section.description)
-                            else -> appContext.getString(R.string.search_launcher_setting_where, place)
+                            else -> place
                         },
                     )
                 }

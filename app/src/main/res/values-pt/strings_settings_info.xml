@@ -228,7 +228,6 @@
     <string name="settings_info_close">fechar</string>
     <string name="settings_info_for">o que é “%1$s”?</string>
     <string name="settings_where">%1$s › %2$s</string>
-    <string name="settings_link_to">ir para %1$s</string>
     <string name="cat_look">aparência e temas</string>
     <string name="cat_look_desc">Tema, cores, a foto atrás do Start, rotação da tela e idioma</string>
     <string name="cat_look_kw">aparência, tema, cores, escuro, claro, fundo, idioma, rotação</string>
@@ -503,4 +502,10 @@
     <!-- s_bars_info:end -->
     <string name="infom_maps_transit_stops">Desenha no mapa as paragens dos transportes públicos a partir de um zoom próximo, com o nome; um toque abre o quadro de partidas. Requer os transportes públicos ligados. Enquanto está ativa, a zona visível do mapa vai para o Transitous quando o mapa pára. O botão ao lado do estilo do mapa mostra ou oculta as paragens de imediato.</string>
     <string name="infom_maps_transit_sheet">Mostra sob o mapa de Explorar o cartão "Paragem aqui" quando os transportes públicos estão ligados (encontra a paragem mais próxima). Arraste o cartão para baixo para o retirar; a lupa ao lado do estilo do mapa procura as paragens próximas a qualquer momento. Volte a ligá-lo aqui ou nas camadas do mapa.</string>
+    <string name="info_screen_tabletmode">Decide se o MetroWin se comporta como num tablet: painéis lado a lado e páginas de tablet. Com nunca fica como num telemóvel, com sempre vale também em ecrãs pequenos.</string>
+    <string name="info_screen_splitlayouts">Dá ao Início uma disposição na vertical e outra na horizontal. Na primeira rotação, a horizontal é uma cópia.</string>
+    <string name="info_screen_wall">Para um tablet na parede: o ecrã fica ligado e o Início só se vê, o toque não faz nada. Mantenha premido para sair. Também termina ao fechar o launcher.</string>
+    <string name="info_screen_groupcolumns">No tablet, os grupos de blocos com título ficam lado a lado e o Início também desliza para o lado. Belisque ou toque num título para ver todos os grupos; mantenha um título premido para arrastar o grupo.</string>
+    <string name="info_start_folderopen">Onde aparecem as apps de uma pasta aberta: logo abaixo, ou nos espaços livres depois dela.</string>
+    <string name="info_start_folderanim">Como aparecem e desaparecem as apps de uma pasta.</string>
 </resources>

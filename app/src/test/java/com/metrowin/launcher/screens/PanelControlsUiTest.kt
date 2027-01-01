@@ -61,6 +61,8 @@ class PanelControlsUiTest : ScreenshotBase() {
         show { Center(controls()) }
         advance(500)
         capture("action_center_controls")
+        compose.onNodeWithTag("ac:expand").performClick()
+        advance(500)
         compose.onNodeWithTag("ac:volume").assertExists()
         compose.onNodeWithTag("ac:brightness").assertExists()
         compose.onNodeWithTag("ac:ringer:Normal").assertExists()
@@ -75,6 +77,8 @@ class PanelControlsUiTest : ScreenshotBase() {
         show { Center(controls(canSetBrightness = false)) }
         advance(500)
         capture("action_center_brightness_access")
+        compose.onNodeWithTag("ac:expand").performClick()
+        advance(500)
         compose.onAllNodesWithTag("ac:brightness").assertCountEquals(0)
         compose.onNodeWithTag("ac:brightness:allow").performClick()
         assertEquals(listOf("allow"), log)
@@ -91,6 +95,8 @@ class PanelControlsUiTest : ScreenshotBase() {
     @Test
     fun aPhoneWithoutASoundModeShowsNoButtons() {
         show { Center(controls(ringer = null)) }
+        advance(500)
+        compose.onNodeWithTag("ac:expand").performClick()
         advance(500)
         compose.onAllNodesWithTag("ac:ringer:Normal").assertCountEquals(0)
         compose.onNodeWithTag("ac:volume").assertExists()
@@ -124,12 +130,16 @@ class PanelControlsUiTest : ScreenshotBase() {
         advance(500)
         compose.onAllNodesWithTag("gestures:doubletap:app:header").assertCountEquals(0)
         tap("gestures:doubletap:header")
+        advance(600) // the page of choices swings in
         val openApp = GestureAction.entries.indexOf(GestureAction.OpenApp)
         tap("gestures:doubletap:$openApp")
+        advance(100)
         assertEquals(GestureAction.OpenApp, current.doubleTapAction)
         capture("gestures_open_app")
         tap("gestures:doubletap:app:header")
+        advance(600) // the page of choices swings in
         tap("gestures:doubletap:app:app:Bravo")
+        advance(100)
         assertEquals("app:Bravo", current.doubleTapApp)
     }
 

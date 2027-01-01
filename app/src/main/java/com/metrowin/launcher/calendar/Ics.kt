@@ -54,10 +54,10 @@ object Ics {
         return out.toString()
     }
 
-    private fun escape(text: String) = text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
+    internal fun escape(text: String) = text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
 
     /** One line, folded as the format asks (a continuation starts with a space). */
-    private fun line(out: StringBuilder, text: String) {
+    internal fun line(out: StringBuilder, text: String) {
         var rest = text
         var first = true
         while (rest.length > 70) {
@@ -127,7 +127,7 @@ object Ics {
         )
     }
 
-    private fun moment(value: String, params: Map<String, String>, zone: ZoneId): Long? = runCatching {
+    internal fun moment(value: String, params: Map<String, String>, zone: ZoneId): Long? = runCatching {
         if (params["VALUE"].equals("DATE", true) || value.length == 8) LocalDate.parse(value.take(8), DAY).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         else {
             val local = LocalDateTime.parse(value.removeSuffix("Z").take(15), DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss"))
@@ -148,7 +148,7 @@ object Ics {
     /** A reminder TRIGGER before the start ("-PT15M") as minutes; null for any other kind. */
     private fun reminderOf(trigger: String): Int? = durationMs(trigger)?.takeIf { it <= 0 }?.let { (-it / 60_000L).toInt() }?.takeIf { it <= CalendarDefaults.MAX_REMINDER_MIN }
 
-    private fun unescape(text: String): String {
+    internal fun unescape(text: String): String {
         val out = StringBuilder()
         var i = 0
         while (i < text.length) {

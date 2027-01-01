@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bug_report_action">Melden</string>
+    <string name="bug_report_hint">Bitte melde es: Einstellungen, Fehlerbericht.</string>
+    <string name="crash_notice_title">Der Launcher wurde beendet</string>
+    <string name="crash_notice_text">Der Launcher wurde beim letzten Mal unerwartet beendet. Bitte melde das Problem: Es dauert eine Minute, das Protokoll wird für dich angehängt.</string>
+    <string name="crash_notice_report">Problem melden</string>
+    <string name="crash_notice_close">nicht jetzt</string>
+</resources>

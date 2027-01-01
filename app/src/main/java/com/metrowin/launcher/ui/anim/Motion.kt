@@ -24,7 +24,6 @@ import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -39,6 +38,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInWindow
+import com.metrowin.launcher.data.LaunchPlans
 import com.metrowin.launcher.data.TileTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +49,9 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
@@ -110,6 +115,9 @@ object Motion {
     /** A move along x made for a layout that reads left to right, mirrored in RTL (a page that comes in from the end comes in from the left). */
     fun along(px: Float): Float = if (MotionStyle.rtl) -px else px
 
+    val pageIn: Easing get() = if (MotionStyle.original) ExpoOut else TurnstileIn
+    val pageOut: Easing get() = if (MotionStyle.original) ExpoIn else TurnstileOut
+
     val ExpoIn = Easing { t -> (exp(EXPO * t) - 1f) / (exp(EXPO) - 1f) }
     val ExpoOut = Easing { t -> 1f - (exp(EXPO * (1f - t)) - 1f) / (exp(EXPO) - 1f) }
 }
@@ -123,6 +131,29 @@ object MotionStyle {
     @Volatile
     var rtl: Boolean = false
 }
+
+/**
+ * The original turnstile for one element of a page (a tile, a row): the hinge is the one of the whole screen, a fifth of its width off
+ * the edge, so all the elements turn together as one sheet and not each around its own side. [away] is read while drawing.
+ */
+@Composable
+fun Modifier.screenTurnstile(reduced: Boolean, away: () -> Float): Modifier {
+    val screen = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    // Not state: it is only read while an element turns, and the turn redraws by itself.
+    val left = remember { FloatArray(1) }
+    return onPlaced { left[0] = it.positionInWindow().x }.graphicsLayer {
+        val a = away()
+        turnstile(a, reduced)
+        if (a != 0f && !reduced && MotionStyle.original && size.width > 0f) {
+            val hinge = if (MotionStyle.rtl) screen * (1f - Motion.ORIGINAL_PIVOT_X) else screen * Motion.ORIGINAL_PIVOT_X
+            transformOrigin = TransformOrigin((hinge - left[0]) / size.width, 0.5f)
+        }
+    }
+}
+
+/** A page turns to another one of its pager with the ease of Windows Phone: fast away, a long soft stop. */
+suspend fun androidx.compose.foundation.pager.PagerState.turnToPage(page: Int) =
+    animateScrollToPage(page, animationSpec = metroTween(durationMillis = LaunchPlans.ORIGINAL_IN_MS, easing = Motion.ExpoOut))
 
 /**
  * The turnstile used when Start and the app list come in and go out: the element swings around its
@@ -148,6 +179,18 @@ fun GraphicsLayerScope.turnstile(away: Float, reduced: Boolean = false) {
 }
 
 /**
+ * The turnstile of a whole page that comes in over another one: in the original style it is the one of [TurnPage] (from the far side, 80
+ * degrees), not the one of the elements that leave.
+ */
+fun GraphicsLayerScope.pageTurnstile(away: Float, reduced: Boolean = false) {
+    if (reduced || !MotionStyle.original) { turnstile(away, reduced); return }
+    cameraDistance = Motion.CAMERA * density
+    transformOrigin = TransformOrigin(Motion.originX(Motion.ORIGINAL_PIVOT_X), 0.5f)
+    rotationY = Motion.turn(-Motion.ORIGINAL_PAGE_DEGREES * away)
+    alpha = if (away >= 0.999f) 0f else 1f
+}
+
+/**
  * The "feather" of Windows Phone: the items of a list come in one after the other, each swinging in around its left edge as the
  * turnstile does, a little later than the one above it ([index] times [stepMs], never more than [maxDelayMs]). Plays once for
  * each [key]; with reduced motion the item is just there.
@@ -169,13 +212,13 @@ fun Modifier.featherIn(index: Int, key: Any = Unit, stepMs: Int = 40, maxDelayMs
  * the buttons that appear all at once when a panel opens out. [index] is the place in the row.
  */
 @Composable
-fun Modifier.flipIn(index: Int, key: Any = Unit, stepMs: Int = 55): Modifier {
+fun Modifier.flipIn(index: Int, key: Any = Unit, stepMs: Int = 55, durationMs: Int = 380): Modifier {
     val reduced = LocalReduceMotion.current
     val progress = remember(key) { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(key, reduced) {
         if (reduced) return@LaunchedEffect
         delay((index * stepMs).toLong())
-        progress.animateTo(1f, metroTween(durationMillis = 380, easing = Motion.Decelerate))
+        progress.animateTo(1f, metroTween(durationMillis = durationMs, easing = Motion.Decelerate))
     }
     return graphicsLayer {
         val away = 1f - progress.value
@@ -218,7 +261,7 @@ fun Modifier.metroPress(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    maxTiltDegrees: Float = 9f,
+    maxTiltDegrees: Float = TILT_MAX,
     pressedScale: Float = 0.95f,
     /** What TalkBack calls the long press ("More options"). */
     longClickLabel: String? = null,
@@ -236,6 +279,9 @@ fun Modifier.metroPress(
     val tiltX = remember { Animatable(0f) }
     val tiltY = remember { Animatable(0f) }
     val scale = remember { Animatable(1f) }
+    // Where the finger is on the element while it is down, and the way back that waits its turn after it is up.
+    val down = remember { booleanArrayOf(false) }
+    val back = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     val currentClick by rememberUpdatedState(onClick)
     val currentLongClick by rememberUpdatedState(onLongClick)
     // The click and the vibration of a tap, if the settings ask for them: every button, tile and row that can be touched has them.
@@ -247,6 +293,8 @@ fun Modifier.metroPress(
 
     // A hardware keyboard: Tab and the arrows come here (focusable), Enter or Space press it, and a ring shows where the focus is.
     var focused by remember { mutableStateOf(false) }
+    // A mouse or a pen over it (tablet): lit a little.
+    var hovered by remember { mutableStateOf(false) }
     val ring = LocalMetroColors.current.foreground
     val ringWidth = with(androidx.compose.ui.platform.LocalDensity.current) { FOCUS_RING.toPx() }
 
@@ -274,6 +322,24 @@ fun Modifier.metroPress(
         }
         .onFocusChanged { focused = it.isFocused }
         .focusable(enabled)
+        .pointerInput(enabled, hasLongClick) {
+            if (!enabled) return@pointerInput
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull() ?: continue
+                    when (event.type) {
+                        PointerEventType.Enter -> hovered = change.type != PointerType.Touch && com.metrowin.launcher.data.TabletOptions.on
+                        PointerEventType.Exit -> hovered = false
+                        // The right button is the long press: the menu.
+                        PointerEventType.Press -> if (event.buttons.isSecondaryPressed && currentLongClick != null && com.metrowin.launcher.data.TabletOptions.on) {
+                            change.consume()
+                            currentLongClick?.invoke()
+                        }
+                    }
+                }
+            }
+        }
         .graphicsLayer {
             rotationX = tiltX.value
             rotationY = tiltY.value
@@ -281,26 +347,51 @@ fun Modifier.metroPress(
             scaleY = scale.value
             cameraDistance = Motion.CAMERA * density
         }
+        // The tilt follows the finger while it stays down, as on the phone. Only looks: nothing is consumed.
+        .pointerInput(enabled, tilt, grouped) {
+            if (!enabled) return@pointerInput
+            awaitPointerEventScope {
+                while (true) {
+                    val change = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.firstOrNull() ?: continue
+                    if (!down[0] || !change.pressed || change.position == change.previousPosition) continue
+                    onPressAt?.invoke(change.position, size)
+                    if (!grouped && tilt > 0f) {
+                        val pose = tiltPose((change.position.x / size.width * 2f - 1f).coerceIn(-1f, 1f), (change.position.y / size.height * 2f - 1f).coerceIn(-1f, 1f), tilt, pressedScale)
+                        scope.launch { tiltX.snapTo(pose.x); tiltY.snapTo(pose.y); scale.snapTo(pose.scale) }
+                    }
+                }
+            }
+        }
         .pointerInput(enabled, hasLongClick, tilt, grouped) {
             if (!enabled) return@pointerInput
             detectTapGestures(
                 onPress = { point ->
                     val dx = (point.x / size.width * 2f - 1f).coerceIn(-1f, 1f)
                     val dy = (point.y / size.height * 2f - 1f).coerceIn(-1f, 1f)
+                    down[0] = true
                     if (!grouped) {
-                        scope.launch { tiltY.animateTo(TILT_Y_SIGN * dx * tilt, PressSpring) }
-                        scope.launch { tiltX.animateTo(TILT_X_SIGN * dy * tilt, PressSpring) }
-                        scope.launch { scale.animateTo(pressedScale, PressSpring) }
+                        back[0]?.cancel()
+                        val pose = tiltPose(dx, dy, tilt, pressedScale)
+                        // At once, as on the phone: even the quickest tap shows the whole tilt. The looks without tilt sink with their spring.
+                        if (tilt > 0f) scope.launch { tiltX.snapTo(pose.x); tiltY.snapTo(pose.y); scale.snapTo(pose.scale) }
+                        else scope.launch { scale.animateTo(pose.scale, PressSpring) }
                     }
                     currentPressed?.invoke(true)
                     onPressAt?.invoke(point, size)
                     tryAwaitRelease()
+                    down[0] = false
                     currentPressed?.invoke(false)
                     onPressAt?.invoke(null, size)
                     if (!grouped) {
-                        scope.launch { tiltY.animateTo(0f, ReleaseSpring) }
-                        scope.launch { tiltX.animateTo(0f, ReleaseSpring) }
-                        scope.launch { scale.animateTo(1f, ReleaseSpring) }
+                        back[0] = scope.launch {
+                            if (tilt > 0f) {
+                                launch { tiltY.animateTo(0f, tiltReturn()) }
+                                launch { tiltX.animateTo(0f, tiltReturn()) }
+                                launch { scale.animateTo(1f, tiltReturn()) }
+                            } else {
+                                scale.animateTo(1f, ReleaseSpring)
+                            }
+                        }
                     }
                 },
                 onTap = {
@@ -312,6 +403,7 @@ fun Modifier.metroPress(
         }
         .drawWithContent {
             drawContent()
+            if (hovered) drawRect(ring.copy(alpha = HOVER_ALPHA))
             if (focused) drawRect(ring, topLeft = Offset(ringWidth / 2, ringWidth / 2), size = Size(size.width - ringWidth, size.height - ringWidth), style = Stroke(ringWidth))
         }
 }
@@ -341,6 +433,7 @@ fun Modifier.keyboardControl(onKey: (Key) -> Boolean): Modifier {
 fun isActivateKey(key: Key): Boolean = key in ACTIVATE_KEYS
 
 private val FOCUS_RING = 2.dp
+private const val HOVER_ALPHA = 0.08f
 private val ACTIVATE_KEYS = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
 
 // In Compose a positive rotationY brings the left edge towards the viewer (the right edge recedes) and
@@ -348,6 +441,25 @@ private val ACTIVATE_KEYS = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.
 // pushes the touched edge away, hence these signs. ScreensTest.pressOnRightEdge renders it.
 private const val TILT_Y_SIGN = 1f
 private const val TILT_X_SIGN = -1f
+
+/** The tilt of the Windows Phone Toolkit (TiltEffect): 0.3 radians at a corner, half of it in the middle of a side. */
+internal const val TILT_MAX = 17.19f
+/** A touch in the middle pushes the element 25 units into a screen whose eye is 1000 away, so it looks this much smaller; at a corner it only turns. */
+private const val TILT_SUNK = 1000f / 1025f
+private const val TILT_RETURN_DELAY_MS = 200
+private const val TILT_RETURN_MS = 100
+// The wait is part of the animation: it runs on the frame clock, at the speed of the settings like the rest.
+private fun tiltReturn() = metroTween<Float>(durationMillis = TILT_RETURN_MS, delayMillis = TILT_RETURN_DELAY_MS, easing = androidx.compose.animation.core.LinearEasing)
+
+/** The turn ([x], [y], in degrees) and the size of a pressed element. */
+internal data class TiltPose(val x: Float, val y: Float, val scale: Float)
+
+/** [dx] and [dy] are where the finger is across the element, -1 to 1; [tilt] the angle at a corner, 0 for the looks that only sink. */
+internal fun tiltPose(dx: Float, dy: Float, tilt: Float, pressedScale: Float): TiltPose {
+    if (tilt <= 0f) return TiltPose(0f, 0f, pressedScale)
+    val middle = 1f - (kotlin.math.abs(dx) + kotlin.math.abs(dy)) / 2f
+    return TiltPose(TILT_X_SIGN * dy / 2f * tilt, TILT_Y_SIGN * dx / 2f * tilt, 1f - (1f - TILT_SUNK) * middle)
+}
 
 private val PressSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
 private val ReleaseSpring = spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
@@ -364,19 +476,23 @@ class PressGroup {
     internal val tiltY = Animatable(0f)
     internal val scale = Animatable(1f)
 
-    /** [dx] and [dy] are where the finger is across the whole block, -1 to 1; [tilt] the greatest tilt in degrees. */
-    suspend fun press(block: Int, dx: Float, dy: Float, tilt: Float, pressedScale: Float) = kotlinx.coroutines.coroutineScope {
-        this@PressGroup.block = block
-        launch { tiltY.animateTo(TILT_Y_SIGN * dx * tilt, PressSpring) }
-        launch { tiltX.animateTo(TILT_X_SIGN * dy * tilt, PressSpring) }
-        launch { scale.animateTo(pressedScale, PressSpring) }
+    /** [dx] and [dy] are where the finger is across the whole block, -1 to 1; [tilt] the angle at a corner. */
+    suspend fun press(block: Int, dx: Float, dy: Float, tilt: Float, pressedScale: Float) {
+        this.block = block
+        val pose = tiltPose(dx, dy, tilt, pressedScale)
+        tiltX.snapTo(pose.x)
+        tiltY.snapTo(pose.y)
+        scale.snapTo(pose.scale)
     }
 
-    suspend fun release() = kotlinx.coroutines.coroutineScope {
-        launch { tiltY.animateTo(0f, ReleaseSpring) }
-        launch { tiltX.animateTo(0f, ReleaseSpring) }
-        launch { scale.animateTo(1f, ReleaseSpring) }
-    }.also { block = -1 }
+    suspend fun release() {
+        kotlinx.coroutines.coroutineScope {
+            launch { tiltY.animateTo(0f, tiltReturn()) }
+            launch { tiltX.animateTo(0f, tiltReturn()) }
+            launch { scale.animateTo(1f, tiltReturn()) }
+        }
+        block = -1
+    }
 }
 
 /**

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bug_report_action">Segnala</string>
+    <string name="bug_report_hint">Segnalalo da Impostazioni, segnalazione bug.</string>
+    <string name="crash_notice_title">Il launcher si è fermato</string>
+    <string name="crash_notice_text">L\'ultima volta il launcher si è fermato all\'improvviso. Segnala il problema: ci vuole un minuto e il log viene aggiunto per te.</string>
+    <string name="crash_notice_report">segnala il problema</string>
+    <string name="crash_notice_close">non ora</string>
+</resources>

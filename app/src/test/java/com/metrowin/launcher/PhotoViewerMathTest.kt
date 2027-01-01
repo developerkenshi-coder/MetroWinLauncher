@@ -11,6 +11,7 @@ import com.metrowin.launcher.photos.exposureText
 import com.metrowin.launcher.photos.fitSize
 import com.metrowin.launcher.photos.matrixFor
 import com.metrowin.launcher.photos.panLimit
+import com.metrowin.launcher.photos.panoramaScale
 import com.metrowin.launcher.photos.pullProgress
 import com.metrowin.launcher.photos.sampleFor
 import com.metrowin.launcher.photos.zoomAbout
@@ -85,8 +86,9 @@ class PhotoViewerMathTest {
 
     @Test
     fun theThumbnailCacheIsAnEighthOfTheMemoryAtMost24Mb() {
-        assertEquals(24 * 1024 * 1024, PhotoThumbs.budget(1024L * 1024 * 1024))
-        assertEquals(16 * 1024 * 1024, PhotoThumbs.budget(128L * 1024 * 1024))
+        assertEquals(64 * 1024 * 1024, PhotoThumbs.budget(1024L * 1024 * 1024))
+        assertEquals(16 * 1024 * 1024, PhotoThumbs.budget(64L * 1024 * 1024))
+        assertEquals(32 * 1024 * 1024, PhotoThumbs.budget(192L * 1024 * 1024))
         PhotoThumbs.trim(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
     }
 
@@ -103,5 +105,17 @@ class PhotoViewerMathTest {
         assertTrue(PhotoPrefs(context)[PhotoOption.Filmstrip])
         assertEquals(PhotoPrefs.MAX_CELL, PhotoPrefs(context).cell)
         assertEquals(PhotoOption.entries.size, PhotoOption.entries.map { it.key }.toSet().size)
+    }
+
+    @Test
+    fun aDoubleTapOnAPanoramaFillsTheBoxAlongItsShortSide() {
+        // 6000 x 1000 in a 1080 x 2400 box: fitted 1080 x 180; to cover the 2400 height it needs 13.3 times, over the limit of 5, so the ordinary zoom is used.
+        assertNull(panoramaScale(6000f, 1000f, 1080f, 2400f))
+        // 3000 x 1000 in a 1000 x 500 box (a phone on its side): fitted 1000 x 333; fills the height at 1.5 times.
+        assertEquals(1.5f, panoramaScale(3000f, 1000f, 1000f, 500f)!!, 0.001f)
+        // An ordinary picture, and a picture that already fills the box, are not panoramas.
+        assertNull(panoramaScale(4000f, 3000f, 1000f, 500f))
+        assertNull(panoramaScale(2400f, 1000f, 1000f, 420f))
+        assertNull(panoramaScale(0f, 0f, 1000f, 500f))
     }
 }

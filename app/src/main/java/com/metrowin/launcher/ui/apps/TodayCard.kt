@@ -1,5 +1,10 @@
 package com.metrowin.launcher.ui.apps
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,12 +14,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -32,7 +35,7 @@ import com.metrowin.launcher.data.TodayInfo
 import com.metrowin.launcher.data.TodayPart
 import com.metrowin.launcher.model.Glyph
 import com.metrowin.launcher.ui.anim.metroPress
-import com.metrowin.launcher.ui.anim.turnstile
+import com.metrowin.launcher.ui.anim.screenTurnstile
 import com.metrowin.launcher.ui.components.GlyphIcon
 import com.metrowin.launcher.ui.components.MetroText
 import com.metrowin.launcher.ui.theme.LocalAccent
@@ -70,22 +73,28 @@ internal fun TodayCard(
     val today = Instant.ofEpochMilli(info.nowMillis).atZone(zone).toLocalDate()
     val date = remember(today, locale) { ClockFormat.date(today, locale) }
     val shape = LocalStyle.current.innerShape
+    // Closed, the card is its first two lines; it stays as it was left.
+    val prefs = remember { context.getSharedPreferences("today_card", android.content.Context.MODE_PRIVATE) }
+    var closed by remember { mutableStateOf(prefs.getBoolean("closed", false)) }
 
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .testTag("today")
-            .graphicsLayer { turnstile(away.value, reduced) }
+            .screenTurnstile(reduced) { away.value }
             .panel(shape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // The caption keeps the room of its word; the weather has what is left, and says less of itself when that is not much.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            val toggle = stringResource(if (closed) R.string.today_open else R.string.today_close)
             MetroText(
-                stringResource(R.string.today_title), size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1,
-                modifier = Modifier.padding(end = 10.dp),
+                stringResource(R.string.today_title) + if (closed) "  ▸" else "  ▾", size = 12.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1,
+                modifier = Modifier.testTag("today:toggle").semantics { contentDescription = toggle }
+                    .metroPress(enabled = !exiting, onClick = { closed = !closed; prefs.edit().putBoolean("closed", closed).apply() })
+                    .padding(end = 10.dp, top = 6.dp, bottom = 6.dp),
             )
             info.weather?.let { weather ->
                 Row(
@@ -111,6 +120,7 @@ internal fun TodayCard(
             )
         }
 
+        if (closed) return@Column
         info.event?.let { event ->
             TodayLine(Glyph.Calendar, LockText.event(event, info.nowMillis, zone, is24, locale), "today:event", exiting) { onAction(TodayAction.Calendar) }
         }
@@ -139,6 +149,12 @@ internal fun TodayCard(
             Row(Modifier.fillMaxWidth().testTag("today:tip"), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GlyphIcon(Glyph.Star, 22.dp, color = LocalAccent.current)
                 MetroText(stringResource(R.string.today_tip, tips[tip.coerceIn(tips.indices)]), size = 15.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 4, modifier = Modifier.weight(1f))
+                val off = stringResource(R.string.today_tip_off)
+                MetroText(
+                    "✕", size = 18.sp, weight = FontWeight.Normal, color = colors.subtle,
+                    modifier = Modifier.testTag("today:tip:off").semantics { contentDescription = off }
+                        .metroPress(enabled = !exiting, onClick = { onAction(TodayAction.Hide(TodayPart.Tip)) }).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
             }
         }
         if (info.showNear) MetroText(

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Weather alerts and radar, clear call log, lock screen torch and emergency card. -->
+<resources>
+    <string name="wxa_storm">Orages possibles aujourd\'hui ou demain.</string>
+    <string name="wxa_heat">Chaleur : jusqu\'à %1$d° aujourd\'hui ou demain.</string>
+    <string name="wxa_snow">Neige possible aujourd\'hui ou demain.</string>
+    <string name="wxa_unofficial">Alerte locale calculée à partir des prévisions du téléphone, pas un avertissement officiel.</string>
+    <string name="wxa_channel">Alertes météo locales</string>
+    <string name="wxa_title">Alerte météo</string>
+    <string name="wxa_heading">Alertes météo</string>
+    <string name="wxa_show">Afficher les alertes locales</string>
+    <string name="wxa_notify">Me notifier d\'une nouvelle alerte</string>
+    <string name="wxa_hint">Calculées ici à partir des prévisions déjà téléchargées : pas d\'avertissements officiels. Notification seulement launcher ouvert.</string>
+    <string name="wxr_tab">radar</string>
+    <string name="wxr_note">Le radar ne se charge que lorsque vous touchez le bouton : la carte vient d\'OpenStreetMap et la pluie de RainViewer, et les deux serveurs voient votre position approximative.</string>
+    <string name="wxr_show">afficher le radar</string>
+    <string name="wxr_refresh">actualiser le radar</string>
+    <string name="wxr_loading">Chargement du radar…</string>
+    <string name="wxr_failed">Impossible de charger le radar. Vérifiez la connexion et réessayez.</string>
+    <string name="wxr_time">Image radar de %1$s</string>
+    <string name="wxr_credit">Carte © contributeurs OpenStreetMap · radar RainViewer</string>
+    <string name="dialer_clear_log">Vider le journal d\'appels</string>
+    <string name="dialer_clear_title">Vider le journal d\'appels ?</string>
+    <string name="dialer_clear_ask">Tous les appels seront supprimés définitivement du téléphone : émis, reçus et manqués. Cette action est irréversible. La première fois, Android demande l\'autorisation de modifier le journal d\'appels.</string>
+    <string name="dialer_clear_yes">tout supprimer</string>
+    <string name="dialer_clear_done">%1$d appels supprimés</string>
+    <string name="wxe_torch_on">Allumer la lampe torche</string>
+    <string name="wxe_torch_off">Éteindre la lampe torche</string>
+    <string name="wxe_line">Informations d\'urgence</string>
+    <string name="wxe_title">Informations d\'urgence</string>
+    <string name="wxe_name">Nom</string>
+    <string name="wxe_blood">Groupe sanguin</string>
+    <string name="wxe_allergies">Allergies et affections</string>
+    <string name="wxe_contacts">Contacts à appeler</string>
+    <string name="wxe_contacts_hint">Contacts, un par ligne (nom et numéro)</string>
+    <string name="wxe_empty">Le propriétaire n\'a encore rien écrit ici.</string>
+    <string name="wxe_heading">Extras de l\'écran de verrouillage</string>
+    <string name="wxe_torch_opt">Bouton de la lampe torche</string>
+    <string name="wxe_torch_hint">Ajoute à l\'écran de verrouillage Metro une ligne qui allume et éteint la lampe torche. Aucune autorisation nécessaire.</string>
+    <string name="wxe_emergency_opt">Informations d\'urgence sur l\'écran de verrouillage</string>
+    <string name="wxe_warning">Attention : cette fiche s\'affiche SANS déverrouiller le téléphone, donc quiconque le tient peut lire ce que vous écrivez ici. N\'écrivez que ce que vous acceptez de montrer. Elle est conservée chiffrée sur le téléphone.</string>
+</resources>
