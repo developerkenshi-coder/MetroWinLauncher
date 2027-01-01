@@ -3,7 +3,7 @@
 The version name is `versionName` in `app/build.gradle.kts`; each release is a tag named `v` plus the version name.
 La storia delle versioni; ogni versione è un tag con il nome `v` più il nome della versione.
 
-## 27.1S
+## 27.1S: 2027-01-01
 
 **English:**
 
