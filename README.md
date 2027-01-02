@@ -25,6 +25,8 @@
 <a href="#privacy-and-permissions"><img src="docs/readme/en/tile-privacy.svg" width="312" height="156" alt="privacy"></a><a href="CHANGELOG.md"><img src="docs/readme/en/tile-changelog.svg" width="156" height="156" alt="changelog"></a><a href="#documentation"><img src="docs/readme/en/tile-docs.svg" width="156" height="156" alt="documentation"></a>
 </p>
 
+<p align="center"><a href="https://ko-fi.com/kenshi1299"><img src="docs/readme/en/kofi.svg" width="480" alt="a treat for Maty on ko-fi"></a></p>
+
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Start screen with live tiles">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="Start screen, Modern Glass theme">

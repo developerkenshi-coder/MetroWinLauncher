@@ -25,6 +25,8 @@
 <a href="#privacy-e-permessi"><img src="docs/readme/it/tile-privacy.svg" width="312" height="156" alt="privacy"></a><a href="CHANGELOG.md"><img src="docs/readme/it/tile-changelog.svg" width="156" height="156" alt="novità"></a><a href="#documentazione"><img src="docs/readme/it/tile-docs.svg" width="156" height="156" alt="documentazione"></a>
 </p>
 
+<p align="center"><a href="https://ko-fi.com/kenshi1299"><img src="docs/readme/it/kofi.svg" width="480" alt="un croccantino per Maty su ko-fi"></a></p>
+
 <p align="center">
   <img src="fastlane/metadata/android/it-IT/images/phoneScreenshots/1.png" width="24%" alt="Schermata Start con riquadri animati">
   <img src="fastlane/metadata/android/it-IT/images/phoneScreenshots/2.png" width="24%" alt="Schermata Start, tema Modern Glass">
